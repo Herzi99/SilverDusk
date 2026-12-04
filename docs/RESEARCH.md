@@ -32,3 +32,12 @@ functions. New events need generated ARM snippets that call those engine functio
 ## Emulator
 tools/emu: py-desmume under xvfb. Player position not found in RAM yet; the camera in
 the opening scene looks along −z. Matthew stands at about (6..8, 3, −6.5) in goma_room_ent.
+
+## World map `mapdata/wldmap/worldmap.narc`
+- 16 × 12 tiles `wmXXx_ZZz.bin` (x 0–15, z 0–11), 48 units each, plus 7 special tiles at x=50, z 50–56.
+- Each tile is a NARC: [0] collision in the .col layout (e.g. 251 tris, −24..24), BMA0, BMD0 (terrain), BTA0.
+- Shared: worldtex.narc (textures), worldobject.narc (town/landmark models), worldInst.bin (placements).
+- Encounters: wldmap/encdata.bin, encdataSea.bin ("WENC").
+- The tiles cover more land than is playable (west and south-west continents are built but unreachable).
+- Grid size is not a file-name string in code; tiles are probably addressed by index (x*12+z) with
+  the dimensions as constants in code – growing the grid needs those constants patched.
