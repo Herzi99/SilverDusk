@@ -441,3 +441,267 @@ func growBox(rec []byte, pts []Vec) {
 	put(8, math.Ceil((mx.Y-mn.Y)*128+1)/128)
 	put(10, math.Ceil((mx.Z-mn.Z)*128+1)/128)
 }
+
+// texFile loads the map's .nsbtx (decompressed) and its TEX0 block.
+func (m *MapModel) texFile() (fid int, file []byte, comp bool, at int, t *tex0, err error) {
+	fid, ok := m.rom.ByName["mapdata/flmap/"+m.Folder+"/"+m.Folder+".nsbtx"]
+	if !ok {
+		return 0, nil, false, 0, nil, errors.New("this map has no texture file")
+	}
+	file = m.rom.File(fid)
+	if len(file) > 0 && file[0] == 0x40 {
+		if file, err = lz40Decode(file); err != nil {
+			return
+		}
+		comp = true
+	} else {
+		file = append([]byte(nil), file...)
+	}
+	at = bytes.Index(file, []byte("TEX0"))
+	if at < 0 {
+		return 0, nil, false, 0, nil, errors.New("no TEX0 in the map's texture file")
+	}
+	t, err = parseTEX0(file[at:])
+	return
+}
+
+// nearestTri is the model triangle (upward-facing if possible) closest to p.
+func (m *MapModel) nearestTri(p Vec) int {
+	best, bd := -1, math.Inf(1)
+	for i, t := range m.Tris {
+		w := triWorld(t)
+		c := Vec{(w[0].X + w[1].X + w[2].X) / 3, (w[0].Y + w[1].Y + w[2].Y) / 3, (w[0].Z + w[1].Z + w[2].Z) / 3}
+		d := c.Sub(p).Len()
+		if math.Abs(triNormal(w).Y) < 0.7 {
+			d += 4
+		}
+		if d < bd {
+			best, bd = i, d
+		}
+	}
+	return best
+}
+
+// AddForeignSurface adds triangles textured like triangle srcTri of another
+// map's model. The texture and palette are copied into this map, the
+// material is copied from the source model, the lighting comes from this
+// map's geometry next to the new surface.
+func (m *MapModel) AddForeignSurface(src *MapModel, srcTri int, tris [][3]Vec) error {
+	if srcTri < 0 || srcTri >= len(src.Tris) || len(tris) == 0 {
+		return errors.New("no source triangle")
+	}
+	if len(m.pending) > 0 {
+		if err := m.Save(); err != nil {
+			return err
+		}
+	}
+	st := src.Tris[srcTri]
+	if st.mat == nil || st.mat.texName == "" {
+		return errors.New("the source surface has no texture")
+	}
+	// texture density from the source triangle (offset 0: pieces line up)
+	sw := triWorld(st)
+	sa, sb, _, ok1 := affineXZ(sw, [3]float64{st.v[0].s, st.v[1].s, st.v[2].s})
+	ta, tb, _, ok2 := affineXZ(sw, [3]float64{st.v[0].t, st.v[1].t, st.v[2].t})
+	if !ok1 || !ok2 {
+		return errors.New("pick a floor surface as texture source")
+	}
+	// source material record
+	sp, err := modelPartsOf(src.file)
+	if err != nil {
+		return err
+	}
+	smb, err := parseMatBlock(src.file[sp.bo:], sp.matB)
+	if err != nil {
+		return err
+	}
+	if st.matID < 0 || st.matID >= len(smb.Records) {
+		return errors.New("source material not found")
+	}
+	// textures
+	tfid, tfile, tcomp, tat, dt, err := m.texFile()
+	if err != nil {
+		return err
+	}
+	_, _, _, _, srcT, err := src.texFile()
+	if err != nil {
+		return err
+	}
+	tn, pn, err := dt.importTexture(srcT, st.mat.texName, st.mat.palName)
+	if err != nil {
+		return err
+	}
+	// anchor: where in this model the new shape is drawn
+	var c Vec
+	for _, t := range tris {
+		for _, v := range t {
+			c = c.Add(v)
+		}
+	}
+	n := float64(len(tris) * 3)
+	c = Vec{c.X / n, c.Y / n, c.Z / n}
+	anchor := m.nearestTri(c)
+	if anchor < 0 {
+		return errors.New("this map has no geometry to attach to")
+	}
+	at := m.Tris[anchor]
+	var draw *shapeDraw
+	for i := range m.draws {
+		if m.draws[i].Shape == at.shape {
+			draw = &m.draws[i]
+			break
+		}
+	}
+	if draw == nil {
+		return errors.New("anchor shape is never drawn")
+	}
+	inv, ok := invAffine(draw.VM)
+	if !ok {
+		return errors.New("anchor matrix cannot be inverted")
+	}
+	var r, g, bb int
+	for _, v := range at.v {
+		r, g, bb = r+int(v.c.R), g+int(v.c.G), bb+int(v.c.B)
+	}
+	col := to555(color.NRGBA{uint8(r / 3), uint8(g / 3), uint8(bb / 3), 255})
+
+	p, err := modelPartsOf(m.file)
+	if err != nil {
+		return err
+	}
+	b := m.file[p.bo:]
+	mb, err := parseMatBlock(b, p.matB)
+	if err != nil {
+		return err
+	}
+	shapes, err := parseShapes(b, p.shpB, p.evp)
+	if err != nil {
+		return err
+	}
+	if len(mb.Records) >= 255 || len(shapes) >= 255 {
+		return errors.New("this map has too many materials or shapes")
+	}
+	// material
+	newMat := len(mb.Records)
+	has := func(s string) bool {
+		for _, x := range mb.Names {
+			if x == s {
+				return true
+			}
+		}
+		return false
+	}
+	mb.Names = append(mb.Names, uniqueName("dl_"+tn, has))
+	mb.Records = append(mb.Records, append([]byte(nil), smb.Records[st.matID]...))
+	mb.bind(&mb.TexBinds, tn, newMat)
+	if pn != "" {
+		mb.bind(&mb.PalBinds, pn, newMat)
+	}
+	// shape with its display list
+	var dl []byte
+	word := func(v uint32) { dl = le.AppendUint32(dl, v) }
+	word(0x00000040)
+	word(0)
+	for _, t := range tris {
+		if triNormal(t).Y < 0 {
+			t[1], t[2] = t[2], t[1]
+		}
+		for _, q := range t {
+			lx, ly, lz := inv.apply(q.X, q.Y, q.Z)
+			lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
+			if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
+				return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.X, q.Y, q.Z)
+			}
+			s := sa*q.X + sb*q.Z
+			tt := ta*q.X + tb*q.Z
+			word(0x00232220)
+			word(col)
+			word(uint32(uint16(int16(clampf(s*16, -32768, 32767)))) | uint32(uint16(int16(clampf(tt*16, -32768, 32767))))<<16)
+			word(uint32(uint16(int16(math.Round(lx*4096)))) | uint32(uint16(int16(math.Round(ly*4096))))<<16)
+			word(uint32(uint16(int16(math.Round(lz * 4096)))))
+		}
+	}
+	word(0x00000041)
+	newShape := len(shapes)
+	hasS := func(s string) bool {
+		for _, x := range shapes {
+			if x.Name == s {
+				return true
+			}
+		}
+		return false
+	}
+	shapes = append(shapes, shapeRec{uniqueName(fmt.Sprintf("polygon%d", newShape), hasS), append([]byte(nil), shapes[at.shape].Head...), dl})
+	// render command: draw it right after the anchor shape, then restore
+	pos, curMat := sbcAfterShape(b, p.sbc, p.matB, at.shape)
+	if pos < 0 {
+		return errors.New("anchor shape not found in the render commands")
+	}
+	ins := []byte{0x04, byte(newMat), 0x05, byte(newShape)}
+	if curMat >= 0 {
+		ins = append(ins, 0x04, byte(curMat))
+	}
+	sbc := append(append(append([]byte(nil), b[p.sbc:pos]...), ins...), b[pos:p.matB]...)
+	// the SBC is followed by padding up to the material block: drop trailing zeros we pushed past
+	m.file = p.replace(trimSBC(sbc), mb.build(), buildShapes(shapes))
+	node := shapeNodes(m.bmd())[at.shape]
+	for _, t := range tris {
+		m.grow[node] = append(m.grow[node], t[:]...)
+	}
+	// textures back into the ROM
+	nt := dt.build()
+	nf := append(append([]byte(nil), tfile[:tat]...), nt...)
+	le.PutUint32(nf[8:], uint32(len(nf))) // BTX0 file size
+	if tcomp {
+		m.rom.SetFile(tfid, lz40Encode(nf))
+	} else {
+		m.rom.SetFile(tfid, nf)
+	}
+	return m.decode()
+}
+
+// trimSBC cuts the render commands after their end command (0x01); the
+// model rebuild pads to 4 again.
+func trimSBC(s []byte) []byte {
+	p := 0
+	for p < len(s) {
+		op := s[p]
+		switch op & 0x1F {
+		case 0x00, 0x0B:
+			p++
+		case 0x01:
+			return s[:p+1]
+		case 0x02:
+			p += 3
+		case 0x03, 0x04, 0x05:
+			p += 2
+		case 0x06:
+			q := p + 4
+			if op&0x20 != 0 {
+				q++
+			}
+			if op&0x40 != 0 {
+				q++
+			}
+			p = q
+		case 0x07, 0x08:
+			q := p + 2
+			if op&0x20 != 0 {
+				q++
+			}
+			if op&0x40 != 0 {
+				q++
+			}
+			p = q
+		case 0x09:
+			p += 3 + int(s[p+2])*3
+		case 0x0A:
+			p += 9
+		case 0x0C, 0x0D:
+			p += 3
+		default:
+			return s
+		}
+	}
+	return s
+}

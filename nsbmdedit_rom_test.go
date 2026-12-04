@@ -70,3 +70,82 @@ func TestRealMatRoundTrip(t *testing.T) {
 		t.Fail()
 	}
 }
+
+func TestRealTex0RoundTrip(t *testing.T) {
+	r, err := LoadROM(os.Getenv("ROM"))
+	if err != nil {
+		t.Skip("set ROM to a Dark Dawn ROM to run")
+	}
+	total, same, shown := 0, 0, 0
+	for name, fid := range r.ByName {
+		if !strings.HasPrefix(name, "mapdata/flmap/") || !strings.HasSuffix(name, ".nsbtx") {
+			continue
+		}
+		d := r.File(fid)
+		if len(d) > 0 && d[0] == 0x40 {
+			d, _ = lz40Decode(d)
+		}
+		i := bytes.Index(d, []byte("TEX0"))
+		if i < 0 {
+			continue
+		}
+		total++
+		tx, err := parseTEX0(d[i:])
+		if err != nil {
+			if shown < 5 {
+				shown++
+				fmt.Println(name, err)
+			}
+			continue
+		}
+		size := int(le.Uint32(d[i+4:]))
+		if bytes.Equal(tx.build(), d[i:i+size]) {
+			same++
+		} else if shown < 5 {
+			shown++
+			fmt.Printf("%s: TEX0 differs (len %d vs %d)\n", name, len(tx.build()), size)
+		}
+	}
+	fmt.Printf("TEX0 blocks %d/%d identical\n", same, total)
+	if same != total {
+		t.Fail()
+	}
+}
+
+func TestRealShapesRoundTrip(t *testing.T) {
+	r, err := LoadROM(os.Getenv("ROM"))
+	if err != nil {
+		t.Skip("set ROM to a Dark Dawn ROM to run")
+	}
+	total, same, shown := 0, 0, 0
+	for name, fid := range r.ByName {
+		if !strings.HasPrefix(name, "mapdata/flmap/") || !strings.HasSuffix(name, ".nsbmd") {
+			continue
+		}
+		d := r.File(fid)
+		if len(d) > 0 && d[0] == 0x40 {
+			d, _ = lz40Decode(d)
+		}
+		p, err := modelPartsOf(d)
+		if err != nil {
+			continue
+		}
+		b := d[p.bo:]
+		total++
+		sh, err := parseShapes(b, p.shpB, p.evp)
+		if err != nil {
+			fmt.Println(name, err)
+			continue
+		}
+		if bytes.Equal(buildShapes(sh), b[p.shpB:p.evp]) {
+			same++
+		} else if shown < 4 {
+			shown++
+			fmt.Printf("%s: shape block differs (len %d vs %d)\n", name, len(buildShapes(sh)), p.evp-p.shpB)
+		}
+	}
+	fmt.Printf("shape blocks %d/%d identical\n", same, total)
+	if same != total {
+		t.Fail()
+	}
+}
