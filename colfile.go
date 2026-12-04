@@ -1,0 +1,247 @@
+package main
+
+// Field-map collision (mapdata/flmap/<map>/<map>.col, LZ40-compressed).
+//
+//	u32  triangle count
+//	tri  [count] 52 bytes: 3 vertices, normal (fx32 x,y,z each), u32 attribute
+//	     (older test maps use 48-byte triangles without the attribute)
+//	fx32 bounding box: min x,y,z, max x,y,z
+//	u32  edge count
+//	edge [count] 44 bytes: u32 triangle, u32 edge (0..2, from vertex i to i+1),
+//	     start point, direction (end - start), inward wall normal (fx32 x,y,z)
+//	...  two more sections (special zones and a point list) kept byte for byte
+//
+// The edges are the invisible walls along the rim of the walkable surface.
+// Only floor triangles (|normal.y| >= 0.5, attribute low half != 2) carry
+// edges. Which open floor edges get a wall is a level-design choice: where
+// the player may step or jump down, there is none.
+// There is no spatial index: the game checks every triangle, so triangles can
+// simply be appended.
+
+import (
+	"errors"
+	"fmt"
+	"math"
+)
+
+type Vec struct{ X, Y, Z float64 }
+
+func (a Vec) Sub(b Vec) Vec { return Vec{a.X - b.X, a.Y - b.Y, a.Z - b.Z} }
+func (a Vec) Add(b Vec) Vec { return Vec{a.X + b.X, a.Y + b.Y, a.Z + b.Z} }
+func (a Vec) Cross(b Vec) Vec {
+	return Vec{a.Y*b.Z - a.Z*b.Y, a.Z*b.X - a.X*b.Z, a.X*b.Y - a.Y*b.X}
+}
+func (a Vec) Len() float64 { return math.Sqrt(a.X*a.X + a.Y*a.Y + a.Z*a.Z) }
+func (a Vec) Norm() Vec {
+	l := a.Len()
+	if l == 0 {
+		return a
+	}
+	return Vec{a.X / l, a.Y / l, a.Z / l}
+}
+
+type ColTri struct {
+	V    [3]Vec `json:"v"`
+	N    Vec    `json:"n"`
+	Attr uint32 `json:"attr"`
+}
+
+type ColEdge struct {
+	Tri  int `json:"tri"`
+	Edge int `json:"edge"`
+	P    Vec `json:"p"`
+	D    Vec `json:"d"`
+	N    Vec `json:"n"`
+}
+
+type ColFile struct {
+	Tris    []ColTri  `json:"tris"`
+	Min     Vec       `json:"min"`
+	Max     Vec       `json:"max"`
+	Edges   []ColEdge `json:"edges"`
+	Extra   []byte    `json:"-"`
+	triSize int
+}
+
+func fx(b []byte) float64 { return float64(int32(le.Uint32(b))) / 4096 }
+func putFx(b []byte, v float64) {
+	le.PutUint32(b, uint32(int32(math.Round(v*4096))))
+}
+func readVec(b []byte) Vec   { return Vec{fx(b), fx(b[4:]), fx(b[8:])} }
+func putVec(b []byte, v Vec) { putFx(b, v.X); putFx(b[4:], v.Y); putFx(b[8:], v.Z) }
+
+// ParseCol reads a decompressed .col file.
+func ParseCol(d []byte) (*ColFile, error) {
+	if len(d) < 4 {
+		return nil, errors.New("collision file too short")
+	}
+	nt := int(le.Uint32(d))
+	for _, ts := range []int{52, 48} {
+		p := 4 + nt*ts
+		if nt > 0x10000 || p+28 > len(d) {
+			continue
+		}
+		ne := int(le.Uint32(d[p+24:]))
+		q := p + 28 + ne*44
+		if ne > 0x10000 || q+4 > len(d) {
+			continue
+		}
+		if ts == 48 && q+4 != len(d) {
+			continue
+		}
+		c := &ColFile{triSize: ts, Min: readVec(d[p:]), Max: readVec(d[p+12:]), Extra: append([]byte(nil), d[q:]...)}
+		for i := 0; i < nt; i++ {
+			b := d[4+i*ts:]
+			t := ColTri{V: [3]Vec{readVec(b), readVec(b[12:]), readVec(b[24:])}, N: readVec(b[36:])}
+			if ts == 52 {
+				t.Attr = le.Uint32(b[48:])
+			}
+			c.Tris = append(c.Tris, t)
+		}
+		bad := false
+		for i := 0; i < ne; i++ {
+			b := d[p+28+i*44:]
+			e := ColEdge{Tri: int(le.Uint32(b)), Edge: int(le.Uint32(b[4:])), P: readVec(b[8:]), D: readVec(b[20:]), N: readVec(b[32:])}
+			if e.Tri >= nt || e.Edge > 2 {
+				bad = true
+				break
+			}
+			c.Edges = append(c.Edges, e)
+		}
+		if !bad {
+			return c, nil
+		}
+	}
+	return nil, fmt.Errorf("unknown collision layout (%d triangles, %d bytes)", nt, len(d))
+}
+
+// Build writes the file back (uncompressed).
+func (c *ColFile) Build() []byte {
+	ts := c.triSize
+	if ts == 0 {
+		ts = 52
+	}
+	out := make([]byte, 4+len(c.Tris)*ts+28+len(c.Edges)*44)
+	le.PutUint32(out, uint32(len(c.Tris)))
+	for i, t := range c.Tris {
+		b := out[4+i*ts:]
+		putVec(b, t.V[0])
+		putVec(b[12:], t.V[1])
+		putVec(b[24:], t.V[2])
+		putVec(b[36:], t.N)
+		if ts == 52 {
+			le.PutUint32(b[48:], t.Attr)
+		}
+	}
+	p := 4 + len(c.Tris)*ts
+	putVec(out[p:], c.Min)
+	putVec(out[p+12:], c.Max)
+	le.PutUint32(out[p+24:], uint32(len(c.Edges)))
+	for i, e := range c.Edges {
+		b := out[p+28+i*44:]
+		le.PutUint32(b, uint32(e.Tri))
+		le.PutUint32(b[4:], uint32(e.Edge))
+		putVec(b[8:], e.P)
+		putVec(b[20:], e.D)
+		putVec(b[32:], e.N)
+	}
+	return append(out, c.Extra...)
+}
+
+// edgeKey identifies an edge independent of direction, on the fx32 grid.
+type edgeKey [6]int32
+
+func fxi(v float64) int32 { return int32(math.Round(v * 4096)) }
+
+func keyOf(a, b Vec) edgeKey {
+	ka := [3]int32{fxi(a.X), fxi(a.Y), fxi(a.Z)}
+	kb := [3]int32{fxi(b.X), fxi(b.Y), fxi(b.Z)}
+	if kb[0] < ka[0] || kb[0] == ka[0] && (kb[1] < ka[1] || kb[1] == ka[1] && kb[2] < ka[2]) {
+		ka, kb = kb, ka
+	}
+	return edgeKey{ka[0], ka[1], ka[2], kb[0], kb[1], kb[2]}
+}
+
+// wallEdge builds the edge record for edge k of triangle i.
+func (c *ColFile) wallEdge(i, k int) ColEdge {
+	t := c.Tris[i]
+	a, b := t.V[k], t.V[(k+1)%3]
+	d := b.Sub(a)
+	// horizontal direction pointing into the surface (the game's own rule
+	// for 97% of its edges; the rest are on slopes)
+	n := t.N.Cross(d)
+	n.Y = 0
+	return ColEdge{Tri: i, Edge: k, P: a, D: d, N: n.Norm()}
+}
+
+// OpenEdges returns the edges of the given triangles that no other triangle
+// in the set shares: the rim of that surface.
+func (c *ColFile) OpenEdges(set map[int]bool) []ColEdge {
+	count := map[edgeKey]int{}
+	for i := range c.Tris {
+		if set != nil && !set[i] {
+			continue
+		}
+		t := c.Tris[i]
+		for k := 0; k < 3; k++ {
+			count[keyOf(t.V[k], t.V[(k+1)%3])]++
+		}
+	}
+	var out []ColEdge
+	for i := range c.Tris {
+		if set != nil && !set[i] {
+			continue
+		}
+		t := c.Tris[i]
+		for k := 0; k < 3; k++ {
+			if count[keyOf(t.V[k], t.V[(k+1)%3])] == 1 {
+				out = append(out, c.wallEdge(i, k))
+			}
+		}
+	}
+	return out
+}
+
+// RecalcBounds sets the bounding box from the triangles.
+func (c *ColFile) RecalcBounds() {
+	if len(c.Tris) == 0 {
+		return
+	}
+	mn := c.Tris[0].V[0]
+	mx := mn
+	for _, t := range c.Tris {
+		for _, v := range t.V {
+			mn = Vec{math.Min(mn.X, v.X), math.Min(mn.Y, v.Y), math.Min(mn.Z, v.Z)}
+			mx = Vec{math.Max(mx.X, v.X), math.Max(mx.Y, v.Y), math.Max(mx.Z, v.Z)}
+		}
+	}
+	c.Min, c.Max = mn, mx
+}
+
+// triNormal is the unit normal of a triangle as the game stores it.
+func triNormal(v [3]Vec) Vec {
+	return v[1].Sub(v[0]).Cross(v[2].Sub(v[0])).Norm()
+}
+
+func (r *ROM) colPath(folder string) string {
+	return "mapdata/flmap/" + folder + "/" + folder + ".col"
+}
+
+func (r *ROM) LoadCol(folder string) (*ColFile, error) {
+	fid, ok := r.ByName[r.colPath(folder)]
+	if !ok {
+		return nil, errors.New("this map has no collision file")
+	}
+	d := r.File(fid)
+	if len(d) > 0 && d[0] == 0x40 {
+		var err error
+		if d, err = lz40Decode(d); err != nil {
+			return nil, err
+		}
+	}
+	return ParseCol(d)
+}
+
+func (r *ROM) SaveCol(folder string, c *ColFile) {
+	r.SetFile(r.ByName[r.colPath(folder)], lz40Encode(c.Build()))
+}

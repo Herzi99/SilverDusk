@@ -101,22 +101,74 @@ func regionName(code string) (string, bool, error) {
 	}
 }
 
+// Word for "Attack" (kernel text 1016) in each language. The EU ROM does not
+// use Nintendo's usual file numbering (.dat2 is German, .dat6 English, and
+// .dat1/.dat5 are empty stubs), so languages are recognised by their text.
+var attackWord = map[string]string{
+	"Attack":  "en",
+	"Attacke": "de",
+	"Attaque": "fr",
+	"Pugno":   "it",
+	"Ataque":  "es",
+}
+
 // romLangs lists the text languages in a ROM, judged by msg_kernel.datN.
+// Empty stub files are skipped.
 func (r *ROM) romLangs() []Lang {
-	var out []Lang
+	if r.langs != nil {
+		return r.langs
+	}
+	out := []Lang{}
 	for _, n := range r.FilesUnder("data/msg/msg_kernel.dat") {
 		id, err := strconv.Atoi(strings.TrimPrefix(n, "data/msg/msg_kernel.dat"))
-		if err == nil {
-			out = append(out, langByID(id))
+		if err != nil {
+			continue
 		}
+		k, err := msgStrings(r.File(r.ByName[n]))
+		if err != nil || len(k) < 1634 {
+			continue
+		}
+		l := langByID(id)
+		if code, ok := attackWord[k[1016]]; ok {
+			for _, d := range dsLangs {
+				if d.Code == code {
+					l = Lang{id, d.Code, d.Name}
+				}
+			}
+		}
+		out = append(out, l)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	r.langs = out
 	return out
 }
 
+func (r *ROM) langInfo(id int) (Lang, bool) {
+	for _, l := range r.romLangs() {
+		if l.ID == id {
+			return l, true
+		}
+	}
+	return langByID(id), false
+}
+
 func (r *ROM) hasLang(id int) bool {
-	_, ok := r.ByName[msgPath("kernel", id)]
+	_, ok := r.langInfo(id)
 	return ok
+}
+
+// defaultLang is English if the ROM has it, else its first language.
+func (r *ROM) defaultLang() int {
+	ls := r.romLangs()
+	for _, l := range ls {
+		if l.Code == "en" {
+			return l.ID
+		}
+	}
+	if len(ls) > 0 {
+		return ls[0].ID
+	}
+	return 1
 }
 
 func msgPath(name string, lang int) string {
@@ -135,7 +187,7 @@ func (r *ROM) ModelDir() string {
 		}
 		return false
 	}
-	if l := langByID(r.Lang); r.Lang != 1 && has("model/btlchr/"+l.Code+"/") {
+	if l, _ := r.langInfo(r.Lang); l.Code != "en" && has("model/btlchr/"+l.Code+"/") {
 		return "model/btlchr/" + l.Code + "/"
 	}
 	if has("model/btlchr/en/") {

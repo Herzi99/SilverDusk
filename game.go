@@ -247,10 +247,7 @@ func LoadGame(r *ROM, lang int) (*Game, error) {
 func (g *Game) SetLang(lang int) error {
 	r := g.rom
 	if !r.hasLang(lang) {
-		lang = g.Region.Langs[0].ID
-		if r.hasLang(1) {
-			lang = 1
-		}
+		lang = r.defaultLang()
 	}
 	battle, err := msgStrings(r.File(r.ByName[msgPath("battle", lang)]))
 	if err != nil {

@@ -202,3 +202,32 @@ func TestLangNames(t *testing.T) {
 		t.Fatal(msgPath("kernel", 3))
 	}
 }
+
+func TestColRoundTripSynthetic(t *testing.T) {
+	c := &ColFile{triSize: 52}
+	c.Tris = []ColTri{
+		{V: [3]Vec{{-15, 0, 15}, {15, 0, 15}, {15, 0, -15}}, N: Vec{0, 1, 0}, Attr: 0x78650000},
+		{V: [3]Vec{{15, 0, -15}, {-15, 0, -15}, {-15, 0, 15}}, N: Vec{0, 1, 0}},
+	}
+	c.RecalcBounds()
+	c.Edges = c.OpenEdges(nil)
+	c.Extra = []byte{0, 0, 0, 0, 0, 0, 0, 0}
+	if len(c.Edges) != 4 {
+		t.Fatalf("square should have 4 rim edges, got %d", len(c.Edges))
+	}
+	for _, e := range c.Edges {
+		// inward normal: start point plus normal must move towards the centre
+		in := e.P.Add(e.N)
+		if in.Len() >= e.P.Len() {
+			t.Fatalf("edge normal points outward: %+v", e)
+		}
+	}
+	b := c.Build()
+	c2, err := ParseCol(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(c2.Build(), b) || c2.Tris[0].Attr != 0x78650000 || len(c2.Edges) != 4 {
+		t.Fatal("round trip changed the file")
+	}
+}

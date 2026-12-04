@@ -15,6 +15,7 @@ type ROM struct {
 	Data     []byte
 	Code     string
 	Lang     int
+	langs    []Lang
 	FatOff   uint32
 	NumFiles int
 	Names    map[int]string
