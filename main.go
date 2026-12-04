@@ -482,6 +482,10 @@ func openWindow(url string) {
 }
 
 func main() {
+	if len(os.Args) > 3 && os.Args[1] == "--quickstart" {
+		quickStart(os.Args[2], os.Args[3])
+		return
+	}
 	if len(os.Args) > 2 && os.Args[1] == "--region" {
 		regionProbe(os.Args[2])
 		return
