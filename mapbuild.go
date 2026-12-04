@@ -17,7 +17,7 @@ type buildSnapshot map[int][]byte
 
 func (a *App) mapFids(folder string) []int {
 	var out []int
-	for _, ext := range []string{".col", ".nsbmd", ".nbb", ".nsbtx"} {
+	for _, ext := range []string{".col", ".nsbmd", ".nbb", ".nsbtx", ".nsbca", ".nsbta", ".nsbma", ".nsbva", ".nsbtp"} {
 		if fid, ok := a.rom.ByName["mapdata/flmap/"+folder+"/"+folder+ext]; ok {
 			out = append(out, fid)
 		}
@@ -260,6 +260,36 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, info)
+	})
+	mux.HandleFunc("/api/map/objminy", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		writeJSON(w, map[string]float64{"minY": a.objectMinY(r.URL.Query().Get("folder"), r.URL.Query().Get("name"))})
+	})
+	mux.HandleFunc("/api/map/importobj", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Folder string `json:"folder"`
+			Name   string `json:"name"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			fail(w, err)
+			return
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		res, err := a.importObject(req.Folder, req.Name)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		a.extraDirty = true
+		writeJSON(w, res)
 	})
 	mux.HandleFunc("/api/map/budget", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()

@@ -1049,6 +1049,14 @@ func (a *App) routes2(mux *http.ServeMux) {
 			nk := InstKind{Type: k.Type, Name: k.Name, Gap: between}
 			if k.Src >= 0 && k.Src < n {
 				nk.Gap = f.Kinds[k.Src].Gap
+			} else {
+				// a new type: its model and animation numbers in this map
+				g, err := a.kindGap(req.Folder, k.Name)
+				if err != nil {
+					fail(w, err)
+					return
+				}
+				nk.Gap = g
 			}
 			nf.Kinds = append(nf.Kinds, nk)
 		}

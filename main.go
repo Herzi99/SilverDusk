@@ -45,6 +45,7 @@ type App struct {
 	texIndex   []TexEntry
 	texPNG     map[string][]byte
 	maxBudget  *budget
+	objSrc     map[string]string
 }
 
 func (a *App) loadConfig() {
@@ -156,6 +157,7 @@ func (a *App) open(path string) error {
 	a.texIndex = nil
 	a.texPNG = nil
 	a.maxBudget = nil
+	a.objSrc = nil
 	a.cfg.LastROM = path
 	a.saveConfig()
 	return nil

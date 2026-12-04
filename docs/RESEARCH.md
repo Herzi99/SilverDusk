@@ -46,3 +46,15 @@ the opening scene looks along −z. Matthew stands at about (6..8, 3, −6.5) in
 fx32 x, y, z at 0x021e68cc while walking in goma_room_ent (found by walking along the ledge).
 tools/emu/run.py step `p` prints it. Used to check that Matthew climbs built stairs:
 ledge y=3 → stairs → platform end x=21.3, y=4.5.
+
+## Objects
+- `.inst`: per object type: u32 type, u32 count, u32 name length, name, records (0x4c bytes:
+  s32 index, u32 flag, fx32 x y z, fx32 scale x y z, s32 rotation (65536 = 360°), …), then 9 bytes:
+  u32 model index (position in the map's model file − 1) and one byte each for the item index in
+  .nsbca, .nsbma, .nsbta, .nsbtp, .nsbva (0xFF none). Checked on 4 maps.
+- `mapdata/mdlr/release/<name>.mdlr` ("MDLR", name, sections ANMC = animation states,
+  COLL = own collision e.g. pCube1.col, REND) is global and found by name. Types without an
+  .mdlr (e.g. goma_house) are plain models whose collision is part of the map.
+- In towns like ccho_1 the houses are part of the terrain model; objects are doors, gates, tables …
+- MDL0/JNT0/VIS0/SRT0/… blocks: dict of u32 item offsets, items self-contained (nitroblock.go;
+  all 1570 map model/animation files rebuild identically).
