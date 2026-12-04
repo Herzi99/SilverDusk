@@ -41,6 +41,8 @@ type App struct {
 	mapViews   map[string]mapView
 	allKinds   []InstKind
 	buildUndo  map[string][]buildSnapshot
+	texIndex   []TexEntry
+	texPNG     map[string][]byte
 }
 
 func (a *App) loadConfig() {
@@ -149,6 +151,8 @@ func (a *App) open(path string) error {
 	a.mapViews = map[string]mapView{}
 	a.allKinds = nil
 	a.buildUndo = nil
+	a.texIndex = nil
+	a.texPNG = nil
 	a.cfg.LastROM = path
 	a.saveConfig()
 	return nil

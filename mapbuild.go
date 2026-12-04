@@ -17,7 +17,7 @@ type buildSnapshot map[int][]byte
 
 func (a *App) mapFids(folder string) []int {
 	var out []int
-	for _, ext := range []string{".col", ".nsbmd", ".nbb"} {
+	for _, ext := range []string{".col", ".nsbmd", ".nbb", ".nsbtx"} {
 		if fid, ok := a.rom.ByName["mapdata/flmap/"+folder+"/"+folder+ext]; ok {
 			out = append(out, fid)
 		}
@@ -150,7 +150,7 @@ func (a *App) extendEdge(folder string, edge int, length float64) error {
 
 // addFloor adds a free rectangle of floor at height y, textured like the
 // floor at the seed point, walled on all four sides.
-func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec) error {
+func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec, srcMap string, srcTri int) error {
 	if x0 > x1 {
 		x0, x1 = x1, x0
 	}
@@ -168,11 +168,19 @@ func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec) error
 	if err != nil {
 		return err
 	}
-	st := m.FloorTriAt(seed.X, seed.Y, seed.Z)
-	if st < 0 {
+	st := -1
+	var src *MapModel
+	if srcMap != "" {
+		if src, err = a.rom.LoadMapModel(srcMap); err != nil {
+			return err
+		}
+	} else if st = m.FloorTriAt(seed.X, seed.Y, seed.Z); st < 0 {
 		return errors.New("pick a texture by clicking a visible floor first")
 	}
-	_, attr, _ := floorAt(c, seed.X, seed.Y, seed.Z)
+	_, attr, okA := floorAt(c, seed.X, seed.Y, seed.Z)
+	if !okA {
+		_, attr, _ = floorAt(c, (x0+x1)/2, math.NaN(), (z0+z1)/2)
+	}
 	q := [4]Vec{{x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}}
 	tris := [][3]Vec{{q[0], q[1], q[2]}, {q[0], q[2], q[3]}}
 	lift := func(t [3]Vec) [3]Vec {
@@ -181,7 +189,13 @@ func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec) error
 		}
 		return t
 	}
-	if err := m.AddSurface(st, [][3]Vec{lift(tris[0]), lift(tris[1])}); err != nil {
+	if src != nil {
+		a.snapshotMap(folder)
+		if err := m.AddForeignSurface(src, srcTri, [][3]Vec{lift(tris[0]), lift(tris[1])}); err != nil {
+			a.undoMap(folder)
+			return err
+		}
+	} else if err := m.AddSurface(st, [][3]Vec{lift(tris[0]), lift(tris[1])}); err != nil {
 		return err
 	}
 	base := len(c.Tris)
@@ -194,7 +208,9 @@ func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec) error
 	set := map[int]bool{base: true, base + 1: true}
 	c.Edges = append(c.Edges, c.OpenEdges(set)...)
 	c.RecalcBounds()
-	a.snapshotMap(folder)
+	if src == nil {
+		a.snapshotMap(folder)
+	}
 	if err := m.Save(); err != nil {
 		a.undoMap(folder)
 		return err
@@ -223,6 +239,38 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, v)
+	})
+	mux.HandleFunc("/api/textures", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		writeJSON(w, a.textureIndex())
+	})
+	mux.HandleFunc("/api/textures/png", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		q := r.URL.Query()
+		key := q.Get("map") + "/" + q.Get("tex")
+		if a.texPNG == nil {
+			a.texPNG = map[string][]byte{}
+		}
+		b, ok := a.texPNG[key]
+		if !ok {
+			var err error
+			if b, err = a.texturePNGOf(q.Get("map"), q.Get("tex")); err != nil {
+				fail(w, err)
+				return
+			}
+			a.texPNG[key] = b
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(b)
 	})
 	mux.HandleFunc("/api/map/seed", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -265,11 +313,12 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 		}
 		writeJSON(w, map[string]interface{}{"x": r2(x), "y": r2(h), "z": r2(z), "floorY": r2(y), "texture": m.Tris[t].mat.texName})
 	})
-	post := func(path string, do func(req map[string]float64, folder string) error) {
+	post := func(path string, do func(req map[string]float64, folder, src string) error) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			var req struct {
 				Folder string             `json:"folder"`
 				Args   map[string]float64 `json:"args"`
+				Src    string             `json:"src"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 				fail(w, err)
@@ -280,7 +329,7 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			if !need(w) {
 				return
 			}
-			if err := do(req.Args, req.Folder); err != nil {
+			if err := do(req.Args, req.Folder, req.Src); err != nil {
 				fail(w, err)
 				return
 			}
@@ -294,13 +343,13 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			writeJSON(w, v)
 		})
 	}
-	post("/api/map/extend", func(p map[string]float64, f string) error {
+	post("/api/map/extend", func(p map[string]float64, f, _ string) error {
 		return a.extendEdge(f, int(p["edge"]), p["length"])
 	})
-	post("/api/map/floor", func(p map[string]float64, f string) error {
-		return a.addFloor(f, p["x0"], p["z0"], p["x1"], p["z1"], p["y"], Vec{p["sx"], p["sy"], p["sz"]})
+	post("/api/map/floor", func(p map[string]float64, f, src string) error {
+		return a.addFloor(f, p["x0"], p["z0"], p["x1"], p["z1"], p["y"], Vec{p["sx"], p["sy"], p["sz"]}, src, int(p["tri"]))
 	})
-	post("/api/map/undo", func(p map[string]float64, f string) error {
+	post("/api/map/undo", func(p map[string]float64, f, _ string) error {
 		return a.undoMap(f)
 	})
 }
