@@ -13,14 +13,14 @@ import (
 )
 
 type TexEntry struct {
-	Map   string  `json:"map"`
-	Tex   string  `json:"tex"`
-	Pal   string  `json:"pal"`
-	Tri   int     `json:"tri"`
-	Uses  int     `json:"uses"`
-	W     int     `json:"w"`
-	H     int     `json:"h"`
-	Area  float64 `json:"-"`
+	Map  string  `json:"map"`
+	Tex  string  `json:"tex"`
+	Pal  string  `json:"pal"`
+	Tri  int     `json:"tri"`
+	Uses int     `json:"uses"`
+	W    int     `json:"w"`
+	H    int     `json:"h"`
+	Area float64 `json:"-"`
 }
 
 func (a *App) textureIndex() []TexEntry {
