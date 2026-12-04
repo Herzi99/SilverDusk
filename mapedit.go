@@ -1,0 +1,443 @@
+package main
+
+// Map model editing: add geometry to a field map's NSBMD so that it looks like
+// the surrounding level. New triangles are appended to an existing shape whose
+// texture they continue, using that shape's material and node matrix:
+//
+//   - texture coordinates are extrapolated from a "seed" floor triangle, so the
+//     texture tiles on seamlessly,
+//   - vertex colours (the baked lighting) are taken from the seed,
+//   - positions are converted into the shape's local space.
+//
+// The shape's display list is copied to the end of model 0 together with the
+// new commands; nothing else in the model moves, so all other offsets stay
+// valid. Only the sizes and the offsets of the models after model 0 change.
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"image/color"
+	"math"
+)
+
+type MapModel struct {
+	rom      *ROM
+	Folder   string
+	fid      int
+	comp     bool
+	file     []byte // decompressed file
+	bmdOff   int    // offset of BMD0 in file
+	Tris     []tri
+	draws    []shapeDraw
+	posScale float64
+	pending  map[int][]byte // shape -> extra display-list bytes
+	grow     map[int][]Vec  // node -> points its culling box must contain
+}
+
+func (r *ROM) mapModelPath(folder string) string {
+	return "mapdata/flmap/" + folder + "/" + folder + ".nsbmd"
+}
+
+func (r *ROM) LoadMapModel(folder string) (*MapModel, error) {
+	fid, ok := r.ByName[r.mapModelPath(folder)]
+	if !ok {
+		return nil, errors.New("this map has no model")
+	}
+	d := r.File(fid)
+	m := &MapModel{rom: r, Folder: folder, fid: fid, pending: map[int][]byte{}, grow: map[int][]Vec{}}
+	if len(d) > 0 && d[0] == 0x40 {
+		x, err := lz40Decode(d)
+		if err != nil {
+			return nil, err
+		}
+		d, m.comp = x, true
+	} else {
+		d = append([]byte(nil), d...)
+	}
+	m.file = d
+	m.bmdOff = bytes.Index(d, []byte("BMD0"))
+	if m.bmdOff < 0 {
+		return nil, errors.New("no BMD0 in map model")
+	}
+	return m, m.decode()
+}
+
+func (m *MapModel) bmd() []byte { return m.file[m.bmdOff:] }
+
+func (m *MapModel) decode() error {
+	var ext []byte
+	if fid, ok := m.rom.ByName["mapdata/flmap/"+m.Folder+"/"+m.Folder+".nsbtx"]; ok {
+		ext = m.rom.File(fid)
+		if len(ext) > 0 && ext[0] == 0x40 {
+			ext, _ = lz40Decode(ext)
+		}
+	}
+	tris, draws, err := buildModelDraws(m.bmd(), ext)
+	if err != nil {
+		return err
+	}
+	m.Tris, m.draws = tris, draws
+	b := m.bmd()
+	mdl := int(le.Uint32(b[0x10:]))
+	M := mdl + int(le.Uint32(readDict(b, mdl+8)[0].data))
+	m.posScale = fx32(b, M+0x1C)
+	return nil
+}
+
+func triWorld(t tri) [3]Vec {
+	return [3]Vec{{t.v[0].x, t.v[0].y, t.v[0].z}, {t.v[1].x, t.v[1].y, t.v[1].z}, {t.v[2].x, t.v[2].y, t.v[2].z}}
+}
+
+// FloorTriAt returns the index of the upward-facing model triangle under
+// (x, z) whose height is closest to y, or -1.
+func (m *MapModel) FloorTriAt(x, y, z float64) int {
+	best, bestD := -1, math.Inf(1)
+	for i, t := range m.Tris {
+		w := triWorld(t)
+		n := triNormal(w)
+		if math.Abs(n.Y) < 0.7 {
+			continue
+		}
+		h, ok := heightOn(w, x, z)
+		if !ok {
+			continue
+		}
+		if d := math.Abs(h - y); d < bestD {
+			best, bestD = i, d
+		}
+	}
+	return best
+}
+
+// heightOn interpolates the triangle's height at (x, z).
+func heightOn(v [3]Vec, x, z float64) (float64, bool) {
+	a, b, c := v[0], v[1], v[2]
+	d := (b.Z-c.Z)*(a.X-c.X) + (c.X-b.X)*(a.Z-c.Z)
+	if math.Abs(d) < 1e-9 {
+		return 0, false
+	}
+	l1 := ((b.Z-c.Z)*(x-c.X) + (c.X-b.X)*(z-c.Z)) / d
+	l2 := ((c.Z-a.Z)*(x-c.X) + (a.X-c.X)*(z-c.Z)) / d
+	l3 := 1 - l1 - l2
+	const e = -1e-6
+	if l1 < e || l2 < e || l3 < e {
+		return 0, false
+	}
+	return l1*a.Y + l2*b.Y + l3*c.Y, true
+}
+
+// affineXZ fits f(x,z) = a*x + b*z + c through three samples.
+func affineXZ(p [3]Vec, f [3]float64) (a, b, c float64, ok bool) {
+	d := (p[1].X-p[0].X)*(p[2].Z-p[0].Z) - (p[2].X-p[0].X)*(p[1].Z-p[0].Z)
+	if math.Abs(d) < 1e-9 {
+		return 0, 0, 0, false
+	}
+	a = ((f[1]-f[0])*(p[2].Z-p[0].Z) - (f[2]-f[0])*(p[1].Z-p[0].Z)) / d
+	b = ((p[1].X-p[0].X)*(f[2]-f[0]) - (p[2].X-p[0].X)*(f[1]-f[0])) / d
+	c = f[0] - a*p[0].X - b*p[0].Z
+	return a, b, c, true
+}
+
+func invAffine(m mat4) (mat4, bool) {
+	a, b, c := m[0], m[1], m[2]
+	d, e, f := m[3], m[4], m[5]
+	g, h, i := m[6], m[7], m[8]
+	det := a*(e*i-f*h) - b*(d*i-f*g) + c*(d*h-e*g)
+	if math.Abs(det) < 1e-12 {
+		return mat4{}, false
+	}
+	var r mat4
+	r[0] = (e*i - f*h) / det
+	r[1] = (c*h - b*i) / det
+	r[2] = (b*f - c*e) / det
+	r[3] = (f*g - d*i) / det
+	r[4] = (a*i - c*g) / det
+	r[5] = (c*d - a*f) / det
+	r[6] = (d*h - e*g) / det
+	r[7] = (b*g - a*h) / det
+	r[8] = (a*e - b*d) / det
+	// translation: -T * R^-1 (row-vector convention)
+	tx, ty, tz := m[9], m[10], m[11]
+	r[9] = -(tx*r[0] + ty*r[3] + tz*r[6])
+	r[10] = -(tx*r[1] + ty*r[4] + tz*r[7])
+	r[11] = -(tx*r[2] + ty*r[5] + tz*r[8])
+	return r, true
+}
+
+func to555(c color.NRGBA) uint32 {
+	return uint32(c.R>>3) | uint32(c.G>>3)<<5 | uint32(c.B>>3)<<10
+}
+
+// AddSurface appends triangles (world coordinates, any winding) to the shape
+// of model triangle seed, textured and lit like the seed.
+func (m *MapModel) AddSurface(seed int, tris [][3]Vec) error {
+	if seed < 0 || seed >= len(m.Tris) {
+		return errors.New("no seed triangle")
+	}
+	st := m.Tris[seed]
+	var draw *shapeDraw
+	for i := range m.draws {
+		if m.draws[i].Shape == st.shape {
+			draw = &m.draws[i]
+			break
+		}
+	}
+	if draw == nil {
+		return errors.New("seed shape is never drawn")
+	}
+	inv, ok := invAffine(draw.VM)
+	if !ok {
+		return errors.New("seed shape matrix cannot be inverted")
+	}
+	w := triWorld(st)
+	sa, sb, sc, ok1 := affineXZ(w, [3]float64{st.v[0].s, st.v[1].s, st.v[2].s})
+	ta, tb, tc, ok2 := affineXZ(w, [3]float64{st.v[0].t, st.v[1].t, st.v[2].t})
+	if !ok1 || !ok2 {
+		return errors.New("seed triangle is not a floor")
+	}
+	var r, g, b int
+	for _, v := range st.v {
+		r, g, b = r+int(v.c.R), g+int(v.c.G), b+int(v.c.B)
+	}
+	col := to555(color.NRGBA{uint8(r / 3), uint8(g / 3), uint8(b / 3), 255})
+
+	var dl []byte
+	word := func(v uint32) { dl = le.AppendUint32(dl, v) }
+	word(0x00000040) // BEGIN_VTXS
+	word(0)          // triangles
+	for _, t := range tris {
+		// the DS draws front faces counter-clockwise seen from the camera;
+		// make every triangle face up
+		if triNormal(t).Y < 0 {
+			t[1], t[2] = t[2], t[1]
+		}
+		for _, p := range t {
+			lx, ly, lz := inv.apply(p.X, p.Y, p.Z)
+			lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
+			if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
+				return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", p.X, p.Y, p.Z)
+			}
+			s := sa*p.X + sb*p.Z + sc
+			tt := ta*p.X + tb*p.Z + tc
+			word(0x00232220) // COLOR, TEXCOORD, VTX_16
+			word(col)
+			word(uint32(uint16(int16(clampf(s*16, -32768, 32767)))) | uint32(uint16(int16(clampf(tt*16, -32768, 32767))))<<16)
+			word(uint32(uint16(int16(math.Round(lx*4096)))) | uint32(uint16(int16(math.Round(ly*4096))))<<16)
+			word(uint32(uint16(int16(math.Round(lz * 4096)))))
+		}
+	}
+	word(0x00000041) // END_VTXS
+	m.pending[st.shape] = append(m.pending[st.shape], dl...)
+	node := shapeNodes(m.bmd())[st.shape]
+	for _, t := range tris {
+		m.grow[node] = append(m.grow[node], t[:]...)
+	}
+	return nil
+}
+
+func clampf(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, math.Round(v))) }
+
+// Build returns the decompressed file with all pending additions.
+func (m *MapModel) Build() ([]byte, error) {
+	out := append([]byte(nil), m.file...)
+	for shape, extra := range m.pending {
+		var err error
+		if out, err = appendShapeDL(out, m.bmdOff, shape, extra); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// appendShapeDL moves a shape's display list (plus extra commands) to the end
+// of model 0 and fixes every size and offset that this changes.
+func appendShapeDL(file []byte, bo, shape int, extra []byte) ([]byte, error) {
+	b := file[bo:]
+	if int(le.Uint16(b[14:])) < 1 {
+		return nil, errors.New("no blocks")
+	}
+	mdl := int(le.Uint32(b[0x10:]))
+	models := readDict(b, mdl+8)
+	if len(models) == 0 {
+		return nil, errors.New("no model")
+	}
+	M := mdl + int(le.Uint32(models[0].data))
+	size := int(le.Uint32(b[M:]))
+	shpB := M + int(le.Uint32(b[M+12:]))
+	shps := readDict(b, shpB)
+	if shape >= len(shps) {
+		return nil, errors.New("bad shape")
+	}
+	so := shpB + int(le.Uint32(shps[shape].data))
+	dl := so + int(le.Uint32(b[so+8:]))
+	dlLen := int(le.Uint32(b[so+12:]))
+	nd := append(append([]byte(nil), b[dl:dl+dlLen]...), extra...)
+	for len(nd)%4 != 0 {
+		nd = append(nd, 0)
+	}
+	at := M + size // insertion point (model 0 end, 4-aligned)
+	delta := len(nd)
+	nb := make([]byte, 0, len(b)+delta)
+	nb = append(nb, b[:at]...)
+	nb = append(nb, nd...)
+	nb = append(nb, b[at:]...)
+	le.PutUint32(nb[so+8:], uint32(at-so))
+	le.PutUint32(nb[so+12:], uint32(len(nd)))
+	if int(le.Uint32(nb[M+16:])) == size { // empty envelope block at the end
+		le.PutUint32(nb[M+16:], uint32(size+delta))
+	}
+	le.PutUint32(nb[M:], uint32(size+delta))
+	// models stored after model 0
+	info := mdl + 8 + int(le.Uint16(nb[mdl+8+6:]))
+	unit := int(le.Uint16(nb[info:]))
+	for i := range models {
+		p := info + 4 + i*unit
+		if off := int(le.Uint32(nb[p:])); mdl+off >= at && i > 0 {
+			le.PutUint32(nb[p:], uint32(off+delta))
+		}
+	}
+	le.PutUint32(nb[mdl+4:], le.Uint32(nb[mdl+4:])+uint32(delta)) // MDL0 size
+	le.PutUint32(nb[8:], le.Uint32(nb[8:])+uint32(delta))         // file size
+	for i := 0; i < int(le.Uint16(nb[14:])); i++ {                // later blocks (TEX0)
+		p := 16 + i*4
+		if off := int(le.Uint32(nb[p:])); off > mdl {
+			le.PutUint32(nb[p:], uint32(off+delta))
+		}
+	}
+	return append(append([]byte(nil), file[:bo]...), nb...), nil
+}
+
+// Save writes the model into the ROM (in memory; saved with the ROM).
+func (m *MapModel) Save() error {
+	d, err := m.Build()
+	if err != nil {
+		return err
+	}
+	if m.comp {
+		m.rom.SetFile(m.fid, lz40Encode(d))
+	} else {
+		m.rom.SetFile(m.fid, d)
+	}
+	if err := m.saveNBB(); err != nil {
+		return err
+	}
+	m.file, m.pending, m.grow = d, map[int][]byte{}, map[int][]Vec{}
+	return m.decode()
+}
+
+// shapeNodes maps shape -> node from the render commands: "02 nn vis"
+// (node visibility) selects the node whose shapes follow.
+func shapeNodes(b []byte) map[int]int {
+	mdl := int(le.Uint32(b[0x10:]))
+	M := mdl + int(le.Uint32(readDict(b, mdl+8)[0].data))
+	sbc := M + int(le.Uint32(b[M+4:]))
+	out := map[int]int{}
+	node := -1
+	p := sbc
+	for steps := 0; p < len(b) && steps < 20000; steps++ {
+		op := b[p]
+		switch op & 0x1F {
+		case 0x00, 0x0B:
+			p++
+		case 0x01:
+			return out
+		case 0x02:
+			node = int(b[p+1])
+			p += 3
+		case 0x03, 0x04:
+			p += 2
+		case 0x05:
+			out[int(b[p+1])] = node
+			p += 2
+		case 0x06:
+			q := p + 4
+			if op&0x20 != 0 {
+				q++
+			}
+			if op&0x40 != 0 {
+				q++
+			}
+			p = q
+		case 0x07, 0x08:
+			q := p + 2
+			if op&0x20 != 0 {
+				q++
+			}
+			if op&0x40 != 0 {
+				q++
+			}
+			p = q
+		case 0x09:
+			p += 3 + int(b[p+2])*3
+		case 0x0A:
+			p += 9
+		case 0x0C, 0x0D:
+			p += 3
+		default:
+			return out
+		}
+	}
+	return out
+}
+
+// The .nbb file next to a map model holds one culling box per model node:
+//
+//	u32 version (5), u32 node count
+//	node [count] 28 bytes: s16 min offset x,y,z and s16 size x,y,z
+//	(1/128 units, relative to the centre), fx32 centre x,y,z, u32 (unknown,
+//	kept). A node whose box is off screen is not drawn, so geometry added to
+//	a node must lie inside its box.
+func (m *MapModel) saveNBB() error {
+	if len(m.grow) == 0 {
+		return nil
+	}
+	fid, ok := m.rom.ByName["mapdata/flmap/"+m.Folder+"/"+m.Folder+".nbb"]
+	if !ok {
+		return nil
+	}
+	d := m.rom.File(fid)
+	comp := len(d) > 0 && d[0] == 0x40
+	if comp {
+		var err error
+		if d, err = lz40Decode(d); err != nil {
+			return err
+		}
+	} else {
+		d = append([]byte(nil), d...)
+	}
+	n := int(le.Uint32(d[4:]))
+	for node, pts := range m.grow {
+		if node < 0 || node >= n || 8+node*28+28 > len(d) {
+			continue
+		}
+		growBox(d[8+node*28:], pts)
+	}
+	if comp {
+		m.rom.SetFile(fid, lz40Encode(d))
+	} else {
+		m.rom.SetFile(fid, d)
+	}
+	return nil
+}
+
+func growBox(rec []byte, pts []Vec) {
+	s16 := func(o int) float64 { return float64(int16(le.Uint16(rec[o:]))) / 128 }
+	c := Vec{fx(rec[12:]), fx(rec[16:]), fx(rec[20:])}
+	mn := Vec{c.X + s16(0), c.Y + s16(2), c.Z + s16(4)}
+	mx := Vec{mn.X + s16(6), mn.Y + s16(8), mn.Z + s16(10)}
+	if s16(6) == 0 && s16(8) == 0 && s16(10) == 0 && c == (Vec{}) {
+		return // the root node has no box and is never culled
+	}
+	for _, p := range pts {
+		mn = Vec{math.Min(mn.X, p.X), math.Min(mn.Y, p.Y), math.Min(mn.Z, p.Z)}
+		mx = Vec{math.Max(mx.X, p.X), math.Max(mx.Y, p.Y), math.Max(mx.Z, p.Z)}
+	}
+	put := func(o int, v float64) { le.PutUint16(rec[o:], uint16(int16(clampf(v*128, -32768, 32767)))) }
+	put(0, math.Floor((mn.X-c.X)*128)/128)
+	put(2, math.Floor((mn.Y-c.Y)*128)/128)
+	put(4, math.Floor((mn.Z-c.Z)*128)/128)
+	put(6, math.Ceil((mx.X-mn.X)*128+1)/128)
+	put(8, math.Ceil((mx.Y-mn.Y)*128+1)/128)
+	put(10, math.Ceil((mx.Z-mn.Z)*128+1)/128)
+}

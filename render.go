@@ -88,8 +88,18 @@ type vtx struct {
 }
 
 type tri struct {
-	v   [3]vtx
-	mat *material
+	v     [3]vtx
+	mat   *material
+	shape int // shape index in the model
+	matID int // material index in the model
+}
+
+// shapeDraw records how a shape is drawn: with which material and matrix.
+// New vertices for that shape must be given in its local space.
+type shapeDraw struct {
+	Shape int
+	Mat   int
+	VM    mat4
 }
 
 func rgb15(c uint16) color.NRGBA {
@@ -351,16 +361,22 @@ func buildModel(bmd []byte) ([]tri, error) {
 }
 
 func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
+	t, _, err := buildModelDraws(bmd, extTexs...)
+	return t, err
+}
+
+// buildModelDraws decodes model 0 and also reports every shape draw.
+func buildModelDraws(bmd []byte, extTexs ...[]byte) ([]tri, []shapeDraw, error) {
 	if len(bmd) < 0x18 || string(bmd[0:4]) != "BMD0" {
-		return nil, errors.New("no BMD0")
+		return nil, nil, errors.New("no BMD0")
 	}
 	mdl := int(le.Uint32(bmd[0x10:]))
 	if string(bmd[mdl:mdl+4]) != "MDL0" {
-		return nil, errors.New("no MDL0")
+		return nil, nil, errors.New("no MDL0")
 	}
 	models := readDict(bmd, mdl+8)
 	if len(models) == 0 {
-		return nil, errors.New("no model")
+		return nil, nil, errors.New("no model")
 	}
 	M := mdl + int(le.Uint32(models[0].data))
 	sbc := M + int(le.Uint32(bmd[M+4:]))
@@ -440,7 +456,9 @@ func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
 	}
 	cur := ident()
 	var curMat *material
+	curMatID := -1
 	var out []tri
+	var draws []shapeDraw
 	invBind := func(node int) mat4 {
 		o := evp + node*(21*4)
 		if o+48 > len(bmd) {
@@ -460,6 +478,7 @@ func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
 		dl := so + int(le.Uint32(bmd[so+8:]))
 		dlEnd := dl + int(le.Uint32(bmd[so+12:]))
 		vm := cur
+		draws = append(draws, shapeDraw{id, curMatID, cur})
 		var v vtx
 		v.c = color.NRGBA{255, 255, 255, 255}
 		var px, py, pz float64
@@ -474,23 +493,23 @@ func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
 			switch prim {
 			case 0:
 				if n%3 == 0 {
-					out = append(out, tri{[3]vtx{buf[n-3], buf[n-2], buf[n-1]}, curMat})
+					out = append(out, tri{[3]vtx{buf[n-3], buf[n-2], buf[n-1]}, curMat, id, curMatID})
 				}
 			case 1:
 				if n%4 == 0 {
-					out = append(out, tri{[3]vtx{buf[n-4], buf[n-3], buf[n-2]}, curMat}, tri{[3]vtx{buf[n-4], buf[n-2], buf[n-1]}, curMat})
+					out = append(out, tri{[3]vtx{buf[n-4], buf[n-3], buf[n-2]}, curMat, id, curMatID}, tri{[3]vtx{buf[n-4], buf[n-2], buf[n-1]}, curMat, id, curMatID})
 				}
 			case 2:
 				if n >= 3 {
 					if n%2 == 1 {
-						out = append(out, tri{[3]vtx{buf[n-3], buf[n-2], buf[n-1]}, curMat})
+						out = append(out, tri{[3]vtx{buf[n-3], buf[n-2], buf[n-1]}, curMat, id, curMatID})
 					} else {
-						out = append(out, tri{[3]vtx{buf[n-2], buf[n-3], buf[n-1]}, curMat})
+						out = append(out, tri{[3]vtx{buf[n-2], buf[n-3], buf[n-1]}, curMat, id, curMatID})
 					}
 				}
 			case 3:
 				if n >= 4 && n%2 == 0 {
-					out = append(out, tri{[3]vtx{buf[n-4], buf[n-3], buf[n-1]}, curMat}, tri{[3]vtx{buf[n-4], buf[n-1], buf[n-2]}, curMat})
+					out = append(out, tri{[3]vtx{buf[n-4], buf[n-3], buf[n-1]}, curMat, id, curMatID}, tri{[3]vtx{buf[n-4], buf[n-1], buf[n-2]}, curMat, id, curMatID})
 				}
 			}
 		}
@@ -579,7 +598,7 @@ func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
 		case 0x04:
 			id := int(bmd[p+1])
 			if id < len(mats) {
-				curMat = mats[id]
+				curMat, curMatID = mats[id], id
 			}
 			p += 2
 		case 0x05:
@@ -642,7 +661,7 @@ func buildModelEx(bmd []byte, extTexs ...[]byte) ([]tri, error) {
 			p = len(bmd)
 		}
 	}
-	return out, nil
+	return out, draws, nil
 }
 
 type Bounds struct {

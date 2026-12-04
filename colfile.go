@@ -245,3 +245,56 @@ func (r *ROM) LoadCol(folder string) (*ColFile, error) {
 func (r *ROM) SaveCol(folder string, c *ColFile) {
 	r.SetFile(r.ByName[r.colPath(folder)], lz40Encode(c.Build()))
 }
+
+// ExtendFromEdge adds a rectangular floor in front of wall edge ei, reaching
+// length units outward. The wall along the seam is removed and the new rim
+// gets walls. It returns the four corners (seam start, seam end, far end,
+// far start) for building the matching model geometry.
+func (c *ColFile) ExtendFromEdge(ei int, length float64) ([4]Vec, error) {
+	if ei < 0 || ei >= len(c.Edges) {
+		return [4]Vec{}, errors.New("no such edge")
+	}
+	e := c.Edges[ei]
+	out := Vec{-e.N.X, 0, -e.N.Z}.Norm()
+	if out.Len() == 0 {
+		return [4]Vec{}, errors.New("edge has no direction")
+	}
+	p0, p1 := e.P, e.P.Add(e.D)
+	far := Vec{out.X * length, 0, out.Z * length}
+	q := [4]Vec{p0, p1, p1.Add(far), p0.Add(far)}
+	attr := c.Tris[e.Tri].Attr
+	base := len(c.Tris)
+	for _, v := range [][3]Vec{{q[0], q[1], q[2]}, {q[0], q[2], q[3]}} {
+		if triNormal(v).Y < 0 {
+			v[1], v[2] = v[2], v[1]
+		}
+		c.Tris = append(c.Tris, ColTri{V: v, N: triNormal(v), Attr: attr})
+	}
+	c.Edges = append(c.Edges[:ei], c.Edges[ei+1:]...)
+	seam := keyOf(p0, p1)
+	for i := base; i < len(c.Tris); i++ {
+		t := c.Tris[i]
+		for k := 0; k < 3; k++ {
+			a, b := t.V[k], t.V[(k+1)%3]
+			if keyOf(a, b) == seam {
+				continue
+			}
+			shared := false
+			for j := base; j < len(c.Tris); j++ {
+				if j == i {
+					continue
+				}
+				for kk := 0; kk < 3; kk++ {
+					if keyOf(c.Tris[j].V[kk], c.Tris[j].V[(kk+1)%3]) == keyOf(a, b) {
+						shared = true
+					}
+				}
+			}
+			if !shared {
+				c.Edges = append(c.Edges, c.wallEdge(i, k))
+			}
+		}
+	}
+	c.RecalcBounds()
+	return q, nil
+}
