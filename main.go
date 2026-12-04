@@ -40,6 +40,7 @@ type App struct {
 	extraDirty bool
 	mapViews   map[string]mapView
 	allKinds   []InstKind
+	buildUndo  map[string][]buildSnapshot
 }
 
 func (a *App) loadConfig() {
@@ -147,6 +148,7 @@ func (a *App) open(path string) error {
 	a.extraDirty = false
 	a.mapViews = map[string]mapView{}
 	a.allKinds = nil
+	a.buildUndo = nil
 	a.cfg.LastROM = path
 	a.saveConfig()
 	return nil
@@ -212,6 +214,7 @@ func pickFile(save bool, start string) (string, error) {
 func (a *App) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	a.routes2(mux)
+	a.routesBuild(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/index.html")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

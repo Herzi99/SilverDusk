@@ -870,6 +870,30 @@ func RenderMapTop(r *ROM, folder string, size int) ([]byte, Bounds, error) {
 	if err != nil {
 		return nil, Bounds{}, err
 	}
+	// keep the playable area: drop sky domes and far scenery that would
+	// cover the ground in a top view
+	if c, err := r.LoadCol(folder); err == nil && len(c.Tris) > 0 {
+		const m = 12.0
+		var keep []tri
+		for _, t := range tris {
+			in, big := true, false
+			for k, v := range t.v {
+				if v.x < c.Min.X-m || v.x > c.Max.X+m || v.z < c.Min.Z-m || v.z > c.Max.Z+m {
+					in = false
+				}
+				w := t.v[(k+1)%3]
+				if (v.x-w.x)*(v.x-w.x)+(v.z-w.z)*(v.z-w.z) > 40*40 || v.y > c.Max.Y+4 {
+					big = true
+				}
+			}
+			if in && !big {
+				keep = append(keep, t)
+			}
+		}
+		if len(keep) > 0 {
+			tris = keep
+		}
+	}
 	png, b := renderTop(tris, size)
 	return png, b, nil
 }
