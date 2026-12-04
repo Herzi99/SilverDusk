@@ -248,4 +248,3 @@ func (a *App) pastePiece(folder, srcMap string, sel pieceSel, x, y, z float64, r
 	a.rom.SaveCol(folder, c)
 	return nil
 }
-
