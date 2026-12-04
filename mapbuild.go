@@ -206,7 +206,9 @@ func (a *App) addFloor(folder string, x0, z0, x1, z1, y float64, seed Vec, srcMa
 		c.Tris = append(c.Tris, ColTri{V: t, N: triNormal(t), Attr: attr})
 	}
 	set := map[int]bool{base: true, base + 1: true}
+	first := len(c.Edges)
 	c.Edges = append(c.Edges, c.OpenEdges(set)...)
+	c.MergeSeams(first)
 	c.RecalcBounds()
 	if src == nil {
 		a.snapshotMap(folder)
@@ -239,6 +241,25 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, v)
+	})
+	mux.HandleFunc("/api/map/piece", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		q := r.URL.Query()
+		var s pieceSel
+		fmt.Sscan(q.Get("x0"), &s.X0)
+		fmt.Sscan(q.Get("z0"), &s.Z0)
+		fmt.Sscan(q.Get("x1"), &s.X1)
+		fmt.Sscan(q.Get("z1"), &s.Z1)
+		info, err := a.pieceInfo(q.Get("folder"), s)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, info)
 	})
 	mux.HandleFunc("/api/map/budget", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -381,6 +402,9 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 	})
 	post("/api/map/ramp", func(p map[string]float64, f, src string) error {
 		return a.addRamp(f, p["x0"], p["z0"], p["x1"], p["z1"], p["y0"], p["y1"], int(p["axis"]), p["stairs"] == 1, src, int(p["tri"]))
+	})
+	post("/api/map/paste", func(p map[string]float64, f, src string) error {
+		return a.pastePiece(f, src, pieceSel{p["x0"], p["z0"], p["x1"], p["z1"]}, p["x"], p["y"], p["z"], int(p["rot"]), p["walls"] == 1)
 	})
 	post("/api/map/undo", func(p map[string]float64, f, _ string) error {
 		return a.undoMap(f)

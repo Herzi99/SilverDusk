@@ -382,14 +382,96 @@ func (c *ColFile) AddRamp(x0, z0, x1, z1, y0, y1 float64, axis int) [4]Vec {
 		}
 		c.Tris = append(c.Tris, ColTri{V: t, N: triNormal(t), Attr: attr})
 	}
-	// walls along the slope only
+	// walls along the slope only; the ends connect to whatever is there
+	var ends [][2]Vec
 	for _, e := range c.OpenEdges(map[int]bool{base: true, base + 1: true}) {
 		dx, dz := math.Abs(e.D.X), math.Abs(e.D.Z)
 		alongX := dx > dz
 		if (axis < 2) == alongX {
 			c.Edges = append(c.Edges, e)
+		} else {
+			ends = append(ends, [2]Vec{e.P, e.P.Add(e.D)})
 		}
+	}
+	for _, e := range ends {
+		c.OpenSeam(e[0], e[1])
 	}
 	c.RecalcBounds()
 	return q
+}
+
+// overlap is the length two edges share when they lie on the same line at
+// the same height (within tol), else 0.
+func edgeOverlap(a0, a1, b0, b1 Vec, tol float64) float64 {
+	d := a1.Sub(a0)
+	d.Y = 0
+	l := d.Len()
+	if l < 1e-6 {
+		return 0
+	}
+	u := Vec{d.X / l, 0, d.Z / l}
+	dist := func(p Vec) float64 { // distance of p from the line through a0
+		q := p.Sub(a0)
+		return math.Abs(q.X*u.Z - q.Z*u.X)
+	}
+	if dist(b0) > tol || dist(b1) > tol || math.Abs(b0.Y-a0.Y) > 0.35 || math.Abs(b1.Y-a1.Y) > 0.35 && math.Abs(b1.Y-a0.Y) > 0.35 {
+		return 0
+	}
+	t0 := (b0.X-a0.X)*u.X + (b0.Z-a0.Z)*u.Z
+	t1 := (b1.X-a0.X)*u.X + (b1.Z-a0.Z)*u.Z
+	if t0 > t1 {
+		t0, t1 = t1, t0
+	}
+	return math.Max(0, math.Min(l, t1)-math.Max(0, t0))
+}
+
+// OpenSeam removes walls lying along the segment a-b (e.g. where a ramp
+// meets the ground). It returns how many walls were removed.
+func (c *ColFile) OpenSeam(a, b Vec) int {
+	n := 0
+	keep := c.Edges[:0]
+	for _, e := range c.Edges {
+		q := e.P.Add(e.D)
+		el := math.Hypot(e.D.X, e.D.Z)
+		if el > 0 && edgeOverlap(a, b, e.P, q, 0.08) >= 0.6*el {
+			n++
+			continue
+		}
+		keep = append(keep, e)
+	}
+	c.Edges = keep
+	return n
+}
+
+// MergeSeams removes pairs of walls where new floor (edges from index
+// first on) meets existing floor at the same height: both walls face each
+// other along the same line.
+func (c *ColFile) MergeSeams(first int) int {
+	drop := map[int]bool{}
+	for i := first; i < len(c.Edges); i++ {
+		e := c.Edges[i]
+		el := math.Hypot(e.D.X, e.D.Z)
+		for j := 0; j < first; j++ {
+			if drop[j] {
+				continue
+			}
+			o := c.Edges[j]
+			if e.N.X*o.N.X+e.N.Z*o.N.Z > -0.9 { // must face each other
+				continue
+			}
+			ol := math.Hypot(o.D.X, o.D.Z)
+			ov := edgeOverlap(e.P, e.P.Add(e.D), o.P, o.P.Add(o.D), 0.08)
+			if ov >= 0.6*math.Min(el, ol) {
+				drop[i], drop[j] = true, true
+			}
+		}
+	}
+	keep := c.Edges[:0]
+	for i, e := range c.Edges {
+		if !drop[i] {
+			keep = append(keep, e)
+		}
+	}
+	c.Edges = keep
+	return len(drop) / 2
 }

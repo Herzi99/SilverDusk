@@ -41,3 +41,8 @@ the opening scene looks along −z. Matthew stands at about (6..8, 3, −6.5) in
 - The tiles cover more land than is playable (west and south-west continents are built but unreachable).
 - Grid size is not a file-name string in code; tiles are probably addressed by index (x*12+z) with
   the dimensions as constants in code – growing the grid needs those constants patched.
+
+## Player position (EU ROM, DeSmuME)
+fx32 x, y, z at 0x021e68cc while walking in goma_room_ent (found by walking along the ledge).
+tools/emu/run.py step `p` prints it. Used to check that Matthew climbs built stairs:
+ledge y=3 → stairs → platform end x=21.3, y=4.5.

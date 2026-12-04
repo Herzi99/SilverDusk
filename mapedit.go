@@ -515,11 +515,6 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 	if srcTri < 0 || srcTri >= len(src.Tris) || len(tris) == 0 {
 		return errors.New("no source triangle")
 	}
-	if len(m.pending) > 0 {
-		if err := m.Save(); err != nil {
-			return err
-		}
-	}
 	st := src.Tris[srcTri]
 	if st.mat == nil || st.mat.texName == "" {
 		return errors.New("the source surface has no texture")
@@ -537,32 +532,7 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 	if !ok1 || !ok2 {
 		return errors.New("pick a floor surface as texture source")
 	}
-	// source material record
-	sp, err := modelPartsOf(src.file)
-	if err != nil {
-		return err
-	}
-	smb, err := parseMatBlock(src.file[sp.bo:], sp.matB)
-	if err != nil {
-		return err
-	}
-	if st.matID < 0 || st.matID >= len(smb.Records) {
-		return errors.New("source material not found")
-	}
-	// textures
-	tfid, tfile, tcomp, tat, dt, err := m.texFile()
-	if err != nil {
-		return err
-	}
-	_, _, _, _, srcT, err := src.texFile()
-	if err != nil {
-		return err
-	}
-	tn, pn, err := dt.importTexture(srcT, st.mat.texName, st.mat.palName)
-	if err != nil {
-		return err
-	}
-	// anchor: where in this model the new shape is drawn
+	// lighting from this map's geometry next to the new surface
 	var c Vec
 	for _, t := range tris {
 		for _, v := range t {
@@ -571,31 +541,80 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 	}
 	n := float64(len(tris) * 3)
 	c = Vec{c.X / n, c.Y / n, c.Z / n}
-	anchor := m.nearestTri(c)
-	if anchor < 0 {
-		return errors.New("this map has no geometry to attach to")
+	col := uint32(0x7FFF)
+	if at := m.nearestTri(c); at >= 0 {
+		var r, g, b int
+		for _, v := range m.Tris[at].v {
+			r, g, b = r+int(v.c.R), g+int(v.c.G), b+int(v.c.B)
+		}
+		col = to555(color.NRGBA{uint8(r / 3), uint8(g / 3), uint8(b / 3), 255})
 	}
-	at := m.Tris[anchor]
-	var draw *shapeDraw
-	for i := range m.draws {
-		if m.draws[i].Shape == at.shape {
-			draw = &m.draws[i]
-			break
+	part := meshPart{MatID: st.matID, Tex: st.mat.texName, Pal: st.mat.palName}
+	add := func(t [3]Vec) {
+		nn := triNormal(t)
+		var mt [3]meshVert
+		for k, q := range t {
+			u, v := planeUV(q, nn)
+			mt[k] = meshVert{P: q, S: sa*u + sb*v, T: ta*u + tb*v, C: col}
+		}
+		part.Tris = append(part.Tris, mt)
+	}
+	for _, t := range tris {
+		nn := triNormal(t)
+		if math.Abs(nn.Y) >= 0.7 && nn.Y < 0 {
+			t[1], t[2] = t[2], t[1]
+		}
+		add(t)
+		if doubleSided {
+			add([3]Vec{t[0], t[2], t[1]})
 		}
 	}
-	if draw == nil {
-		return errors.New("anchor shape is never drawn")
-	}
-	inv, ok := invAffine(draw.VM)
-	if !ok {
-		return errors.New("anchor matrix cannot be inverted")
-	}
-	var r, g, bb int
-	for _, v := range at.v {
-		r, g, bb = r+int(v.c.R), g+int(v.c.G), bb+int(v.c.B)
-	}
-	col := to555(color.NRGBA{uint8(r / 3), uint8(g / 3), uint8(bb / 3), 255})
+	return m.addParts(src, []meshPart{part})
+}
 
+type meshVert struct {
+	P    Vec
+	S, T float64 // texture coordinates in texels
+	C    uint32  // vertex colour, 15-bit
+}
+
+// meshPart is geometry drawn with one material of the source model.
+type meshPart struct {
+	MatID    int
+	Tex, Pal string
+	Tris     [][3]meshVert
+}
+
+// addParts adds geometry whose materials and textures come from model src
+// (which may be this map itself): textures and palettes are copied into
+// this map, each source material once, and every part becomes a new shape
+// drawn right after the nearest existing shape, so it shares that shape's
+// node (culling box, matrix).
+func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
+	if len(parts) == 0 {
+		return errors.New("nothing to add")
+	}
+	if len(m.pending) > 0 {
+		if err := m.Save(); err != nil {
+			return err
+		}
+	}
+	sp, err := modelPartsOf(src.file)
+	if err != nil {
+		return err
+	}
+	smb, err := parseMatBlock(src.file[sp.bo:], sp.matB)
+	if err != nil {
+		return err
+	}
+	tfid, tfile, tcomp, tat, dt, err := m.texFile()
+	if err != nil {
+		return err
+	}
+	_, _, _, _, srcT, err := src.texFile()
+	if err != nil {
+		return err
+	}
 	p, err := modelPartsOf(m.file)
 	if err != nil {
 		return err
@@ -609,12 +628,12 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 	if err != nil {
 		return err
 	}
-	if len(mb.Records) >= 255 || len(shapes) >= 255 {
-		return errors.New("this map has too many materials or shapes")
-	}
-	// material
-	newMat := len(mb.Records)
-	has := func(s string) bool {
+	nodes := shapeNodes(m.bmd())
+	type ins struct{ mat, shape int }
+	inserts := map[int][]ins{} // anchor shape -> new draws
+	newMats := map[int]int{}   // source material -> material here
+	texDone := map[string][2]string{}
+	hasMat := func(s string) bool {
 		for _, x := range mb.Names {
 			if x == s {
 				return true
@@ -622,49 +641,7 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 		}
 		return false
 	}
-	mb.Names = append(mb.Names, uniqueName("dl_"+tn, has))
-	mb.Records = append(mb.Records, append([]byte(nil), smb.Records[st.matID]...))
-	mb.bind(&mb.TexBinds, tn, newMat)
-	if pn != "" {
-		mb.bind(&mb.PalBinds, pn, newMat)
-	}
-	// shape with its display list
-	var dl []byte
-	word := func(v uint32) { dl = le.AppendUint32(dl, v) }
-	word(0x00000040)
-	word(0)
-	var all [][3]Vec
-	for _, t := range tris {
-		n := triNormal(t)
-		if math.Abs(n.Y) >= 0.7 && n.Y < 0 {
-			t[1], t[2] = t[2], t[1]
-		}
-		all = append(all, t)
-		if doubleSided {
-			all = append(all, [3]Vec{t[0], t[2], t[1]})
-		}
-	}
-	for _, t := range all {
-		n := triNormal(t)
-		for _, q := range t {
-			lx, ly, lz := inv.apply(q.X, q.Y, q.Z)
-			lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
-			if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
-				return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.X, q.Y, q.Z)
-			}
-			u, v := planeUV(q, n)
-			s := sa*u + sb*v
-			tt := ta*u + tb*v
-			word(0x00232220)
-			word(col)
-			word(uint32(uint16(int16(clampf(s*16, -32768, 32767)))) | uint32(uint16(int16(clampf(tt*16, -32768, 32767))))<<16)
-			word(uint32(uint16(int16(math.Round(lx*4096)))) | uint32(uint16(int16(math.Round(ly*4096))))<<16)
-			word(uint32(uint16(int16(math.Round(lz * 4096)))))
-		}
-	}
-	word(0x00000041)
-	newShape := len(shapes)
-	hasS := func(s string) bool {
+	hasShape := func(s string) bool {
 		for _, x := range shapes {
 			if x.Name == s {
 				return true
@@ -672,24 +649,132 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 		}
 		return false
 	}
-	shapes = append(shapes, shapeRec{uniqueName(fmt.Sprintf("polygon%d", newShape), hasS), append([]byte(nil), shapes[at.shape].Head...), dl})
-	// render command: draw it right after the anchor shape, then restore
-	pos, curMat := sbcAfterShape(b, p.sbc, p.matB, at.shape)
-	if pos < 0 {
+	for _, part := range parts {
+		if len(part.Tris) == 0 {
+			continue
+		}
+		if part.MatID < 0 || part.MatID >= len(smb.Records) {
+			return errors.New("source material not found")
+		}
+		mat, ok := newMats[part.MatID]
+		if !ok {
+			names, ok := texDone[part.Tex+"/"+part.Pal]
+			if !ok && part.Tex != "" {
+				tn, pn, err := dt.importTexture(srcT, part.Tex, part.Pal)
+				if err != nil {
+					return err
+				}
+				names = [2]string{tn, pn}
+				texDone[part.Tex+"/"+part.Pal] = names
+			}
+			if len(mb.Records) >= 255 {
+				return errors.New("this map has too many materials or shapes")
+			}
+			mat = len(mb.Records)
+			mb.Names = append(mb.Names, uniqueName("dl_"+smb.Names[part.MatID], hasMat))
+			mb.Records = append(mb.Records, append([]byte(nil), smb.Records[part.MatID]...))
+			if names[0] != "" {
+				mb.bind(&mb.TexBinds, names[0], mat)
+			}
+			if names[1] != "" {
+				mb.bind(&mb.PalBinds, names[1], mat)
+			}
+			newMats[part.MatID] = mat
+		}
+		// anchor shape near the part's centre
+		var c Vec
+		for _, t := range part.Tris {
+			for _, v := range t {
+				c = c.Add(v.P)
+			}
+		}
+		nv := float64(len(part.Tris) * 3)
+		c = Vec{c.X / nv, c.Y / nv, c.Z / nv}
+		anchor := m.nearestTri(c)
+		if anchor < 0 {
+			return errors.New("this map has no geometry to attach to")
+		}
+		ash := m.Tris[anchor].shape
+		var draw *shapeDraw
+		for i := range m.draws {
+			if m.draws[i].Shape == ash {
+				draw = &m.draws[i]
+				break
+			}
+		}
+		if draw == nil {
+			return errors.New("anchor shape is never drawn")
+		}
+		inv, ok := invAffine(draw.VM)
+		if !ok {
+			return errors.New("anchor matrix cannot be inverted")
+		}
+		var dl []byte
+		word := func(v uint32) { dl = le.AppendUint32(dl, v) }
+		word(0x00000040)
+		word(0)
+		for _, t := range part.Tris {
+			for _, q := range t {
+				lx, ly, lz := inv.apply(q.P.X, q.P.Y, q.P.Z)
+				lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
+				if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
+					return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.P.X, q.P.Y, q.P.Z)
+				}
+				word(0x00232220)
+				word(q.C)
+				word(uint32(uint16(int16(clampf(q.S*16, -32768, 32767)))) | uint32(uint16(int16(clampf(q.T*16, -32768, 32767))))<<16)
+				word(uint32(uint16(int16(math.Round(lx*4096)))) | uint32(uint16(int16(math.Round(ly*4096))))<<16)
+				word(uint32(uint16(int16(math.Round(lz * 4096)))))
+			}
+			m.grow[nodes[ash]] = append(m.grow[nodes[ash]], t[0].P, t[1].P, t[2].P)
+		}
+		word(0x00000041)
+		if len(shapes) >= 255 {
+			return errors.New("this map has too many materials or shapes")
+		}
+		ns := len(shapes)
+		shapes = append(shapes, shapeRec{uniqueName(fmt.Sprintf("polygon%d", ns), hasShape), append([]byte(nil), shapes[ash].Head...), dl})
+		inserts[ash] = append(inserts[ash], ins{mat, ns})
+	}
+	// render commands: after each anchor's first draw, draw the new shapes,
+	// then restore the material that was active there
+	sbc := b[p.sbc:p.matB]
+	var out []byte
+	done := map[int]bool{}
+	mat := -1
+	q := 0
+	for q < len(sbc) {
+		op := sbc[q]
+		n := sbcLen(sbc, q)
+		if n <= 0 {
+			out = append(out, sbc[q:]...)
+			break
+		}
+		out = append(out, sbc[q:q+n]...)
+		switch op & 0x1F {
+		case 0x04:
+			mat = int(sbc[q+1])
+		case 0x05:
+			sh := int(sbc[q+1])
+			if list, ok := inserts[sh]; ok && !done[sh] {
+				done[sh] = true
+				for _, x := range list {
+					out = append(out, 0x04, byte(x.mat), 0x05, byte(x.shape))
+				}
+				if mat >= 0 {
+					out = append(out, 0x04, byte(mat))
+				}
+			}
+		}
+		q += n
+		if op&0x1F == 0x01 {
+			break
+		}
+	}
+	if len(done) != len(inserts) {
 		return errors.New("anchor shape not found in the render commands")
 	}
-	ins := []byte{0x04, byte(newMat), 0x05, byte(newShape)}
-	if curMat >= 0 {
-		ins = append(ins, 0x04, byte(curMat))
-	}
-	sbc := append(append(append([]byte(nil), b[p.sbc:pos]...), ins...), b[pos:p.matB]...)
-	// the SBC is followed by padding up to the material block: drop trailing zeros we pushed past
-	m.file = p.replace(trimSBC(sbc), mb.build(), buildShapes(shapes))
-	node := shapeNodes(m.bmd())[at.shape]
-	for _, t := range tris {
-		m.grow[node] = append(m.grow[node], t[:]...)
-	}
-	// textures back into the ROM
+	m.file = p.replace(out, mb.build(), buildShapes(shapes))
 	nt := dt.build()
 	nf := append(append([]byte(nil), tfile[:tat]...), nt...)
 	le.PutUint32(nf[8:], uint32(len(nf))) // BTX0 file size
@@ -699,6 +784,46 @@ func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSi
 		m.rom.SetFile(tfid, nf)
 	}
 	return m.decode()
+}
+
+// sbcLen is the length of the render command at q (0 if unknown).
+func sbcLen(s []byte, q int) int {
+	op := s[q]
+	switch op & 0x1F {
+	case 0x00, 0x01, 0x0B:
+		return 1
+	case 0x02:
+		return 3
+	case 0x03, 0x04, 0x05:
+		return 2
+	case 0x06:
+		n := 4
+		if op&0x20 != 0 {
+			n++
+		}
+		if op&0x40 != 0 {
+			n++
+		}
+		return n
+	case 0x07, 0x08:
+		n := 2
+		if op&0x20 != 0 {
+			n++
+		}
+		if op&0x40 != 0 {
+			n++
+		}
+		return n
+	case 0x09:
+		if q+2 < len(s) {
+			return 3 + int(s[q+2])*3
+		}
+	case 0x0A:
+		return 9
+	case 0x0C, 0x0D:
+		return 3
+	}
+	return 0
 }
 
 // trimSBC cuts the render commands after their end command (0x01); the

@@ -1,7 +1,7 @@
 # Drives the emulator: python3 run.py ROM PLAN OUTDIR [STATEIN] [STATEOUT]
 # PLAN: comma list of steps  "a:600" mash A for 600 frames, "w:300" wait,
 #       "s" screenshot, "start:60", "up:30","down:30","left:30","right:30","b:60"
-import sys, time, os
+import sys, time, os, struct
 from desmume.emulator import DeSmuME
 from desmume.controls import Keys, keymask
 rom, plan, outdir = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -30,7 +30,12 @@ def step(frames, key=None, mash=False):
         n += 1
     if key is not None:
         emu.input.keypad_rm_key(keymask(key))
+POS = 0x021e68cc
 for s in plan.split(","):
+    if s == "p":
+        v = struct.unpack("<3i", bytes(emu.memory.unsigned[POS:POS + 12]))
+        print("pos", n, tuple(round(x / 4096, 2) for x in v), flush=True)
+        continue
     if s == "s":
         shot += 1
         emu.screenshot().save(f"{outdir}/{shot:03d}.png")

@@ -400,20 +400,6 @@ func (t *tex0) importTexture(src *tex0, tex, pal string) (string, string, error)
 		}
 		palBytes = src.palSlice(pi, fmtc)
 	}
-	// reuse an identical texture
-	for i, n := range t.Tex.Names {
-		p := le.Uint32(t.Tex.Data[i])
-		_, _, f2, s2 := texSize(p)
-		o := int(p&0xFFFF) << 3
-		if f2 == fmtc && s2 == size && o+size <= len(t.texData) && bytes.Equal(t.texData[o:o+size], pix) && n == tex {
-			for j, pn := range t.Pal.Names {
-				po := int(le.Uint16(t.Pal.Data[j])) << 3
-				if pn == pal && po+len(palBytes) <= len(t.palData) && bytes.Equal(t.palData[po:po+len(palBytes)], palBytes) {
-					return n, pn, nil
-				}
-			}
-		}
-	}
 	has := func(d *NDict) func(string) bool {
 		return func(s string) bool {
 			for _, n := range d.Names {
@@ -423,6 +409,41 @@ func (t *tex0) importTexture(src *tex0, tex, pal string) (string, string, error)
 			}
 			return false
 		}
+	}
+	// reuse identical pixels and palette already in this map, whatever their name
+	findPal := func() string {
+		for j, pn := range t.Pal.Names {
+			po := int(le.Uint16(t.Pal.Data[j])) << 3
+			if po+len(palBytes) <= len(t.palData) && bytes.Equal(t.palData[po:po+len(palBytes)], palBytes) {
+				return pn
+			}
+		}
+		return ""
+	}
+	for i, n := range t.Tex.Names {
+		p := le.Uint32(t.Tex.Data[i])
+		_, _, f2, s2 := texSize(p)
+		o := int(p&0xFFFF) << 3
+		if f2 != fmtc || s2 != size || o+size > len(t.texData) || !bytes.Equal(t.texData[o:o+size], pix) {
+			continue
+		}
+		if pi < 0 {
+			return n, "", nil
+		}
+		if pn := findPal(); pn != "" {
+			return n, pn, nil
+		}
+		// same pixels, new palette
+		pn := uniqueName(pal, has(t.Pal))
+		t.palData = pad8(t.palData)
+		po := len(t.palData)
+		t.palData = append(t.palData, palBytes...)
+		t.palData = pad8(t.palData)
+		pe := append([]byte(nil), src.Pal.Data[pi]...)
+		le.PutUint16(pe, uint16(po>>3))
+		t.Pal.Names = append(t.Pal.Names, pn)
+		t.Pal.Data = append(t.Pal.Data, pe)
+		return n, pn, nil
 	}
 	tn := uniqueName(tex, has(t.Tex))
 	t.texData = pad8(t.texData)
