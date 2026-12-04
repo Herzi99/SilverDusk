@@ -347,7 +347,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 	})
 
 	modelPathOK := func(p string) bool {
-		return strings.HasPrefix(p, "model/btlchr/en/") || strings.HasPrefix(p, "mapdata/flmap/")
+		return a.rom.modelPathOK(p) || strings.HasPrefix(p, "mapdata/flmap/")
 	}
 	mux.HandleFunc("/api/models/swap", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -360,8 +360,8 @@ func (a *App) routes2(mux *http.ServeMux) {
 		if !need(w) {
 			return
 		}
-		tf, ok1 := a.rom.ByName[modelPath(req.Target)]
-		sf, ok2 := a.rom.ByName[modelPath(req.Source)]
+		tf, ok1 := a.rom.ByName[a.rom.modelPath(req.Target)]
+		sf, ok2 := a.rom.ByName[a.rom.modelPath(req.Source)]
 		if !ok1 || !ok2 {
 			fail(w, errors.New("unknown model"))
 			return
@@ -378,7 +378,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 			return
 		}
 		folder := r.URL.Query().Get("folder")
-		fid, ok := a.rom.ByName[modelPath(folder)]
+		fid, ok := a.rom.ByName[a.rom.modelPath(folder)]
 		if !ok {
 			fail(w, errors.New("unknown model"))
 			return
@@ -408,7 +408,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 			return
 		}
 		folder := r.URL.Query().Get("folder")
-		c, err := a.rom.modelContainer(modelPath(folder))
+		c, err := a.rom.modelContainer(a.rom.modelPath(folder))
 		if err != nil {
 			fail(w, err)
 			return
@@ -460,7 +460,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 			return
 		}
 		folder := r.URL.Query().Get("folder")
-		path := modelPath(folder)
+		path := a.rom.modelPath(folder)
 		if r.URL.Query().Get("map") == "1" {
 			path = "mapdata/flmap/" + folder + "/" + folder + ".nsbmd"
 		}
@@ -480,7 +480,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 			base := "mapdata/flmap/" + folder + "/" + folder
 			return base + ".nsbtx", materialBinding(loadBMDFile(a.rom, base+".nsbmd"))
 		}
-		return modelPath(folder), nil
+		return a.rom.modelPath(folder), nil
 	}
 	mux.HandleFunc("/api/models/textures", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -819,7 +819,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 			return
 		}
 		g := a.game
-		kfid := a.rom.ByName["data/msg/msg_kernel.dat1"]
+		kfid := a.rom.ByName[msgPath("kernel", g.Lang)]
 		if r.Method == "POST" {
 			var req struct {
 				Items     []Item            `json:"items"`
@@ -869,6 +869,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 				}
 				a.rom.SetFile(kfid, nb)
 				if k2, err := msgStrings(nb); err == nil {
+					g.kernelText = k2
 					for i := range g.Items {
 						g.Items[i] = at(k2, 181+i)
 					}

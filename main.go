@@ -24,6 +24,7 @@ var webFS embed.FS
 type Config struct {
 	LastROM string         `json:"lastRom"`
 	LastOut string         `json:"lastOut"`
+	Lang    int            `json:"lang,omitempty"`
 	Models  map[int]string `json:"models"`
 }
 
@@ -83,7 +84,7 @@ func fail(w http.ResponseWriter, err error) {
 
 func (a *App) payload() map[string]interface{} {
 	var folders []string
-	for _, n := range a.rom.FilesUnder("model/btlchr/en/") {
+	for _, n := range a.rom.FilesUnder(a.rom.ModelDir()) {
 		if strings.HasSuffix(n, ".cbarc") {
 			parts := strings.Split(n, "/")
 			folders = append(folders, parts[len(parts)-2])
@@ -102,6 +103,9 @@ func (a *App) payload() map[string]interface{} {
 		"models":       a.models(),
 		"modelFolders": folders,
 		"suggestOut":   a.suggestOut(),
+		"region":       a.game.Region,
+		"languages":    a.game.Region.Langs,
+		"lang":         a.game.Lang,
 	}
 }
 
@@ -129,7 +133,11 @@ func (a *App) open(path string) error {
 	if err != nil {
 		return err
 	}
-	g, err := LoadGame(r)
+	lang := a.cfg.Lang
+	if lang == 0 {
+		lang = 1
+	}
+	g, err := LoadGame(r, lang)
 	if err != nil {
 		return err
 	}
@@ -221,6 +229,35 @@ func (a *App) routes() *http.ServeMux {
 		p["loaded"] = true
 		writeJSON(w, p)
 	})
+	mux.HandleFunc("/api/lang", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Lang int }
+		json.NewDecoder(r.Body).Decode(&req)
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.game == nil {
+			fail(w, errors.New("no ROM loaded"))
+			return
+		}
+		if err := a.game.SetLang(req.Lang); err != nil {
+			fail(w, err)
+			return
+		}
+		a.sprites = map[string][]byte{}
+		a.cfg.Lang = a.game.Lang
+		a.saveConfig()
+		p := a.payload()
+		p["loaded"] = true
+		writeJSON(w, p)
+	})
+	mux.HandleFunc("/api/region", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.game == nil {
+			fail(w, errors.New("no ROM loaded"))
+			return
+		}
+		writeJSON(w, a.game.Report())
+	})
 	mux.HandleFunc("/api/save", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Enemies []Enemy    `json:"enemies"`
@@ -296,7 +333,7 @@ func (a *App) routes() *http.ServeMux {
 		}
 		if !ok {
 			var err error
-			b, err = RenderEnemyModel(rom, modelPath(folder), size)
+			b, err = RenderEnemyModel(rom, rom.modelPath(folder), size)
 			if err != nil {
 				http.NotFound(w, r)
 				return
@@ -418,6 +455,10 @@ func openWindow(url string) {
 }
 
 func main() {
+	if len(os.Args) > 2 && os.Args[1] == "--region" {
+		regionProbe(os.Args[2])
+		return
+	}
 	if len(os.Args) > 2 && os.Args[1] == "--selftest" {
 		selftest(os.Args[2])
 		return

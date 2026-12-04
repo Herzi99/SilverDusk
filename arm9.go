@@ -6,10 +6,8 @@ import (
 )
 
 const (
-	itemTable  = 0x64a4c
 	itemCount  = 278
 	itemSize   = 28
-	abilTable  = 0x62d54
 	abilCount  = 618
 	abilSize   = 12
 	modMarker  = 0xDEC00621
@@ -92,8 +90,13 @@ func (g *Game) loadArm9() error {
 		g.arm9 = dec
 	}
 	g.arm9Params = po
-	if raw2 := g.rom.RawAt(int(le.Uint32(g.rom.Data[0x20:]))+0x1178, len(ffOrig)); bytes.Equal(raw2, ffPatch) {
-		copy(g.arm9[0x1178:], ffPatch)
+	if ff := g.L.FastTextOff; ff >= 0 {
+		if raw2 := g.rom.RawAt(g.rom.arm9Off()+ff, len(ffOrig)); bytes.Equal(raw2, ffPatch) {
+			copy(g.arm9[ff:], ffPatch)
+		}
+	}
+	if !g.Region.Verified {
+		g.L.ItemTable, g.L.AbilTable = detectItems(g.arm9, &g.Region.Notes)
 	}
 	return nil
 }
@@ -135,9 +138,12 @@ func (g *Game) ItemList() ([]Item, error) {
 	if err := g.loadArm9(); err != nil {
 		return nil, err
 	}
+	if g.L.ItemTable < 0 {
+		return nil, errors.New("item table not found in this ROM")
+	}
 	var out []Item
 	for i := 0; i < itemCount; i++ {
-		b := g.arm9[itemTable+i*itemSize:]
+		b := g.arm9[g.L.ItemTable+i*itemSize:]
 		it := Item{ID: int(le.Uint16(b)), Price: int(le.Uint16(b[2:])), Icon: int(le.Uint16(b[4:])), Kind: int(b[6]), Flags: int(b[7]),
 			Equip: int(le.Uint16(b[8:])), Attack: int(le.Uint16(b[10:])), Defense: int(b[12]), UseFlag: int(b[13]), UseAbil: int(le.Uint16(b[14:])),
 			Element: int(b[16]), Class: int(b[17]), Rank: int(b[18])}
@@ -153,11 +159,14 @@ func (g *Game) ItemList() ([]Item, error) {
 }
 
 func (g *Game) SetItems(items []Item) {
+	if g.arm9 == nil || g.L.ItemTable < 0 {
+		return
+	}
 	for _, it := range items {
 		if it.ID < 0 || it.ID >= itemCount {
 			continue
 		}
-		b := g.arm9[itemTable+it.ID*itemSize:]
+		b := g.arm9[g.L.ItemTable+it.ID*itemSize:]
 		le.PutUint16(b[2:], uint16(clamp(it.Price, 0, 65535)))
 		le.PutUint16(b[4:], uint16(clamp(it.Icon, 0, 65535)))
 		b[6] = byte(clamp(it.Kind, 0, 255))
@@ -181,9 +190,12 @@ func (g *Game) Abilities2() ([]Ability, error) {
 	if err := g.loadArm9(); err != nil {
 		return nil, err
 	}
+	if g.L.AbilTable < 0 {
+		return nil, errors.New("Psynergy table not found in this ROM")
+	}
 	var out []Ability
 	for i := 0; i < abilCount; i++ {
-		b := g.arm9[abilTable+i*abilSize:]
+		b := g.arm9[g.L.AbilTable+i*abilSize:]
 		a := Ability{ID: i, Target: int(b[0]), Type: int(b[1]), Element: int(b[2]), Effect: int(b[3]), Anim: int(le.Uint16(b[4:])), Unk6: int(b[6]),
 			Class: int(b[7]), Range: int(b[8]), PP: int(b[9]), Power: int(le.Uint16(b[10:]))}
 		if i < len(g.Abilities) {
@@ -195,11 +207,14 @@ func (g *Game) Abilities2() ([]Ability, error) {
 }
 
 func (g *Game) SetAbilities(ab []Ability) {
+	if g.arm9 == nil || g.L.AbilTable < 0 {
+		return
+	}
 	for _, a := range ab {
 		if a.ID < 0 || a.ID >= abilCount {
 			continue
 		}
-		b := g.arm9[abilTable+a.ID*abilSize:]
+		b := g.arm9[g.L.AbilTable+a.ID*abilSize:]
 		b[0] = byte(clamp(a.Target, 0, 255))
 		b[1] = byte(clamp(a.Type, 0, 255))
 		b[2] = byte(clamp(a.Element, 0, 255))

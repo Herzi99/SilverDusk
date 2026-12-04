@@ -9,6 +9,10 @@
 body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 "Noto Sans","DejaVu Sans",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:linear-gradient(#2a2238,#1b1724);border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:17px;color:var(--gold2);letter-spacing:1px}
+header .reg{font-size:11px;padding:2px 7px;border-radius:9px;border:1px solid var(--line);color:var(--dim);cursor:pointer;white-space:nowrap}
+header .reg.eu{color:var(--blue);border-color:var(--blue)}
+header .reg:empty{display:none}
+header select{max-width:120px}
 header .rom{color:var(--dim);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav{display:flex;gap:2px;padding:0 14px;background:#1a1722;border-bottom:1px solid var(--line)}
 nav button{background:none;border:none;color:var(--dim);padding:9px 16px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent}
@@ -101,7 +105,7 @@ table.el th{color:var(--dim);font-weight:normal;font-size:11px}
 .start h2{color:var(--gold2)}
 .start .row2{display:flex;gap:8px;margin-top:14px}
 .start .row2 input{flex:1}
-#toast{position:fixed;bottom:16px;right:16px;background:#2a2338;border:1px solid var(--gold);padding:10px 14px;border-radius:8px;display:none;max-width:460px;z-index:10}
+#toast{position:fixed;bottom:16px;right:16px;background:#2a2338;border:1px solid var(--gold);padding:10px 14px;border-radius:8px;display:none;max-width:460px;z-index:10;white-space:pre-line}
 #toast.err{border-color:var(--red)}
 .savebox{max-width:760px}
 .savebox .row2{display:flex;gap:8px}
@@ -137,7 +141,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 </style>
 </head>
 <body>
-<header><h1>DAWNLAB</h1><div class="rom" id="romName">No ROM loaded</div><button class="b" onclick="openRomDialog()">Open ROM</button><button class="b gold" onclick="tab('save')">Save ROM</button></header>
+<header><h1>DAWNLAB</h1><div class="rom" id="romName">No ROM loaded</div><span class="reg" id="regBadge" onclick="regionInfo()" title="Region and detection details"></span><select id="glang" title="Language for enemy, item and Psynergy names" onchange="setLang(this.value)" style="display:none"></select><button class="b" onclick="openRomDialog()">Open ROM</button><button class="b gold" onclick="tab('save')">Save ROM</button></header>
 <nav id="nav">
 <button data-t="enemies" class="on">Enemies</button>
 <button data-t="areas">Map View</button>
@@ -156,8 +160,8 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <main>
 <section id="s-start" class="on"><div class="start">
 <h2>Golden Sun: Dark Dawn editor</h2>
-<p class="note">Open your Golden Sun Dark Dawn (USA) ROM. Your original file is never changed, the edited game is saved as a new ROM.</p>
-<div class="row2"><input id="romPath" placeholder="/home/you/roms/Golden Sun - Dark Dawn (USA) (En,Es).nds"><button class="b" onclick="browse('romPath',false)">Browse</button><button class="b gold" onclick="openRom()">Open</button></div>
+<p class="note">Open your Golden Sun Dark Dawn ROM (USA or Europe). Your original file is never changed, the edited game is saved as a new ROM.</p>
+<div class="row2"><input id="romPath" placeholder="/home/you/roms/Golden Sun - Dark Dawn (Europe) (En,Fr,De,Es,It).nds"><button class="b" onclick="browse('romPath',false)">Browse</button><button class="b gold" onclick="openRom()">Open</button></div>
 </div></section>
 <section id="s-enemies"><div class="list"><div class="search"><input id="eq" placeholder="Search enemies" oninput="drawEnemyList()"><select id="ef" onchange="drawEnemyList()"><option value="all">All</option><option value="wild">In encounters</option><option value="other">Bosses/other</option></select></div><div class="items" id="elist"></div></div><div class="edit" id="eedit"></div></section>
 <section id="s-areas"><div class="scroll" id="areas"></div></section>
@@ -169,7 +173,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <section id="s-models"><div class="scroll" style="display:flex;gap:16px;padding:0"><div style="flex:1;overflow-y:auto;padding:14px"><div class="toolbar"><input id="moq" placeholder="Search models" oninput="drawModels()"></div><div class="mgrid" id="mgrid"></div></div><div class="side" style="width:380px" id="mside"><p class="note">Pick a model.</p></div></div></section>
 <section id="s-music"><div class="scroll"><div class="card" id="songpanel" style="display:none"></div><div class="card"><h3>Songs (sequenced music)</h3><p class="note">MIDI exports play in any MIDI player. Imported MIDI files play with the instruments of the bank you choose (program numbers pick instruments from that bank, not General MIDI sounds). Use a MIDI text marker named loopStart to set the loop point.</p><div id="seqlist"></div></div>
 <div class="card"><h3>Summon audio streams</h3><p class="note">Replace with any PCM WAV (mono or stereo). It is resampled to 32728 Hz.</p><div id="strmlist"></div></div></div></section>
-<section id="s-text"><div class="list"><div class="search"><select id="tlang" onchange="loadTextFiles()"><option value="1">English</option><option value="5">Spanish</option></select><input id="tq" placeholder="Search all text" onkeydown="if(event.key==='Enter')textSearch()"></div><div class="items" id="tfiles"></div></div>
+<section id="s-text"><div class="list"><div class="search"><select id="tlang" onchange="loadTextFiles()"></select><input id="tq" placeholder="Search all text" onkeydown="if(event.key==='Enter')textSearch()"></div><div class="items" id="tfiles"></div></div>
 <div style="flex:1;display:flex;flex-direction:column;overflow:hidden"><div style="padding:10px 14px;border-bottom:1px solid var(--line)" id="tedit"><p class="note">Pick a text file or search. Codes like {F013} are game control codes (names, numbers, colors, pauses). Keep them as they are.</p></div><div class="items" id="tlines" style="flex:1"></div></div></section>
 <section id="s-items"><div class="scroll"><div class="toolbar"><select id="imode" onchange="drawItems()"><option value="items">Items and weapons</option><option value="free">Replaceable duplicate slots</option><option value="abil">Moves and Psynergy</option></select><input id="iq" placeholder="Search by name or #id" oninput="drawItems()"><button class="b gold" onclick="saveItems()">Apply changes</button><span class="note" id="icount"></span></div>
 <p class="note">Edit stats, then Apply changes and Save ROM. To make a new weapon, take an item slot you don't need (there are duplicates and unused slots), rename it and give it new stats. Element: 0 Venus, 1 Mercury, 2 Mars, 3 Jupiter, 4 none.</p>
@@ -248,9 +252,13 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.
 function tab(t){if(!S&&t!=='start'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
 async function browse(id,save){try{const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
+function langOpts(sel){return (S.languages||[]).map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('')}
+function drawRegion(){const r=S.region||{};const b=$('regBadge');b.textContent=r.name?`${r.name} · ${r.code}`:'';b.className='reg'+(r.verified?'':' eu');$('glang').innerHTML=langOpts(S.lang);$('glang').style.display=(S.languages||[]).length>1?'':'none';const tl=$('tlang'),old=+tl.value;tl.innerHTML=langOpts((S.languages||[]).some(l=>l.id===old)?old:S.lang);if(!r.verified)toast(`${r.name} ROM (${r.code}): tables were located automatically. Test-play your edits before sharing.`)}
+async function regionInfo(){try{const j=await api('/api/region');const L=j.layout,h=v=>v<0?'not found':'0x'+v.toString(16);toast(`${j.title} · ${j.code} · ${j.region.name}${j.region.verified?' (tested)':' (auto-detected)'}\nEnemies: overlay ${L.enemyOvl} @ ${h(L.enemyOff)}, groups @ ${h(L.groupOff)}, encounters @ ${h(L.encOff)}, items @ ${h(L.itemTable)}\n${(j.region.notes||[]).join('\n')}${j.missing&&j.missing.length?'\nDisabled: '+j.missing.join(', '):''}`,!j.region.verified&&j.missing&&j.missing.length)}catch(e){toast(e.message,1)}}
+async function setLang(v){try{const j=await api('/api/lang',{lang:+v});j.enemies.forEach((e,i)=>{if(S.enemies[i])S.enemies[i].name=e.name});S.abilities=j.abilities;S.abilityDesc=j.abilityDesc;S.items=j.items;S.modelFolders=j.modelFolders;S.lang=j.lang;if(IT){IT.items.forEach((it,i)=>it.name=j.items[i]||it.name);(IT.abilities||[]).forEach((a,i)=>a.name=j.abilities[i]||a.name)}const t=document.querySelector('#nav button.on');tab(t?t.dataset.t:'enemies')}catch(e){toast(e.message,1)}}
 async function openRom(){try{load(await api('/api/open',{path:$('romPath').value}));toast('ROM loaded')}catch(e){toast(e.message,1)}}
 async function reloadRom(){if(!S)return;if(dirty&&!confirm('Drop all unsaved edits?'))return;try{load(await api('/api/open',{path:S.rom}));toast('Reloaded from ROM')}catch(e){toast(e.message,1)}}
-function load(j){S=j;IT=null;SONG=null;CH=null;chSel=null;MAPS=null;MAP=null;MUS=null;TF=null;TCUR=null;ALLK=null;curModel=null;$('romName').textContent=j.rom;$('outPath').value=j.suggestOut;setDirty(false);computeUse();tab('enemies')}
+function load(j){S=j;IT=null;SONG=null;CH=null;chSel=null;MAPS=null;MAP=null;MUS=null;TF=null;TCUR=null;ALLK=null;curModel=null;$('romName').textContent=j.rom;drawRegion();$('outPath').value=j.suggestOut;setDirty(false);computeUse();tab('enemies')}
 const E=id=>S.enemies[id-11];
 function model(id){return S.models[id]||''}
 function spr(id,s){const m=model(id);return m?'/sprite/'+m+'.png?s='+(s||128):'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><text x="32" y="40" font-size="28" text-anchor="middle" fill="#666">?</text></svg>')}

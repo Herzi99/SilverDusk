@@ -8,18 +8,13 @@ import (
 )
 
 const (
-	enemyOvl      = 340
-	enemyOff      = 0x67ac
-	enemyFirst    = 11
-	enemyCount    = 221
-	enemySize     = 88
-	groupOff      = 0x386c
-	groupCount    = 503
-	groupSize     = 24
-	encOff        = 0xba180
-	encCount      = 146
-	encSize       = 28
-	areaListStart = 0xb9d38
+	enemyFirst = 11
+	enemyCount = 221
+	enemySize  = 88
+	groupCount = 503
+	groupSize  = 24
+	encCount   = 146
+	encSize    = 28
 )
 
 type Enemy struct {
@@ -82,6 +77,12 @@ type Game struct {
 	arm9Params int
 	arm9Dirty bool
 	narDirty  bool
+	narDone   bool
+	L         Layout
+	Region    Region
+	Lang      int
+	battleText []string
+	kernelText []string
 	Enemies   []Enemy    `json:"enemies"`
 	Groups    []Group    `json:"groups"`
 	Tables    []EncTable `json:"tables"`
@@ -132,49 +133,55 @@ func (r *ROM) overlay(id int) ([]byte, error) {
 	return lz40Decode(r.File(fid))
 }
 
-func LoadGame(r *ROM) (*Game, error) {
-	if r.Code != "BO5E" {
-		return nil, fmt.Errorf("this ROM is %q, DawnLab needs Golden Sun Dark Dawn USA (BO5E)", r.Code)
-	}
-	g := &Game{rom: r}
-	var err error
-	if g.ovEnemy, err = r.overlay(enemyOvl); err != nil {
-		return nil, err
-	}
-	if g.ovMain, err = r.overlay(0); err != nil {
-		return nil, err
-	}
-	if le.Uint32(g.ovEnemy[enemyOff:]) != enemyFirst || le.Uint32(g.ovEnemy[enemyOff+enemySize:]) != enemyFirst+1 {
-		return nil, errors.New("enemy table not where expected")
-	}
-	battle, err := msgStrings(r.File(r.ByName["data/msg/msg_battle.dat1"]))
+func LoadGame(r *ROM, lang int) (*Game, error) {
+	name, verified, err := regionName(r.Code)
 	if err != nil {
 		return nil, err
 	}
-	kernel, err := msgStrings(r.File(r.ByName["data/msg/msg_kernel.dat1"]))
-	if err != nil {
+	g := &Game{rom: r, L: usaLayout}
+	g.Region = Region{Code: r.Code, Name: name, Verified: verified, Langs: r.romLangs()}
+	notes := &g.Region.Notes
+	if !verified {
+		*notes = append(*notes, "positions found by scanning the ROM: check the results in a test play before sharing a patched ROM")
+	}
+	if len(g.Region.Langs) == 0 {
+		return nil, errors.New("no game text found in this ROM")
+	}
+	if verified {
+		// USA: the addresses DawnLab was built with, checked as before
+		if g.ovEnemy, err = r.overlay(g.L.EnemyOvl); err != nil {
+			return nil, err
+		}
+		o := g.L.EnemyOff
+		if le.Uint32(g.ovEnemy[o:]) != enemyFirst || le.Uint32(g.ovEnemy[o+enemySize:]) != enemyFirst+1 {
+			return nil, errors.New("enemy table not where expected")
+		}
+		if g.ovMain, err = r.overlay(0); err != nil {
+			return nil, err
+		}
+		g.narDone = true
+	} else {
+		if g.L.EnemyOvl, g.ovEnemy, g.L.EnemyOff, g.L.GroupOff, err = detectEnemyOverlay(r, notes); err != nil {
+			return nil, err
+		}
+		if g.ovMain, err = r.overlay(0); err != nil {
+			return nil, err
+		}
+		if g.L.EncOff, g.L.AreaListStart, err = detectEncounters(g.ovMain, notes); err != nil {
+			return nil, err
+		}
+		g.L.CamOff = detectCamera(g.ovMain, notes)
+		g.L.FastTextOff = detectFastText(r, notes)
+		g.L.ItemTable, g.L.AbilTable = -1, -1
+		g.L.NarOvl, g.L.NarOff = -1, -1
+	}
+	if err := g.SetLang(lang); err != nil {
 		return nil, err
 	}
-	if fid, ok := r.ByName["data/msg/msg_scenename.dat1"]; ok {
-		g.Scenes, _ = msgStrings(r.File(fid))
-	}
-	for i := 0; i <= 617; i++ {
-		g.Abilities = append(g.Abilities, at(kernel, 1015+i))
-		g.AbilDesc = append(g.AbilDesc, at(kernel, 1634+i))
-	}
-	g.Abilities[0] = "(none)"
-	for i := 0; i < 278; i++ {
-		g.Items = append(g.Items, at(kernel, 181+i))
-	}
-	g.Items[0] = "(none)"
 	e := g.ovEnemy
 	for i := 0; i < enemyCount; i++ {
-		o := enemyOff + i*enemySize
+		o := g.L.EnemyOff + i*enemySize
 		x := Enemy{ID: int(le.Uint32(e[o:]))}
-		x.Name = at(battle, 366+x.ID-enemyFirst)
-		if x.ID == enemyFirst {
-			x.Name = "(empty)"
-		}
 		x.Level = int(e[o+4])
 		x.LvFlag = int(e[o+5])
 		x.HP = int(le.Uint16(e[o+6:]))
@@ -203,7 +210,7 @@ func LoadGame(r *ROM) (*Game, error) {
 		g.Enemies = append(g.Enemies, x)
 	}
 	for i := 0; i < groupCount; i++ {
-		o := groupOff + i*groupSize
+		o := g.L.GroupOff + i*groupSize
 		gr := Group{ID: i, Kind: int(le.Uint32(e[o:]))}
 		for k := 0; k < 5; k++ {
 			p := o + 4 + k*4
@@ -213,7 +220,7 @@ func LoadGame(r *ROM) (*Game, error) {
 	}
 	m := g.ovMain
 	for i := 0; i < encCount; i++ {
-		o := encOff + i*encSize
+		o := g.L.EncOff + i*encSize
 		t := EncTable{ID: i, Rate: int(le.Uint16(m[o:])), Area: int(le.Uint16(m[o+2:]))}
 		for k := 0; k < 8; k++ {
 			t.Groups[k] = int(le.Uint16(m[o+4+k*2:]))
@@ -222,7 +229,7 @@ func LoadGame(r *ROM) (*Game, error) {
 		g.Tables = append(g.Tables, t)
 	}
 	var cur *Area
-	for p := areaListStart; p < encOff; p += 4 {
+	for p := g.L.AreaListStart; p < g.L.EncOff; p += 4 {
 		v := le.Uint32(m[p:])
 		if v&0x80000000 != 0 {
 			g.Areas = append(g.Areas, Area{Code: int(v & 0x7fffffff)})
@@ -231,7 +238,56 @@ func LoadGame(r *ROM) (*Game, error) {
 			cur.Maps = append(cur.Maps, int(v))
 		}
 	}
+	g.applyNames()
 	return g, nil
+}
+
+// SetLang loads enemy, item and Psynergy names from the given text language.
+// The ROM data is the same for every language, only the names change.
+func (g *Game) SetLang(lang int) error {
+	r := g.rom
+	if !r.hasLang(lang) {
+		lang = g.Region.Langs[0].ID
+		if r.hasLang(1) {
+			lang = 1
+		}
+	}
+	battle, err := msgStrings(r.File(r.ByName[msgPath("battle", lang)]))
+	if err != nil {
+		return fmt.Errorf("battle text: %w", err)
+	}
+	kernel, err := msgStrings(r.File(r.ByName[msgPath("kernel", lang)]))
+	if err != nil {
+		return fmt.Errorf("kernel text: %w", err)
+	}
+	g.Lang, r.Lang = lang, lang
+	g.battleText, g.kernelText = battle, kernel
+	g.Scenes = nil
+	if fid, ok := r.ByName[msgPath("scenename", lang)]; ok {
+		g.Scenes, _ = msgStrings(r.File(fid))
+	}
+	g.Abilities, g.AbilDesc, g.Items = nil, nil, nil
+	for i := 0; i <= 617; i++ {
+		g.Abilities = append(g.Abilities, at(kernel, 1015+i))
+		g.AbilDesc = append(g.AbilDesc, at(kernel, 1634+i))
+	}
+	g.Abilities[0] = "(none)"
+	for i := 0; i < 278; i++ {
+		g.Items = append(g.Items, at(kernel, 181+i))
+	}
+	g.Items[0] = "(none)"
+	g.applyNames()
+	return nil
+}
+
+func (g *Game) applyNames() {
+	for i := range g.Enemies {
+		x := &g.Enemies[i]
+		x.Name = at(g.battleText, 366+x.ID-enemyFirst)
+		if x.ID == enemyFirst {
+			x.Name = "(empty)"
+		}
+	}
 }
 
 func at(s []string, i int) string {
@@ -258,7 +314,7 @@ func (g *Game) Apply(enemies []Enemy, groups []Group, tables []EncTable) {
 		if i < 0 || i >= enemyCount {
 			continue
 		}
-		o := enemyOff + i*enemySize
+		o := g.L.EnemyOff + i*enemySize
 		e[o+4] = byte(clamp(x.Level, 0, 255))
 		e[o+5] = byte(clamp(x.LvFlag, 0, 255))
 		le.PutUint16(e[o+6:], uint16(clamp(x.HP, 0, 65535)))
@@ -289,7 +345,7 @@ func (g *Game) Apply(enemies []Enemy, groups []Group, tables []EncTable) {
 		if gr.ID < 0 || gr.ID >= groupCount {
 			continue
 		}
-		o := groupOff + gr.ID*groupSize
+		o := g.L.GroupOff + gr.ID*groupSize
 		le.PutUint32(e[o:], uint32(clamp(gr.Kind, 0, 255)))
 		for k := 0; k < 5; k++ {
 			p := o + 4 + k*4
@@ -307,7 +363,7 @@ func (g *Game) Apply(enemies []Enemy, groups []Group, tables []EncTable) {
 		if t.ID < 0 || t.ID >= encCount {
 			continue
 		}
-		o := encOff + t.ID*encSize
+		o := g.L.EncOff + t.ID*encSize
 		le.PutUint16(m[o:], uint16(clamp(t.Rate, 0, 255)))
 		le.PutUint16(m[o+2:], uint16(clamp(t.Area, 0, 999)))
 		for k := 0; k < 8; k++ {
@@ -328,10 +384,10 @@ func (g *Game) Apply(enemies []Enemy, groups []Group, tables []EncTable) {
 
 func (g *Game) Save(path string) error {
 	r := g.rom
-	r.SetFile(r.OvlFid[enemyOvl], lz40Encode(g.ovEnemy))
+	r.SetFile(r.OvlFid[g.L.EnemyOvl], lz40Encode(g.ovEnemy))
 	r.SetFile(r.OvlFid[0], lz40Encode(g.ovMain))
-	if g.narDirty && g.ovNar != nil {
-		r.SetFile(r.OvlFid[narOvl], lz40Encode(g.ovNar))
+	if g.narDirty && g.ovNar != nil && g.L.NarOvl >= 0 {
+		r.SetFile(r.OvlFid[g.L.NarOvl], lz40Encode(g.ovNar))
 	}
 	g.writeArm9()
 	out := r.Build()

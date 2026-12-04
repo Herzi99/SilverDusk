@@ -8,7 +8,7 @@ import (
 
 func a9Probe(path, out string) {
 	r, _ := LoadROM(path)
-	g, _ := LoadGame(r)
+	g, _ := LoadGame(r, 1)
 	if err := g.loadArm9(); err != nil {
 		fmt.Println(err)
 		return
@@ -25,7 +25,7 @@ func a9Probe(path, out string) {
 	g.SetAbilities(ab[39:40])
 	g.Save(out)
 	r2, _ := LoadROM(out)
-	g2, _ := LoadGame(r2)
+	g2, _ := LoadGame(r2, 1)
 	it2, err := g2.ItemList()
 	ab2, _ := g2.Abilities2()
 	fmt.Println("reload", err, it2[1].Attack, ab2[39].Power, "arm9 off", fmt.Sprintf("%x", le.Uint32(r2.Data[0x20:])))

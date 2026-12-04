@@ -74,7 +74,3 @@ func defaultModels() map[int]string {
 	}
 	return m
 }
-
-func modelPath(folder string) string {
-	return "model/btlchr/en/" + folder + "/" + folder + ".cbarc"
-}

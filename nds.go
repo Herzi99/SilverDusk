@@ -14,6 +14,7 @@ type ROM struct {
 	Path     string
 	Data     []byte
 	Code     string
+	Lang     int
 	FatOff   uint32
 	NumFiles int
 	Names    map[int]string
@@ -32,7 +33,7 @@ func LoadROM(path string) (*ROM, error) {
 	if len(d) < 0x200 {
 		return nil, errors.New("file too small")
 	}
-	r := &ROM{Path: path, Data: d, Names: map[int]string{}, ByName: map[string]int{}, OvlFid: map[int]int{}, patched: map[int][]byte{}, raw: map[int][]byte{}}
+	r := &ROM{Lang: 1, Path: path, Data: d, Names: map[int]string{}, ByName: map[string]int{}, OvlFid: map[int]int{}, patched: map[int][]byte{}, raw: map[int][]byte{}}
 	r.Code = string(d[0xC:0x10])
 	fntOff := le.Uint32(d[0x40:])
 	r.FatOff = le.Uint32(d[0x48:])
