@@ -18,13 +18,14 @@ import (
 	"time"
 )
 
-//go:embed web/index.html
+//go:embed web/index.html web/i18n.js
 var webFS embed.FS
 
 type Config struct {
 	LastROM string         `json:"lastRom"`
 	LastOut string         `json:"lastOut"`
 	Lang    int            `json:"lang,omitempty"`
+	UILang  string         `json:"uiLang,omitempty"`
 	Models  map[int]string `json:"models"`
 }
 
@@ -219,6 +220,11 @@ func (a *App) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	a.routes2(mux)
 	a.routesBuild(mux)
+	mux.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := webFS.ReadFile("web/i18n.js")
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(b)
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/index.html")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -282,6 +288,26 @@ func (a *App) routes() *http.ServeMux {
 		p := a.payload()
 		p["loaded"] = true
 		writeJSON(w, p)
+	})
+	mux.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if r.Method == "POST" {
+			var req struct {
+				UILang string `json:"uiLang"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				fail(w, err)
+				return
+			}
+			if req.UILang != "en" && req.UILang != "de" {
+				fail(w, errors.New("unknown interface language"))
+				return
+			}
+			a.cfg.UILang = req.UILang
+			a.saveConfig()
+		}
+		writeJSON(w, map[string]string{"uiLang": a.cfg.UILang})
 	})
 	mux.HandleFunc("/api/region", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()

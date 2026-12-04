@@ -14,10 +14,10 @@ header .reg.eu{color:var(--blue);border-color:var(--blue)}
 header .reg:empty{display:none}
 header select{max-width:120px}
 header .rom{color:var(--dim);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-nav{display:flex;gap:2px;padding:0 14px;background:#1a1722;border-bottom:1px solid var(--line)}
-nav button{background:none;border:none;color:var(--dim);padding:9px 16px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent}
+nav{display:flex;gap:2px;padding:0 14px;background:#1a1722;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+nav button{background:none;border:none;color:var(--dim);padding:9px 14px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav button.on{color:var(--gold2);border-bottom-color:var(--gold)}
-nav .dirty{margin-left:auto;align-self:center;color:var(--gold);font-size:12px}
+nav .dirty{margin-left:auto;align-self:center;color:var(--gold);font-size:12px;white-space:nowrap;padding-left:8px}
 main{flex:1;overflow:hidden;display:flex}
 section{display:none;flex:1;overflow:hidden}
 section.on{display:flex}
@@ -165,6 +165,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <button data-t="camera">Camera</button>
 <button data-t="diff">Difficulty</button>
 <button data-t="save">Save</button>
+<button data-t="settings">Settings</button>
 <span class="dirty" id="dirty"></span>
 </nav>
 <main>
@@ -238,6 +239,12 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class="card"><h3>Undo</h3><button class="b" onclick="reloadRom()">Reload everything from the ROM (drops unsaved edits)</button></div>
 </div></div></section>
+<section id="s-settings"><div class="scroll"><div class="savebox">
+<div class="card"><h3>Interface language</h3>
+<p class="note">Language of buttons, labels and messages in DawnLab. Names and game text come from the ROM; their language is chosen at the top right.</p>
+<div class="row2"><select id="uilang" onchange="setUILang(this.value,true).then(()=>toast('Language changed'))"><option value="en">English</option><option value="de">Deutsch</option></select></div>
+</div>
+</div></div></section>
 <section id="s-save"><div class="scroll"><div class="savebox">
 <div class="card"><h3>Save edited ROM</h3>
 <p class="note">Writes a new .nds with your changes. The original ROM is never overwritten.</p>
@@ -251,6 +258,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 </main>
 <div class="modal" id="modal"><div class="mbox"><div class="mh"><b id="mtitle"></b><input id="mq" placeholder="Search" oninput="drawPicker()"><button class="b" onclick="closeModal()">Close</button></div><div class="mb" id="mbody"></div></div></div>
 <div id="toast"></div>
+<script src="/i18n.js"></script>
 <script>
 const AD=i=>{const d=S.abilityDesc[i]||'';return /^[？?\s]*$/.test(d)?'':d};let S=null,cur=12,dirty=false,pickCb=null,pickMode='',EL=['Venus','Mercury','Mars','Jupiter','Neutral'];
 const $=id=>document.getElementById(id);
@@ -259,7 +267,7 @@ function setDirty(v){dirty=v;$('dirty').textContent=v?'● unsaved changes':''}
 async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'error');return j}
 setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-function tab(t){if(!S&&t!=='start'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
+function tab(t){if(!S&&t!=='start'&&t!=='settings'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
 async function browse(id,save){try{const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
 function langOpts(sel){return (S.languages||[]).map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('')}
@@ -285,7 +293,7 @@ function clampn(v,a,b){v=parseInt(v);if(isNaN(v))v=a;return Math.max(a,Math.min(
 let abilOpts='',itemOpts='';
 function buildOpts(){abilOpts=S.abilities.map((a,i)=>`<option value="${i}">${i} · ${esc(a||'?')}</option>`).join('');itemOpts=S.items.map((a,i)=>`<option value="${i}">${i} · ${esc(a||'?')}</option>`).join('')}
 function drawEnemy(){if(!S)return;if(!abilOpts)buildOpts();const e=E(cur);if(!e)return;const where=[];for(const [g,ts] of usedGroups)if(S.groups[g].slots.some(s=>s.enemy===e.id))where.push(...ts.map(t=>S.tables[t].area));const areas=[...new Set(where)].sort((a,b)=>a-b);
-let h=`<div class="card hero"><img src="${spr(e.id,256)}" id="bigspr"><div style="flex:1"><h2>${esc(e.name)}</h2><div class="sub">#${e.id} · ${areas.length?'appears in area '+areas.join(', '):'not in any random encounter (boss, event or unused)'}</div>
+let h=`<div class="card hero"><img src="${spr(e.id,256)}" id="bigspr"><div style="flex:1"><h2 data-noi18n>${esc(e.name)}</h2><div class="sub">#${e.id} · ${areas.length?'appears in area '+areas.join(', '):'not in any random encounter (boss, event or unused)'}</div>
 <div class="grid">${num('Level','level',0,255)}${num('Actions per turn','turns',1,9)}${num('HP regen / turn','hpregen',0,255)}${num('PP regen / turn','ppregen',0,255)}
 <div class="f"><label>Model (picture)</label><select onchange="setModel(this.value)"><option value="">(none)</option>${S.modelFolders.map(f=>`<option ${f===model(e.id)?'selected':''}>${f}</option>`).join('')}</select></div></div></div></div>
 <div class="card"><h3>Stats</h3><div class="grid">${num('HP','hp',0,65535)}${num('PP','pp',0,65535)}${num('Attack','atk',0,65535)}${num('Defense','def',0,65535)}${num('Agility','agi',0,65535)}${num('Luck','luck',0,255)}</div></div>
@@ -410,11 +418,11 @@ async function initText(){if(!TF)loadTextFiles()}
 async function loadTextFiles(){try{TF=await api('/api/text/files?lang='+$('tlang').value);$('tfiles').innerHTML=TF.map(f=>`<div class="it ${TCUR===f.path?'sel':''}" onclick="openText('${f.path}')"><div class="n">${esc(f.name)}<small>${f.count} lines</small></div></div>`).join('')}catch(e){toast(e.message,1)}}
 async function openText(p,sel){try{TS=await api('/api/text/get?path='+encodeURIComponent(p));TCUR=p;TSEL=sel===undefined?-1:sel;drawTextLines();drawTextEdit();loadTextFilesSel()}catch(e){toast(e.message,1)}}
 function loadTextFilesSel(){document.querySelectorAll('#tfiles .it').forEach((el,i)=>el.classList.toggle('sel',TF[i]&&TF[i].path===TCUR))}
-function drawTextLines(){$('tlines').innerHTML=TS.map((t,i)=>`<div class="strow ${i===TSEL?'sel':''}" onclick="TSEL=${i};drawTextEdit();document.querySelectorAll('.strow').forEach((e,k)=>e.classList.toggle('sel',k===${i}))"><span class="i">${i}</span><span class="t">${esc(t)||'<span style=color:var(--dim)>(empty)</span>'}</span></div>`).join('');if(TSEL>=0){const el=document.querySelectorAll('.strow')[TSEL];if(el)el.scrollIntoView({block:'center'})}}
+function drawTextLines(){$('tlines').innerHTML=TS.map((t,i)=>`<div class="strow ${i===TSEL?'sel':''}" onclick="TSEL=${i};drawTextEdit();document.querySelectorAll('.strow').forEach((e,k)=>e.classList.toggle('sel',k===${i}))"><span class="i">${i}</span>${esc(t)?`<span class="t" data-noi18n>${esc(t)}</span>`:'<span class="t"><span style=color:var(--dim)>(empty)</span></span>'}</div>`).join('');if(TSEL>=0){const el=document.querySelectorAll('.strow')[TSEL];if(el)el.scrollIntoView({block:'center'})}}
 function drawTextEdit(){let h=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>${esc(TCUR.replace('data/msg/',''))}</b><span class="note">${TS.length} lines</span><span style="flex:1"></span><button class="b" onclick="addLine()">Add new line</button><button class="b gold" onclick="saveText()">Apply text changes</button></div>`;if(TSEL>=0)h+=`<div class="note">Line ${TSEL}</div><textarea id="tarea" oninput="TS[TSEL]=this.value;const r=document.querySelectorAll('.strow')[TSEL];if(r)r.querySelector('.t').textContent=this.value">${esc(TS[TSEL])}</textarea>`;else h+=`<p class="note">Click a line to edit it.</p>`;$('tedit').innerHTML=h}
 function addLine(){TS.push('');TSEL=TS.length-1;drawTextLines();drawTextEdit();toast('New line '+TSEL+' added. The game only shows lines that its scripts ask for.')}
 async function saveText(){try{await api('/api/text/set',{path:TCUR,strings:TS});setDirty(true);toast('Text updated, save the ROM to keep it')}catch(e){toast(e.message,1)}}
-async function textSearch(){const q=$('tq').value;if(q.length<2)return;try{const hits=await api('/api/text/search?lang='+$('tlang').value+'&q='+encodeURIComponent(q));$('tfiles').innerHTML=`<div class="it" onclick="loadTextFiles()"><div class="n">← back to files<small>${hits.length} matches</small></div></div>`+hits.map(h=>`<div class="it" onclick="openText('${h.path}',${h.index})"><div class="n">${esc(h.name)} #${h.index}<small>${esc(h.text.slice(0,80))}</small></div></div>`).join('')}catch(e){toast(e.message,1)}}
+async function textSearch(){const q=$('tq').value;if(q.length<2)return;try{const hits=await api('/api/text/search?lang='+$('tlang').value+'&q='+encodeURIComponent(q));$('tfiles').innerHTML=`<div class="it" onclick="loadTextFiles()"><div class="n">← back to files<small>${hits.length} matches</small></div></div>`+hits.map(h=>`<div class="it" onclick="openText('${h.path}',${h.index})"><div class="n">${esc(h.name)} #${h.index}<small data-noi18n>${esc(h.text.slice(0,80))}</small></div></div>`).join('')}catch(e){toast(e.message,1)}}
 
 
 let SONG=null,CH=null,chSel=null;
@@ -453,6 +461,7 @@ async function saveItems(){try{IT=await api('/api/items',{items:[...ITCH.i.value
 async function saveRom(){try{const j=await api('/api/save',{enemies:S.enemies,groups:S.groups,tables:S.tables,out:$('outPath').value});setDirty(false);toast('Saved '+j.saved)}catch(e){toast(e.message,1)}}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+i18Init();
 (async()=>{try{const j=await api('/api/state');if(j.loaded)load(j);else if(j.lastRom)$('romPath').value=j.lastRom}catch(e){}})();
 </script>
 </body>
