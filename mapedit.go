@@ -486,7 +486,32 @@ func (m *MapModel) nearestTri(p Vec) int {
 // map's model. The texture and palette are copied into this map, the
 // material is copied from the source model, the lighting comes from this
 // map's geometry next to the new surface.
+// planeUV gives a point's 2D coordinates in the plane of a surface with
+// normal n: x/z for floors, (distance along the wall, height) for walls.
+func planeUV(p, n Vec) (float64, float64) {
+	if math.Abs(n.Y) >= 0.7 {
+		return p.X, p.Z
+	}
+	h := Vec{0, 1, 0}.Cross(n)
+	h.Y = 0
+	h = h.Norm()
+	return h.X*p.X + h.Z*p.Z, p.Y
+}
+
+// fitUV fits f = a*u + b*v + c through three samples.
+func fitUV(uv [3][2]float64, f [3]float64) (a, b float64, ok bool) {
+	p := [3]Vec{{uv[0][0], 0, uv[0][1]}, {uv[1][0], 0, uv[1][1]}, {uv[2][0], 0, uv[2][1]}}
+	a, b, _, ok = affineXZ(p, f)
+	return
+}
+
+// AddForeignSurface adds triangles textured like triangle srcTri of another
+// map's model (see addForeign). Walls are made double sided.
 func (m *MapModel) AddForeignSurface(src *MapModel, srcTri int, tris [][3]Vec) error {
+	return m.addForeign(src, srcTri, tris, false)
+}
+
+func (m *MapModel) addForeign(src *MapModel, srcTri int, tris [][3]Vec, doubleSided bool) error {
 	if srcTri < 0 || srcTri >= len(src.Tris) || len(tris) == 0 {
 		return errors.New("no source triangle")
 	}
@@ -499,10 +524,16 @@ func (m *MapModel) AddForeignSurface(src *MapModel, srcTri int, tris [][3]Vec) e
 	if st.mat == nil || st.mat.texName == "" {
 		return errors.New("the source surface has no texture")
 	}
-	// texture density from the source triangle (offset 0: pieces line up)
+	// texture density from the source triangle, in its own plane
+	// (offset 0, so pieces built next to each other line up)
 	sw := triWorld(st)
-	sa, sb, _, ok1 := affineXZ(sw, [3]float64{st.v[0].s, st.v[1].s, st.v[2].s})
-	ta, tb, _, ok2 := affineXZ(sw, [3]float64{st.v[0].t, st.v[1].t, st.v[2].t})
+	sn := triNormal(sw)
+	var suv [3][2]float64
+	for k := range sw {
+		suv[k][0], suv[k][1] = planeUV(sw[k], sn)
+	}
+	sa, sb, ok1 := fitUV(suv, [3]float64{st.v[0].s, st.v[1].s, st.v[2].s})
+	ta, tb, ok2 := fitUV(suv, [3]float64{st.v[0].t, st.v[1].t, st.v[2].t})
 	if !ok1 || !ok2 {
 		return errors.New("pick a floor surface as texture source")
 	}
@@ -602,18 +633,28 @@ func (m *MapModel) AddForeignSurface(src *MapModel, srcTri int, tris [][3]Vec) e
 	word := func(v uint32) { dl = le.AppendUint32(dl, v) }
 	word(0x00000040)
 	word(0)
+	var all [][3]Vec
 	for _, t := range tris {
-		if triNormal(t).Y < 0 {
+		n := triNormal(t)
+		if math.Abs(n.Y) >= 0.7 && n.Y < 0 {
 			t[1], t[2] = t[2], t[1]
 		}
+		all = append(all, t)
+		if doubleSided {
+			all = append(all, [3]Vec{t[0], t[2], t[1]})
+		}
+	}
+	for _, t := range all {
+		n := triNormal(t)
 		for _, q := range t {
 			lx, ly, lz := inv.apply(q.X, q.Y, q.Z)
 			lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
 			if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
 				return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.X, q.Y, q.Z)
 			}
-			s := sa*q.X + sb*q.Z
-			tt := ta*q.X + tb*q.Z
+			u, v := planeUV(q, n)
+			s := sa*u + sb*v
+			tt := ta*u + tb*v
 			word(0x00232220)
 			word(col)
 			word(uint32(uint16(int16(clampf(s*16, -32768, 32767)))) | uint32(uint16(int16(clampf(tt*16, -32768, 32767))))<<16)

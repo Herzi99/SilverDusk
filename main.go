@@ -44,6 +44,7 @@ type App struct {
 	buildUndo  map[string][]buildSnapshot
 	texIndex   []TexEntry
 	texPNG     map[string][]byte
+	maxBudget  *budget
 }
 
 func (a *App) loadConfig() {
@@ -154,6 +155,7 @@ func (a *App) open(path string) error {
 	a.buildUndo = nil
 	a.texIndex = nil
 	a.texPNG = nil
+	a.maxBudget = nil
 	a.cfg.LastROM = path
 	a.saveConfig()
 	return nil

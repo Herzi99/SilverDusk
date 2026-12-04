@@ -240,6 +240,14 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 		}
 		writeJSON(w, v)
 	})
+	mux.HandleFunc("/api/map/budget", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !need(w) {
+			return
+		}
+		writeJSON(w, a.budgetFor(r.URL.Query().Get("folder")))
+	})
 	mux.HandleFunc("/api/textures", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -289,13 +297,25 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 			return
 		}
 		y, _, ok := floorAt(c, x, math.NaN(), z)
+		if !ok {
+			// no walkable floor right here: take the nearest one
+			bd := math.Inf(1)
+			for _, t := range c.Tris {
+				if t.N.Y < 0.5 {
+					continue
+				}
+				for _, v := range t.V {
+					if d := math.Hypot(v.X-x, v.Z-z); d < bd {
+						bd, y = d, v.Y
+					}
+				}
+			}
+			ok = !math.IsInf(bd, 1)
+		}
 		m, err := a.rom.LoadMapModel(folder)
 		if err != nil {
 			fail(w, err)
 			return
-		}
-		if !ok {
-			y = math.NaN()
 		}
 		probeY := y
 		if math.IsNaN(probeY) {
@@ -309,6 +329,9 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 		tv := triWorld(m.Tris[t])
 		h, _ := heightOn(tv, x, z)
 		if !ok {
+			y = h
+		}
+		if math.IsNaN(y) {
 			y = h
 		}
 		writeJSON(w, map[string]interface{}{"x": r2(x), "y": r2(h), "z": r2(z), "floorY": r2(y), "texture": m.Tris[t].mat.texName})
@@ -349,7 +372,212 @@ func (a *App) routesBuild(mux *http.ServeMux) {
 	post("/api/map/floor", func(p map[string]float64, f, src string) error {
 		return a.addFloor(f, p["x0"], p["z0"], p["x1"], p["z1"], p["y"], Vec{p["sx"], p["sy"], p["sz"]}, src, int(p["tri"]))
 	})
+	post("/api/map/wall", func(p map[string]float64, f, src string) error {
+		var pts [][2]float64
+		for i := 0; i < int(p["n"]) && i < 64; i++ {
+			pts = append(pts, [2]float64{p[fmt.Sprintf("x%d", i)], p[fmt.Sprintf("z%d", i)]})
+		}
+		return a.addWall(f, pts, p["y"], p["h"], src, int(p["tri"]))
+	})
+	post("/api/map/ramp", func(p map[string]float64, f, src string) error {
+		return a.addRamp(f, p["x0"], p["z0"], p["x1"], p["z1"], p["y0"], p["y1"], int(p["axis"]), p["stairs"] == 1, src, int(p["tri"]))
+	})
 	post("/api/map/undo", func(p map[string]float64, f, _ string) error {
 		return a.undoMap(f)
 	})
+}
+
+// addWall builds a wall along the points (x,z pairs) standing at height y,
+// h high, with the texture of triangle srcTri of map srcMap.
+func (a *App) addWall(folder string, pts [][2]float64, y, h float64, srcMap string, srcTri int) error {
+	if len(pts) < 2 {
+		return errors.New("click at least two points")
+	}
+	if h <= 0 || h > 32 {
+		return errors.New("the wall height must be between 0 and 32")
+	}
+	if srcMap == "" {
+		return errors.New("pick a wall texture from the palette first")
+	}
+	c, err := a.rom.LoadCol(folder)
+	if err != nil {
+		return err
+	}
+	m, err := a.rom.LoadMapModel(folder)
+	if err != nil {
+		return err
+	}
+	src, err := a.rom.LoadMapModel(srcMap)
+	if err != nil {
+		return err
+	}
+	var tris [][3]Vec
+	for i := 0; i+1 < len(pts); i++ {
+		p, q := Vec{pts[i][0], y, pts[i][1]}, Vec{pts[i+1][0], y, pts[i+1][1]}
+		if q.Sub(p).Len() < 0.05 {
+			continue
+		}
+		p2, q2 := Vec{p.X, y + h, p.Z}, Vec{q.X, y + h, q.Z}
+		tris = append(tris, [3]Vec{p, q, q2}, [3]Vec{p, q2, p2})
+		c.AddWall(p, q, h)
+	}
+	if len(tris) == 0 {
+		return errors.New("the wall is too short")
+	}
+	a.snapshotMap(folder)
+	if err := m.addForeign(src, srcTri, tris, true); err != nil {
+		a.undoMap(folder)
+		return err
+	}
+	if err := m.Save(); err != nil {
+		a.undoMap(folder)
+		return err
+	}
+	a.rom.SaveCol(folder, c)
+	return nil
+}
+
+// addRamp builds a ramp (or stairs that walk like a ramp) over a rectangle.
+func (a *App) addRamp(folder string, x0, z0, x1, z1, y0, y1 float64, axis int, stairs bool, srcMap string, srcTri int) error {
+	if math.Abs(x1-x0) < 0.25 || math.Abs(z1-z0) < 0.25 {
+		return errors.New("the area is too small")
+	}
+	if srcMap == "" {
+		return errors.New("pick a texture from the palette first")
+	}
+	c, err := a.rom.LoadCol(folder)
+	if err != nil {
+		return err
+	}
+	m, err := a.rom.LoadMapModel(folder)
+	if err != nil {
+		return err
+	}
+	src, err := a.rom.LoadMapModel(srcMap)
+	if err != nil {
+		return err
+	}
+	q := c.AddRamp(x0, z0, x1, z1, y0, y1, axis)
+	lift := func(v Vec) Vec { return Vec{v.X, v.Y + 0.02, v.Z} }
+	a.snapshotMap(folder)
+	if !stairs {
+		if err := m.addForeign(src, srcTri, [][3]Vec{{lift(q[0]), lift(q[1]), lift(q[2])}, {lift(q[0]), lift(q[2]), lift(q[3])}}, false); err != nil {
+			a.undoMap(folder)
+			return err
+		}
+	} else {
+		if x0 > x1 {
+			x0, x1 = x1, x0
+		}
+		if z0 > z1 {
+			z0, z1 = z1, z0
+		}
+		n := int(math.Ceil(math.Abs(y1-y0) / 0.3))
+		if n < 1 {
+			n = 1
+		}
+		if n > 24 {
+			n = 24
+		}
+		var treads, risers [][3]Vec
+		// step i spans fraction [i/n, (i+1)/n] along the axis from the low end
+		span := func(f0, f1 float64) (ax0, az0, ax1, az1 float64) {
+			switch axis {
+			case 0:
+				return x0 + (x1-x0)*f0, z0, x0 + (x1-x0)*f1, z1
+			case 1:
+				return x1 - (x1-x0)*f1, z0, x1 - (x1-x0)*f0, z1
+			case 2:
+				return x0, z0 + (z1-z0)*f0, x1, z0 + (z1-z0)*f1
+			default:
+				return x0, z1 - (z1-z0)*f1, x1, z1 - (z1-z0)*f0
+			}
+		}
+		prev := y0
+		for i := 0; i < n; i++ {
+			f0, f1 := float64(i)/float64(n), float64(i+1)/float64(n)
+			yy := y0 + (y1-y0)*f1
+			ax0, az0, ax1, az1 := span(f0, f1)
+			a1, b1, c1, d1 := Vec{ax0, yy + 0.02, az0}, Vec{ax1, yy + 0.02, az0}, Vec{ax1, yy + 0.02, az1}, Vec{ax0, yy + 0.02, az1}
+			treads = append(treads, [3]Vec{a1, b1, c1}, [3]Vec{a1, c1, d1})
+			// riser at the low edge of this step
+			var p, r Vec
+			switch axis {
+			case 0:
+				p, r = Vec{ax0, 0, az0}, Vec{ax0, 0, az1}
+			case 1:
+				p, r = Vec{ax1, 0, az0}, Vec{ax1, 0, az1}
+			case 2:
+				p, r = Vec{ax0, 0, az0}, Vec{ax1, 0, az0}
+			default:
+				p, r = Vec{ax0, 0, az1}, Vec{ax1, 0, az1}
+			}
+			lo, hi := math.Min(prev, yy), math.Max(prev, yy)
+			if hi-lo > 0.01 {
+				risers = append(risers, [3]Vec{{p.X, lo, p.Z}, {r.X, lo, r.Z}, {r.X, hi + 0.02, r.Z}}, [3]Vec{{p.X, lo, p.Z}, {r.X, hi + 0.02, r.Z}, {p.X, hi + 0.02, p.Z}})
+			}
+			prev = yy
+		}
+		if err := m.addForeign(src, srcTri, treads, false); err != nil {
+			a.undoMap(folder)
+			return err
+		}
+		if len(risers) > 0 {
+			if err := m.addForeign(src, srcTri, risers, true); err != nil {
+				a.undoMap(folder)
+				return err
+			}
+		}
+	}
+	if err := m.Save(); err != nil {
+		a.undoMap(folder)
+		return err
+	}
+	a.rom.SaveCol(folder, c)
+	return nil
+}
+
+type budget struct {
+	Tris     int    `json:"tris"`
+	TexBytes int    `json:"texBytes"`
+	MaxTris  int    `json:"maxTris"`
+	MaxTex   int    `json:"maxTex"`
+	MaxTrisM string `json:"maxTrisMap"`
+	MaxTexM  string `json:"maxTexMap"`
+}
+
+func (a *App) mapUsage(folder string) (tris, tex int) {
+	if m, err := a.rom.LoadMapModel(folder); err == nil {
+		tris = len(m.Tris)
+		if _, _, _, _, t, err := m.texFile(); err == nil {
+			tb, pb := t.usage()
+			tex = tb + pb
+		}
+	}
+	return
+}
+
+// budgetFor compares a map with the largest original maps of the game.
+func (a *App) budgetFor(folder string) budget {
+	if a.maxBudget == nil {
+		b := &budget{}
+		for _, f := range a.mapFolders() {
+			if fid, ok := a.rom.ByName[a.rom.mapModelPath(f)]; ok {
+				if _, patched := a.rom.patched[fid]; patched {
+					continue // only original maps count as reference
+				}
+			}
+			t, x := a.mapUsage(f)
+			if t > b.MaxTris {
+				b.MaxTris, b.MaxTrisM = t, f
+			}
+			if x > b.MaxTex {
+				b.MaxTex, b.MaxTexM = x, f
+			}
+		}
+		a.maxBudget = b
+	}
+	b := *a.maxBudget
+	b.Tris, b.TexBytes = a.mapUsage(folder)
+	return b
 }

@@ -886,6 +886,10 @@ func RenderMapTop(r *ROM, folder string, size int) ([]byte, Bounds, error) {
 					big = true
 				}
 			}
+			// sky domes and backdrops: very large surfaces
+			if area := math.Abs((t.v[1].x-t.v[0].x)*(t.v[2].z-t.v[0].z)-(t.v[2].x-t.v[0].x)*(t.v[1].z-t.v[0].z)) / 2; area > 250 {
+				big = true
+			}
 			if in && !big {
 				keep = append(keep, t)
 			}

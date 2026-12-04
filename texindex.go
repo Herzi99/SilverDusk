@@ -21,6 +21,7 @@ type TexEntry struct {
 	W    int     `json:"w"`
 	H    int     `json:"h"`
 	Area float64 `json:"-"`
+	Kind string  `json:"kind"` // floor or wall
 }
 
 func (a *App) textureIndex() []TexEntry {
@@ -41,13 +42,23 @@ func (a *App) textureIndex() []TexEntry {
 			w := triWorld(t)
 			n := w[1].Sub(w[0]).Cross(w[2].Sub(w[0]))
 			area := n.Len() / 2
-			if area < 1e-6 || math.Abs(n.Y)/n.Len() < 0.9 {
+			if area < 1e-6 {
 				continue
 			}
-			e := best[t.mat.texName]
+			kind := ""
+			switch ny := math.Abs(n.Y) / n.Len(); {
+			case ny >= 0.9:
+				kind = "floor"
+			case ny < 0.2:
+				kind = "wall"
+			default:
+				continue
+			}
+			key := kind + "/" + t.mat.texName
+			e := best[key]
 			if e == nil {
-				e = &TexEntry{Map: folder, Tex: t.mat.texName, Pal: t.mat.palName, Tri: i, W: t.mat.tex.w, H: t.mat.tex.h}
-				best[t.mat.texName] = e
+				e = &TexEntry{Map: folder, Tex: t.mat.texName, Pal: t.mat.palName, Tri: i, W: t.mat.tex.w, H: t.mat.tex.h, Kind: kind}
+				best[key] = e
 			}
 			e.Uses++
 			if area > e.Area {
@@ -59,15 +70,18 @@ func (a *App) textureIndex() []TexEntry {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].Kind != out[j].Kind {
+			return out[i].Kind < out[j].Kind
+		}
 		if out[i].Tex != out[j].Tex {
 			return out[i].Tex < out[j].Tex
 		}
 		return out[i].Uses > out[j].Uses
 	})
-	// one entry per texture name: the map that uses it most
+	// one entry per texture name and kind: the map that uses it most
 	var uniq []TexEntry
 	for _, e := range out {
-		if len(uniq) > 0 && uniq[len(uniq)-1].Tex == e.Tex {
+		if n := len(uniq); n > 0 && uniq[n-1].Tex == e.Tex && uniq[n-1].Kind == e.Kind {
 			continue
 		}
 		uniq = append(uniq, e)

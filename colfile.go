@@ -298,3 +298,98 @@ func (c *ColFile) ExtendFromEdge(ei int, length float64) ([4]Vec, error) {
 	c.RecalcBounds()
 	return q, nil
 }
+
+// nearestAttr returns the attribute of the collision triangle closest to p
+// whose kind (floor or wall) matches.
+func (c *ColFile) nearestAttr(p Vec, floor bool) uint32 {
+	best, bd := uint32(0), math.Inf(1)
+	for _, t := range c.Tris {
+		if (math.Abs(t.N.Y) >= 0.5) != floor || t.Attr&0xffff == 2 {
+			continue
+		}
+		m := Vec{(t.V[0].X + t.V[1].X + t.V[2].X) / 3, (t.V[0].Y + t.V[1].Y + t.V[2].Y) / 3, (t.V[0].Z + t.V[1].Z + t.V[2].Z) / 3}
+		if d := m.Sub(p).Len(); d < bd {
+			best, bd = t.Attr, d
+		}
+	}
+	return best
+}
+
+// AddWall adds a vertical wall from a to b (their Y is the foot height),
+// h units high. It blocks from both sides.
+func (c *ColFile) AddWall(a, b Vec, h float64) {
+	d := b.Sub(a)
+	d.Y = 0
+	if d.Len() < 1e-3 {
+		return
+	}
+	mid := Vec{(a.X + b.X) / 2, a.Y, (a.Z + b.Z) / 2}
+	attr := c.nearestAttr(mid, false)
+	a2, b2 := Vec{a.X, a.Y + h, a.Z}, Vec{b.X, a.Y + h, b.Z}
+	b0 := Vec{b.X, a.Y, b.Z}
+	base := len(c.Tris)
+	for _, t := range [][3]Vec{{a, b0, b2}, {a, b2, a2}} {
+		c.Tris = append(c.Tris, ColTri{V: t, N: triNormal(t), Attr: attr})
+	}
+	// the floor triangle under the wall, for the edge records
+	ft := base
+	for i, t := range c.Tris[:base] {
+		if t.N.Y < 0.5 {
+			continue
+		}
+		if y, ok := heightOn(t.V, mid.X, mid.Z); ok && math.Abs(y-a.Y) < 0.5 {
+			ft = i
+			break
+		}
+	}
+	n := Vec{0, 1, 0}.Cross(d).Norm()
+	for _, s := range []float64{1, -1} {
+		c.Edges = append(c.Edges, ColEdge{Tri: ft, Edge: 0, P: Vec{a.X, a.Y, a.Z}, D: Vec{d.X, 0, d.Z}, N: Vec{n.X * s, 0, n.Z * s}})
+	}
+	c.RecalcBounds()
+}
+
+// AddRamp adds a sloped floor over the rectangle x0..x1, z0..z1 rising from
+// y0 to y1 along axis (0: +x, 1: -x, 2: +z, 3: -z). The two long sides get
+// walls, the low and high ends stay open.
+func (c *ColFile) AddRamp(x0, z0, x1, z1, y0, y1 float64, axis int) [4]Vec {
+	if x0 > x1 {
+		x0, x1 = x1, x0
+	}
+	if z0 > z1 {
+		z0, z1 = z1, z0
+	}
+	hAt := func(x, z float64) float64 {
+		var f float64
+		switch axis {
+		case 0:
+			f = (x - x0) / (x1 - x0)
+		case 1:
+			f = (x1 - x) / (x1 - x0)
+		case 2:
+			f = (z - z0) / (z1 - z0)
+		default:
+			f = (z1 - z) / (z1 - z0)
+		}
+		return y0 + (y1-y0)*f
+	}
+	q := [4]Vec{{x0, hAt(x0, z0), z0}, {x1, hAt(x1, z0), z0}, {x1, hAt(x1, z1), z1}, {x0, hAt(x0, z1), z1}}
+	attr := c.nearestAttr(Vec{(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2}, true)
+	base := len(c.Tris)
+	for _, t := range [][3]Vec{{q[0], q[1], q[2]}, {q[0], q[2], q[3]}} {
+		if triNormal(t).Y < 0 {
+			t[1], t[2] = t[2], t[1]
+		}
+		c.Tris = append(c.Tris, ColTri{V: t, N: triNormal(t), Attr: attr})
+	}
+	// walls along the slope only
+	for _, e := range c.OpenEdges(map[int]bool{base: true, base + 1: true}) {
+		dx, dz := math.Abs(e.D.X), math.Abs(e.D.Z)
+		alongX := dx > dz
+		if (axis < 2) == alongX {
+			c.Edges = append(c.Edges, e)
+		}
+	}
+	c.RecalcBounds()
+	return q
+}
