@@ -801,6 +801,7 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Alle Merker für Missionen sind vergeben (etwa 1500 Schritte)":"All story flags for missions are used up (about 1500 steps)",
 "Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.":"The look is the model of an existing place on the world map. The place must stand on walkable land, a little away from other places.",
 "Diese Stadt bauen":"Build this town","Neue Stadt für diesen Ort":"New town for this place","Du baust jetzt an":"Now building","Neue Stadt":"New town",
 "ROM hierher ziehen oder klicken, um sie auszuwählen":"Drag the ROM here or click to choose it","eine Datei, .nds":"one file, .nds","Bitte nur eine ROM ablegen":"Please drop only one ROM","Das ist keine .nds-Datei":"That is not an .nds file",
@@ -1315,7 +1316,7 @@ function snapshot(){ undoS.push(JSON.stringify(P)); if(undoS.length>80) undoS.sh
 function undo(){ if(!undoS.length) return; redoS.push(JSON.stringify(P)); P=JSON.parse(undoS.pop()); cityIdx=Math.min(cityIdx,P.staedte.length-1); sel=null; refreshAll(); }
 function redo(){ if(!redoS.length) return; undoS.push(JSON.stringify(P)); P=JSON.parse(redoS.pop()); sel=null; refreshAll(); }
 let saveT=null;
-function changed(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem('sd_baukasten3',JSON.stringify(P));}catch(e){} },400); groundDirty=true; draw(); updateBudget(); }
+function changed(){ if(typeof ensureFlags==='function') ensureFlags(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem('sd_baukasten3',JSON.stringify(P));}catch(e){} },400); groundDirty=true; draw(); updateBudget(); }
 
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2200); }
 
@@ -2352,6 +2353,7 @@ document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
   try{
+    ensureFlags();
     const me=missionChecks().filter(c=>c.lvl==='err');
     if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“)'; }
     if(APP){
@@ -2456,6 +2458,19 @@ function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld
 let missIdx=0;
 function newFigId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function missions(){ if(!P.missionen) P.missionen=[]; return P.missionen; }
+// Story flags: each step gets numbers of its own once and keeps them (save
+// games stay right when the project changes); free: 0x1000–0x13ff, 0x1c00–0x1dff.
+function allocFlag(){ let n=P.merkerNext||0x1000; if(n>=0x1400&&n<0x1c00) n=0x1c00; if(n>=0x1e00) return 0; P.merkerNext=n+1; return n; }
+function flagsLeft(){ const n=P.merkerNext||0x1000; return n<0x1400?(0x1400-n)+0x200:Math.max(0,0x1e00-Math.max(n,0x1c00)); }
+function ensureFlags(){
+  if(!P.missionen) return;
+  // projects from before: the numbers the build used then (32 per mission)
+  if(P.merkerNext===undefined){ let mx=0x0fff; P.missionen.forEach((m,mi)=>m.schritte.forEach((st,si)=>{ if(!st.merker&&mi<32&&si<16){ st.merker=0x1000+32*mi+si; if(st.art==='kampf'&&(st.muenzen||st.gegenstand)) st.merkerB=0x1000+32*mi+16+si; } mx=Math.max(mx,st.merker||0,st.merkerB||0); })); P.merkerNext=mx+1; }
+  for(const m of P.missionen) for(const st of m.schritte){
+    if(!st.merker) st.merker=allocFlag();
+    if(st.art==='kampf'&&(st.muenzen||st.gegenstand)&&!st.merkerB) st.merkerB=allocFlag();
+  }
+}
 function figMissions(town,f){ const out=[]; for(const m of missions()) m.schritte.forEach((s,k)=>{ if(s.stadt===town&&s.figurId===f.id) out.push([m,k]); }); return out; }
 function stepFig(s){ const c=P.staedte.find(c=>c.name===s.stadt); if(!c) return null; return (c.figuren||[]).find(f=>f.id===s.figurId)||null; }
 function itemName(x){ return LANG==='de'&&x.de?x.de:x.en.replace(/^./,c=>c.toUpperCase()); }
@@ -2466,7 +2481,6 @@ function missionChecks(){
   const out=[];
   missions().forEach((m,mi)=>{
     if(!m.schritte.length) out.push({lvl:'warn',t:`„${m.name}“: noch keine Schritte`,mi});
-    if(m.schritte.length>16) out.push({lvl:'err',t:`„${m.name}“: höchstens 16 Schritte`,mi});
     m.schritte.forEach((s,k)=>{
       const f=stepFig(s);
       if(!P.staedte.some(c=>c.name===s.stadt)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: Stadt fehlt`,mi});
@@ -2481,7 +2495,7 @@ function missionChecks(){
     });
     if(m.ab&&m.ab.startsWith('m:')&&!missions().some(o=>o.id===m.ab.slice(2))) out.push({lvl:'err',t:`„${m.name}“: die Mission davor gibt es nicht mehr`,mi});
   });
-  if(missions().length>32) out.push({lvl:'err',t:'Höchstens 32 Missionen'});
+  if(missions().some(m=>m.schritte.some(st=>!st.merker))) out.push({lvl:'err',t:'Alle Merker für Missionen sind vergeben (etwa 1500 Schritte)'});
   return out;
 }
 function renderMissLeft(L){
@@ -2521,7 +2535,7 @@ function renderMissMain(){
   ms.forEach(o=>{ if(o!==m) opt('m:'+o.id,T('nach der Mission')+' „'+o.name+'“'); });
   sl.onchange=()=>{ snapshot(); m.ab=sl.value; changed(); refreshAll(); }; ab.appendChild(sl);
   const rest=document.createElement('span'); rest.style.marginLeft='auto';
-  rest.appendChild(btn(T('Kopieren'),false,()=>{ snapshot(); const c=JSON.parse(JSON.stringify(m)); c.id='m'+Date.now().toString(36); c.name+=' (2)'; ms.splice(missIdx+1,0,c); missIdx++; changed(); refreshAll(); }));
+  rest.appendChild(btn(T('Kopieren'),false,()=>{ snapshot(); const c=JSON.parse(JSON.stringify(m)); c.id='m'+Date.now().toString(36); c.name+=' (2)'; for(const st of c.schritte){ delete st.merker; delete st.merkerB; } ms.splice(missIdx+1,0,c); missIdx++; changed(); refreshAll(); }));
   const del=btn(T('Mission löschen'),false,()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent=T('Wirklich löschen? Nochmal klicken'); return; } snapshot(); ms.splice(missIdx,1); missIdx=Math.max(0,missIdx-1); changed(); refreshAll(); });
   rest.appendChild(del); ab.appendChild(rest); V.appendChild(ab);
   // steps
@@ -2629,7 +2643,7 @@ function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='
 window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
-function gameDataReady(d){ setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
+function gameDataReady(d){ ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
 async function startApp(){
   document.getElementById('startPick').classList.add('hide');
   document.getElementById('startText').textContent='DawnLab liest die Bauteile aus der geöffneten ROM …';

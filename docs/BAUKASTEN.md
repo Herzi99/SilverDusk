@@ -37,7 +37,7 @@ A Plan is a cell grid (`x0, z0, w, h`):
 - `stadt`, `figurId`: who; `danach`: what the person says once the step is done.
 - `muenzen`, `gegenstand`: reward (coins, an item id into Matthew's bag; stackable items stack).
 - `ab` on the mission: `""` right away, `"dd"` after Dark Dawn is finished, `"m:<id>"` after
-  another mission. At most 32 missions with 16 steps each.
+  another mission. Every step keeps its own story flag (`merker`, and `merkerB` for a battle reward) from 0x1000–0x13ff or 0x1c00–0x1dff; about 1500 steps in all.
 
 ## Building the web version
 ```

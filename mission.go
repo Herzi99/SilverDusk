@@ -68,16 +68,21 @@ type MSchritt struct {
 	// reward
 	Muenzen    int `json:"muenzen,omitempty"`
 	Gegenstand int `json:"gegenstand,omitempty"`
+	// story flags (see stepFlags)
+	Merker  int `json:"merker,omitempty"`
+	MerkerB int `json:"merkerB,omitempty"`
 }
 
-// Story flags: missions take 32 flags each from 0x1000 to 0x13ff: step k done
-// (k < 16) and 16+k: the reward of battle step k handed over. Dark Dawn sets
-// flags in 0x1400–0x1bff and from 0x1e00 on (seen in save games, though no
-// code names them directly); 0x1000–0x13ff and 0x1c00–0x1dff stay clear even
-// after the end of the game.
+// Story flags: every step has a flag of its own (Merker), set when it is
+// done, and a battle step with a reward a second one (MerkerB: reward handed
+// over). The editor gives them out once and never reuses them, so save games
+// stay right when the project changes. Dark Dawn sets flags in 0x1400–0x1bff
+// and from 0x1e00 on (seen in save games, though no code names them
+// directly); 0x1000–0x13ff and 0x1c00–0x1dff stay clear even after the end of
+// the game. Projects from before Merker used 32 flags per mission from 0x1000
+// (missionFlag).
 const (
 	missionFlagBase = 0x1000
-	missionMax      = 0x400 / 32
 	missionSteps    = 16
 	// flagAfterDD: set when Dark Dawn is finished (the world map shows the
 	// post-game places with it; set in a save after the end, clear before)
@@ -85,6 +90,23 @@ const (
 )
 
 func missionFlag(m, step int) int { return missionFlagBase + 32*m + step }
+
+// missionFlagOK: a flag missions may use.
+func missionFlagOK(f int) bool {
+	return (f >= 0x1000 && f < 0x1400) || (f >= 0x1c00 && f < 0x1e00)
+}
+
+// stepFlags: the step's flag and its reward flag.
+func stepFlags(mi, si int, s MSchritt) (done, claimed int) {
+	done, claimed = s.Merker, s.MerkerB
+	if done == 0 {
+		done = missionFlag(mi, si)
+	}
+	if claimed == 0 {
+		claimed = missionFlag(mi, missionSteps+si)
+	}
+	return
+}
 
 // codeMark marks an event row's param as an offset into the area's mission
 // code; appendCode replaces it with the address.
@@ -475,8 +497,28 @@ func rewardText(coins int, item string) string {
 // msg adds a text to the town's text file and returns its number; items
 // names the game's items (for the reward text).
 func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell func(x, z float64) float64, msg func(string) int, items []gameItem) (*missionPlan, error) {
-	if len(ms) > missionMax {
-		return nil, fmt.Errorf("more than %d missions", missionMax)
+	// every flag once, all in the free ranges
+	used := map[int]string{}
+	for mi, m := range ms {
+		for si, s := range m.Schritte {
+			if s.Merker == 0 && (mi >= 32 || si >= missionSteps) {
+				return nil, fmt.Errorf("mission %q step %d: no story flag (open the project in the editor once)", m.Name, si+1)
+			}
+			d, c := stepFlags(mi, si, s)
+			fs := []int{d}
+			if s.Art == "kampf" && (s.Muenzen > 0 || s.Gegenstand > 0) {
+				fs = append(fs, c)
+			}
+			for _, f := range fs {
+				if !missionFlagOK(f) {
+					return nil, fmt.Errorf("mission %q step %d: story flag %#x outside the free range", m.Name, si+1, f)
+				}
+				if o, dup := used[f]; dup {
+					return nil, fmt.Errorf("mission %q step %d: story flag %#x also used by %s", m.Name, si+1, f, o)
+				}
+				used[f] = fmt.Sprintf("%q step %d", m.Name, si+1)
+			}
+		}
 	}
 	byID := map[string]int{}
 	for i, m := range ms {
@@ -505,9 +547,6 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 		return t
 	}
 	for mi, m := range ms {
-		if len(m.Schritte) > missionSteps {
-			return nil, fmt.Errorf("mission %q: more than %d steps", m.Name, missionSteps)
-		}
 		var pre []mCond
 		switch {
 		case m.Ab == "dd":
@@ -517,7 +556,8 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 			if !ok || oi == mi || len(ms[oi].Schritte) == 0 {
 				return nil, fmt.Errorf("mission %q: unknown mission before it", m.Name)
 			}
-			pre = []mCond{{Flag: missionFlag(oi, len(ms[oi].Schritte)-1), Set: true}}
+			last, _ := stepFlags(oi, len(ms[oi].Schritte)-1, ms[oi].Schritte[len(ms[oi].Schritte)-1])
+			pre = []mCond{{Flag: last, Set: true}}
 		}
 		for si, s := range m.Schritte {
 			if s.Stadt != town {
@@ -531,10 +571,11 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 			if fig < 0 || fig >= len(people) {
 				return nil, fmt.Errorf("%s: person not in %s", where, town)
 			}
-			done := missionFlag(mi, si)
+			done, claimed := stepFlags(mi, si, s)
 			open := append([]mCond(nil), pre...)
 			if si > 0 {
-				open = append(open, mCond{Flag: missionFlag(mi, si-1), Set: true})
+				prev, _ := stepFlags(mi, si-1, m.Schritte[si-1])
+				open = append(open, mCond{Flag: prev, Set: true})
 			}
 			open = append(open, mCond{Flag: done})
 			// reward ops and text
@@ -584,7 +625,6 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 				mp.start = append(mp.start, mCase{Conds: []mCond{{Ent: win}}, Ops: []mOp{{Kind: "flag", A: done}}})
 				if len(reward) > 0 {
 					// handed over when talking to the person after the win
-					claimed := missionFlag(mi, missionSteps+si)
 					first := []mOp{}
 					if t := strings.TrimSpace(s.Danach); t != "" {
 						first = append(first, mOp{Kind: "msg", A: msg(t)})
