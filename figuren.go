@@ -25,6 +25,9 @@ const litActors = 300
 // appendActors puts the list of people behind the overlay and lets the
 // getter return it. Walking scripts go behind it; their rows hold the
 // script's offset from the end of the list until then.
+// flagSet in an event row's flag: active only while the flag is set
+const flagSet = 0x4000
+
 func appendActors(ov []byte, rows []byte, scripts []byte) []byte {
 	addr := ML.FieldBase + uint32(len(ov))
 	term := make([]byte, 24)
@@ -149,15 +152,35 @@ func ownMessages(strs []*string) []*string {
 }
 
 // townPeople builds the people list and their talk events; the texts go to
-// r.townTexts. It returns the text file number for the area row (0: nobody talks).
-func (r *ROM) townPeople(pt *planTerr) (rows []byte, scripts []byte, talk []areaEvent, msgNr int, err error) {
+// r.townTexts. It returns the text file number for the area row (0: nobody
+// talks). People taking part in a mission (r.missions) or with steps after a
+// text get a talk callback instead of plain talk rows; mp holds the code
+// cases, the battle return entrances and the start routine.
+func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, talk []areaEvent, cbs [][]mCase, mp *missionPlan, msgNr int, err error) {
+	fail := func(e error) ([]byte, []byte, []areaEvent, [][]mCase, *missionPlan, int, error) {
+		return nil, nil, nil, nil, nil, 0, e
+	}
 	if len(pt.p.Figuren) > 80 {
-		return nil, nil, nil, 0, errors.New("more than 80 people in one town")
+		return fail(errors.New("more than 80 people in one town"))
 	}
 	base := -1
+	msg := func(text string) int {
+		if base < 0 {
+			if base, err = r.townTextBase(); err != nil {
+				base = -2
+			}
+		}
+		n := base + len(r.townTexts)
+		r.townTexts = append(r.townTexts, wrapMsg(text))
+		return n
+	}
+	mp, err = planMissions(r.missions, pt.p.Name, area, pt.p.Figuren, pt.hcell, msg, r.missionItems())
+	if err != nil {
+		return fail(err)
+	}
 	for k, f := range pt.p.Figuren {
 		if f.Char < 8 || f.Char >= 0xffff {
-			return nil, nil, nil, 0, errors.New("unknown person")
+			return fail(errors.New("unknown person"))
 		}
 		row := make([]byte, 24)
 		le.PutUint32(row[0:], uint32(f.Char))
@@ -184,27 +207,56 @@ func (r *ROM) townPeople(pt *planTerr) (rows []byte, scripts []byte, talk []area
 		// game's own reach of 2.0 is about where Matthew bumps into them)
 		le.PutUint32(row[20:], planGameDir(f.Dir)|0x10000|0x2000000)
 		rows = append(rows, row...)
-		if strings.TrimSpace(f.Text) == "" {
-			continue
-		}
-		if base < 0 {
-			if base, err = r.townTextBase(); err != nil {
-				return nil, nil, nil, 0, err
-			}
-		}
+
 		// talk to the k-th person: people take the actor slots from 8 on in
 		// list order, and an event id below 100 means a slot
-		talk = append(talk, areaEvent{Type: 4, ID: uint16(8 + k), Cond: -1, Action: 1, Param: 0x2000000 | uint32(base+len(r.townTexts))})
-		r.townTexts = append(r.townTexts, wrapMsg(f.Text))
+		id := uint16(8 + k)
+		cases := mp.cases[k]
+		code := len(cases) > 0
+		for _, v := range f.Varianten {
+			if len(v.Danach) > 0 {
+				code = true
+			}
+		}
+		for _, v := range f.Varianten {
+			if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
+				continue
+			}
+			n := msg(v.Text)
+			if code {
+				cases = append(cases, mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: n}}, v.Danach...)})
+				continue
+			}
+			fl := uint16(v.Flag)
+			if v.Gesetzt {
+				fl |= flagSet
+			}
+			talk = append(talk, areaEvent{Type: 4, ID: id, Flag: fl, Facing: -1, Action: 1, Param: 0x2000000 | uint32(n)})
+		}
+		if strings.TrimSpace(f.Text) != "" {
+			n := msg(f.Text)
+			if code {
+				cases = append(cases, mCase{Ops: []mOp{{Kind: "msg", A: n}}})
+			} else {
+				talk = append(talk, areaEvent{Type: 4, ID: id, Facing: -1, Action: 1, Param: 0x2000000 | uint32(n)})
+			}
+		}
+		if code {
+			talk = append(talk, areaEvent{Type: 4, ID: id, Facing: -1, Action: 2, Param: codeMark | uint32(len(cbs))})
+			cbs = append(cbs, cases)
+		}
+		if base == -2 {
+			return fail(err)
+		}
 	}
 	if len(talk) == 0 {
-		return rows, scripts, nil, 0, nil
+		return rows, scripts, nil, nil, mp, 0, nil
 	}
 	fid, ok := r.ByName[townTextFile]
 	if !ok {
-		return nil, nil, nil, 0, errors.New("text file for towns missing")
+		return fail(errors.New("text file for towns missing"))
 	}
-	return rows, scripts, talk, fid - mapFileFidBase, nil
+	return rows, scripts, talk, cbs, mp, fid - mapFileFidBase, nil
 }
 
 // writeTownTexts puts the towns' texts into all language versions of the

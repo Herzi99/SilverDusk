@@ -833,6 +833,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
 			return nil, err
 		}
+		r.missions = pr.Missionen
 		for i := range pr.Staedte {
 			if i >= len(townSlots) {
 				logf("Stadt %q: noch kein Kartenplatz frei, übersprungen", pr.Staedte[i].Name)
@@ -905,13 +906,23 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	}
 	exits, ents := pt.exitsEntrances()
 	cam := camBox{MinX: float64(pl.X0) + 9, MinY: -7, MinZ: float64(pl.Z0) + 9, MaxX: float64(pl.X0+pl.W) - 9, MaxY: 12, MaxZ: float64(pl.Z0+pl.H) - 11}
-	people, scripts, talk, msgNr, err := r.townPeople(pt)
+	people, scripts, talk, cbs, mp, msgNr, err := r.townPeople(pt, s.Area)
 	if err != nil {
 		return err
 	}
+	ents = append(ents, mp.ents...)
 	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk)
 	if len(people) > 0 {
 		ov = appendActors(ov, people, scripts)
+	}
+	if len(cbs) > 0 || len(mp.start) > 0 {
+		e, err := r.engine()
+		if err != nil {
+			return err
+		}
+		if ov, err = appendCode(ov, e, cbs, mp.start); err != nil {
+			return err
+		}
 	}
 	r.SetFile(r.OvlFid[s.Ovl], lz40Encode(ov))
 	r.fixOvl(s.Ovl, uint32(len(ov)), 0, tmplOvl)

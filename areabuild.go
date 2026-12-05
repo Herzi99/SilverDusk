@@ -43,16 +43,19 @@ type camBox struct{ MinX, MinY, MinZ, MaxX, MaxY, MaxZ float64 }
 // areaEvent is a raw event row: psynergy targets (type 6 | psy<<8 | 0x10<<16;
 // psy 1 Move, 3 Growth, 0xe Crush), touch rows (type 5) and so on.
 type areaEvent struct {
-	Type    uint32
-	ID      uint16
-	SetFlag uint16 // flag set when used (0: none)
-	Cond    int16  // flag that must be set (-1: none)
-	Action  uint16
-	Param   uint32 // area|entrance<<16, or a callback address
+	Type uint32
+	ID   uint16
+	// Flag: the row is active only while this flag is clear, or with
+	// flagSet (0x4000) only while it is set; 0xffff: always. Flag 0 is
+	// never set in the game, so 0 also means always.
+	Flag   uint16
+	Facing int16 // direction Matthew must face (-1: any)
+	Action uint16
+	Param  uint32 // area|entrance<<16, or a callback address
 }
 
 func psyRow(psy int, id, flag uint16, cb uint32) areaEvent {
-	return areaEvent{Type: 6 | uint32(psy)<<8 | 0x10<<16, ID: id, SetFlag: flag, Cond: -1, Action: 2, Param: cb}
+	return areaEvent{Type: 6 | uint32(psy)<<8 | 0x10<<16, ID: id, Flag: flag, Facing: -1, Action: 2, Param: cb}
 }
 
 func buildAreaOverlay(tmpl []byte, exits []areaExit, ents []areaEntrance, cam camBox) []byte {
@@ -101,8 +104,8 @@ func buildAreaOverlayEx(tmpl []byte, exits []areaExit, ents []areaEntrance, cam 
 		row := make([]byte, 16)
 		le.PutUint32(row[0:], e.Type)
 		le.PutUint16(row[4:], e.ID)
-		le.PutUint16(row[6:], e.SetFlag)
-		le.PutUint16(row[8:], uint16(e.Cond))
+		le.PutUint16(row[6:], e.Flag)
+		le.PutUint16(row[8:], uint16(e.Facing))
 		le.PutUint16(row[10:], e.Action)
 		le.PutUint32(row[12:], e.Param)
 		ev = append(ev, row...)

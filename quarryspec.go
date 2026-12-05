@@ -314,7 +314,7 @@ func quarryCells() []areaCell {
 func quarryEvents() []areaEvent {
 	var ev []areaEvent
 	for id := uint16(40); id <= 43; id++ {
-		ev = append(ev, psyRow(1, id, 0, 0), areaEvent{Type: 5, ID: id, Cond: -1, Action: 2})
+		ev = append(ev, psyRow(1, id, 0, 0), areaEvent{Type: 5, ID: id, Facing: -1, Action: 2})
 	}
 	return append(ev, psyRow(3, 44, quarryVineFlag, growCb(quarryVineFlag)))
 }

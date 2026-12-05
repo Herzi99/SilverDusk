@@ -87,12 +87,32 @@ textarea.figtext{width:100%;min-height:110px;background:#0006;color:inherit;bord
 .chk.err{border-left-color:var(--warn)}
 .chk:hover{background:#ffffff1a}
 small{color:var(--dim)}
+#mview{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px 22px 60px}
+.mhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.mhead input.mname{font-size:18px;font-weight:600;flex:1;min-width:220px}
+.mstep{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;max-width:880px}
+.mstep .mtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mstep .mnum{background:var(--gold);color:#000;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.mstep textarea{width:100%;min-height:58px;background:#0006;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit;font-size:13px;resize:vertical}
+.mstep .mcols{display:flex;gap:12px;margin-top:6px}.mstep .mcols>div{flex:1;min-width:0}
+.mfig{display:flex;align-items:center;gap:6px}.mfig img{width:40px;height:40px;image-rendering:pixelated;background:#ffffff10;border-radius:6px}
+.mfoe{display:flex;align-items:center;gap:8px;background:#ffffff0c;border-radius:8px;padding:4px 8px;margin-top:6px}
+.mfoe img{width:48px;height:48px}
+.mflow{max-width:880px;color:var(--dim);font-size:13px;border-left:3px solid var(--gold);padding:4px 10px;margin-top:14px}
+.mlist div .tag{font-size:10px;color:var(--dim);margin-left:auto}
+#foeDlg,#mfDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:12}
+#foeDlg.hide,#mfDlg.hide{display:none}
+.foegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:60vh;overflow:auto;margin:8px 0}
+.foecell{display:flex;gap:6px;align-items:center;background:#ffffff0c;border:1px solid transparent;border-radius:8px;padding:4px;cursor:pointer;font-size:12px;line-height:1.2}
+.foecell:hover{border-color:var(--gold)}.foecell.on{border-color:var(--gold);background:#5a442388}
+.foecell img{width:48px;height:48px;flex:none}
+.boss{color:var(--warn);font-weight:700;font-size:10px}
 </style>
 </head>
 <body>
 <div id="top">
   <h1>Silver Dusk · Baukasten</h1>
-  <span class="tabs"><button id="tabStadt" class="on">Stadt</button> <button id="tabWelt">Weltkarte</button></span>
+  <span class="tabs"><button id="tabStadt" class="on">Stadt</button> <button id="tabWelt">Weltkarte</button> <button id="tabMiss">Missionen</button></span>
   <span id="cityBar">
     <select id="citySel"></select>
     <button id="cityNew" title="Neue Stadt anlegen">+ Neue Stadt</button>
@@ -109,7 +129,7 @@ small{color:var(--dim)}
 </div>
 <div id="main">
   <div id="left"></div>
-  <div id="view"><canvas id="cv"></canvas><div id="status"></div><div id="toast"></div></div>
+  <div id="view"><canvas id="cv"></canvas><div id="mview" class="hide"></div><div id="status"></div><div id="toast"></div></div>
   <div id="right"></div>
 </div>
 
@@ -119,6 +139,23 @@ small{color:var(--dim)}
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.</p>
     <div class="row" id="startPick"><input type="file" id="startFile" accept=".nds"></div>
     <pre id="startLog"></pre>
+  </div>
+</div>
+<div id="foeDlg" class="hide">
+  <div class="dlg wide">
+    <h2>Gegner wählen</h2>
+    <div class="row"><input id="foeQ" placeholder="Suchen (Name)" style="flex:1"><label><input type="checkbox" id="foeBoss"> nur Bosse</label>
+      <label>Stufe bis</label><input type="number" id="foeLv" min="1" max="99" value="99"></div>
+    <div class="foegrid" id="foeGrid"></div>
+    <div class="row"><button id="foeClose">Abbrechen</button><span class="hint">Die Gruppe kämpft genau so wie im Spiel. Mehrere Namen = mehrere Gegner.</span></div>
+  </div>
+</div>
+<div id="mfDlg" class="hide">
+  <div class="dlg wide">
+    <h2>Wer?</h2>
+    <div class="row"><label>Stadt</label><select id="mfCity"></select></div>
+    <div class="pgrid big" id="mfGrid"></div>
+    <div class="row"><button id="mfClose">Abbrechen</button><span class="hint" id="mfHint"></span></div>
   </div>
 </div>
 <div id="pickDlg" class="hide">
@@ -752,6 +789,93 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Hauptmissionen":"Main missions","Nebenmissionen":"Side missions","KP":"HP",
+"noch keine Gegner gewählt":"no enemies chosen",
+"keine Figur gewählt":"no person chosen",
+"Stadt fehlt":"town missing",
+"die Figur sagt nichts":"the person says nothing",
+"die richtige Person fehlt":"the right person is missing",
+"wer fragt, ist auch die Lösung":"the person asking is also the answer",
+"keine Gegner gewählt":"no enemies chosen",
+"noch keine Schritte":"no steps yet",
+"höchstens 16 Schritte":"at most 16 steps",
+"die Mission davor gibt es nicht mehr":"the mission before it no longer exists",
+"vor der Figur ist kein begehbarer Boden (dort steht Matthew nach dem Kampf)":"there is no walkable ground in front of the person (Matthew stands there after the battle)",
+"+ Hauptmission":"+ Main mission",
+"+ Nebenmission":"+ Side mission",
+"+ Schritt: Kampf":"+ Step: battle",
+"+ Schritt: Reden":"+ Step: talk",
+"+ Schritt: Rätsel":"+ Step: riddle",
+"+ hinzufügen …":"+ add …",
+"Alles in Ordnung":"All fine",
+"Beginnt":"Starts",
+"Bei „Rätsel“ stellt die Figur eine Frage, und Matthew muss die richtige Person in der Stadt finden. Belohnungen (Münzen, ein Gegenstand) bekommt er, wenn der Schritt erledigt ist. Der Gegenstand kommt in Matthews Tasche; ist sie voll, geht er verloren.":"With “riddle” the person asks a question and Matthew has to find the right person in the town. Rewards (coins, an item) come when the step is done. The item goes into Matthew’s bag; if it is full, the item is lost.",
+"Belohnung":"Reward",
+"Danach sagt die Figur (leer: ihr normaler Text)":"Afterwards the person says (empty: their normal text)",
+"Die Rätselfrage":"The riddle",
+"Die erste Figur stellt die Frage. Spricht Matthew die richtige Person an, ist das Rätsel gelöst. Alle Personen müssen in derselben Stadt stehen.":"The first person asks the question. When Matthew talks to the right person, the riddle is solved. Everyone has to be in the same town.",
+"Die richtige Person":"The right person",
+"Erst nach dem Ende von Dark Dawn.":"Only after the end of Dark Dawn.",
+"Erst wenn diese Mission fertig ist:":"Only when this mission is done:",
+"Falsche Personen":"Wrong people",
+"Figur wählen …":"Choose person …",
+"Gegner wählen …":"Choose enemies …",
+"Gespräch":"talk",
+"Hauptmission":"Main mission",
+"Hauptmissionen erzählen deine Geschichte weiter, Nebenmissionen sind freiwillig. Im Spiel funktionieren beide gleich.":"Main missions carry your story on, side missions are optional. In the game both work the same way.",
+"Im Spiel":"In the game",
+"In dieser Stadt steht noch niemand. Setze im Reiter „Stadt“ mit dem Werkzeug 👤 Figur jemanden hin.":"Nobody stands in this town yet. Place someone in the “Town” tab with the 👤 Person tool.",
+"Jeder Schritt gehört zu einer Figur in einer deiner Städte. Ist der Schritt dran, sagt die Figur seinen Text. Bei „Reden“ ist der Schritt damit erledigt, bei „Kampf“ folgt der Kampf: Gewinnt Matthew, ist der Schritt erledigt und er steht wieder vor der Figur. Verliert er, steht er auch wieder dort und kann es noch einmal versuchen.":"Every step belongs to a person in one of your towns. When it is the step’s turn, the person says its text. With “talk” that finishes the step; with “battle” the battle follows: if Matthew wins, the step is done and he stands in front of the person again. If he loses, he is back there too and can try again.",
+"Kampf":"Battle",
+"Kampf gegen":"battle against",
+"Klicke auf die Figur.":"Click the person.",
+"Lege links eine Haupt- oder Nebenmission an. Setze vorher in deinen Städten die Figuren, die mitspielen sollen (Werkzeug 👤 Figur).":"Create a main or side mission on the left. First place the people who take part in your towns (👤 Person tool).",
+"Mission erledigt":"Mission done",
+"Mission löschen":"Delete mission",
+"Missionen":"Missions",
+"Münzen":"coins",
+"Nach oben":"Move up",
+"Nach unten":"Move down",
+"Nebenmission":"Side mission",
+"Nichts gefunden":"Nothing found",
+"Noch keine":"None yet",
+"Noch keine Gegner gewählt":"No enemies chosen yet",
+"Reden":"Talk",
+"Rätsel":"Riddle",
+"Schritt löschen":"Delete step",
+"Schritte":"steps",
+"So funktioniert es":"How it works",
+"Stufe":"Level",
+"Was die Figur sagt":"What the person says",
+"Was die Figur vor dem Kampf sagt":"What the person says before the battle",
+"gibt es nach dem Sieg beim nächsten Gespräch":"given after the win at the next talk",
+"kein Gegenstand":"no item",
+"nach Dark Dawn (Spiel durchgespielt)":"after Dark Dawn (game finished)",
+"nach der Mission":"after the mission",
+"noch keine Figur":"no person yet",
+"noch niemand":"nobody yet",
+"sofort":"right away",
+"wählen …":"choose …",
+"z. B. Bring diesen Brief nach Kalay.":"e.g. Take this letter to Kalay.",
+"z. B. Du bist stärker, als ich dachte.":"e.g. You are stronger than I thought.",
+"z. B. Erwischt! Hier ist der Schlüssel.":"e.g. Caught! Here is the key.",
+"z. B. Ich war es nicht!":"e.g. It wasn’t me!",
+"z. B. Wer von euch hat meinen Schlüssel?":"e.g. Which of you has my key?",
+"z. B. Zeig mir, was du kannst!":"e.g. Show me what you can do!",
+"„Nach Dark Dawn“: Die Mission beginnt erst, wenn das Spiel einmal durchgespielt ist.":"“After Dark Dawn”: the mission only starts once the game has been finished.",
+"… sagen":"… say",
+"… sagt, wenn Matthew sie findet":"… says when Matthew finds them",
+"Gegner wählen":"Choose enemies",
+"nur Bosse":"bosses only",
+"Stufe bis":"Level up to",
+"Wer?":"Who?",
+"In Missionen":"In missions",
+"Suchen (Name)":"Search (name)",
+"Die Gruppe kämpft genau so wie im Spiel. Mehrere Namen = mehrere Gegner.":"The group fights exactly as in the game. Several names = several enemies.",
+"Schritt":"step",
+"Solange ein Missionsschritt dran ist, sagt die Figur dessen Text statt ihres eigenen.":"While a mission step is open, the person says its text instead of their own.",
+"Höchstens 128 Missionen":"At most 128 missions",
+"Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“)":"Missions: please fix the errors above first (“Missions” tab)",
 'Silver Dusk · Baukasten':'Silver Dusk · Town Builder','Silver Dusk · Stadtbaukasten':'Silver Dusk · Town Builder',
 'Silver Dusk – Stadtbaukasten':'Silver Dusk – Town Builder',
 'Stadt':'Town','Weltkarte':'World map','+ Neue Stadt':'+ New town','Neue Stadt anlegen':'Create a new town',
@@ -869,6 +993,11 @@ const EN = {
 'Weltkarte: Orte …':'World map: places …',
 };
 const ENP = [
+ [/^„(.*)“, Schritt (\d+): (.*)$/,(m,a,b,c)=>'“'+a+'”, step '+b+': '+T(c)],
+ [/^„(.*)“: (.*)$/,(m,a,b)=>'“'+a+'”: '+T(b)],
+ [/^(\d+) Schritte$/,'$1 steps'],[/^(.*) · Schritt (\d+)$/,'$1 · step $2'],
+ [/^Stufe (.*) · (\d+) KP(.*)$/,'Level $1 · $2 HP$3'],
+ [/^(Hauptmission|Nebenmission) (\d+)$/,(m,a,b)=>T(a)+' '+b],
  [/^(.*) gehört ins Wasser \(Hafenbecken\)$/,'$1 belongs in the water (harbour basin)'],
  [/^(.*) ragt über den Kartenrand$/,'$1 sticks out over the map edge'],
  [/^(.*) steht auf der Mauer$/,'$1 stands on the wall'],
@@ -1007,10 +1136,11 @@ function setGameData(d){
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={};
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
-  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={};
+  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
+let GEGNER={gruppen:[],bilder:[]}, GEGNER_BY={};
 let figKultur='hrpr', figChar=0, PALS=[], figTab='spiel', figWegEdit=-1;
 const figFilter={q:'',ort:'',alter:'',geschl:'',haar:''};
 const HAAR=[['schwarz','#151515'],['braun','#6b4024'],['blond','#e0c060'],['rot','#c0482a'],['grau','#b8b8b8'],['dunkel','#4a4a4a'],['bunt','linear-gradient(90deg,#c33,#3a3,#33c)']];
@@ -1120,6 +1250,8 @@ function migrateProject(q){
     for(const t of tpl) if(!q.figurDesigns.some(d=>d.id===t.id)) q.figurDesigns.push(t);
     q.version=3; }
   if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
+  for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(!f.id) f.id=newFigId();
+  if(!q.missionen) q.missionen=[];
   return q;
 }
 function defaultProject(){
@@ -1269,6 +1401,7 @@ function drawCity(){
     if(im&&im.complete) ctx.drawImage(im,X-S/2,Y-S*0.95,S,S);
     if(isSel){ ctx.strokeStyle=getCss('--sel'); ctx.setLineDash([4,3]); ctx.strokeRect(X-S/2,Y-S*0.95,S,S); ctx.setLineDash([]); }
     if(f.text&&f.text.trim()&&view.s>5){ ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.fillText('💬',X+S/2-6,Y-S*0.8); }
+    if(view.s>4&&figMissions(c.name,f).length){ ctx.fillStyle=getCss('--gold'); ctx.font='bold 15px system-ui'; ctx.fillText('!',X-S/2,Y-S*0.75); }
   });
   // brush preview
   if(hover && (tool==='ground'||tool==='level')){
@@ -1425,7 +1558,7 @@ cv.addEventListener('mousedown',e=>{
   }
   if(tool==='figur'){
     if(!figChar){ toast('Wähle zuerst links eine Figur'); return; }
-    snapshot(); const nf={char:0,x:snapV(p.x),z:snapV(p.z),dir:180,text:''};
+    snapshot(); const nf={id:newFigId(),char:0,x:snapV(p.x),z:snapV(p.z),dir:180,text:''};
     if(typeof figChar==='string') nf.design=figChar; else nf.char=figChar;
     figs().push(nf); sel={kind:'fig',i:figs().length-1}; renderRight(); changed(); return;
   }
@@ -1493,7 +1626,7 @@ function deleteSel(){ snapshot(); const c=city();
   if(sel.kind==='line'){ const l=lines()[sel.i]; if(selPt>=0&&l.typ!=='platz'&&l.punkte.length>2){ l.punkte.splice(selPt,1); selPt=-1; renderRight(); changed(); return; } lines().splice(sel.i,1); }
   else selArr(sel.kind).splice(sel.i,1);
   sel=null; selPt=-1; renderRight(); changed(); }
-function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
+function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
 
 // ---------- budget ----------
 // measured on the DS: model 255 KB tested fine (Tonfon-size), textures up to ~130 KB (Harapa)
@@ -1621,6 +1754,7 @@ function btn(html,on,fn,title){ const b=document.createElement('button'); b.inne
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
   if(mode==='welt') return renderWorldLeft(L);
+  if(mode==='miss') return renderMissLeft(L);
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   h('Werkzeug');
   const g=document.createElement('div'); g.className='grid';
@@ -1709,6 +1843,7 @@ function colorRow(o,key,title){
 function renderRight(){
   const R=document.getElementById('right'); R.innerHTML='';
   if(mode==='welt') return renderWorldRight(R);
+  if(mode==='miss') return renderMissRight(R);
   const c=city();
   R.insertAdjacentHTML('beforeend','<h3>Stadt</h3>');
   const nm=document.createElement('div'); nm.className='row';
@@ -1754,6 +1889,10 @@ function renderRight(){
       const wi=wr.querySelector('input'); wi.oninput=()=>{ f.warte=Math.max(1,Math.round(+wi.value*60)); wr.querySelector('span').textContent=(+wi.value).toFixed(1)+' s'; }; wi.onchange=()=>{ snapshot(); changed(); }; b.appendChild(wr);
       b.insertAdjacentHTML('beforeend',`<div class="hint">${(f.weg||[]).length} ${T('Wegpunkte')}</div>`);
     }
+    // missions
+    const fm=figMissions(c.name,f);
+    if(fm.length){ const ms=sec('In Missionen'); fm.forEach(([m,k])=>{ const d=document.createElement('div'); d.className='row'; d.appendChild(btn((m.haupt?'★ ':'')+esc(m.name)+' · '+T('Schritt')+' '+(k+1),false,()=>{ missIdx=P.missionen.indexOf(m); setMode('miss'); })); ms.appendChild(d); });
+      ms.insertAdjacentHTML('beforeend','<p class="hint">'+T('Solange ein Missionsschritt dran ist, sagt die Figur dessen Text statt ihres eigenen.')+'</p>'); }
     // text
     const t=sec('Was sagt die Figur?');
     const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';
@@ -1856,6 +1995,7 @@ function zielEditor(m){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function renameCityRefs(o,n){
+  for(const m of P.missionen||[]) for(const st of m.schritte) if(st.stadt===o) st.stadt=n;
   for(const c of P.staedte) for(const m of c.marken) if(m.ziel&&m.ziel.typ==='stadt'&&m.ziel.stadt===o) m.ziel.stadt=n;
   for(const k in P.welt.orte){ const z=P.welt.orte[k].ziel; if(z&&z.typ==='stadt'&&z.stadt===o) z.stadt=n; }
   for(const p of P.welt.neu){ if(p.ziel&&p.ziel.typ==='stadt'&&p.ziel.stadt===o) p.ziel.stadt=n; }
@@ -2044,7 +2184,8 @@ document.getElementById('cityNew').onclick=()=>{
     snapshot(); P.staedte.push(blankPlan(name,w,h)); cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
-function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); refreshAll(); }
+function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); refreshAll(); }
+document.getElementById('tabMiss').onclick=()=>setMode('miss');
 document.getElementById('tabStadt').onclick=()=>setMode('stadt');
 document.getElementById('tabWelt').onclick=()=>setMode('welt');
 document.getElementById('undo').onclick=undo; document.getElementById('redo').onclick=redo;
@@ -2126,6 +2267,8 @@ document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
   try{
+    const me=missionChecks().filter(c=>c.lvl==='err');
+    if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“)'; }
     if(APP){
       romLog('DawnLab baut das Spiel …');
       const r=await fetch('/api/bk/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)});
@@ -2219,8 +2362,185 @@ document.getElementById('fdDel').onclick=()=>{
   document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); draw();
 };
 
-function draw(){ if(mode==='stadt') drawCity(); else drawWorld(); }
-function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); groundDirty=true; draw(); updateBudget(); }
+function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); }
+// ---------- missions ----------
+// A mission is a list of steps: talk to someone, or win a battle against an
+// enemy group the game already has. In the game every step has a story flag;
+// a step is open once the step before it is done. Main missions and side
+// missions work the same, main missions are marked ★.
+let missIdx=0;
+function newFigId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function missions(){ if(!P.missionen) P.missionen=[]; return P.missionen; }
+function figMissions(town,f){ const out=[]; for(const m of missions()) m.schritte.forEach((s,k)=>{ if(s.stadt===town&&s.figurId===f.id) out.push([m,k]); }); return out; }
+function stepFig(s){ const c=P.staedte.find(c=>c.name===s.stadt); if(!c) return null; return (c.figuren||[]).find(f=>f.id===s.figurId)||null; }
+function itemName(x){ return LANG==='de'&&x.de?x.de:x.en.replace(/^./,c=>c.toUpperCase()); }
+function foeName(g){ return (LANG==='de'&&g.de&&g.de.length?g.de:g.namen).join(', '); }
+function newMission(haupt){ const ms=missions(); let n=ms.length+1, id; do{ id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }while(ms.some(m=>m.id===id));
+  snapshot(); ms.push({id,name:(haupt?T('Hauptmission'):T('Nebenmission'))+' '+n,haupt:!!haupt,ab:haupt?'':'',schritte:[]}); missIdx=ms.length-1; changed(); refreshAll(); }
+function missionChecks(){
+  const out=[];
+  missions().forEach((m,mi)=>{
+    if(!m.schritte.length) out.push({lvl:'warn',t:`„${m.name}“: noch keine Schritte`,mi});
+    if(m.schritte.length>16) out.push({lvl:'err',t:`„${m.name}“: höchstens 16 Schritte`,mi});
+    m.schritte.forEach((s,k)=>{
+      const f=stepFig(s);
+      if(!P.staedte.some(c=>c.name===s.stadt)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: Stadt fehlt`,mi});
+      else if(!f) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: keine Figur gewählt`,mi});
+      if(!s.text||!s.text.trim()) out.push({lvl:'warn',t:`„${m.name}“, Schritt ${k+1}: die Figur sagt nichts`,mi});
+      if(s.art==='kampf'&&!(s.gruppe>0)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: keine Gegner gewählt`,mi});
+      if(s.art==='raten'){ const c=P.staedte.find(c=>c.name===s.stadt); if(!c||!(c.figuren||[]).some(x=>x.id===s.ziel)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: die richtige Person fehlt`,mi});
+        else if(s.ziel===s.figurId) out.push({lvl:'warn',t:`„${m.name}“, Schritt ${k+1}: wer fragt, ist auch die Lösung`,mi}); }
+      if(s.art==='kampf'&&f){ const c=P.staedte.find(c=>c.name===s.stadt), a=(f.dir||0)*Math.PI/180, x=f.x+1.5*Math.sin(a), z=f.z-1.5*Math.cos(a);
+        const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; const g=(i<0||j<0||i>=c.w||j>=c.h)?null:c.boden[j][i];
+        if(!g||['m','s','k'].includes(g)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: vor der Figur ist kein begehbarer Boden (dort steht Matthew nach dem Kampf)`,mi}); }
+    });
+    if(m.ab&&m.ab.startsWith('m:')&&!missions().some(o=>o.id===m.ab.slice(2))) out.push({lvl:'err',t:`„${m.name}“: die Mission davor gibt es nicht mehr`,mi});
+  });
+  if(missions().length>128) out.push({lvl:'err',t:'Höchstens 128 Missionen'});
+  return out;
+}
+function renderMissLeft(L){
+  const ms=missions();
+  const sec=(title,haupt)=>{ L.insertAdjacentHTML('beforeend',`<h3>${T(title)}</h3>`); const box=document.createElement('div'); box.className='list mlist';
+    ms.forEach((m,i)=>{ if(!!m.haupt!==haupt) return; const d=document.createElement('div'); if(i===missIdx) d.className='on';
+      d.innerHTML=`${haupt?'★':'◇'} ${esc(m.name)}<span class="tag">${m.schritte.length} ${T('Schritte')}</span>`; d.onclick=()=>{ missIdx=i; refreshAll(); }; box.appendChild(d); });
+    if(!box.children.length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${T('Noch keine')}</div>`);
+    L.appendChild(box); L.appendChild(btn(haupt?T('+ Hauptmission'):T('+ Nebenmission'),false,()=>newMission(haupt))); };
+  sec('Hauptmissionen',true); sec('Nebenmissionen',false);
+  L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Hauptmissionen erzählen deine Geschichte weiter, Nebenmissionen sind freiwillig. Im Spiel funktionieren beide gleich.')+'</p>');
+}
+function renderMissRight(R){
+  R.insertAdjacentHTML('beforeend','<h3>'+T('So funktioniert es')+'</h3>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Jeder Schritt gehört zu einer Figur in einer deiner Städte. Ist der Schritt dran, sagt die Figur seinen Text. Bei „Reden“ ist der Schritt damit erledigt, bei „Kampf“ folgt der Kampf: Gewinnt Matthew, ist der Schritt erledigt und er steht wieder vor der Figur. Verliert er, steht er auch wieder dort und kann es noch einmal versuchen.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Bei „Rätsel“ stellt die Figur eine Frage, und Matthew muss die richtige Person in der Stadt finden. Belohnungen (Münzen, ein Gegenstand) bekommt er, wenn der Schritt erledigt ist. Der Gegenstand kommt in Matthews Tasche; ist sie voll, geht er verloren.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+T('„Nach Dark Dawn“: Die Mission beginnt erst, wenn das Spiel einmal durchgespielt ist.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<h3>'+T('Prüfung')+'</h3>');
+  const r=missionChecks(), box=document.createElement('div');
+  box.innerHTML = r.length? '' : '<div class="hint" style="color:var(--ok)">✓ '+T('Alles in Ordnung')+'</div>';
+  r.slice(0,40).forEach(c=>{ const d=document.createElement('div'); d.className='chk '+c.lvl; d.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+c.t; if(c.mi!==undefined) d.onclick=()=>{ missIdx=c.mi; refreshAll(); }; box.appendChild(d); });
+  R.appendChild(box);
+}
+function renderMissMain(){
+  const V=document.getElementById('mview'); V.innerHTML=''; const ms=missions();
+  if(!ms.length){ V.innerHTML='<div class="mstep"><h2 style="margin:0 0 6px;color:var(--gold)">'+T('Missionen')+'</h2><p>'+T('Lege links eine Haupt- oder Nebenmission an. Setze vorher in deinen Städten die Figuren, die mitspielen sollen (Werkzeug 👤 Figur).')+'</p></div>'; return; }
+  missIdx=Math.max(0,Math.min(missIdx,ms.length-1)); const m=ms[missIdx];
+  // head
+  const hd=document.createElement('div'); hd.className='mhead';
+  const nm=document.createElement('input'); nm.className='mname'; nm.value=m.name; let ns=false; nm.oninput=()=>{ if(!ns){snapshot(); ns=true;} m.name=nm.value; changed(); renderMissLeft2(); }; hd.appendChild(nm);
+  hd.appendChild(btn('★ '+T('Hauptmission'),!!m.haupt,()=>{ snapshot(); m.haupt=true; changed(); refreshAll(); }));
+  hd.appendChild(btn('◇ '+T('Nebenmission'),!m.haupt,()=>{ snapshot(); m.haupt=false; changed(); refreshAll(); }));
+  V.appendChild(hd);
+  const ab=document.createElement('div'); ab.className='mhead'; ab.innerHTML='<label>'+T('Beginnt')+'</label>';
+  const sl=document.createElement('select'); const opt=(v,t)=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; if((m.ab||'')===v) o.selected=true; sl.appendChild(o); };
+  opt('',T('sofort')); opt('dd',T('nach Dark Dawn (Spiel durchgespielt)'));
+  ms.forEach(o=>{ if(o!==m) opt('m:'+o.id,T('nach der Mission')+' „'+o.name+'“'); });
+  sl.onchange=()=>{ snapshot(); m.ab=sl.value; changed(); refreshAll(); }; ab.appendChild(sl);
+  const rest=document.createElement('span'); rest.style.marginLeft='auto';
+  rest.appendChild(btn(T('Kopieren'),false,()=>{ snapshot(); const c=JSON.parse(JSON.stringify(m)); c.id='m'+Date.now().toString(36); c.name+=' (2)'; ms.splice(missIdx+1,0,c); missIdx++; changed(); refreshAll(); }));
+  const del=btn(T('Mission löschen'),false,()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent=T('Wirklich löschen? Nochmal klicken'); return; } snapshot(); ms.splice(missIdx,1); missIdx=Math.max(0,missIdx-1); changed(); refreshAll(); });
+  rest.appendChild(del); ab.appendChild(rest); V.appendChild(ab);
+  // steps
+  m.schritte.forEach((s,k)=>V.appendChild(stepCard(m,s,k)));
+  const add=document.createElement('div'); add.className='row';
+  const lastTown=()=>m.schritte.length?m.schritte[m.schritte.length-1].stadt:(city()||P.staedte[0]).name;
+  add.appendChild(btn('💬 '+T('+ Schritt: Reden'),false,()=>{ snapshot(); m.schritte.push({art:'reden',stadt:lastTown(),figurId:'',text:''}); changed(); refreshAll(); }));
+  add.appendChild(btn('⚔ '+T('+ Schritt: Kampf'),false,()=>{ snapshot(); m.schritte.push({art:'kampf',stadt:lastTown(),figurId:'',text:'',gruppe:0}); changed(); refreshAll(); }));
+  add.appendChild(btn('🧩 '+T('+ Schritt: Rätsel'),false,()=>{ snapshot(); m.schritte.push({art:'raten',stadt:lastTown(),figurId:'',text:'',falsche:[]}); changed(); refreshAll(); }));
+  V.appendChild(add);
+  // how it plays
+  const fl=document.createElement('div'); fl.className='mflow'; let h='<b>'+T('Im Spiel')+':</b><br>';
+  if(m.ab==='dd') h+=T('Erst nach dem Ende von Dark Dawn.')+'<br>';
+  else if(m.ab&&m.ab.startsWith('m:')){ const o=ms.find(x=>x.id===m.ab.slice(2)); h+=T('Erst wenn diese Mission fertig ist:')+' „'+esc(o?o.name:'?')+'“<br>'; }
+  m.schritte.forEach((s,k)=>{ const f=stepFig(s), p=f&&figPerson(f), who=f?(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?')):'?';
+    const rw=[]; if(s.gegenstand){ const x=(GEGNER.items||[]).find(i=>i.id===s.gegenstand); if(x) rw.push(itemName(x)); } if(s.muenzen) rw.push(s.muenzen+' '+T('Münzen'));
+    h+=(k+1)+'. '+(s.art==='kampf'?'⚔ ':s.art==='raten'?'🧩 ':'💬 ')+esc(s.stadt)+': '+esc(who)+' – '+(s.art==='kampf'?T('Kampf gegen')+' '+esc(s.gruppe&&GEGNER_BY[s.gruppe]?foeName(GEGNER_BY[s.gruppe]):'?'):s.art==='raten'?T('Rätsel'):T('Gespräch'))+(rw.length?' · 🎁 '+esc(rw.join(', ')):'')+'<br>'; });
+  if(m.schritte.length) h+='✓ '+T('Mission erledigt');
+  fl.innerHTML=h; V.appendChild(fl);
+}
+function renderMissLeft2(){ if(mode==='miss') renderLeft(); }
+function stepCard(m,s,k){
+  const d=document.createElement('div'); d.className='mstep';
+  const top=document.createElement('div'); top.className='mtop';
+  top.insertAdjacentHTML('beforeend',`<span class="mnum">${k+1}</span>`);
+  top.appendChild(btn('💬 '+T('Reden'),s.art==='reden',()=>{ snapshot(); s.art='reden'; delete s.gruppe; changed(); refreshAll(); }));
+  top.appendChild(btn('⚔ '+T('Kampf'),s.art==='kampf',()=>{ snapshot(); s.art='kampf'; s.gruppe=s.gruppe||0; changed(); refreshAll(); }));
+  top.appendChild(btn('🧩 '+T('Rätsel'),s.art==='raten',()=>{ snapshot(); s.art='raten'; delete s.gruppe; s.falsche=s.falsche||[]; changed(); refreshAll(); }));
+  // who
+  const f=stepFig(s), who=document.createElement('span'); who.className='mfig';
+  if(f){ const ic=figIcon(f), p=figPerson(f); who.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><span>${esc(s.stadt)}<br><small>${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:''))}</small></span>`; }
+  else who.innerHTML=`<span class="hint">${esc(s.stadt||'')} · ${T('noch keine Figur')}</span>`;
+  top.appendChild(who);
+  top.appendChild(btn(T('Figur wählen …'),!f,()=>pickStepFig(s,null,(c,f2)=>{ s.stadt=c.name; s.figurId=f2.id; })));
+  const sp=document.createElement('span'); sp.style.marginLeft='auto'; top.appendChild(sp);
+  top.appendChild(btn('↑',false,()=>{ if(!k) return; snapshot(); m.schritte.splice(k-1,0,m.schritte.splice(k,1)[0]); changed(); refreshAll(); },T('Nach oben')));
+  top.appendChild(btn('↓',false,()=>{ if(k>=m.schritte.length-1) return; snapshot(); m.schritte.splice(k+1,0,m.schritte.splice(k,1)[0]); changed(); refreshAll(); },T('Nach unten')));
+  top.appendChild(btn('✕',false,()=>{ snapshot(); m.schritte.splice(k,1); changed(); refreshAll(); },T('Schritt löschen')));
+  d.appendChild(top);
+  if(s.art==='kampf'){
+    const g=s.gruppe&&GEGNER_BY[s.gruppe], fo=document.createElement('div'); fo.className='mfoe';
+    if(g) fo.innerHTML=`${g.bild>=0?`<img src="${GEGNER.bilder[g.bild]}">`:''}<span>${g.boss?'<span class="boss">BOSS</span> ':''}<b>${esc(foeName(g))}</b><br><small>${T('Stufe')} ${g.lv[0]===g.lv[1]?g.lv[0]:g.lv[0]+'–'+g.lv[1]} · ${g.hp} ${T('KP')}</small></span>`;
+    else fo.innerHTML=`<span class="hint">${T('Noch keine Gegner gewählt')}</span>`;
+    const b=btn(T('Gegner wählen …'),!g,()=>pickFoe(s)); b.style.marginLeft='auto'; fo.appendChild(b); d.appendChild(fo);
+  }
+  const cols=document.createElement('div'); cols.className='mcols';
+  const figLabel=f2=>{ const p=figPerson(f2), ic=figIcon(f2); return `<span class="mfig"><img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${esc(f2.design&&figDesign(f2.design)?figDesign(f2.design).name:(p?p.model:''))}</small></span>`; };
+  const ta=(label,key,ph)=>{ const w=document.createElement('div'); w.innerHTML=`<label>${label}</label>`; const t=document.createElement('textarea'); t.value=s[key]||''; t.placeholder=ph; let sn=false; t.oninput=()=>{ if(!sn){snapshot(); sn=true;} s[key]=t.value; changed(); }; t.onchange=()=>renderRight(); w.appendChild(t); return w; };
+  cols.appendChild(ta(s.art==='kampf'?T('Was die Figur vor dem Kampf sagt'):s.art==='raten'?T('Die Rätselfrage'):T('Was die Figur sagt'),'text',s.art==='kampf'?T('z. B. Zeig mir, was du kannst!'):s.art==='raten'?T('z. B. Wer von euch hat meinen Schlüssel?'):T('z. B. Bring diesen Brief nach Kalay.')));
+  cols.appendChild(ta(T('Danach sagt die Figur (leer: ihr normaler Text)'),'danach',s.art==='kampf'?T('z. B. Du bist stärker, als ich dachte.'):'…'));
+  d.appendChild(cols);
+  if(s.art==='raten'){
+    const town=P.staedte.find(c=>c.name===s.stadt), byId=id=>town&&(town.figuren||[]).find(x=>x.id===id);
+    const rz=document.createElement('div'); rz.className='mcols';
+    const a=document.createElement('div'); const z=byId(s.ziel);
+    a.innerHTML=`<label>✔ ${T('Die richtige Person')}</label><div class="row">${z?figLabel(z):'<span class="hint">'+T('noch niemand')+'</span>'}</div>`;
+    a.querySelector('.row').appendChild(btn(T('wählen …'),!z,()=>pickStepFig(s,s.stadt,(c,f2)=>{ s.ziel=f2.id; s.falsche=(s.falsche||[]).filter(x=>x!==f2.id); })));
+    a.appendChild(ta(T('… sagt, wenn Matthew sie findet'),'zielText',T('z. B. Erwischt! Hier ist der Schlüssel.')));
+    const w=document.createElement('div'); w.innerHTML=`<label>✘ ${T('Falsche Personen')}</label>`; const wr=document.createElement('div'); wr.className='row';
+    (s.falsche||[]).forEach(id=>{ const x=byId(id); if(!x) return; const sp=document.createElement('span'); sp.innerHTML=figLabel(x); sp.appendChild(btn('✕',false,()=>{ snapshot(); s.falsche=s.falsche.filter(y=>y!==id); changed(); refreshAll(); })); wr.appendChild(sp); });
+    wr.appendChild(btn(T('+ hinzufügen …'),false,()=>pickStepFig(s,s.stadt,(c,f2)=>{ s.falsche=s.falsche||[]; if(f2.id!==s.ziel&&!s.falsche.includes(f2.id)) s.falsche.push(f2.id); })));
+    w.appendChild(wr); w.appendChild(ta(T('… sagen'),'falschText',T('z. B. Ich war es nicht!')));
+    rz.appendChild(a); rz.appendChild(w); d.appendChild(rz);
+    d.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die erste Figur stellt die Frage. Spricht Matthew die richtige Person an, ist das Rätsel gelöst. Alle Personen müssen in derselben Stadt stehen.')+'</p>');
+  }
+  // reward
+  const rw=document.createElement('div'); rw.className='row'; rw.innerHTML=`<label>🎁 ${T('Belohnung')}</label><input type="number" min="0" max="99999" step="10" value="${s.muenzen||0}" style="width:90px"> <span>${T('Münzen')}</span>`;
+  const ci=rw.querySelector('input'); ci.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(99999,Math.round(+ci.value||0))); if(v) s.muenzen=v; else delete s.muenzen; changed(); renderRight(); };
+  const it=document.createElement('select'); it.style.maxWidth='240px'; const o0=document.createElement('option'); o0.value='0'; o0.textContent=T('kein Gegenstand'); it.appendChild(o0);
+  for(const x of (GEGNER.items||[]).slice().sort((a,b)=>itemName(a).localeCompare(itemName(b)))){ const o=document.createElement('option'); o.value=x.id; o.textContent=itemName(x); if(s.gegenstand===x.id) o.selected=true; it.appendChild(o); }
+  it.onchange=()=>{ snapshot(); const v=+it.value; if(v) s.gegenstand=v; else delete s.gegenstand; changed(); };
+  rw.appendChild(it);
+  if(s.art==='kampf'&&(s.muenzen||s.gegenstand)) rw.insertAdjacentHTML('beforeend','<span class="hint">'+T('gibt es nach dem Sieg beim nächsten Gespräch')+'</span>');
+  d.appendChild(rw);
+  return d;
+}
+function pickStepFig(s,onlyTown,apply){
+  const dlg=document.getElementById('mfDlg'), cs=document.getElementById('mfCity'), grid=document.getElementById('mfGrid');
+  cs.innerHTML=''; cs.disabled=!!onlyTown; P.staedte.forEach(c=>{ if(onlyTown&&c.name!==onlyTown) return; const o=document.createElement('option'); o.value=c.name; o.textContent=c.name; if(c.name===s.stadt) o.selected=true; cs.appendChild(o); });
+  if(!P.staedte.some(c=>c.name===cs.value)) cs.value=P.staedte[0].name;
+  const fill=()=>{ const c=P.staedte.find(c=>c.name===cs.value); grid.innerHTML='';
+    (c.figuren||[]).forEach((f,i)=>{ const p=figPerson(f), ic=figIcon(f), e=document.createElement('div'); e.className='pcell'+(s.figurId===f.id&&s.stadt===c.name?' on':'');
+      const txt=(f.text||'').trim().slice(0,28);
+      e.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${i+1}. ${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?'))}</small><small>${esc(txt||'–')}</small>`;
+      e.onclick=()=>{ snapshot(); apply(c,f); dlg.classList.add('hide'); changed(); refreshAll(); }; grid.appendChild(e); });
+    document.getElementById('mfHint').textContent=(c.figuren||[]).length?T('Klicke auf die Figur.'):T('In dieser Stadt steht noch niemand. Setze im Reiter „Stadt“ mit dem Werkzeug 👤 Figur jemanden hin.'); };
+  cs.onchange=fill; fill(); dlg.classList.remove('hide');
+  document.getElementById('mfClose').onclick=()=>dlg.classList.add('hide');
+}
+function pickFoe(s){
+  const dlg=document.getElementById('foeDlg'), q=document.getElementById('foeQ'), bo=document.getElementById('foeBoss'), lv=document.getElementById('foeLv'), grid=document.getElementById('foeGrid');
+  const fill=()=>{ grid.innerHTML=''; const t=q.value.trim().toLowerCase(); let n=0;
+    for(const g of GEGNER.gruppen){
+      if(bo.checked&&!g.boss) continue; if(g.lv[0]>(+lv.value||99)) continue;
+      const nm=foeName(g); if(t&&!(nm.toLowerCase().includes(t)||g.namen.join(' ').toLowerCase().includes(t))) continue;
+      if(++n>300) break;
+      const e=document.createElement('div'); e.className='foecell'+(s.gruppe===g.id?' on':'');
+      e.innerHTML=`${g.bild>=0?`<img src="${GEGNER.bilder[g.bild]}">`:'<span style="width:48px"></span>'}<span>${g.boss?'<span class="boss">BOSS</span><br>':''}${esc(nm)}<br><small>${T('Stufe')} ${g.lv[0]===g.lv[1]?g.lv[0]:g.lv[0]+'–'+g.lv[1]} · ${g.hp} ${T('KP')} · #${g.id}</small></span>`;
+      e.onclick=()=>{ snapshot(); s.gruppe=g.id; dlg.classList.add('hide'); changed(); refreshAll(); }; grid.appendChild(e); }
+    if(!n) grid.innerHTML='<p class="hint">'+T('Nichts gefunden')+'</p>'; };
+  q.oninput=fill; bo.onchange=fill; lv.oninput=fill; fill(); dlg.classList.remove('hide'); q.focus();
+  document.getElementById('foeClose').onclick=()=>dlg.classList.add('hide');
+}
+function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); groundDirty=true; draw(); updateBudget(); }
 window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='welt'){ addMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }

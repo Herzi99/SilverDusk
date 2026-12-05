@@ -468,6 +468,10 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	foes, err := enemyData(r)
+	if err != nil {
+		return nil, err
+	}
 	code := "EU"
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
@@ -478,6 +482,7 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		"welt":     map[string]any{"inst": inst, "rows": rows},
 		"leute":    people,
 		"paletten": pals.list,
+		"gegner":   foes,
 		"bg":       "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }
@@ -803,4 +808,162 @@ func facePicture(m *modelTex) string {
 	var b bytes.Buffer
 	png.Encode(&b, img)
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
+}
+
+// ---------------------------------------------------------------------
+// Enemies for mission battles: the game's enemy groups with names (English
+// and, where the ROM has it, German), levels and a picture of the first
+// enemy. Djinn groups are left out (winning them gives a Djinni), and so are
+// the unused groups with Japanese placeholder names.
+
+type enemyGroupInfo struct {
+	ID    int      `json:"id"`
+	Namen []string `json:"namen"`
+	DE    []string `json:"de,omitempty"`
+	Lv    [2]int   `json:"lv"`
+	HP    int      `json:"hp"`
+	Boss  bool     `json:"boss,omitempty"`
+	Bild  int      `json:"bild"`
+}
+
+func enemyData(r *ROM) (map[string]any, error) {
+	g, err := LoadGame(r, 1)
+	if err != nil {
+		return nil, err
+	}
+	en := map[int]Enemy{}
+	for _, e := range g.Enemies {
+		en[e.ID] = e
+	}
+	de := map[int]string{}
+	if r.hasLang(2) && !strings.HasSuffix(r.Code, "E") {
+		if gd, err := LoadGame(r, 2); err == nil {
+			for _, e := range gd.Enemies {
+				de[e.ID] = e.Name
+			}
+		}
+	}
+	models := defaultModels()
+	pics := []string{}
+	picOf := map[string]int{}
+	ascii := func(s string) bool {
+		for _, c := range s {
+			if c > 0x7e {
+				return false
+			}
+		}
+		return s != ""
+	}
+	var out []enemyGroupInfo
+	for _, gr := range g.Groups {
+		var gi enemyGroupInfo
+		gi.ID, gi.Bild = gr.ID, -1
+		ok := true
+		for _, sl := range gr.Slots {
+			e, has := en[sl.Enemy]
+			if sl.Enemy == 0 || !has || sl.Max <= 0 {
+				continue
+			}
+			if !ascii(e.Name) || strings.Contains(e.Name, "Djinni") {
+				ok = false
+				break
+			}
+			n := e.Name
+			if sl.Max > 1 {
+				n = fmt.Sprintf("%s ×%d", n, sl.Max)
+			}
+			gi.Namen = append(gi.Namen, n)
+			if d := de[sl.Enemy]; d != "" {
+				if sl.Max > 1 {
+					d = fmt.Sprintf("%s ×%d", d, sl.Max)
+				}
+				gi.DE = append(gi.DE, d)
+			}
+			if gi.Lv[0] == 0 || e.Level < gi.Lv[0] {
+				gi.Lv[0] = e.Level
+			}
+			if e.Level > gi.Lv[1] {
+				gi.Lv[1] = e.Level
+			}
+			gi.HP += e.HP * sl.Max
+			if e.HP >= 1500 {
+				gi.Boss = true
+			}
+			if gi.Bild < 0 {
+				if f := models[sl.Enemy]; f != "" {
+					if k, seen := picOf[f]; seen {
+						gi.Bild = k
+					} else if png, err := RenderEnemyModel(r, r.modelPath(f), 160); err == nil {
+						png = cropPicture(png, 56)
+						picOf[f] = len(pics)
+						gi.Bild = len(pics)
+						pics = append(pics, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(png))
+					}
+				}
+			}
+		}
+		if ok && len(gi.Namen) > 0 {
+			out = append(out, gi)
+		}
+	}
+	// items for rewards: id, English and (EU) German name
+	type itemInfo struct {
+		ID int    `json:"id"`
+		EN string `json:"en"`
+		DE string `json:"de,omitempty"`
+	}
+	var items []itemInfo
+	en1 := gameItems(r, 1)
+	var de1 []gameItem
+	if !strings.HasSuffix(r.Code, "E") {
+		de1 = gameItems(r, 2)
+	}
+	for i, it := range en1 {
+		if it.Name == "" {
+			continue
+		}
+		ii := itemInfo{ID: i, EN: it.Name}
+		if i < len(de1) {
+			ii.DE = de1[i].Name
+		}
+		items = append(items, ii)
+	}
+	return map[string]any{"gruppen": out, "bilder": pics, "items": items}, nil
+}
+
+// cropPicture cuts a rendered model picture to the drawn part (square) and
+// scales it to size, so small models fill the picture too.
+func cropPicture(pngData []byte, size int) []byte {
+	im, err := png.Decode(bytes.NewReader(pngData))
+	if err != nil {
+		return pngData
+	}
+	b := im.Bounds()
+	x0, y0, x1, y1 := b.Max.X, b.Max.Y, b.Min.X, b.Min.Y
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if _, _, _, a := im.At(x, y).RGBA(); a > 0x1000 {
+				x0, y0 = min(x0, x), min(y0, y)
+				x1, y1 = max(x1, x+1), max(y1, y+1)
+			}
+		}
+	}
+	if x1 <= x0 || y1 <= y0 {
+		return pngData
+	}
+	side := max(x1-x0, y1-y0) + 2
+	cx, cy := (x0+x1)/2, (y0+y1)/2
+	out := image.NewNRGBA(image.Rect(0, 0, size, size))
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			sx := cx - side/2 + x*side/size
+			sy := cy - side/2 + y*side/size
+			if image.Pt(sx, sy).In(b) {
+				out.Set(x, y, im.At(sx, sy))
+			}
+		}
+	}
+	var buf bytes.Buffer
+	png.Encode(&buf, out)
+	return buf.Bytes()
 }

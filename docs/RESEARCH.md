@@ -103,3 +103,23 @@ ledge y=3 → stairs → platform end x=21.3, y=4.5.
   0x1000 and above are never referenced directly.
 - World map entrance rows have the same flag rule (0x4000 = needs the flag). The post-game places
   (caves, Burning Island) need flags 0x711–0x713, read by the world map overlay.
+
+## Missions (event callbacks, battles, rewards)
+Addresses EU / US.
+- Event action 2 calls `param` with `blx` from the event thread (ovl0 0x2147900 / 0x2147834):
+  r0 = the row's id, the field object stays in r6. The thread may wait inside the callback.
+- Messages from code: ovl0 0x2161984 / 0x21618b8 (field, id, 0x2000000|n, 0, [sp] 0), the
+  routine of action 1; it returns when the text is closed. Action 1 also sets flag 0x400+slot.
+- Battles: ovl0 Thumb 0x2167494 / 0x21673c8 (field, group, mode, win area|entrance<<16,
+  [sp] loss area|entrance<<16). It is a warp to the battle area 458 with the group as entrance
+  and the two places to come back to (save +0x2c10 and +0x2c14). Mode 2 (as story bosses): a lost
+  battle goes to the loss place with 1 HP instead of the last sanctum. Random encounters use the
+  request routine 0x21673b8 / 0x21672ec (type 10, group) instead, which loses to the sanctum.
+- Save block: arm9 0x2003fc4 / 0x2003f88 returns it (EU 0x207b204). +0x2c00 current area,
+  +0x2c02 entrance, +0x2be8 coins (u32), +0xda Matthew's 15 item slots (u16: item | 0x200
+  equipped | (count−1)<<11); the next character follows 0x15e bytes later. Items with flag 0x10
+  in the item table stack up to 30.
+- The area template's start routine (ovl20 vtable slot at file 0x3f8, 0x21ee2f0 / 0x21ee150) is
+  called on every load with (this, field); a replacement can check the entrance (win return) and
+  set flags.
+- Flag 9 switches random encounters off. Flags from 0x1000 are free (missions use 0x1000–0x1fff).

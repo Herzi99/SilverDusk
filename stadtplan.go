@@ -33,6 +33,8 @@ type Plan struct {
 // PlanFigur: a person standing in the town. Char is the game's character
 // number (ovl0 character table -> field model); talking shows Text.
 type PlanFigur struct {
+	// ID: stable name of the person (missions refer to it)
+	ID   string  `json:"id,omitempty"`
 	Char int     `json:"char"`
 	X    float64 `json:"x"`
 	Z    float64 `json:"z"`
@@ -46,6 +48,18 @@ type PlanFigur struct {
 	// again, waiting Warte frames at each point (0: one second)
 	Weg   [][2]float64 `json:"weg,omitempty"`
 	Warte int          `json:"warte,omitempty"`
+	// Varianten: other texts that replace Text while a story flag is set
+	// (or clear); the first matching one is shown
+	Varianten []FigVariante `json:"varianten,omitempty"`
+}
+
+// FigVariante is a text shown while Flag is set (Gesetzt) or clear.
+type FigVariante struct {
+	Flag    int    `json:"flag"`
+	Gesetzt bool   `json:"gesetzt"`
+	Text    string `json:"text"`
+	// Danach: steps after the text (set flags, start a battle …)
+	Danach []mOp `json:"danach,omitempty"`
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.
@@ -175,7 +189,9 @@ type PlanZiel struct {
 type Projekt struct {
 	Staedte []Plan      `json:"staedte"`
 	Figuren []FigDesign `json:"figurDesigns,omitempty"` // own characters
-	Welt    struct {
+	// Missionen: main and side missions (mission.go)
+	Missionen []Mission `json:"missionen,omitempty"`
+	Welt      struct {
 		Orte map[string]*WeltOrt `json:"orte"`
 		Neu  []*WeltOrt          `json:"neu"`
 	} `json:"welt"`

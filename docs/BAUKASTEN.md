@@ -21,8 +21,19 @@ A Plan is a cell grid (`x0, z0, w, h`):
 - `objekte`: buildings from the catalogue (`id, x, z, rot, farbe`), `brunnen` with radius.
 - `marken`: `eingang` (arrival), `ausgang` (exit with `ziel`: welt, stadt or gebiet), `schiff`.
 - `linien`: `weg`, `mauer` and `platz`, drawn as smooth curves through the points.
-- `figuren`: people (`char` = the game's character number, `x, z, dir`, `text` = what they say).
-  Identical people share the text of the first one.
+- `figuren`: people (`id`, `char` = the game's character number, `x, z, dir`, `text` = what they
+  say, `laeuft`/`weg` = walking, `design` = an own character, `varianten` = other texts while a
+  story flag is set or clear).
+
+`missionen`: main (`haupt`) and side missions, each a list of `schritte`:
+- `art`: `reden` (the person says `text`, the step is done), `kampf` (the person says `text`, then a
+  battle against enemy group `gruppe`; a win finishes the step, after a loss Matthew stands in
+  front of the person again and can retry) or `raten` (the person asks `text`; talking to `ziel`
+  says `zielText` and finishes the step, the people in `falsche` say `falschText`).
+- `stadt`, `figurId`: who; `danach`: what the person says once the step is done.
+- `muenzen`, `gegenstand`: reward (coins, an item id into Matthew's bag; stackable items stack).
+- `ab` on the mission: `""` right away, `"dd"` after Dark Dawn is finished, `"m:<id>"` after
+  another mission. At most 128 missions with 16 steps each.
 
 ## Building the web version
 ```
