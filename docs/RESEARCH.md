@@ -133,3 +133,12 @@ Addresses EU / US.
 - New bridges (bridge.go): squeeze the non-walkable triangles under the deck into the deck
   rectangle as type 8, cut the walls inside it and add side walls for every deck triangle.
   Tested EU and US: walking across, side walls hold.
+
+## More town slots
+- Unused test areas with their own area overlay: 463 (ovl 308), 462 (307), 461 (305), 448 (306);
+  area 449 (normally ovl 304 like the battle test areas) works with ovl 303. Area 460 stays black.
+- Unused test maps (no area row): sato_test 412, move_test 368, lift_test 394, chara_test 158,
+  ray01_test 84 and more (chilled, catch, checker, spiral, burst, spin, press, horie001).
+  release_test (425) stays black when loaded.
+- New world map places: Matthew must arrive outside every place's trigger box (half size 3),
+  else he walks straight into it (or into a neighbour).

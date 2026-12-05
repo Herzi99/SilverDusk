@@ -214,7 +214,19 @@ type townSlot struct {
 	Folder         string
 }
 
-var townSlots = []townSlot{{463, 308, 412, "sato_test"}}
+// Town slots: unused test areas of Dark Dawn with their own area overlay,
+// each given an unused test map (folder files are rewritten by the build).
+var townSlots = []townSlot{
+	{463, 308, 412, "sato_test"},
+	{462, 307, 368, "move_test"},
+	{461, 305, 394, "lift_test"},
+	{449, 303, 84, "ray01_test"},
+	{448, 306, 158, "chara_test"},
+}
+
+// firstNewPlace: instance index of the first new world map place (baseWorld
+// adds 80–83 before them).
+const firstNewPlace = 84
 
 // resolve fills area/entrance of every exit and returns the world changes.
 func (pr *Projekt) resolve() error {
@@ -234,6 +246,11 @@ func (pr *Projekt) resolve() error {
 				}
 			}
 		}
+		for k, o := range pr.Welt.Neu {
+			if o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == city {
+				return firstNewPlace + k
+			}
+		}
 		return -1
 	}
 	for ci := range pr.Staedte {
@@ -250,7 +267,14 @@ func (pr *Projekt) resolve() error {
 			case "welt":
 				idx := -1
 				if len(m.Ziel.Ort) > 0 {
-					json.Unmarshal(m.Ziel.Ort, &idx)
+					var key string
+					if json.Unmarshal(m.Ziel.Ort, &key) == nil && strings.HasPrefix(key, "neu") {
+						if k, err := strconv.Atoi(key[3:]); err == nil && k < len(pr.Welt.Neu) {
+							idx = firstNewPlace + k
+						}
+					} else {
+						json.Unmarshal(m.Ziel.Ort, &idx)
+					}
 				}
 				if idx < 0 {
 					idx = worldOf(c.Name)
@@ -270,7 +294,7 @@ func (pr *Projekt) resolve() error {
 			}
 		}
 	}
-	for _, o := range pr.Welt.Orte {
+	for _, o := range append(append([]*WeltOrt(nil), pr.Welt.Neu...), mapValues(pr.Welt.Orte)...) {
 		if o.Ziel != nil && o.Ziel.Typ == "stadt" {
 			a, ok := areaOf[o.Ziel.Stadt]
 			if !ok {
@@ -1036,12 +1060,116 @@ func (pr *Projekt) applyWelt(r *ROM) ([]string, error) {
 			log = append(log, fmt.Sprintf("Ort %d (%s) führt in Gebiet %d, Eingang %d", idx, o.Label, o.Ziel.Gebiet, o.Ziel.Eingang))
 		}
 	}
-	if len(pr.Welt.Neu) > 0 {
-		log = append(log, fmt.Sprintf("%d neue Orte noch nicht eingebaut", len(pr.Welt.Neu)))
-	}
 	if moved {
 		files[wi] = lz40Encode(inst)
 		r.SetFile(wfid, narcBuild(raw, files))
 	}
 	return log, nil
+}
+
+func mapValues(m map[string]*WeltOrt) []*WeltOrt {
+	var out []*WeltOrt
+	for _, v := range m {
+		out = append(out, v)
+	}
+	return out
+}
+
+// addNewPlaces puts the project's new world map places in (instances from
+// firstNewPlace on): an existing place model, standing on the ground there;
+// Matthew arrives next to it on walkable land.
+func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
+	if len(pr.Welt.Neu) == 0 {
+		return nil
+	}
+	cols, err := worldCols(r)
+	if err != nil {
+		return err
+	}
+	// every place that can be entered (to keep arrivals out of their boxes)
+	others := worldPlacePositions(r)
+	for _, o := range pr.Welt.Neu {
+		if o.X != nil && o.Z != nil {
+			others = append(others, [2]float64{*o.X, *o.Z})
+		}
+	}
+	var places []*WorldPlace
+	for k, o := range pr.Welt.Neu {
+		name := o.Label
+		if name == "" {
+			name = fmt.Sprintf("Neuer Ort %d", k+1)
+		}
+		if o.X == nil || o.Z == nil {
+			return fmt.Errorf("Weltkarte: %s hat keine Lage", name)
+		}
+		x, z := *o.X, *o.Z
+		y, ok := groundAt(cols, x, z)
+		if !ok {
+			return fmt.Errorf("Weltkarte: %s steht nicht auf begehbarem Land", name)
+		}
+		model := o.Modell
+		if model == "" {
+			model = "harappa"
+		}
+		pl := &WorldPlace{Name: model, Share: true, X: x, Y: y, Z: z, RotY: o.Rot}
+		if o.Ziel != nil && (o.Ziel.Typ == "stadt" || o.Ziel.Typ == "gebiet") && o.Ziel.Gebiet > 0 {
+			pl.Area, pl.Ent = o.Ziel.Gebiet, o.Ziel.Eingang
+		} else {
+			return fmt.Errorf("Weltkarte: %s führt nirgendwohin", name)
+		}
+		// arrival: the first side with walkable land, outside the place's
+		// trigger box (half size 3), or Matthew walks straight back in
+		found := false
+		for _, d := range [][2]float64{{0, 5}, {0, -5}, {5, 0}, {-5, 0}, {3.5, 3.5}, {-3.5, 3.5}, {3.5, -3.5}, {-3.5, -3.5}, {0, 6.5}, {0, -6.5}} {
+			ax, az := x+d[0], z+d[1]
+			free := true
+			for _, q := range others {
+				if (q[0] != x || q[1] != z) && math.Abs(ax-q[0]) < 3.8 && math.Abs(az-q[1]) < 3.8 {
+					free = false
+				}
+			}
+			if _, ok := groundAt(cols, ax, az); ok && free {
+				pl.ArrDX, pl.ArrDZ, found = d[0], d[1], true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("Weltkarte: neben %s ist kein Platz zum Ankommen (Land, nicht zu nah an einem anderen Ort)", name)
+		}
+		places = append(places, pl)
+		logf("  %s: Ort %d (Modell %s) führt in Gebiet %d, Eingang %d", name, firstNewPlace+k, model, pl.Area, pl.Ent)
+	}
+	return addWorldPlaces(r, places)
+}
+
+// worldPlacePositions: x, z of every world map instance.
+func worldPlacePositions(r *ROM) [][2]float64 {
+	raw := r.File(r.ByName["mapdata/wldmap/worldmap.narc"])
+	names, files := narcNames(raw), narcFiles(raw)
+	var out [][2]float64
+	for i, n := range names {
+		if n != "worldInst.bin" {
+			continue
+		}
+		inst, err := lz40Decode(files[i])
+		if err != nil {
+			return nil
+		}
+		p := 9
+		nEnt := int(le.Uint32(inst[5:]))
+		for e := 0; e < nEnt && p+12 <= len(inst); e++ {
+			cnt := int(le.Uint32(inst[p+4:]))
+			nl := int(le.Uint32(inst[p+8:]))
+			name := string(inst[p+12 : p+12+nl])
+			p += 12 + nl
+			for k := 0; k < cnt; k++ {
+				if name != "bridge" && !strings.HasPrefix(name, "drift_ice") {
+					out = append(out, [2]float64{fx32(inst, p+8), fx32(inst, p+16)})
+				}
+				p += 64
+			}
+			p += 4 + 5
+		}
+	}
+	return out
 }

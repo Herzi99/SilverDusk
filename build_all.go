@@ -835,6 +835,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := pr.resolve(); err != nil {
 			return nil, err
 		}
+		if err := step("Weltkarte: neue Orte", func() error { return pr.addNewPlaces(r, logf) }); err != nil {
+			return nil, err
+		}
 		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
 			return nil, err
 		}
@@ -883,9 +886,12 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 			r.SetFile(dst, clean.File(src))
 		}
 	}
-	if fid, ok := r.ByName["mapdata/flmap/"+F+"/"+F+".nsbca"]; ok {
-		if d, err := r.emptyAnimFile("tink", ".nsbca"); err == nil {
-			r.SetFile(fid, d)
+	// the test map's own animations would look for parts that are gone
+	for _, ext := range []string{".nsbca", ".nsbta", ".nsbma", ".nsbva"} {
+		if fid, ok := r.ByName["mapdata/flmap/"+F+"/"+F+ext]; ok {
+			if d, err := r.emptyAnimFile("tink", ext); err == nil {
+				r.SetFile(fid, d)
+			}
 		}
 	}
 	if err := r.giveAnimFiles(F, "tink"); err != nil {

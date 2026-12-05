@@ -789,6 +789,7 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Mehr Städte passen noch nicht ins Spiel":"No more towns fit into the game yet",
 "Brücke: klicke auf das eine Ufer (Esc = Abbruch)":"Bridge: click one bank (Esc = cancel)",
 "Brücke: klicke jetzt auf das andere Ufer":"Bridge: now click the other bank",
 "Die Brücke ist zu kurz":"The bridge is too short",
@@ -1003,6 +1004,12 @@ const EN = {
 'Weltkarte: Orte …':'World map: places …',
 };
 const ENP = [
+ [/^Felder, höchstens 80 × 80\. Städte im Projekt: (\d+) von (\d+)\.$/,'cells, at most 80 × 80. Towns in the project: $1 of $2.'],
+ [/^(\s*)(.*): Ort (\d+) \(Modell (.*)\) führt in Gebiet (\d+), Eingang (\d+)$/,'$1$2: place $3 (model $4) leads into area $5, entrance $6'],
+ [/^Weltkarte: neue Orte …$/,'World map: new places …'],
+ [/^Weltkarte: (.*) steht nicht auf begehbarem Land$/,'World map: $1 is not on walkable land'],
+ [/^Weltkarte: neben (.*) ist kein Platz zum Ankommen.*$/,'World map: no room to arrive next to $1 (land, not too close to another place)'],
+ [/^Weltkarte: (.*) führt nirgendwohin$/,'World map: $1 leads nowhere'],
  [/^(\s*)Brücke (\d+): Länge ([\d.]+), Höhe ([-\d.]+)–([-\d.]+), (\d+) Dreiecke als Deck$/,'$1Bridge $2: length $3, height $4–$5, $6 triangles as deck'],
  [/^Brücke (\d+): (.*)$/,(m,a,b)=>'Bridge '+a+': '+({'beide Enden müssen auf begehbarem Land liegen':'both ends must be on walkable land','hier ist kein Wasser oder Abhang zu überbrücken':'there is no water or slope to bridge here'}[b]||b.replace(/^die Ufer sind zu verschieden hoch/,'the banks differ too much in height').replace(/^das Deck hätte Lücken \((\d+)%\); setze die Brücke etwas anders$/,'the deck would have gaps ($1%); place the bridge a little differently'))],
  [/^Brücke (\d+) ist zu (kurz|lang)(.*)$/,(m,a,b,c)=>'Bridge '+a+' is too '+(b==='kurz'?'short':'long'+c.replace('höchstens','at most'))],
@@ -1236,7 +1243,7 @@ function kulturName(g){
 }
 function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
 function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
-const FREE_AREAS = [463,462,461,460,458,457,456,455,454,453,452,451,450,449,448];
+const TOWN_SLOTS = 5; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
   tinker:'Tüftlers Laden', woodman:'Holzfällerdorf', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfon', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)'};
 
@@ -2225,10 +2232,11 @@ document.getElementById('cityNew').onclick=()=>{
   R.innerHTML=`<h3>Neue Stadt</h3>
    <div class="row"><label>Name</label><input id="ncName" value="Neue Stadt" style="flex:1"></div>
    <div class="row"><label>Größe</label><input id="ncW" type="number" min="24" max="80" value="64"> × <input id="ncH" type="number" min="24" max="80" value="64"></div>
-   <p class="hint">Felder, höchstens 80 × 80. Freie Kartenplätze im Spiel: ${FREE_AREAS.length}.</p>
+   <p class="hint">Felder, höchstens 80 × 80. Städte im Projekt: ${P.staedte.length} von ${TOWN_SLOTS}.</p>
    <div class="row"><button id="ncOk" class="on">Anlegen</button><button id="ncNo">Abbrechen</button></div>`;
   document.getElementById('ncNo').onclick=()=>renderRight();
   document.getElementById('ncOk').onclick=()=>{
+    if(P.staedte.length>=TOWN_SLOTS){ toast(T('Mehr Städte passen noch nicht ins Spiel')); return; }
     const name=document.getElementById('ncName').value.trim()||'Neue Stadt';
     if(P.staedte.some(c=>c.name===name)){ toast('Diesen Namen gibt es schon'); return; }
     const w=Math.max(24,Math.min(80,+document.getElementById('ncW').value||64)), h=Math.max(24,Math.min(80,+document.getElementById('ncH').value||64));
