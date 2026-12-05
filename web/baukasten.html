@@ -801,6 +801,8 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.":"The look is the model of an existing place on the world map. The place must stand on walkable land, a little away from other places.",
+"Diese Stadt bauen":"Build this town","Neue Stadt für diesen Ort":"New town for this place","Du baust jetzt an":"Now building","Neue Stadt":"New town",
 "ROM hierher ziehen oder klicken, um sie auszuwählen":"Drag the ROM here or click to choose it","eine Datei, .nds":"one file, .nds","Bitte nur eine ROM ablegen":"Please drop only one ROM","Das ist keine .nds-Datei":"That is not an .nds file",
 "Weiter":"Continue","Lese Häuser, Figuren und Weltkarte aus der ROM … das dauert etwa eine halbe Minute.":"Reading houses, people and the world map from the ROM … this takes about half a minute.",
 "Mehr Städte passen noch nicht ins Spiel":"No more towns fit into the game yet",
@@ -1257,7 +1259,7 @@ function kulturName(g){
 }
 function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
 function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
-const TOWN_SLOTS = 5; // places for own towns in the game (stadtplan.go townSlots)
+const TOWN_SLOTS = 12; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
   tinker:'Tüftlers Laden', woodman:'Holzfällerdorf', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfon', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)'};
 
@@ -2020,6 +2022,7 @@ function zielEditor(m){
     const r3=document.createElement('div'); r3.className='row'; r3.innerHTML='<label>Eingang</label>'; const s3=document.createElement('select');
     s3.innerHTML=(tc?tc.marken.filter(x=>x.typ==='eingang'):[]).map(x=>`<option value="${x.id}">${x.schiff?'⚓ ':''}Eingang ${x.id}</option>`).join(''); s3.value=z.eingang;
     s3.onchange=()=>{snapshot(); z.eingang=+s3.value; changed();}; r3.appendChild(s3); box.appendChild(r3);
+    if(tc){ const r5=document.createElement('div'); r5.className='row'; r5.appendChild(btn('🏗 '+T('Diese Stadt bauen')+' →',false,()=>openCity(tc.name))); box.appendChild(r5); }
   }
   if(z.typ==='gebiet'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label>Gebiet</label><input type="number" value="${z.gebiet}"> <label style="min-width:0">Eingang</label><input type="number" value="${z.eingang}">`;
@@ -2163,6 +2166,8 @@ function renderWorldLeft(L){
     list.appendChild(d); }
   L.appendChild(list);
 }
+// openCity: switch to the town tab with this town open for building
+function openCity(name){ const i=P.staedte.findIndex(c=>c.name===name); if(i<0) return; cityIdx=i; sel=null; tool='select'; groundDirty=true; setMode('stadt'); fitCity(); refreshAll(); toast(T('Du baust jetzt an')+' „'+name+'“'); }
 function worldZielEditor(holder){
   const z=holder.ziel||{typ:'original'};
   const box=document.createElement('div');
@@ -2178,6 +2183,13 @@ function worldZielEditor(holder){
     const r3=document.createElement('div'); r3.className='row'; r3.innerHTML='<label>Ankunft</label>'; const s3=document.createElement('select');
     s3.innerHTML=(tc?tc.marken.filter(x=>x.typ==='eingang'):[]).map(x=>`<option value="${x.id}">${x.schiff?'⚓ Anleger ':'Eingang '}${x.id}</option>`).join(''); s3.value=z.eingang;
     s3.onchange=()=>{snapshot(); z.eingang=+s3.value; changed();}; r3.appendChild(s3); box.appendChild(r3);
+    const r5=document.createElement('div'); r5.className='row';
+    if(tc) r5.appendChild(btn('🏗 '+T('Diese Stadt bauen')+' →',true,()=>openCity(tc.name)));
+    r5.appendChild(btn('+ '+T('Neue Stadt für diesen Ort'),!tc,()=>{
+      if(P.staedte.length>=TOWN_SLOTS){ toast(T('Mehr Städte passen noch nicht ins Spiel')); return; }
+      let name=(holder.label||T('Neue Stadt')).trim(), n=2; const base=name; while(P.staedte.some(c=>c.name===name)) name=base+' '+(n++);
+      snapshot(); P.staedte.push(blankPlan(name,64,64)); z.stadt=name; z.eingang=1; changed(); openCity(name); }));
+    box.appendChild(r5);
   }
   if(z.typ==='gebiet'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label>Gebiet</label><input type="number" value="${z.gebiet}"> <label style="min-width:0">Eingang</label><input type="number" value="${z.eingang}">`;
@@ -2208,7 +2220,7 @@ function renderWorldRight(R){
     const m=document.createElement('div'); m.className='row'; m.innerHTML='<label>Aussehen</label>'; const s=document.createElement('select'); s.style.flex='1';
     const models=[...new Set(WELT.inst.filter(i=>catOf(i)!=='bruecke').map(i=>i.name))].sort();
     s.innerHTML=models.map(x=>`<option value="${x}">${esc(NAMES[x]||x)}</option>`).join(''); s.value=p.modell; s.onchange=()=>{snapshot(); p.modell=s.value; changed();}; m.appendChild(s); R.appendChild(m);
-    R.insertAdjacentHTML('beforeend','<p class="hint">Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Neue Orte kann der Kartenbauer noch nicht einbauen – das folgt im nächsten Schritt; verschieben und umleiten geht schon.</p>');
+    R.insertAdjacentHTML('beforeend','<p class="hint">Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.</p>');
     const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${p.rot||0}" style="flex:1"><span>${p.rot||0}°</span>`;
     const rg=rr.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{p.rot=+rg.value; rr.querySelector('span').textContent=p.rot+'°'; changed();}; R.appendChild(rr);
     wPos(R,p);

@@ -136,9 +136,13 @@ Addresses EU / US.
 
 ## More town slots
 - Unused test areas with their own area overlay: 463 (ovl 308), 462 (307), 461 (305), 448 (306);
-  area 449 (normally ovl 304 like the battle test areas) works with ovl 303. Area 460 stays black.
+  area 449 (normally ovl 304 like the battle test areas) works with ovl 303. Areas 450–456 share
+  ovl 304: they get a new overlay (ids after the last one, the overlay table moves to the end of
+  the ROM); tested EU and US. Area 460 stays black.
 - Unused test maps (no area row): sato_test 412, move_test 368, lift_test 394, chara_test 158,
   ray01_test 84 and more (chilled, catch, checker, spiral, burst, spin, press, horie001).
-  release_test (425) stays black when loaded.
+  release_test (425), burst_test, spin_test, goma_day_ent, goma_day_1f1, goma_day_2f1,
+  alcm_wel_flb and ug_tower_t stay black when loaded as a town (reason unknown); the twelve slots
+  use sato, move, lift, ray01, chara, chilled, catch, checker, spiral, press, goma_day_1, horie001.
 - New world map places: Matthew must arrive outside every place's trigger box (half size 3),
   else he walks straight into it (or into a neighbour).

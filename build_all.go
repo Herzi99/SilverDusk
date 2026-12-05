@@ -940,7 +940,12 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 			return err
 		}
 	}
-	r.SetFile(r.OvlFid[s.Ovl], lz40Encode(ov))
-	r.fixOvl(s.Ovl, uint32(len(ov)), 0, tmplOvl)
-	return r.setAreaRow(s.Area, s.Ovl, msgNr, s.Map, 11, 3)
+	ovl := s.Ovl
+	if ovl < 0 { // the area's own overlay is shared: a new one
+		ovl = r.addOverlay(lz40Encode(ov), tmplOvl)
+	} else {
+		r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
+	}
+	r.fixOvl(ovl, uint32(len(ov)), 0, tmplOvl)
+	return r.setAreaRow(s.Area, ovl, msgNr, s.Map, 11, 3)
 }

@@ -214,14 +214,22 @@ type townSlot struct {
 	Folder         string
 }
 
-// Town slots: unused test areas of Dark Dawn with their own area overlay,
-// each given an unused test map (folder files are rewritten by the build).
+// Town slots: unused test areas of Dark Dawn with their own area overlay
+// (-1: the area shares one, the build adds a new overlay), each given an
+// unused test map (folder files are rewritten by the build).
 var townSlots = []townSlot{
 	{463, 308, 412, "sato_test"},
 	{462, 307, 368, "move_test"},
 	{461, 305, 394, "lift_test"},
 	{449, 303, 84, "ray01_test"},
 	{448, 306, 158, "chara_test"},
+	{450, -1, 101, "chilled_test"},
+	{451, -1, 108, "catch_test"},
+	{452, -1, 180, "checker_test"},
+	{453, -1, 196, "spiral_test"},
+	{454, -1, 264, "press_test"},
+	{455, -1, 383, "goma_day_1"},
+	{456, -1, 349, "horie001"},
 }
 
 // firstNewPlace: instance index of the first new world map place (baseWorld
