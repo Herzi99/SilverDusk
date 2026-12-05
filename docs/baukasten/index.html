@@ -54,6 +54,11 @@ h3:first-child{margin-top:0}
 .hide{display:none!important}
 #romDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10}
 #romDlg.hide{display:none}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;max-height:300px;overflow:auto}
+.pcell{background:#ffffff10;border:1px solid transparent;border-radius:6px;padding:2px;cursor:pointer}
+.pcell.on{border-color:var(--gold);background:#ffffff22}
+.pcell img{width:100%;display:block;image-rendering:pixelated}
+textarea.figtext{width:100%;min-height:110px;background:#0006;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit;font-size:13px;resize:vertical}
 #startDlg{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20}
 #startDlg.hide{display:none}
 #startLog{background:#0006;border-radius:6px;padding:8px;min-height:40px;max-height:200px;overflow:auto;font-size:12px;white-space:pre-wrap}
@@ -750,6 +755,14 @@ const EN = {
 'Dieses Teil lässt sich nicht umfärben.':'This piece cannot be recoloured.',
 'Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.':'Area numbers from Dark Dawn, e.g. 22 = tinker\'s house, 69 = Harapa. The "World map" tab shows which area each place opens.',
 '(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
+// people
+'Figur':'Person','Bewohner aus':'People from','Wähle zuerst links eine Figur':'Pick a person on the left first',
+'In dieser ROM wurden keine Bewohner gefunden.':'No townspeople were found in this ROM.',
+'Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.':'Pick a person and click in the town. Write what they say on the right afterwards.',
+'Was sagt die Figur?':'What does this person say?',
+'Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.':'Lines are wrapped automatically. An empty line starts a new text box. Without text you cannot talk to the person.',
+'Diese Figur steht mehrmals in der Stadt. Im Spiel sagen gleiche Figuren alle den Text der ersten.':'This person stands in the town more than once. In the game identical people all say the text of the first one.',
+'Saha (Kolima)':'Saha (Kolima)','Ayuthay':'Ayuthay','Yamata':'Yamata','Goma':'Goma',
 // world map
 'Legende':'Legend','Ort aus Dark Dawn':'Place from Dark Dawn','führt in eine Baukasten-Stadt':'leads into a builder town','Höhle / Dungeon':'Cave / dungeon',
 'neuer Ort (★)':'new place (★)','Orte':'Places','Orte verschieben erlauben':'Allow moving places','Brücken zeigen':'Show bridges',
@@ -804,7 +817,11 @@ const ENP = [
  [/^Eingang (\d+) liegt nicht auf begehbarem Boden$/,'Entrance $1 is not on walkable ground'],
  [/^Loses Mauerstück \((\d+) Felder?\) – verbinden oder löschen$/,'Loose piece of wall ($1 cells) – connect or delete it'],
  [/^Nummer (\d+) ist doppelt vergeben$/,'Number $1 is used twice'],
- [/^Figur (\d+) steht (.*)$/,'Person $1 stands $2'],
+ [/^Figur (\d+) steht nicht auf begehbarem Boden$/,'Person $1 is not on walkable ground'],
+ [/^Figur (\d+) steht in einem Gebäude$/,'Person $1 stands inside a building'],
+ [/^Figur (\d+) steht auf Eingang (\d+)$/,'Person $1 stands on entrance $2'],
+ [/^Figur (\d+) gibt es in dieser ROM nicht$/,'Person $1 does not exist in this ROM'],
+ [/^Figur (\d+) sagt dasselbe wie die erste gleiche Figur \(gleiche Figuren teilen sich den Text\)$/,'Person $1 says the same as the first identical person (identical people share their text)'],
  [/^Ausgang (\d+) → (.*)$/,(m,a,b)=>'Exit '+a+' → '+T(b)],
  [/^Eingang (\d+)$/,'Entrance $1'],[/^Eingang $/,'Entrance '],[/^⚓ Anleger (\d+)$/,'⚓ Landing $1'],[/^Ausgang (\d+)$/,'Exit $1'],
  [/^Weltkarte \((.*)\)$/,(m,a)=>'World map ('+T(a)+')'],[/^Weltkarte: (.*)$/,(m,a)=>'World map: '+T(a)],
@@ -891,7 +908,7 @@ new MutationObserver(ms=>{ for(const m of ms){
 const WASM_GZ = "";            // embedded engine (single-file build) or "" (load WASM_URL)
 const WASM_URL = "sd.wasm.gz";
 const APP = location.protocol.startsWith('http') && location.pathname === '/baukasten';  // inside the DawnLab app
-let KATDATA = {items:[],texsize:{}}, KATALOG = [], TEXSIZE = {}, WELT = {inst:[],rows:[]}, BG = "";
+let KATDATA = {items:[],texsize:{}}, KATALOG = [], TEXSIZE = {}, WELT = {inst:[],rows:[]}, BG = "", LEUTE = [];
 const KALAY = {"name":"Kalay","x0":-40,"z0":-40,"w":80,"h":80,"boden":["ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss............................................................................","ssss...........gggggggggggggggggggggggggggggggggggggggggggggggggg...............","ssss..........gggggggggggggggggggggggggggggggggggggggggggggggggggg..............","ssss.........gggggggggggggggggggggggggggggggggggggggggggggggggggggg.............","ssss........gggggggggggggggggggggggggggggggggggggggggggggggggggggggg............","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggkkkkggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg...........","ssss.......ggggggggggggssssssssssssssssssssssssssgggggggggggggggggggg...........","ssss.......ggggggggggggssssssssssssssssssssssssssgggggggggggggggggggg...........","ssss........gggggggggggssssssssssssssssssssssssssggggggggggggggggggg............","ssss.........ggggggggggssssssssssssssssssssssssssgggggggggggggggggg.............","ssss..........gggggggggssssssssssssssssssssssssssggggggggggggggggg..............","ssss...........ggggggggssssssssssssssssssssssssssgggggggggggggggg...............","ssss...................ssssssssssssssssssssssssss..........gggggg...............","ssss...................ssssssssssssssssssssssssss...............................","ssss...................ssssssssssssssssssssssssss...............................","ssss...................ssssssssssssssssssssssssss...............................","ssss...................ssssssssssssssssssssssssss...............................","ssss...................ssssssssssssssssssssssssss...............................","ssss...................ssssssssssssssssssssssssss...............................","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"],"hoehe":["44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","444444444444444444444444444444444444444444444444444444r3333333333333444444444444","444444444444444444444444444444444444444444444444444444rr333333333333444444444444","444444444444444444444444444444444444444444444444444444rr333333333333444444444444","444444444444444444444444444444444444444444444444444444rr333333333333444444444444","444444444444444444444444444444444444444444444444444444rr333333333333444444444444","4444444444444444444444444444444444444444444444444444443r333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444433333333333333444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444","44444444444444444444444444444444444444444444444444444444444444444444444444444444"],"objekte":[{"typ":"brunnen","x":0,"z":-6,"rot":0,"r":3.4},{"typ":"halle","x":0,"z":-23,"rot":0},{"typ":"hausA","x":-22,"z":-20,"rot":0},{"typ":"hausC","x":-23,"z":-10,"rot":90},{"typ":"kuppel2","x":-23,"z":-1,"rot":0},{"typ":"kuppel1","x":-11,"z":-21,"rot":45},{"typ":"hausE","x":11,"z":-20,"rot":0},{"typ":"hausG","x":21,"z":-20,"rot":0},{"typ":"hausB","x":21,"z":-12,"rot":270},{"typ":"stand","x":-6,"z":-12.5,"rot":0},{"typ":"stand","x":6,"z":-12.5,"rot":0},{"typ":"stand","x":-8,"z":-1.5,"rot":90},{"typ":"stand","x":8,"z":-1.5,"rot":270},{"typ":"kuppel3","x":24,"z":12.5,"rot":0},{"typ":"hausD","x":20,"z":7.5,"rot":180},{"typ":"hausF","x":-24,"z":8,"rot":90},{"typ":"hausF","x":-12,"z":7,"rot":0},{"typ":"kuppel1","x":-23,"z":15,"rot":0},{"typ":"palme","x":-7,"z":-6,"rot":0},{"typ":"palme","x":7,"z":-6,"rot":60},{"typ":"palme","x":-5,"z":2,"rot":120},{"typ":"palme","x":5,"z":2,"rot":200},{"typ":"palme","x":-15,"z":10.5,"rot":30},{"typ":"palme","x":12,"z":10.5,"rot":90},{"typ":"zelt","x":29,"z":24,"rot":0},{"typ":"zelt","x":34,"z":20.5,"rot":40},{"typ":"zelt","x":33.5,"z":24.5,"rot":80},{"typ":"hafen","x":-4,"z":20.5,"rot":0}],"marken":[{"typ":"eingang","id":1,"x":24,"z":-6,"dir":270},{"typ":"eingang","id":2,"x":-4,"z":12,"dir":0},{"typ":"eingang","id":3,"x":22,"z":17,"dir":0},{"typ":"ausgang","id":100,"x":30.5,"z":-6,"dir":0,"w":1,"d":4},{"typ":"ausgang","id":101,"x":22,"z":20.5,"dir":0,"w":4,"d":1}],"linien":[{"typ":"platz","belag":"p","breite":18,"punkte":[[0,-6]]},{"typ":"weg","belag":"p","breite":2.6,"punkte":[[-17,12.3],[9,12.3]]},{"typ":"weg","belag":"p","breite":3.2,"punkte":[[31,-6],[20,-6],[9,-6]]},{"typ":"weg","belag":"p","breite":3.2,"punkte":[[5,1],[10,6],[16,11],[20,15],[22,21]]},{"typ":"weg","belag":"p","breite":3.2,"punkte":[[0,-14],[0,-21]]},{"typ":"weg","belag":"p","breite":2.6,"punkte":[[-16,-24],[-16,-12],[-15,0],[-16,11]]},{"typ":"mauer","breite":1.4,"hoehe":2.5,"punkte":[[29.7,-9.8],[29.7,-21.0],[29.11,-23.95],[27.44,-26.44],[24.95,-28.11],[22.0,-28.7],[-22.0,-28.7],[-24.95,-28.11],[-27.44,-26.44],[-29.11,-23.95],[-29.7,-21.0],[-29.7,13.0],[-29.11,15.95],[-27.44,18.44],[-24.95,20.11],[-22.0,20.7],[-17.5,20.7]]},{"typ":"mauer","breite":1.4,"hoehe":2.5,"punkte":[[26.0,19.58],[28.01,17.82],[29.26,15.55],[29.7,13.0],[29.7,-2.2]]},{"typ":"mauer","breite":1.4,"hoehe":2.5,"punkte":[[9.5,20.7],[18,20.7]]}]};
 
 // ---------- constants ----------
@@ -916,16 +933,23 @@ const PALETTE = [
   {h:'#7fe0d4', n:'Türkis'}, {h:'#48b8a8', n:'Jade'}, {h:'#f0a090', n:'Rosé'},
   {h:'#e07060', n:'Ziegelrot'}, {h:'#b8e08c', n:'Grün'}, {h:'#c8b8e8', n:'Lavendel'}, {h:'#b8b0a0', n:'Grau'}
 ];
-let KAT = {}, ICONS = {}, REGION = '';
+let KAT = {}, ICONS = {}, REGION = '', PERSON = {}, PICONS = {};
 function setGameData(d){
   KATDATA=d.katalog; KATALOG=KATDATA.items; TEXSIZE=KATDATA.texsize; WELT=d.welt; BG=d.bg; REGION=d.region||'';
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={};
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
+  LEUTE=d.leute||[]; PERSON={}; PICONS={};
+  for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
+  if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
+let figKultur='hrpr', figChar=0;
+function kulturName(g){ return g.orte.map(o=>NAMES[o]||o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', '); }
+function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
+function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
 const FREE_AREAS = [463,462,461,460,458,457,456,455,454,453,452,451,450,449,448];
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
-  tinker:'Tüftlers Laden', woodman:'Holzfällerdorf', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfon', sima:'Insel'};
+  tinker:'Tüftlers Laden', woodman:'Holzfällerdorf', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfon', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)'};
 
 // ---------- project ----------
 function blankPlan(name,w,h){
@@ -1063,6 +1087,17 @@ function drawCity(){
       label(X,Y-Math.max(9,view.s)-4,(ship?'⚓ Anleger ':'Eingang ')+m.id);
     }
   });
+  // people
+  (c.figuren||[]).forEach((f,i)=>{
+    const isSel=sel&&sel.kind==='fig'&&sel.i===i; const X=sx(f.x), Y=sy(f.z), R=Math.max(7,view.s*0.8);
+    const a=(f.dir||0)*Math.PI/180;
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(X,Y,R,R*0.55,0,0,7); ctx.fill();
+    ctx.strokeStyle=isSel?getCss('--sel'):'#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+Math.sin(a)*R*1.6,Y-Math.cos(a)*R*1.6); ctx.stroke();
+    const im=PICONS[f.char], S=Math.max(18,view.s*2.4);
+    if(im&&im.complete) ctx.drawImage(im,X-S/2,Y-S*0.95,S,S);
+    if(isSel){ ctx.strokeStyle=getCss('--sel'); ctx.setLineDash([4,3]); ctx.strokeRect(X-S/2,Y-S*0.95,S,S); ctx.setLineDash([]); }
+    if(f.text&&f.text.trim()&&view.s>5){ ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.fillText('💬',X+S/2-6,Y-S*0.8); }
+  });
   // brush preview
   if(hover && (tool==='ground'||tool==='level')){
     const b=brush, i0=Math.floor(hover.x)-Math.floor((b-1)/2), j0=Math.floor(hover.z)-Math.floor((b-1)/2);
@@ -1149,6 +1184,7 @@ function paintAt(p){
 }
 function hitObj(p){
   const c=city();
+  for(let i=(c.figuren||[]).length-1;i>=0;i--){ const f=c.figuren[i]; if(Math.hypot(p.x-f.x,p.z-f.z)<Math.max(0.9,8/view.s)) return {kind:'fig',i}; }
   for(let i=c.marken.length-1;i>=0;i--){ const m=c.marken[i];
     if(m.typ==='ausgang'){ if(Math.abs(p.x-m.x)<=(m.w||1)/2+0.3&&Math.abs(p.z-m.z)<=(m.d||1)/2+0.3) return {kind:'mark',i}; }
     else if(Math.hypot(p.x-m.x,p.z-m.z)<Math.max(1,8/view.s)) return {kind:'mark',i};
@@ -1181,7 +1217,7 @@ cv.addEventListener('mousedown',e=>{
     }
     const h=hitObj(p)||hitLine(p); sel=h; selPt=-1; renderRight();
     if(h&&h.kind==='line'){ snapshot(); drag={line:true,pt:-1,ox:p.x,oz:p.z,orig:JSON.parse(JSON.stringify(lines()[h.i].punkte)),moved:false}; }
-    else if(h){ snapshot(); const o=h.kind==='obj'?city().objekte[h.i]:city().marken[h.i]; drag={dx:o.x-p.x,dz:o.z-p.z,moved:false}; }
+    else if(h){ snapshot(); const o=selArr(h.kind)[h.i]; drag={dx:o.x-p.x,dz:o.z-p.z,moved:false}; }
     draw(); return;
   }
   if(tool==='weg'||tool==='mauer'){
@@ -1212,6 +1248,10 @@ cv.addEventListener('mousedown',e=>{
     const m={typ:'eingang',id,x:snapV(p.x),z:snapV(p.z),dir:0}; if(tool==='anleger') m.schiff=true;
     city().marken.push(m); sel={kind:'mark',i:city().marken.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
   }
+  if(tool==='figur'){
+    if(!figChar){ toast('Wähle zuerst links eine Figur'); return; }
+    snapshot(); figs().push({char:figChar,x:snapV(p.x),z:snapV(p.z),dir:180,text:''}); sel={kind:'fig',i:figs().length-1}; renderRight(); changed(); return;
+  }
   if(tool==='ausgang'){
     snapshot(); const used=city().marken.filter(m=>m.typ==='ausgang').map(m=>m.id); let id=100; while(used.includes(id)) id++;
     city().marken.push({typ:'ausgang',id,x:Math.floor(p.x)+0.5,z:Math.floor(p.z)+0.5,w:3,d:1,ziel:{typ:'welt'}}); sel={kind:'mark',i:city().marken.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
@@ -1228,7 +1268,7 @@ window.addEventListener('mousemove',e=>{
     if(drag.pt>=0){ const np=[snapV(hover.x),snapV(hover.z)]; if(np[0]!==l.punkte[drag.pt][0]||np[1]!==l.punkte[drag.pt][1]){ l.punkte[drag.pt]=np; drag.moved=true; changed(); } }
     else { const dx=snapV(hover.x-drag.ox), dz=snapV(hover.z-drag.oz); if(dx||dz){ l.punkte=drag.orig.map(q=>[q[0]+dx,q[1]+dz]); drag.moved=true; changed(); } }
     return; }
-  if(drag&&sel){ const c=city(); const o=sel.kind==='obj'?c.objekte[sel.i]:c.marken[sel.i];
+  if(drag&&sel){ const o=selArr(sel.kind)[sel.i];
     let nx=hover.x+drag.dx, nz=hover.z+drag.dz;
     if(o.typ==='ausgang'){ nx=Math.floor(nx)+((o.w||1)%2?0.5:0); nz=Math.floor(nz)+((o.d||1)%2?0.5:0); } else { nx=snapV(nx); nz=snapV(nz); }
     if(nx!==o.x||nz!==o.z){ o.x=nx; o.z=nz; drag.moved=true; changed(); renderRight(); } return; }
@@ -1265,16 +1305,16 @@ window.addEventListener('keydown',e=>{
   if((e.key==='Delete'||e.key==='Backspace')&&sel){ deleteSel(); }
   if(e.key.toLowerCase()==='r'){
     if(tool==='place'){ placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; draw(); }
-    else if(sel&&sel.kind!=='line'){ snapshot(); const o=sel.kind==='obj'?city().objekte[sel.i]:city().marken[sel.i]; if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
+    else if(sel&&sel.kind!=='line'){ snapshot(); const o=selArr(sel.kind)[sel.i]; if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
   }
   if(e.key==='Escape'){ sel=null; tool='select'; renderLeft(); renderRight(); draw(); }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){ e.preventDefault(); dupSel(); }
 });
 function deleteSel(){ snapshot(); const c=city();
   if(sel.kind==='line'){ const l=lines()[sel.i]; if(selPt>=0&&l.typ!=='platz'&&l.punkte.length>2){ l.punkte.splice(selPt,1); selPt=-1; renderRight(); changed(); return; } lines().splice(sel.i,1); }
-  else if(sel.kind==='obj') c.objekte.splice(sel.i,1); else c.marken.splice(sel.i,1);
+  else selArr(sel.kind).splice(sel.i,1);
   sel=null; selPt=-1; renderRight(); changed(); }
-function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=sel.kind==='obj'?c.objekte:c.marken; const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
+function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
 
 // ---------- budget ----------
 // measured on the DS: model 255 KB tested fine (Tonfon-size), textures up to ~130 KB (Harapa)
@@ -1373,6 +1413,15 @@ function runChecks(c){
       if(m.ziel&&m.ziel.typ==='welt'&&m.ziel.ort===undefined&&!worldPlacesFor(c.name).length) add('err',`Ausgang ${m.id} führt zur Weltkarte, aber kein Ort der Weltkarte führt in diese Stadt`,m.x,m.z,{kind:'mark',i});
     }
   });
+  const firstText={};
+  (c.figuren||[]).forEach((f,i)=>{
+    const q=cell(f.x,f.z);
+    if(!q||['m','s','k'].includes(q.g)) add('err',`Figur ${i+1} steht nicht auf begehbarem Boden`,f.x,f.z,{kind:'fig',i});
+    for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel'||o.typ==='hafen') continue; if(Math.hypot(o.x-f.x,o.z-f.z)<Math.min(k.w,k.d)*0.4){ add('err',`Figur ${i+1} steht in einem Gebäude`,f.x,f.z,{kind:'fig',i}); break; } }
+    for(const m of c.marken) if(m.typ==='eingang'&&Math.hypot(m.x-f.x,m.z-f.z)<1.5) add('err',`Figur ${i+1} steht auf Eingang ${m.id}`,f.x,f.z,{kind:'fig',i});
+    if(!PERSON[f.char]&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
+    if(f.text&&f.text.trim()){ if(firstText[f.char]!==undefined&&firstText[f.char]!==f.text.trim()) add('warn',`Figur ${i+1} sagt dasselbe wie die erste gleiche Figur (gleiche Figuren teilen sich den Text)`,f.x,f.z,{kind:'fig',i}); if(firstText[f.char]===undefined) firstText[f.char]=f.text.trim(); }
+  });
   if(!worldPlacesFor(c.name).length) add('warn','Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden',c.x0+c.w/2,c.z0+c.h/2);
   const b=budget(c); if(b.model>300||b.tex>128) add('err','Die Karte ist zu groß (siehe Größenanzeige)',c.x0+c.w/2,c.z0+c.h/2);
   return out;
@@ -1396,7 +1445,7 @@ function renderLeft(){
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   h('Werkzeug');
   const g=document.createElement('div'); g.className='grid';
-  [['select','↖ Auswählen'],['ground','🖌 Boden'],['level','⛰ Höhe'],['place','🏠 Bauen'],['weg','〰 Weg'],['mauer','▬ Mauer'],['platz','◯ Platz'],['brunnen','⛲ Brunnen'],['eingang','● Eingang'],['anleger','⚓ Anleger'],['ausgang','▭ Ausgang']]
+  [['select','↖ Auswählen'],['ground','🖌 Boden'],['level','⛰ Höhe'],['place','🏠 Bauen'],['weg','〰 Weg'],['mauer','▬ Mauer'],['platz','◯ Platz'],['brunnen','⛲ Brunnen'],['eingang','● Eingang'],['anleger','⚓ Anleger'],['ausgang','▭ Ausgang'],['figur','👤 Figur']]
     .forEach(([t,n])=>g.appendChild(btn(n,tool===t,()=>{ if(lineDraft) finishLine(); tool=t; if(t!=='select') sel=null; renderLeft(); renderRight(); draw();})));
   L.appendChild(g);
   if(tool==='ground'||tool==='level'){
@@ -1434,6 +1483,20 @@ function renderLeft(){
     L.insertAdjacentHTML('beforeend', tool==='platz'?'<p class="hint">Klicke auf die Mitte des Platzes. Steht dort ein Brunnen, bleibt er frei.</p>'
       :'<p class="hint">Klicke Punkt für Punkt, die Linie wird automatisch rund. <b>Doppelklick</b> oder <b>Enter</b> = fertig, <b>Rücktaste</b> = letzten Punkt weg, <b>Esc</b> = abbrechen.'+(tool==='mauer'?'<br>Mauerenden bekommen automatisch einen Pfeiler. Für ein Tor einfach eine Lücke lassen.':'<br>Über Wasser wird der Weg ausgelassen – Brücken malst du mit dem Boden-Pinsel.')+'</p>');
   }
+  if(tool==='figur'){
+    if(!LEUTE.length){ L.insertAdjacentHTML('beforeend','<p class="hint">In dieser ROM wurden keine Bewohner gefunden.</p>'); }
+    else {
+      h('Bewohner aus');
+      const sl=document.createElement('select'); sl.style.width='100%';
+      LEUTE.forEach(g=>{ const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(g.code===figKultur) o.selected=true; sl.appendChild(o); });
+      sl.onchange=()=>{ figKultur=sl.value; figChar=0; renderLeft(); }; L.appendChild(sl);
+      const g=LEUTE.find(x=>x.code===figKultur)||LEUTE[0];
+      const grid=document.createElement('div'); grid.className='pgrid';
+      g.leute.forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
+      L.appendChild(grid);
+      L.insertAdjacentHTML('beforeend','<p class="hint">Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.</p>');
+    }
+  }
   if(tool==='brunnen') L.insertAdjacentHTML('beforeend','<p class="hint">Klicke auf die Stelle für den Brunnen. Größe stellst du danach rechts ein.</p>');
   if(tool==='eingang') L.insertAdjacentHTML('beforeend','<p class="hint">Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.</p>');
   if(tool==='anleger') L.insertAdjacentHTML('beforeend','<p class="hint">Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.</p>');
@@ -1461,9 +1524,27 @@ function renderRight(){
   const nm=document.createElement('div'); nm.className='row';
   nm.innerHTML=`<label>Name</label><input id="cityName" value="${esc(c.name)}" style="flex:1">`; R.appendChild(nm);
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
-  R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken</div>`);
+  R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
   if(P.staedte.length>1){ const db=btn('Diese Stadt löschen',false,()=>{ if(!db.dataset.sure){ db.dataset.sure=1; db.textContent='Wirklich löschen? Nochmal klicken'; return; } snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); }); R.appendChild(db); }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
+  if(sel.kind==='fig'){
+    const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
+    const p=PERSON[f.char];
+    R.insertAdjacentHTML('beforeend',`<h3>Figur</h3>`);
+    if(p) R.insertAdjacentHTML('beforeend',`<div class="row"><img src="${p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))}<br>${esc(p.model)}</span></div>`);
+    const pr=document.createElement('div'); pr.className='row'; pr.innerHTML=`<label>Position</label>x <input type="number" step="0.5" value="${f.x}"> z <input type="number" step="0.5" value="${f.z}">`;
+    const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{snapshot(); f.x=+ix.value; changed();}; iz.onchange=()=>{snapshot(); f.z=+iz.value; changed();}; R.appendChild(pr);
+    const dr=document.createElement('div'); dr.className='row'; dr.innerHTML=`<label>Blickrichtung</label><input type="range" min="0" max="315" step="45" value="${f.dir||0}" style="flex:1"><span>${f.dir||0}°</span>`;
+    const di=dr.querySelector('input'); di.oninput=()=>{ f.dir=+di.value; dr.querySelector('span').textContent=f.dir+'°'; draw(); }; di.onchange=()=>{snapshot(); changed();}; R.appendChild(dr);
+    R.insertAdjacentHTML('beforeend','<h3>Was sagt die Figur?</h3>');
+    const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';
+    let tsnap=false; ta.oninput=()=>{ if(!tsnap){ snapshot(); tsnap=true; } f.text=ta.value; changed(); draw(); }; R.appendChild(ta);
+    R.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
+    const same=figs().filter((x,k)=>k!==sel.i&&x.char===f.char);
+    if(same.length) R.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn)">Diese Figur steht mehrmals in der Stadt. Im Spiel sagen gleiche Figuren alle den Text der ersten.</p>');
+    const del=btn('Löschen',false,()=>deleteSel()); R.appendChild(del);
+    return;
+  }
   if(sel.kind==='line'){
     const l=lines()[sel.i]; if(!l){sel=null; return renderRight();}
     R.insertAdjacentHTML('beforeend',`<h3>${l.typ==='weg'?'Weg':l.typ==='mauer'?'Mauer':'Runder Platz'}</h3>`);

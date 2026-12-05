@@ -21,6 +21,8 @@ A Plan is a cell grid (`x0, z0, w, h`):
 - `objekte`: buildings from the catalogue (`id, x, z, rot, farbe`), `brunnen` with radius.
 - `marken`: `eingang` (arrival), `ausgang` (exit with `ziel`: welt, stadt or gebiet), `schiff`.
 - `linien`: `weg`, `mauer` and `platz`, drawn as smooth curves through the points.
+- `figuren`: people (`char` = the game's character number, `x, z, dir`, `text` = what they say).
+  Identical people share the text of the first one.
 
 ## Building the web version
 ```

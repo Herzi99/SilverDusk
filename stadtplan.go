@@ -17,16 +17,27 @@ import (
 )
 
 type Plan struct {
-	Name    string     `json:"name"`
-	X0      int        `json:"x0"`
-	Z0      int        `json:"z0"`
-	W       int        `json:"w"`
-	H       int        `json:"h"`
-	Boden   []string   `json:"boden"` // one char per cell, see planGround
-	Hoehe   []string   `json:"hoehe"` // '0'..'8' level (4 = 0), 'r' ramp
-	Objekte []PlanObj  `json:"objekte"`
-	Linien  []PlanLine `json:"linien,omitempty"`
-	Marken  []PlanMark `json:"marken"`
+	Name    string      `json:"name"`
+	X0      int         `json:"x0"`
+	Z0      int         `json:"z0"`
+	W       int         `json:"w"`
+	H       int         `json:"h"`
+	Boden   []string    `json:"boden"` // one char per cell, see planGround
+	Hoehe   []string    `json:"hoehe"` // '0'..'8' level (4 = 0), 'r' ramp
+	Objekte []PlanObj   `json:"objekte"`
+	Linien  []PlanLine  `json:"linien,omitempty"`
+	Marken  []PlanMark  `json:"marken"`
+	Figuren []PlanFigur `json:"figuren,omitempty"`
+}
+
+// PlanFigur: a person standing in the town. Char is the game's character
+// number (ovl0 character table -> field model); talking shows Text.
+type PlanFigur struct {
+	Char int     `json:"char"`
+	X    float64 `json:"x"`
+	Z    float64 `json:"z"`
+	Dir  float64 `json:"dir"` // facing in degrees, 0 = north (−z), 90 = east
+	Text string  `json:"text,omitempty"`
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.

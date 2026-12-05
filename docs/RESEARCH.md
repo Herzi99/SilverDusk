@@ -73,3 +73,16 @@ ledge y=3 → stairs → platform end x=21.3, y=4.5.
   8 neighbours are flat at the same height are merged. Collision may be merged freely.
 - Original towns are about 430–450 KB in all; Kalay is about 240–280 KB model, 105 KB textures,
   30 KB collision.
+
+## People in towns
+- ovl0 holds the character table: u16 file numbers (file id − 366) indexed by character number;
+  entry 1–3 are Matthew, Karis, Tyrell. Townsfolk models are `flmodel/f_<town>_….narc`.
+- An area overlay's getter (template literal at 0x12c) returns the people list: 24-byte rows
+  (u32 character, u32 movement (0 stand, 2 wander, or a path pointer), fx32 x, y, z,
+  u32 facing | flags), end 0xffff. Flag 0x2000000 lets Matthew talk from farther away (shops);
+  the normal reach is 2.0, about where he bumps into a person.
+- Talking: event row type 4, id = character, action 1, parameter 0x2000000|n = message n of the
+  area's text file (area row "msg" = file number of the first of 8 language files, .dat … .dat7).
+  Mind Read is type 0x100b06 with action 14.
+- A text file's offset table ends with 0xffffffff; the game counts messages only up to there.
+  Messages behind it are not shown, and a file without the end marker crashes the game.

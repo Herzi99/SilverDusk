@@ -31,6 +31,7 @@ type ROM struct {
 	ovlFixes      map[int]ovlFix
 	ovl3Base      int
 	newOvls       []newOvl
+	townTexts     []string // what people in Baukasten towns say (one shared text file)
 }
 
 func LoadROM(path string) (*ROM, error) {

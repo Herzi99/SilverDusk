@@ -1,0 +1,193 @@
+package main
+
+// People in Baukasten towns.
+//
+// An area overlay lists the people standing in it through a getter (the
+// template's literal at 0x12c, empty list at first): 24-byte rows
+// (u32 character, u32 0, fx32 x, y, z, u32 facing), end u32 0xffff.
+// Talking to one is an event row of type 4 with the character number as id,
+// action 1 and parameter 0x2000000|n: message n of the area's text file
+// (area row field "msg" = file number of the first of 8 language files).
+//
+// All towns share one text file set: the one of the test map sato_test,
+// whose slot the first town takes. (Text files added to the file system
+// did not load in the game.)
+
+import (
+	"errors"
+	"strings"
+	"unicode/utf8"
+)
+
+const litActors = 300
+
+// appendActors puts the list of people behind the overlay and lets the
+// getter return it.
+func appendActors(ov []byte, rows []byte) []byte {
+	addr := ML.FieldBase + uint32(len(ov))
+	term := make([]byte, 24)
+	le.PutUint32(term, 0xffff)
+	ov = append(append(ov, rows...), term...)
+	le.PutUint32(ov[litActors:], addr)
+	return ov
+}
+
+// wrapMsg breaks a text into lines of at most 34 characters and boxes of
+// three lines; an empty line in the text starts a new box.
+func wrapMsg(text string) string {
+	const width, lines = 34, 3
+	var boxes []string
+	for _, para := range strings.Split(strings.ReplaceAll(strings.TrimSpace(text), "\r", ""), "\n\n") {
+		var ls []string
+		for _, src := range strings.Split(para, "\n") {
+			cur := ""
+			for _, w := range strings.Fields(src) {
+				if cur != "" && utf8.RuneCountInString(cur)+1+utf8.RuneCountInString(w) > width {
+					ls = append(ls, cur)
+					cur = w
+				} else if cur == "" {
+					cur = w
+				} else {
+					cur += " " + w
+				}
+			}
+			if cur != "" {
+				ls = append(ls, cur)
+			}
+		}
+		for i := 0; i < len(ls); i += lines {
+			boxes = append(boxes, strings.Join(ls[i:min(i+lines, len(ls))], "\n"))
+		}
+	}
+	return strings.Join(boxes, "{F001}")
+}
+
+// msgFile builds a text file of the game from plain strings.
+func msgFile(strs []string) []byte {
+	out := make([]byte, 4*len(strs))
+	for i, s := range strs {
+		le.PutUint32(out[4*i:], uint32(len(out)))
+		for _, c := range encodeText(s) {
+			out = append(out, byte(c), byte(c>>8))
+		}
+		out = append(out, 0, 0)
+	}
+	return lz40Encode(out)
+}
+
+const townTextFile = "data/msg/msg_sato_test.dat"
+
+// A text file's offset table ends with 0xffffffff; the game counts the
+// messages up to there, so new ones go in front of it.
+
+func townTextName(lang int) string {
+	if lang == 0 {
+		return townTextFile
+	}
+	return townTextFile + string(rune('0'+lang))
+}
+
+// townTextBase is where our messages start: behind the file's own messages
+// in every language version (the shorter ones get filled up with spaces).
+func (r *ROM) townTextBase() (int, error) {
+	base := 0
+	for i := 0; i < 8; i++ {
+		fid, ok := r.ByName[townTextName(i)]
+		if !ok {
+			return 0, errors.New("text file for towns missing: " + townTextName(i))
+		}
+		t, err := parseMsg(r.File(fid))
+		if err != nil {
+			return 0, err
+		}
+		base = max(base, len(ownMessages(t.texts())))
+	}
+	return base, nil
+}
+
+// ownMessages drops the end marker (and anything after it).
+func ownMessages(strs []*string) []*string {
+	for i, s := range strs {
+		if s == nil && i == len(strs)-1 {
+			return strs[:i]
+		}
+	}
+	return strs
+}
+
+// townPeople builds the people list and their talk events; the texts go to
+// r.townTexts. It returns the text file number for the area row (0: nobody talks).
+func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int, err error) {
+	said := map[int]bool{}
+	base := -1
+	for _, f := range pt.p.Figuren {
+		if f.Char <= 0 || f.Char >= 0xffff {
+			return nil, nil, 0, errors.New("unknown person")
+		}
+		row := make([]byte, 24)
+		le.PutUint32(row[0:], uint32(f.Char))
+		fxw(row[8:], f.X)
+		fxw(row[12:], pt.hcell(f.X, f.Z))
+		fxw(row[16:], f.Z)
+		// 0x10000: stands and turns to whoever talks to them;
+		// 0x2000000: can be talked to from a little farther away (the
+		// game's own reach of 2.0 is about where Matthew bumps into them)
+		le.PutUint32(row[20:], planGameDir(f.Dir)|0x10000|0x2000000)
+		rows = append(rows, row...)
+		// talking goes by character: the same look says the same thing
+		if strings.TrimSpace(f.Text) == "" || said[f.Char] {
+			continue
+		}
+		said[f.Char] = true
+		if base < 0 {
+			if base, err = r.townTextBase(); err != nil {
+				return nil, nil, 0, err
+			}
+		}
+		talk = append(talk, areaEvent{Type: 4, ID: uint16(f.Char), Cond: -1, Action: 1, Param: 0x2000000 | uint32(base+len(r.townTexts))})
+		r.townTexts = append(r.townTexts, wrapMsg(f.Text))
+	}
+	if len(talk) == 0 {
+		return rows, nil, 0, nil
+	}
+	fid, ok := r.ByName[townTextFile]
+	if !ok {
+		return nil, nil, 0, errors.New("text file for towns missing")
+	}
+	return rows, talk, fid - mapFileFidBase, nil
+}
+
+// writeTownTexts puts the towns' texts into all language versions of the
+// shared text file, behind the file's own messages and before the end marker.
+func (r *ROM) writeTownTexts() error {
+	if len(r.townTexts) == 0 {
+		return nil
+	}
+	base, err := r.townTextBase()
+	if err != nil {
+		return err
+	}
+	for i := 0; i < 8; i++ {
+		fid := r.ByName[townTextName(i)]
+		raw := r.File(fid)
+		t, err := parseMsg(raw)
+		if err != nil {
+			return err
+		}
+		strs := ownMessages(t.texts())
+		for len(strs) < base {
+			sp := " "
+			strs = append(strs, &sp)
+		}
+		for k := range r.townTexts {
+			strs = append(strs, &r.townTexts[k])
+		}
+		strs = append(strs, nil) // end marker
+		d, err := msgRebuild(raw, strs)
+		if err != nil {
+			return err
+		}
+		r.SetFile(fid, d)
+	}
+	return nil
+}

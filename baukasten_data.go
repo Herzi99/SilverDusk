@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -461,6 +462,10 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	people, err := townPeopleData(r, inst, rows)
+	if err != nil {
+		return nil, err
+	}
 	code := "EU"
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
@@ -469,6 +474,162 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		"region":  code,
 		"katalog": map[string]any{"items": items, "texsize": ts},
 		"welt":    map[string]any{"inst": inst, "rows": rows},
+		"leute":   people,
 		"bg":      "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
+}
+
+// ---------------------------------------------------------------------
+// People: the game's character table (ovl0, u16 file numbers indexed by
+// character number) gives each person's field model. Townsfolk models are
+// named f_<town code>_..., the town code also starts the map folders of
+// that town, which tells which world map places the people belong to.
+
+type personInfo struct {
+	Char  int    `json:"char"`
+	Model string `json:"model"`
+	Icon  string `json:"icon"`
+}
+
+type cultureInfo struct {
+	Code  string       `json:"code"`
+	Orte  []string     `json:"orte"` // world map models of the towns (e.g. harappa)
+	Leute []personInfo `json:"leute"`
+}
+
+// charTable finds the character table in ovl0: entry 0 is empty, 1-3 are
+// Matthew, Karis and Tyrell.
+func charTable(r *ROM) ([]int, error) {
+	ov0, err := r.overlay(0)
+	if err != nil {
+		return nil, err
+	}
+	num := func(n string) (uint16, bool) {
+		fid, ok := r.ByName["flmodel/"+n+".narc"]
+		return uint16(fid - mapFileFidBase), ok
+	}
+	m, ok1 := num("f_mut00")
+	c, ok2 := num("f_caris00")
+	t, ok3 := num("f_terry00")
+	if !ok1 || !ok2 || !ok3 {
+		return nil, errors.New("party models missing")
+	}
+	pat := make([]byte, 8)
+	le.PutUint16(pat[2:], m)
+	le.PutUint16(pat[4:], c)
+	le.PutUint16(pat[6:], t)
+	p := bytes.Index(ov0, pat)
+	if p < 0 || p%2 != 0 {
+		return nil, errors.New("character table not found")
+	}
+	var out []int
+	for q := p; q+2 <= len(ov0); q += 2 {
+		v := int(le.Uint16(ov0[q:]))
+		if v != 0 && !strings.HasPrefix(r.Names[v+mapFileFidBase], "flmodel/") {
+			break
+		}
+		out = append(out, v+mapFileFidBase)
+	}
+	return out, nil
+}
+
+func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo) ([]cultureInfo, error) {
+	tab, err := charTable(r)
+	if err != nil {
+		return nil, err
+	}
+	// town code -> world map places, through the entrance rows and the
+	// map folders of their areas
+	a9, _, err := r.arm9Dec()
+	if err != nil {
+		return nil, err
+	}
+	ov0, err := r.overlay(0)
+	if err != nil {
+		return nil, err
+	}
+	folderOf := func(area int) string {
+		p := ML.AreaTab + 12*area
+		if area < 0 || area >= areaRows || p+12 > len(a9) {
+			return ""
+		}
+		mp := int(le.Uint16(a9[p+6:]))
+		if mp >= mapCount {
+			return ""
+		}
+		fid := int(int32(le.Uint32(ov0[ML.MapTabs[".col"]+4*mp:]))) + mapFileFidBase
+		n := strings.TrimPrefix(r.Names[fid], "mapdata/flmap/")
+		if i := strings.Index(n, "/"); i > 0 {
+			n = n[:i]
+		}
+		return n
+	}
+	instName := map[int]string{}
+	for _, i := range inst {
+		instName[i.Idx] = i.Name
+	}
+	places := map[string][]string{}
+	for _, rw := range rows {
+		f := folderOf(rw.Area)
+		code := f
+		if i := strings.Index(f, "_"); i > 0 {
+			code = f[:i]
+		}
+		n := instName[rw.Zone-40] // zone = place index + 40
+		if code == "" || n == "" {
+			continue
+		}
+		dup := false
+		for _, x := range places[code] {
+			dup = dup || x == n
+		}
+		if !dup {
+			places[code] = append(places[code], n)
+		}
+	}
+	// towns whose people come from other map folders
+	if len(places["chan"]) == 0 {
+		places["chan"] = []string{"champa"}
+	}
+	groups := map[string]*cultureInfo{}
+	var order []string
+	for ch, fid := range tab {
+		path := r.Names[fid]
+		b := strings.TrimSuffix(strings.TrimPrefix(path, "flmodel/f_"), ".narc")
+		if !strings.HasPrefix(path, "flmodel/f_") || b == path {
+			continue
+		}
+		code := b
+		if i := strings.Index(b, "_"); i > 0 {
+			code = b[:i]
+		}
+		if len(places[code]) == 0 {
+			continue
+		}
+		g := groups[code]
+		if g == nil {
+			g = &cultureInfo{Code: code, Orte: places[code]}
+			groups[code] = g
+			order = append(order, code)
+		}
+		dup := false
+		for _, p := range g.Leute {
+			dup = dup || p.Model == b
+		}
+		if dup {
+			continue
+		}
+		png, err := RenderEnemyModel(r, path, 64)
+		if err != nil {
+			continue
+		}
+		g.Leute = append(g.Leute, personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)})
+	}
+	var out []cultureInfo
+	for _, c := range order {
+		if len(groups[c].Leute) >= 3 {
+			out = append(out, *groups[c])
+		}
+	}
+	return out, nil
 }
