@@ -12,7 +12,11 @@ Pictures of the buildings and the world map are made from your ROM when the page
 the repository contains no data from the game. Share only the `.xdelta` patch, never the ROM.
 
 ## Project file (JSON)
-`{staedte: [Plan], welt: {orte: {idx: {label, x, z, ziel, hafen}}, neu: []}}`
+`{staedte: [Plan], welt: {orte: {idx: {label, x, z, ziel, hafen}}, neu: [], bruecken: [{ax, az, bx, bz}]}, missionen: []}`
+
+Bridges go from bank A to bank B (world map coordinates, 2–16 long). Both ends must be on
+walkable land; the build lays a deck over the water, slope or gorge between them and stops with a
+message naming the bridge when that is not possible.
 
 A Plan is a cell grid (`x0, z0, w, h`):
 - `boden`: one character per cell, `.` sand, `g` grass, `p` paving, `e` earth, `h` wood,

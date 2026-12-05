@@ -192,8 +192,9 @@ type Projekt struct {
 	// Missionen: main and side missions (mission.go)
 	Missionen []Mission `json:"missionen,omitempty"`
 	Welt      struct {
-		Orte map[string]*WeltOrt `json:"orte"`
-		Neu  []*WeltOrt          `json:"neu"`
+		Orte     map[string]*WeltOrt `json:"orte"`
+		Neu      []*WeltOrt          `json:"neu"`
+		Bruecken []WeltBruecke       `json:"bruecken,omitempty"`
 	} `json:"welt"`
 }
 

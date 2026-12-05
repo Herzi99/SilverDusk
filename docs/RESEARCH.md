@@ -123,3 +123,13 @@ Addresses EU / US.
   called on every load with (this, field); a replacement can check the entrance (win return) and
   set flags.
 - Flag 9 switches random encounters off. Flags from 0x1000 are free (missions use 0x1000–0x1fff).
+
+## World map bridges
+- Dark Dawn's bridges are the world object `bridge` (5.66 long along x, deck 2.4 wide), placed with
+  rot (0, ry, 0) and scale x 0.4–0.8; ry 0x4000 lays the model's x along world z. The deck is
+  flat at the instance height; its collision is two type-8 triangles over the river (type 6).
+- Collision triangle types (by shape): 1–4, 8, 9, 11, 19 walkable ground; 5 steep slope, 6 river
+  bank, 7 sea, 13 sea floor, 15 cliff, 0 wall, 18 deep.
+- New bridges (bridge.go): squeeze the non-walkable triangles under the deck into the deck
+  rectangle as type 8, cut the walls inside it and add side walls for every deck triangle.
+  Tested EU and US: walking across, side walls hold.

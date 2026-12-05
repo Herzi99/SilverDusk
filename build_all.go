@@ -253,6 +253,7 @@ type WorldPlace struct {
 	Inst     []byte  // 64-byte instance record (index is filled in); nil: from X,Y,Z,Rot
 	X, Y, Z  float64 // used when Inst is nil
 	RotY     float64
+	ScaleX   float64 // stretch along the model's x (0: 1)
 	Box      float64 // half size of the trigger box (0: 3)
 	Area     int     // where it leads (3 with Ent = own zone: locked)
 	Ent      int
@@ -320,7 +321,11 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 			fxw(rec[8:], pl.X)
 			fxw(rec[12:], pl.Y)
 			fxw(rec[16:], pl.Z)
-			fxw(rec[20:], 1)
+			sx := pl.ScaleX
+			if sx == 0 {
+				sx = 1
+			}
+			fxw(rec[20:], sx)
 			fxw(rec[24:], 1)
 			fxw(rec[28:], 1)
 			le.PutUint32(rec[36:], uint32(int(math.Round(pl.RotY/360*65536)))&0xffff)
@@ -841,6 +846,11 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			}
 			c := &pr.Staedte[i]
 			if err := step("Stadt "+c.Name, func() error { return buildTown(r, clean, c, townSlots[i]) }); err != nil {
+				return nil, err
+			}
+		}
+		if len(pr.Welt.Bruecken) > 0 {
+			if err := step("Weltkarte: Brücken", func() error { return addBridges(r, pr.Welt.Bruecken, logf) }); err != nil {
 				return nil, err
 			}
 		}
