@@ -292,7 +292,7 @@ setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
 document.querySelectorAll('#nav button[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function tab(t){if(!S&&t!=='start'&&t!=='settings'&&t!=='sd'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
-async function browse(id,save){try{const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
+async function browse(id,save){try{toast('Opening the file dialog … (if you don\'t see it, look in the taskbar)');const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
 function langOpts(sel){return (S.languages||[]).map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('')}
 // keep the names from the game in the interface language (German/English)
 function syncGameLang(){if(!S||!i18Ready)return;const re=UIL==='de'?/^deutsch/i:/^english/i;const l=(S.languages||[]).find(x=>re.test(x.name));if(l&&l.id!==S.lang)return setLang(l.id,true)}

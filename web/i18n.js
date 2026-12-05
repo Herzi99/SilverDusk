@@ -9,6 +9,8 @@
 // <option> in the Settings tab.
 
 const I18N = {de: {
+"Opening the file dialog … (if you don't see it, look in the taskbar)": "Dateiauswahl wird geöffnet … (falls du sie nicht siehst, schau in der Taskleiste nach)",
+"cancelled": "abgebrochen",
 "Everything the Silver Dusk extension adds to DawnLab": "Alles, was die Silver-Dusk-Erweiterung zu DawnLab hinzufügt",
 "Extension for DawnLab": "Erweiterung für DawnLab",
 "Silver Dusk adds a town builder, map building and more to DawnLab. Everything marked": "Silver Dusk ergänzt DawnLab um einen Stadtbaukasten, Kartenbau und mehr. Alles, was in den anderen Reitern mit",
@@ -482,6 +484,7 @@ const I18P = {de: [
   [/^point \(([-\d. ]+)\) is outside this model's range$/, "der Punkt ($1) liegt außerhalb des Bereichs dieses Modells"],
   [/^texture "(.+)" not found$/, "Textur „$1“ nicht gefunden"],
   [/^the PNG must be (\d+)x(\d+) \(same size as the original texture\)$/, "das PNG muss $1×$2 groß sein (so groß wie die Originaltextur)"],
+  [/^the Windows file dialog could not be opened \((.*)\); type the path instead$/, "Die Windows-Dateiauswahl ließ sich nicht öffnen ($1). Gib den Pfad bitte direkt ein."],
   [/^overlay (\d+) missing$/, "Overlay $1 fehlt"],
   [/^(.+): names and texts from the game\. The interface is available in English and German \(Settings\)\.$/, "$1: Namen und Texte aus dem Spiel. Die Oberfläche gibt es auf Deutsch und Englisch (Einstellungen)."],
   [/^(battle|kernel) text: (.+)$/, (m, a, b) => `Spieltext (${a}): ${trText(b)}`],

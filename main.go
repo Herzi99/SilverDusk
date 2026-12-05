@@ -173,16 +173,37 @@ func winPick(save bool, start string) (string, error) {
 	}
 	script := `[Console]::OutputEncoding=[Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 $d = New-Object System.Windows.Forms.` + kind + `
 $d.Title = 'DawnLab'
 $d.Filter = 'Nintendo DS ROM (*.nds)|*.nds|All files (*.*)|*.*'
 $s = $env:DAWNLAB_START
 if ($s) { try { $d.InitialDirectory = [IO.Path]::GetDirectoryName($s); $d.FileName = [IO.Path]::GetFileName($s) } catch {} }
-if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) } else { exit 1 }`
-	cmd := exec.Command("powershell", "-NoProfile", "-STA", "-NonInteractive", "-Command", script)
+# an invisible owner window that stays on top, so the dialog does not
+# open behind the browser
+$o = New-Object System.Windows.Forms.Form
+$o.TopMost = $true; $o.ShowInTaskbar = $false; $o.StartPosition = 'CenterScreen'
+$o.Size = New-Object System.Drawing.Size(1,1); $o.Opacity = 0
+$o.Show(); $o.Activate()
+$r = $d.ShowDialog($o)
+$o.Close()
+if ($r -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) } else { exit 1 }`
+	cmd := exec.Command("powershell", "-NoProfile", "-STA", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
 	cmd.Env = append(os.Environ(), "DAWNLAB_START="+start)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
-	if err != nil || len(out) == 0 {
+	if ee, ok := err.(*exec.ExitError); ok && ee.ExitCode() == 1 && stderr.Len() == 0 {
+		return "", errors.New("cancelled")
+	}
+	if err != nil {
+		msg := strings.TrimSpace(stderr.String())
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return "", fmt.Errorf("the Windows file dialog could not be opened (%v %s); type the path instead", err, msg)
+	}
+	if len(out) == 0 {
 		return "", errors.New("cancelled")
 	}
 	return strings.TrimSpace(string(out)), nil
