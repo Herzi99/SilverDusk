@@ -380,6 +380,11 @@ func (g *Game) Apply(enemies []Enemy, groups []Group, tables []EncTable) {
 }
 
 func (g *Game) Save(path string) error {
+	return writeFileAtomic(path, g.BuildROM())
+}
+
+// BuildROM writes the pending game data into the ROM and returns the image.
+func (g *Game) BuildROM() []byte {
 	r := g.rom
 	r.SetFile(r.OvlFid[g.L.EnemyOvl], lz40Encode(g.ovEnemy))
 	r.SetFile(r.OvlFid[0], lz40Encode(g.ovMain))
@@ -387,6 +392,5 @@ func (g *Game) Save(path string) error {
 		r.SetFile(r.OvlFid[g.L.NarOvl], lz40Encode(g.ovNar))
 	}
 	g.writeArm9()
-	out := r.Build()
-	return writeFileAtomic(path, out)
+	return r.Build()
 }

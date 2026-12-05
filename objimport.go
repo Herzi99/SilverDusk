@@ -223,7 +223,7 @@ func (a *App) importObject(folder, name string) (*importResult, error) {
 			continue
 		}
 		if b.item(name) == nil {
-			b.add(name, append([]byte(nil), sb.item(name)...))
+			b.add(name, sb.itemToEnd(name))
 			f.Blocks[0] = b.build()
 			a.rom.storePlain(fid, f.build(), comp)
 		}

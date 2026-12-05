@@ -248,7 +248,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <section id="s-save"><div class="scroll"><div class="savebox">
 <div class="card"><h3>Save edited ROM</h3>
 <p class="note">Writes a new .nds with your changes. The original ROM is never overwritten.</p>
-<div class="row2"><input id="outPath"><button class="b" onclick="browse('outPath',true)">Browse</button><button class="b gold" onclick="saveRom()">Save</button></div>
+<div class="row2"><input id="outPath"><button class="b" onclick="browse('outPath',true)">Browse</button><button class="b gold" onclick="saveRom()">Save</button><button class="b" onclick="savePatch()">Export patch</button></div>
 </div>
 <div class="card"><h3>Notes</h3>
 <p class="note">Enemy pictures are rendered from the game's own 3D battle models. If a picture shows the wrong monster, pick the right model in the enemy page, the choice is remembered.</p>
@@ -472,6 +472,7 @@ function ie(id,k,v){const x=it(id);x[k]=parseInt(v)||0;ITCH.i.set(id,x);setDirty
 function ae(id,k,v){const x=ab(id);x[k]=parseInt(v)||0;ITCH.a.set(id,x);setDirty(true)}
 async function saveItems(){try{IT=await api('/api/items',{items:[...ITCH.i.values()],abilities:[...ITCH.a.values()],names:ITCH.n});ITCH={i:new Map(),a:new Map(),n:{}};setDirty(true);drawItems();toast('Items and moves updated, save the ROM to keep them')}catch(e){toast(e.message,1)}}
 
+async function savePatch(){try{const j=await api('/api/patch',{enemies:S.enemies,groups:S.groups,tables:S.tables,out:$('outPath').value});toast(j.clean?'Patch saved '+j.saved:'Patch saved '+j.saved+'. The opened ROM is not the clean Europe dump, the patch only fits that exact file.',!j.clean)}catch(e){toast(e.message,1)}}
 async function saveRom(){try{const j=await api('/api/save',{enemies:S.enemies,groups:S.groups,tables:S.tables,out:$('outPath').value});setDirty(false);toast('Saved '+j.saved)}catch(e){toast(e.message,1)}}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});

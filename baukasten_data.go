@@ -1,0 +1,474 @@
+package main
+
+// Data for the Baukasten (town builder) made at run time from the player's
+// own ROM: the building catalogue with top-view pictures, the world map
+// picture, the places on the world map and the textures of the world-map
+// miniatures. Nothing taken from the game is stored in DawnLab itself.
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"math"
+	"sort"
+	"strings"
+)
+
+// ---------------------------------------------------------------------
+// Catalogue
+
+type katItem struct {
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	W     float64    `json:"w"`
+	D     float64    `json:"d"`
+	OX    float64    `json:"ox"`
+	OZ    float64    `json:"oz"`
+	Tris  int        `json:"tris"`
+	Icon  string     `json:"icon"`
+	Box   [4]float64 `json:"box"` // icon extent relative to the anchor: x0, z0, x1, z1
+	Farbe bool       `json:"farbe"`
+	Src   string     `json:"src"`
+	Texs  []string   `json:"texs"`
+}
+
+func texBpp(m *MapModel, name string) int {
+	_, _, _, _, t, err := m.texFile()
+	if err != nil {
+		return 8
+	}
+	for i, n := range t.Tex.Names {
+		if n == name {
+			_, _, f, _ := texSize(le.Uint32(t.Tex.Data[i]))
+			return map[int]int{1: 8, 2: 2, 3: 4, 4: 8, 5: 2, 6: 8, 7: 16}[f]
+		}
+	}
+	return 8
+}
+
+// buildCatalog renders every catalogue entry seen from above.
+func buildCatalog(r *ROM) ([]katItem, map[string]int) {
+	var ids []string
+	for id := range kB {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	texSizes := map[string]int{}
+	var items []katItem
+	srcs := map[string]*MapModel{}
+	for _, id := range ids {
+		b := kB[id]
+		src := srcs[b.src]
+		if src == nil {
+			var err error
+			if src, err = r.LoadMapModel(b.src); err != nil {
+				continue
+			}
+			srcs[b.src] = src
+		}
+		ax, az := (b.x0+b.x1)/2, (b.z0+b.z1)/2
+		if b.ax != 0 || b.az != 0 {
+			ax, az = b.ax, b.az
+		}
+		ok := map[string]bool{}
+		for _, x := range b.texs {
+			ok[x] = true
+		}
+		skip := map[string]bool{}
+		for _, x := range kGroundTex {
+			skip[x] = true
+		}
+		sel := pieceSel{b.x0, b.z0, b.x1, b.z1}
+		sel.norm()
+		var tris []tri
+		farbe := false
+		seen := map[string]bool{}
+		var texList []string
+		for _, tr := range src.Tris {
+			if tr.mat == nil || (len(ok) > 0 && !ok[tr.mat.texName]) || skip[tr.mat.texName] {
+				continue
+			}
+			w := triWorld(tr)
+			cc := centroid(w)
+			if !sel.has(cc.X, cc.Z) || (b.src != "urgo_town" && cc.Y < b.gy-0.4) {
+				continue
+			}
+			key := b.src + "/" + tr.mat.texName
+			if !seen[key] {
+				seen[key] = true
+				texList = append(texList, key)
+				if tr.mat.tex != nil {
+					texSizes[key] = tr.mat.tex.w*tr.mat.tex.h*texBpp(src, tr.mat.texName)/8 + 64
+				}
+			}
+			if kWallTex[tr.mat.texName] || kRoofTex[tr.mat.texName] {
+				farbe = true
+			}
+			n := tr
+			for k := range n.v {
+				n.v[k].x, n.v[k].y, n.v[k].z = w[k].X-ax, w[k].Y, w[k].Z-az
+			}
+			tris = append(tris, n)
+		}
+		png, bd := renderTop(tris, 160)
+		span := float64(bd.Size) / bd.Scale
+		items = append(items, katItem{ID: id, Name: b.name, W: b.x1 - b.x0, D: b.z1 - b.z0,
+			OX: ax - (b.x0+b.x1)/2, OZ: az - (b.z0+b.z1)/2, Tris: len(tris),
+			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
+			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Src: b.src, Texs: texList})
+	}
+	return items, texSizes
+}
+
+// ---------------------------------------------------------------------
+// World map: places and entrance rows
+
+type worldInstInfo struct {
+	Idx  int     `json:"idx"`
+	Name string  `json:"name"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	Z    float64 `json:"z"`
+	Rot  float64 `json:"rot"`
+}
+
+type worldRowInfo struct {
+	Zone int `json:"zone"`
+	Flag int `json:"flag"`
+	Dir  int `json:"dir"`
+	Area int `json:"area"`
+	Ent  int `json:"ent"`
+}
+
+func worldInfo(r *ROM) ([]worldInstInfo, []worldRowInfo, error) {
+	raw := r.File(r.ByName["mapdata/wldmap/worldmap.narc"])
+	names, files := narcNames(raw), narcFiles(raw)
+	var inst []byte
+	for i, n := range names {
+		if n == "worldInst.bin" {
+			inst, _ = lz40Decode(files[i])
+		}
+	}
+	if inst == nil {
+		return nil, nil, fmt.Errorf("worldInst.bin fehlt")
+	}
+	var out []worldInstInfo
+	p := 9
+	n := int(le.Uint32(inst[5:]))
+	fx := func(o int) float64 { return math.Round(float64(int32(le.Uint32(inst[o:])))/4096*100) / 100 }
+	for e := 0; e < n && p+12 <= len(inst); e++ {
+		cnt := int(le.Uint32(inst[p+4:]))
+		nl := int(le.Uint32(inst[p+8:]))
+		name := string(inst[p+12 : p+12+nl])
+		p += 12 + nl
+		for k := 0; k < cnt; k++ {
+			idx := int(le.Uint32(inst[p:]))
+			if idx < 1000 {
+				out = append(out, worldInstInfo{idx, name, fx(p + 8), fx(p + 12), fx(p + 16),
+					math.Round(float64(le.Uint32(inst[p+36:])&0xffff)/65536*3600) / 10})
+			}
+			p += 64
+		}
+		p += 4 + 5
+	}
+	ov, err := lz40Decode(r.File(r.OvlFid[3]))
+	if err != nil {
+		return out, nil, err
+	}
+	var rows []worldRowInfo
+	for q := int(le.Uint32(ov[0x38e4:])) - int(ML.FieldBase); q >= 0 && q+20 <= len(ov); q += 20 {
+		zone := int(int16(le.Uint16(ov[q:])))
+		if zone == -1 {
+			break
+		}
+		if zone == 85 {
+			continue
+		}
+		rows = append(rows, worldRowInfo{zone, int(le.Uint16(ov[q+2:])), int(le.Uint16(ov[q+4:])), int(le.Uint16(ov[q+16:])), int(le.Uint16(ov[q+18:]))})
+	}
+	return out, rows, nil
+}
+
+// ---------------------------------------------------------------------
+// World map picture: the tiles seen from above, 1.5 pixels per unit
+// (pixel = (world + (384, 288)) * 1.5), coloured by their textures.
+
+func worldPicture(r *ROM) ([]byte, error) {
+	wmIdx, wmTex = nil, nil
+	const res = 1.5
+	W, H := int(16*48*res), int(12*48*res)
+	hf := make([]float64, W*H)
+	col := make([]color.NRGBA, W*H)
+	for i := range hf {
+		hf[i] = -1000
+		col[i] = color.NRGBA{20, 92, 170, 255}
+	}
+	avg := map[*texImg]color.NRGBA{}
+	avgOf := func(t *texImg) color.NRGBA {
+		if c, ok := avg[t]; ok {
+			return c
+		}
+		var R, G, B, n float64
+		for _, p := range t.pix {
+			if p.A < 128 {
+				continue
+			}
+			R, G, B, n = R+float64(p.R), G+float64(p.G), B+float64(p.B), n+1
+		}
+		c := color.NRGBA{120, 120, 120, 255}
+		if n > 0 {
+			c = color.NRGBA{uint8(R / n), uint8(G / n), uint8(B / n), 255}
+		}
+		avg[t] = c
+		return c
+	}
+	for x := 0; x < 16; x++ {
+		for z := 0; z < 12; z++ {
+			for _, tr := range wmTile(r, x, z) {
+				if tr.mat == nil || tr.mat.tex == nil {
+					continue
+				}
+				out := false
+				for _, v := range tr.v {
+					if math.Abs(v.x) > 24.01 || math.Abs(v.z) > 24.01 {
+						out = true
+					}
+				}
+				n := tr.mat.texName
+				if out || n == "tree01" || n == "slope01" || n == "kanban" {
+					continue
+				}
+				c := avgOf(tr.mat.tex)
+				var P [3][3]float64
+				for k, v := range tr.v {
+					P[k] = [3]float64{(v.x + 24 + float64(x)*48) * res, v.y, (v.z + 24 + float64(z)*48) * res}
+				}
+				x0 := int(math.Floor(math.Min(P[0][0], math.Min(P[1][0], P[2][0]))))
+				x1 := int(math.Ceil(math.Max(P[0][0], math.Max(P[1][0], P[2][0]))))
+				z0 := int(math.Floor(math.Min(P[0][2], math.Min(P[1][2], P[2][2]))))
+				z1 := int(math.Ceil(math.Max(P[0][2], math.Max(P[1][2], P[2][2]))))
+				area := (P[1][0]-P[0][0])*(P[2][2]-P[0][2]) - (P[2][0]-P[0][0])*(P[1][2]-P[0][2])
+				if math.Abs(area) < 1e-9 {
+					continue
+				}
+				for pz := max(z0, 0); pz <= min(z1, H-1); pz++ {
+					for px := max(x0, 0); px <= min(x1, W-1); px++ {
+						fx, fz := float64(px)+0.5, float64(pz)+0.5
+						w0 := ((P[1][0]-fx)*(P[2][2]-fz) - (P[2][0]-fx)*(P[1][2]-fz)) / area
+						w1 := ((P[2][0]-fx)*(P[0][2]-fz) - (P[0][0]-fx)*(P[2][2]-fz)) / area
+						w2 := 1 - w0 - w1
+						if w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6 {
+							continue
+						}
+						y := w0*P[0][1] + w1*P[1][1] + w2*P[2][1]
+						if y > hf[pz*W+px] {
+							hf[pz*W+px] = y
+							col[pz*W+px] = c
+						}
+					}
+				}
+			}
+		}
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, W, H))
+	h := func(x, z int) float64 {
+		x, z = max(0, min(W-1, x)), max(0, min(H-1, z))
+		if v := hf[z*W+x]; v > -999 {
+			return v
+		}
+		return 0
+	}
+	for z := 0; z < H; z++ {
+		for x := 0; x < W; x++ {
+			gx, gz := (h(x+1, z)-h(x-1, z))/2, (h(x, z+1)-h(x, z-1))/2
+			sh := math.Max(0.55, math.Min(1.35, 1+(-gx*0.6-gz*0.6)*0.45))
+			c := col[z*W+x]
+			k := func(v uint8) uint8 { return uint8(math.Min(255, float64(v)*sh)) }
+			img.SetNRGBA(x, z, color.NRGBA{k(c.R), k(c.G), k(c.B), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 80}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// ---------------------------------------------------------------------
+// Textures of the world-map miniatures: pieces of the game's own town icons,
+// put together at build time (moddata holds only our geometry and this list).
+
+type atlasPiece struct {
+	src            string
+	x0, y0, x1, y1 int
+	ax, ay         int
+	rx, ry         int
+}
+
+var miniAtlasPieces = []atlasPiece{
+	{"halin", 4, 56, 36, 88, 0, 0, 1, 1},
+	{"halin", 0, 0, 32, 28, 32, 0, 1, 1},
+	{"china", 50, 14, 82, 30, 64, 0, 1, 2},
+	{"verkhne", 0, 52, 32, 84, 96, 0, 1, 1},
+	{"verkhne", 56, 92, 88, 108, 0, 32, 1, 2},
+	{"verkhne", 66, 44, 90, 74, 32, 32, 1, 1},
+	{"yamatai", 96, 52, 128, 84, 64, 32, 1, 1},
+	{"vladivo", 64, 76, 80, 94, 96, 32, 1, 1},
+	{"kaocho", 10, 92, 42, 124, 0, 64, 1, 1},
+	{"china", 78, 30, 110, 62, 32, 64, 1, 1},
+	{"yamatai", 70, 4, 102, 36, 64, 64, 1, 1},
+}
+
+// worldIconImage decodes the first texture of a world-map model.
+func worldIconImage(r *ROM, name string) (*texImg, error) {
+	d, err := worldModelFile(r, name)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range narcFiles(d) {
+		if len(s) > 0 && s[0] == 0x40 {
+			s, _ = lz40Decode(s)
+		}
+		if len(s) < 4 || string(s[:4]) != "BTX0" {
+			continue
+		}
+		tp := bytes.Index(s, []byte("TEX0"))
+		tx, err := parseTEX0(s[tp:])
+		if err != nil {
+			return nil, err
+		}
+		texs, pals := decodeTEX0(s[tp:])
+		if len(tx.Tex.Names) == 0 || len(tx.Pal.Names) == 0 {
+			break
+		}
+		return texs[tx.Tex.Names[0]](pals[tx.Pal.Names[0]]), nil
+	}
+	return nil, fmt.Errorf("no texture in world model %s", name)
+}
+
+// miniTexture makes the 128x128 atlas of the miniatures and reduces it to
+// 63 colours (index 0 stays transparent), as 8-bit indices and BGR555 palette.
+func miniTexture(r *ROM) (pix, pal []byte, err error) {
+	srcs := map[string]*texImg{}
+	atlas := make([]color.NRGBA, 128*128)
+	for i := range atlas {
+		atlas[i] = color.NRGBA{0, 0, 0, 255}
+	}
+	for _, p := range miniAtlasPieces {
+		t := srcs[p.src]
+		if t == nil {
+			if t, err = worldIconImage(r, p.src); err != nil {
+				return nil, nil, err
+			}
+			srcs[p.src] = t
+		}
+		w, h := p.x1-p.x0, p.y1-p.y0
+		for i := 0; i < p.rx; i++ {
+			for j := 0; j < p.ry; j++ {
+				for y := 0; y < h; y++ {
+					for x := 0; x < w; x++ {
+						sx, sy := p.x0+x, p.y0+y
+						dx, dy := p.ax+i*w+x, p.ay+j*h+y
+						if sx >= t.w || sy >= t.h || dx >= 128 || dy >= 128 {
+							continue
+						}
+						c := t.pix[sy*t.w+sx]
+						c.A = 255
+						atlas[dy*128+dx] = c
+					}
+				}
+			}
+		}
+	}
+	palette := medianCut(atlas, 63)
+	pix = make([]byte, 128*128)
+	for i, c := range atlas {
+		best, bd := 0, math.MaxInt
+		for k, q := range palette {
+			dr, dg, db := int(c.R)-int(q.R), int(c.G)-int(q.G), int(c.B)-int(q.B)
+			if d := dr*dr + dg*dg + db*db; d < bd {
+				best, bd = k, d
+			}
+		}
+		pix[i] = byte(best + 1)
+	}
+	pal = make([]byte, 128)
+	for k, q := range palette {
+		le.PutUint16(pal[2*(k+1):], uint16(q.R>>3)|uint16(q.G>>3)<<5|uint16(q.B>>3)<<10)
+	}
+	return pix, pal, nil
+}
+
+// medianCut returns up to n colours for the pixels.
+func medianCut(px []color.NRGBA, n int) []color.NRGBA {
+	boxes := [][]color.NRGBA{append([]color.NRGBA(nil), px...)}
+	ch := func(c color.NRGBA, k int) uint8 { return [3]uint8{c.R, c.G, c.B}[k] }
+	for len(boxes) < n {
+		bi, bk, br := -1, 0, -1
+		for i, b := range boxes {
+			if len(b) < 2 {
+				continue
+			}
+			for k := 0; k < 3; k++ {
+				lo, hi := uint8(255), uint8(0)
+				for _, c := range b {
+					lo, hi = min(lo, ch(c, k)), max(hi, ch(c, k))
+				}
+				if int(hi-lo) > br {
+					bi, bk, br = i, k, int(hi-lo)
+				}
+			}
+		}
+		if bi < 0 || br <= 0 {
+			break
+		}
+		b := boxes[bi]
+		sort.Slice(b, func(i, j int) bool { return ch(b[i], bk) < ch(b[j], bk) })
+		m := len(b) / 2
+		boxes[bi] = b[:m]
+		boxes = append(boxes, b[m:])
+	}
+	var out []color.NRGBA
+	for _, b := range boxes {
+		var R, G, B int
+		for _, c := range b {
+			R, G, B = R+int(c.R), G+int(c.G), B+int(c.B)
+		}
+		if len(b) > 0 {
+			out = append(out, color.NRGBA{uint8(R / len(b)), uint8(G / len(b)), uint8(B / len(b)), 255})
+		}
+	}
+	return out
+}
+
+// ---------------------------------------------------------------------
+
+// BaukastenData is everything the Baukasten needs from a ROM, as JSON.
+func BaukastenData(r *ROM) ([]byte, error) {
+	if err := useMapLayout(r); err != nil {
+		return nil, err
+	}
+	items, ts := buildCatalog(r)
+	inst, rows, err := worldInfo(r)
+	if err != nil {
+		return nil, err
+	}
+	pic, err := worldPicture(r)
+	if err != nil {
+		return nil, err
+	}
+	code := "EU"
+	if strings.HasSuffix(r.Code, "E") {
+		code = "US"
+	}
+	return json.Marshal(map[string]any{
+		"region":  code,
+		"katalog": map[string]any{"items": items, "texsize": ts},
+		"welt":    map[string]any{"inst": inst, "rows": rows},
+		"bg":      "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
+	})
+}

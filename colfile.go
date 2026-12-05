@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 )
 
 type Vec struct{ X, Y, Z float64 }
@@ -133,6 +134,9 @@ func (c *ColFile) Build() []byte {
 			le.PutUint32(b[48:], t.Attr)
 		}
 	}
+	// the game merges the edge list with the triangles near the player and
+	// expects it sorted by triangle (every original file is)
+	sort.SliceStable(c.Edges, func(i, j int) bool { return c.Edges[i].Tri < c.Edges[j].Tri })
 	p := 4 + len(c.Tris)*ts
 	putVec(out[p:], c.Min)
 	putVec(out[p+12:], c.Max)
@@ -474,4 +478,35 @@ func (c *ColFile) MergeSeams(first int) int {
 	}
 	c.Edges = keep
 	return len(drop) / 2
+}
+
+// AddEdgeWall blocks the line a-b like the original maps do: two edge
+// records (one per side) on the floor triangle under the middle of the
+// line, no wall triangles (the game treats their top as floor).
+func (c *ColFile) AddEdgeWall(a, b Vec) bool {
+	d := b.Sub(a)
+	d.Y = 0
+	if d.Len() < 1e-3 {
+		return false
+	}
+	mid := Vec{(a.X + b.X) / 2, (a.Y + b.Y) / 2, (a.Z + b.Z) / 2}
+	ft, best := -1, 1e9
+	for i, t := range c.Tris {
+		if t.N.Y < 0.5 || !pointInTri2(mid.X, mid.Z, t.V) {
+			continue
+		}
+		if y, ok := heightOn(t.V, mid.X, mid.Z); ok && math.Abs(y-mid.Y) < best {
+			ft, best = i, math.Abs(y-mid.Y)
+		}
+	}
+	if ft < 0 || best > 1.5 {
+		return false
+	}
+	y, _ := heightOn(c.Tris[ft].V, a.X, a.Z)
+	p := Vec{a.X, y, a.Z}
+	n := Vec{0, 1, 0}.Cross(d).Norm()
+	for _, s := range []float64{1, -1} {
+		c.Edges = append(c.Edges, ColEdge{Tri: ft, Edge: 0, P: p, D: Vec{d.X, 0, d.Z}, N: Vec{n.X * s, 0, n.Z * s}})
+	}
+	return true
 }

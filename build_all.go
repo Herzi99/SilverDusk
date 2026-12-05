@@ -1,0 +1,906 @@
+package main
+
+// One build from an unmodified Dark Dawn (EU) ROM to the Silver Dusk ROM:
+// base changes (Tüftlers Laden west exit, world-map places, bridge, quarry)
+// and then the towns of a Baukasten project. Used by the browser build
+// (wasm) and by the tests; needs nothing but the clean ROM and the project.
+
+import (
+	"bytes"
+	"embed"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+)
+
+//go:embed moddata/*
+var modData embed.FS
+
+// LoadROMBytes reads a ROM image from memory.
+func LoadROMBytes(d []byte) (*ROM, error) {
+	return loadROMData(d, "")
+}
+
+// arm9Dec returns the decompressed arm9 the build works on (kept in newArm9).
+func (r *ROM) arm9Dec() ([]byte, int, error) {
+	raw, pp, err := r.arm9Params()
+	if err != nil {
+		return nil, 0, err
+	}
+	if r.newArm9 != nil {
+		return r.newArm9, pp, nil
+	}
+	ramBase := le.Uint32(r.Data[0x28:])
+	cend := le.Uint32(raw[pp+0x14:])
+	a9 := append([]byte(nil), raw...)
+	if cend != 0 {
+		if a9, err = blzDecode(raw[:cend-ramBase]); err != nil {
+			return nil, 0, err
+		}
+	}
+	le.PutUint32(a9[pp+0x14:], 0)
+	r.newArm9 = a9
+	return a9, pp, nil
+}
+
+// setAreaRow writes a row of the area table.
+func (r *ROM) setAreaRow(area, ovl, msg, mapNr, grp, x int) error {
+	a9, _, err := r.arm9Dec()
+	if err != nil {
+		return err
+	}
+	ro := ML.AreaTab + 12*area
+	le.PutUint32(a9[ro:], uint32(ovl))
+	le.PutUint16(a9[ro+4:], uint16(msg))
+	le.PutUint16(a9[ro+6:], uint16(mapNr))
+	le.PutUint16(a9[ro+8:], uint16(grp))
+	le.PutUint16(a9[ro+10:], uint16(x))
+	return nil
+}
+
+// overlay table changes applied after Build: size (ram, bss) and an entry
+// to take load address etc. from
+type ovlFix struct {
+	ram, bss uint32
+	from     int // -1: keep
+}
+
+func (r *ROM) fixOvl(id int, ram, bss uint32, from int) {
+	if r.ovlFixes == nil {
+		r.ovlFixes = map[int]ovlFix{}
+	}
+	r.ovlFixes[id] = ovlFix{ram, bss, from}
+}
+
+// newOvl is an overlay added to the game (new id after the last one).
+type newOvl struct {
+	id, fid int
+	from    int // entry to copy load address etc. from
+}
+
+// addOverlay adds an overlay file and returns its id. Ids continue after
+// the last overlay of the ROM; the table grows at build time.
+func (r *ROM) addOverlay(data []byte, from int) int {
+	n := int(le.Uint32(r.Data[0x54:])) / 32
+	id := n + len(r.newOvls)
+	fids := r.AddDir(fmt.Sprintf("sd_ovl%d", id), []addFile{{Name: fmt.Sprintf("overlay_%04d.bin", id), Data: data}})
+	r.newOvls = append(r.newOvls, newOvl{id: id, fid: fids[0], from: from})
+	r.OvlFid[id] = fids[0]
+	return id
+}
+
+// finishOvlTable applies size fixes and appends new overlays (the table
+// moves behind the used area when it grows).
+func (r *ROM) finishOvlTable(out []byte, used uint32) ([]byte, uint32) {
+	ovt, n := le.Uint32(out[0x50:]), le.Uint32(out[0x54:])
+	tab := append([]byte(nil), out[ovt:ovt+n]...)
+	ent := func(id int) []byte {
+		if id*32+32 > len(tab) {
+			return nil
+		}
+		return tab[id*32 : id*32+32]
+	}
+	for _, no := range r.newOvls {
+		e := make([]byte, 32)
+		if src := ent(no.from); src != nil {
+			copy(e, src)
+		}
+		le.PutUint32(e[0:], uint32(no.id))
+		le.PutUint32(e[24:], uint32(no.fid))
+		tab = append(tab, e...)
+	}
+	for id, f := range r.ovlFixes {
+		e := ent(id)
+		if e == nil {
+			continue
+		}
+		if f.from >= 0 {
+			if src := ent(f.from); src != nil {
+				s := append([]byte(nil), src...)
+				copy(e[4:24], s[4:24])
+				copy(e[28:32], s[28:32])
+			}
+		}
+		le.PutUint32(e[8:], f.ram)
+		le.PutUint32(e[12:], f.bss)
+	}
+	if len(r.newOvls) == 0 {
+		copy(out[ovt:], tab)
+		return out, used
+	}
+	ns := (used + 0x1FF) &^ 0x1FF
+	ne := ns + uint32(len(tab))
+	if int(ne) > len(out) {
+		g := make([]byte, int(ne)-len(out))
+		for i := range g {
+			g[i] = 0xFF
+		}
+		out = append(out, g...)
+	}
+	copy(out[ns:], tab)
+	le.PutUint32(out[0x50:], ns)
+	le.PutUint32(out[0x54:], uint32(len(tab)))
+	return out, ne
+}
+
+func applyOvlFixes(rom []byte, fx map[int]ovlFix) {
+	ovt, n := le.Uint32(rom[0x50:]), le.Uint32(rom[0x54:])
+	ent := map[int][]byte{}
+	for i := uint32(0); i < n; i += 32 {
+		e := rom[ovt+i : ovt+i+32]
+		ent[int(le.Uint32(e))] = e
+	}
+	for id, f := range fx {
+		e := ent[id]
+		if e == nil {
+			continue
+		}
+		if f.from >= 0 {
+			src := append([]byte(nil), ent[f.from]...)
+			copy(e[4:24], src[4:24])
+			copy(e[28:32], src[28:32])
+		}
+		le.PutUint32(e[8:], f.ram)
+		le.PutUint32(e[12:], f.bss)
+	}
+}
+
+// ---------------------------------------------------------------------
+// Tüftlers Laden: west exit (event 111, cells at x -14.5/-13.5) to the
+// quarry/pass (area 459, entrance 1) and arrival point 11 there.
+
+func baseTinkWest(r *ROM) error {
+	const passArea = 459
+	tk, err := lz40Decode(r.File(r.OvlFid[22]))
+	if err != nil {
+		return err
+	}
+	const evLit, cellLit, evOff, cellOff, tkBss = 912, 892, 1996, 2348, 32
+	var ev, cells []byte
+	for p := evOff; int32(le.Uint32(tk[p:])) >= 0; p += 16 {
+		ev = append(ev, tk[p:p+16]...)
+	}
+	row := make([]byte, 16)
+	le.PutUint32(row[0:], 9)
+	le.PutUint32(row[4:], 111)
+	le.PutUint16(row[8:], 0xffff)
+	le.PutUint16(row[10:], 9)
+	le.PutUint16(row[12:], passArea)
+	le.PutUint16(row[14:], 1)
+	ev = append(ev, row...)
+	ev = append(ev, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+	for p := cellOff; ; p += 20 {
+		if le.Uint32(tk[p+12:]) == 0 && le.Uint32(tk[p:]) == 0 && le.Uint32(tk[p+16:]) == 0 {
+			break
+		}
+		cells = append(cells, tk[p:p+20]...)
+	}
+	for k := 0; k < 8; k++ {
+		c := make([]byte, 20)
+		fxw(c[0:], []float64{-14.5, -13.5}[k/4])
+		fxw(c[8:], []float64{4.5, 5.5, 6.5, 7.5}[k%4])
+		le.PutUint32(c[12:], 0x901)
+		le.PutUint32(c[16:], 111)
+		cells = append(cells, c...)
+	}
+	cells = append(cells, make([]byte, 20)...)
+	nt, evAddr := ovlAppend(tk, tkBss, ev)
+	cellAddr := ML.FieldBase + uint32(len(nt))
+	nt = append(nt, cells...)
+	le.PutUint32(nt[evLit:], evAddr)
+	le.PutUint32(nt[cellLit:], cellAddr)
+	const entLit, entOff = 936, 1644
+	var ents []byte
+	p := entOff
+	for ; le.Uint32(tk[p:]) != 0xffff; p += 32 {
+		ents = append(ents, tk[p:p+32]...)
+	}
+	e11 := append([]byte(nil), tk[entOff+32*6:entOff+32*7]...)
+	le.PutUint32(e11[0:], 11)
+	fxw(e11[4:], -12.5)
+	le.PutUint32(e11[8:], 0)
+	fxw(e11[12:], 5.5)
+	le.PutUint32(e11[16:], 0x4000)
+	ents = append(ents, e11...)
+	ents = append(ents, tk[p:p+32]...)
+	entAddr := ML.FieldBase + uint32(len(nt))
+	nt = append(nt, ents...)
+	le.PutUint32(nt[entLit:], entAddr)
+	r.SetFile(r.OvlFid[22], lz40Encode(nt))
+	r.fixOvl(22, uint32(len(nt)), 0, -1)
+	return nil
+}
+
+func ovlAppend(ov []byte, bss int, data []byte) ([]byte, uint32) {
+	n := append(append([]byte(nil), ov...), make([]byte, bss)...)
+	addr := ML.FieldBase + uint32(len(n))
+	return append(n, data...), addr
+}
+
+// ---------------------------------------------------------------------
+// World map places.
+
+// WorldPlace is a new place on the world map: a model (an existing one by
+// name, or a new model file), its entry in worldInst, the rows of the
+// entrance table (where walking onto it leads) and where the player appears
+// when coming out of it.
+type WorldPlace struct {
+	Name     string  // entry name = model file name without .bin
+	NewModel []byte  // model narc to add as Name.bin (nil: existing model)
+	Inst     []byte  // 64-byte instance record (index is filled in); nil: from X,Y,Z,Rot
+	X, Y, Z  float64 // used when Inst is nil
+	RotY     float64
+	Box      float64 // half size of the trigger box (0: 3)
+	Area     int     // where it leads (3 with Ent = own zone: locked)
+	Ent      int
+	ArrDX    float64 // arrival offset from the model
+	ArrDZ    float64
+	Decor    bool // no entrance (a bridge): no table rows
+	Share    bool // reuse the model id of the first entry with this name
+	idx      int
+}
+
+// addWorldPlaces appends places (instances from 80 on, zone = 40 + index)
+// and rebuilds the entrance and arrival tables behind overlay 3.
+func addWorldPlaces(r *ROM, places []*WorldPlace) error {
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	names, files := narcNames(raw), narcFiles(raw)
+	wi, woi := -1, -1
+	for i, n := range names {
+		switch n {
+		case "worldInst.bin":
+			wi = i
+		case "worldobject.narc":
+			woi = i
+		}
+	}
+	if wi < 0 || woi < 0 {
+		return errors.New("world map files not found")
+	}
+	inst, err := lz40Decode(files[wi])
+	if err != nil {
+		return err
+	}
+	nEnt := int(le.Uint32(inst[5:]))
+	maxIdx := 0
+	modelOf := map[string]uint32{}
+	p := 9
+	for e := 0; e < nEnt; e++ {
+		cnt := int(le.Uint32(inst[p+4:]))
+		nl := int(le.Uint32(inst[p+8:]))
+		ename := string(inst[p+12 : p+12+nl])
+		p += 12 + nl
+		if _, ok := modelOf[ename]; !ok {
+			modelOf[ename] = le.Uint32(inst[p+64*cnt:])
+		}
+		for k := 0; k < cnt; k++ {
+			if ix := int(int32(le.Uint32(inst[p:]))); ix > maxIdx && ix < 1000 {
+				maxIdx = ix
+			}
+			p += 64
+		}
+		p += 4 + 5
+	}
+	var buf bytes.Buffer
+	buf.Write(inst)
+	w := func(v uint32) { binary.Write(&buf, binary.LittleEndian, v) }
+	var newModels []*WorldPlace
+	for _, pl := range places {
+		maxIdx++
+		pl.idx = maxIdx
+		rec := make([]byte, 64)
+		if pl.Inst != nil {
+			copy(rec, pl.Inst)
+		} else {
+			le.PutUint32(rec[4:], 1)
+			fxw(rec[8:], pl.X)
+			fxw(rec[12:], pl.Y)
+			fxw(rec[16:], pl.Z)
+			fxw(rec[20:], 1)
+			fxw(rec[24:], 1)
+			fxw(rec[28:], 1)
+			le.PutUint32(rec[36:], uint32(int(math.Round(pl.RotY/360*65536)))&0xffff)
+		}
+		le.PutUint32(rec[0:], uint32(maxIdx))
+		w(0)
+		w(1)
+		w(uint32(len(pl.Name)))
+		buf.WriteString(pl.Name)
+		buf.Write(rec)
+		if m, ok := modelOf[pl.Name]; ok && pl.Share {
+			w(m)
+		} else {
+			w(uint32(nEnt))
+		}
+		buf.Write([]byte{0xff, 0xff, 0xff, 0xff, 0xff})
+		nEnt++
+		if pl.NewModel != nil {
+			newModels = append(newModels, pl)
+		}
+	}
+	out := buf.Bytes()
+	le.PutUint32(out[5:], uint32(nEnt))
+	files[wi] = lz40Encode(out)
+	if len(newModels) > 0 {
+		wo := files[woi]
+		comp := len(wo) > 0 && wo[0] == 0x40
+		if comp {
+			if wo, err = lz40Decode(wo); err != nil {
+				return err
+			}
+		}
+		on, of := narcNames(wo), narcFiles(wo)
+		for _, pl := range newModels {
+			on = append(on, pl.Name+".bin")
+			of = append(of, lz40Encode(pl.NewModel))
+		}
+		wo = narcBuildNamed(on, of)
+		if comp {
+			wo = lz40Encode(wo)
+		}
+		files[woi] = wo
+	}
+	r.SetFile(wfid, narcBuild(raw, files))
+	// overlay 3: entrance table (20-byte rows, end zone -1) and arrival
+	// table (12-byte rows, end id -1), both rebuilt behind the overlay
+	ofid := r.OvlFid[3]
+	ov, err := lz40Decode(r.File(ofid))
+	if err != nil {
+		return err
+	}
+	base := len(ov)
+	if r.ovl3Base > 0 { // tables already moved once: drop the old copies
+		base = r.ovl3Base
+	}
+	readRows := func(addr, size int, end func([]byte) bool) []byte {
+		var t []byte
+		for q := addr - int(ML.FieldBase); q+size <= len(ov); q += size {
+			if end(ov[q : q+size]) {
+				break
+			}
+			t = append(t, ov[q:q+size]...)
+		}
+		return t
+	}
+	tb := readRows(int(le.Uint32(ov[0x38e4:])), 20, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
+	at := readRows(int(le.Uint32(ov[0x29a4:])), 12, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
+	for _, pl := range places {
+		if pl.Decor {
+			continue
+		}
+		zone := pl.idx + 40
+		box := pl.Box
+		if box == 0 {
+			box = 3
+		}
+		e := make([]byte, 20)
+		le.PutUint16(e[0:], uint16(zone))
+		le.PutUint16(e[4:], 0xffff)
+		fxw(e[8:], box)
+		fxw(e[12:], box)
+		area, ent := pl.Area, pl.Ent
+		if area == 0 {
+			area, ent = 3, zone
+		}
+		le.PutUint16(e[16:], uint16(area))
+		le.PutUint16(e[18:], uint16(ent))
+		tb = append(tb, e...)
+		a := make([]byte, 12)
+		le.PutUint16(a[0:], uint16(zone))
+		le.PutUint16(a[2:], uint16(zone))
+		fxw(a[4:], pl.ArrDX)
+		fxw(a[8:], pl.ArrDZ)
+		at = append(at, a...)
+	}
+	term := make([]byte, 20)
+	le.PutUint16(term, 0xffff)
+	tb = append(tb, term...)
+	at = append(at, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+	const bss = 192
+	nov := append(append([]byte(nil), ov[:base]...), make([]byte, bss)...)
+	tabAddr := int(ML.FieldBase) + len(nov)
+	nov = append(nov, tb...)
+	arrAddr := int(ML.FieldBase) + len(nov)
+	nov = append(nov, at...)
+	le.PutUint32(nov[0x38e4:], uint32(tabAddr))
+	for k, d := range []int{0, 4, 8, 2} {
+		le.PutUint32(nov[0x29a4+4*k:], uint32(arrAddr+d))
+	}
+	if len(nov) > ov3Space {
+		return errors.New("world map tables do not fit behind overlay 3")
+	}
+	r.ovl3Base = base
+	r.SetFile(ofid, lz40Encode(nov))
+	r.fixOvl(3, uint32(len(nov)), 0, -1)
+	return nil
+}
+
+// moveWorldPlace moves an instance (keeps y when y is NaN).
+func moveWorldPlace(r *ROM, idx int, x, y, z float64, rotY float64) error {
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	names, files := narcNames(raw), narcFiles(raw)
+	for i, n := range names {
+		if n != "worldInst.bin" {
+			continue
+		}
+		inst, err := lz40Decode(files[i])
+		if err != nil {
+			return err
+		}
+		p := 9
+		nEnt := int(le.Uint32(inst[5:]))
+		for e := 0; e < nEnt; e++ {
+			cnt := int(le.Uint32(inst[p+4:]))
+			nl := int(le.Uint32(inst[p+8:]))
+			p += 12 + nl
+			for k := 0; k < cnt; k++ {
+				if int(le.Uint32(inst[p:])) == idx {
+					fxw(inst[p+8:], x)
+					if !math.IsNaN(y) {
+						fxw(inst[p+12:], y)
+					}
+					fxw(inst[p+16:], z)
+					if !math.IsNaN(rotY) {
+						le.PutUint32(inst[p+36:], uint32(int(math.Round(rotY/360*65536)))&0xffff)
+					}
+					files[i] = lz40Encode(inst)
+					r.SetFile(wfid, narcBuild(raw, files))
+					return nil
+				}
+				p += 64
+			}
+			p += 4 + 5
+		}
+	}
+	return fmt.Errorf("world place %d not found", idx)
+}
+
+// worldModelFile returns a model of worldobject.narc (decompressed).
+func worldModelFile(r *ROM, name string) ([]byte, error) {
+	raw := r.File(r.ByName["mapdata/wldmap/worldmap.narc"])
+	names, files := narcNames(raw), narcFiles(raw)
+	for i, n := range names {
+		if n != "worldobject.narc" {
+			continue
+		}
+		wo := files[i]
+		if len(wo) > 0 && wo[0] == 0x40 {
+			wo, _ = lz40Decode(wo)
+		}
+		on, of := narcNames(wo), narcFiles(wo)
+		for k, m := range on {
+			if m == name+".bin" {
+				d := of[k]
+				if len(d) > 0 && d[0] == 0x40 {
+					return lz40Decode(d)
+				}
+				return d, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("world model %s not found", name)
+}
+
+// miniModel builds a world miniature from the harappa model with our own
+// display list (moddata/<pre>_dl.bin) and a texture made from the ROM.
+func miniModel(r *ROM, pre string) ([]byte, error) {
+	donor, err := worldModelFile(r, "harappa")
+	if err != nil {
+		return nil, err
+	}
+	dl, err := modData.ReadFile("moddata/" + pre + "_dl.bin")
+	if err != nil {
+		return nil, errors.New("mini model data missing: " + pre)
+	}
+	// the texture is put together from the ROM's own town icons
+	pix, pal, err := miniTexture(r)
+	if err != nil {
+		return nil, err
+	}
+	sub := narcFiles(donor)
+	out := make([][]byte, len(sub))
+	for i, s := range sub {
+		d := s
+		comp := len(s) > 0 && s[0] == 0x40
+		if comp {
+			d, _ = lz40Decode(s)
+		}
+		switch string(d[:4]) {
+		case "BMD0":
+			mp, err := modelPartsOf(d)
+			if err != nil {
+				return nil, err
+			}
+			b := mp.file[mp.bo:]
+			sh, _ := parseShapes(b, mp.shpB, mp.evp)
+			sh[0].DL = dl
+			nb := mp.replace(append([]byte(nil), b[mp.sbc:mp.matB]...), append([]byte(nil), b[mp.matB:mp.shpB]...), buildShapes(sh[:1]))
+			mp2, _ := modelPartsOf(nb)
+			b2 := nb[mp2.bo:]
+			for k, v := range []float64{-2.6, -0.7, -2.4, 5.2, 3.0, 4.8} {
+				le.PutUint16(b2[mp2.M+0x2c+2*k:], uint16(int16(v*4096/2)))
+			}
+			le.PutUint32(b2[mp2.M+0x38:], 2*4096)
+			le.PutUint32(b2[mp2.M+0x3c:], 4096/2)
+			d = nb
+		case "BTX0":
+			tp := bytes.Index(d, []byte("TEX0"))
+			tx, err := parseTEX0(d[tp:])
+			if err != nil {
+				return nil, err
+			}
+			off := int(le.Uint32(tx.Tex.Data[0])&0xFFFF) << 3
+			copy(tx.texData[off:], pix)
+			po := int(le.Uint16(tx.Pal.Data[0])) << 3
+			copy(tx.palData[po:], pal)
+			nd := append(append([]byte(nil), d[:tp]...), tx.build()...)
+			le.PutUint32(nd[8:], uint32(len(nd)))
+			d = nd
+		}
+		if comp {
+			d = lz40Encode(d)
+		}
+		out[i] = d
+	}
+	return narcBuild(donor, out), nil
+}
+
+func mustHex(s string) []byte {
+	b, err := hex.DecodeString(s)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+// baseWorld: Kalay (80, zone 120), Kalay harbour (81, 121), the cave at the
+// west end of the pass (82, 122) and the bridge over the north river (83).
+func baseWorld(r *ROM) error {
+	mk, err := miniModel(r, "mk")
+	if err != nil {
+		return err
+	}
+	mh, err := miniModel(r, "mh")
+	if err != nil {
+		return err
+	}
+	places := []*WorldPlace{
+		{Name: "kalay", NewModel: mk, Inst: mustHex("500000000100000000a0f2ff662e000000e801000010000000100000001000000000000000000000000000000000000000000000000000000000000000000000"), ArrDX: 4, ArrDZ: -4.5},
+		{Name: "kalay_hafen", NewModel: mh, Inst: mustHex("51000000010000000050f2ff660e0000994902000010000000100000001000000000000000400000000000000000000000000000000000000000000000000000"), ArrDX: 0, ArrDZ: 3.5},
+		{Name: "cave", Inst: mustHex("52000000010000000000f3ff33d300000048fcff0010000000100000001000000000000000e00000000000000000000000000000000000000000000000000000"), Area: 459, Ent: 2, ArrDX: -4, ArrDZ: 4},
+		{Name: "bridge", Inst: mustHex("530000000100000000c0f3ff66560000001001000010000000100000001000000040000000300000004000000000000000000000000000000000000000000000"), Decor: true, Share: true},
+	}
+	if err := addWorldPlaces(r, places); err != nil {
+		return err
+	}
+	return nil
+}
+
+// ---------------------------------------------------------------------
+// Bridge to Kalay: collision on world tile wm03x_06z (see
+// tools/wm_bridge_kalay.py for the reasoning).
+
+func baseBridgeCol(r *ROM) error {
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	names, files := narcNames(raw), narcFiles(raw)
+	ti := -1
+	for i, n := range names {
+		if n == "wm03x_06z.bin" {
+			ti = i
+		}
+	}
+	if ti < 0 {
+		return errors.New("tile wm03x_06z not found")
+	}
+	tile := files[ti]
+	comp := len(tile) > 0 && tile[0] == 0x40
+	if comp {
+		tile, _ = lz40Decode(tile)
+	}
+	tn, tf := narcNames(tile), narcFiles(tile)
+	col := tf[0]
+	ccomp := len(col) > 0 && col[0] == 0x40
+	if ccomp {
+		col, _ = lz40Decode(col)
+	}
+	d := append([]byte(nil), col...)
+	n := int(le.Uint32(d))
+	const X0, X1, Z0, Z1 = -197.3, -194.9, 14.4, 19.8
+	plane := func(z float64) float64 { z = math.Min(math.Max(z, 14.6), 19.6); return 6.5 - (z-14.6)*(2.3/5.0) }
+	fx := func(b []byte) float64 { return float64(int32(le.Uint32(b))) / 4096 }
+	for k := 0; k < n; k++ {
+		o := 4 + 52*k
+		typ := le.Uint16(d[o+48:])
+		if typ != 6 && typ != 15 {
+			continue
+		}
+		var P [3][3]float64
+		for i := 0; i < 3; i++ {
+			for j := 0; j < 3; j++ {
+				P[i][j] = fx(d[o+12*i+4*j:])
+			}
+		}
+		minX, maxX := math.Min(P[0][0], math.Min(P[1][0], P[2][0])), math.Max(P[0][0], math.Max(P[1][0], P[2][0]))
+		minZ, maxZ := math.Min(P[0][2], math.Min(P[1][2], P[2][2])), math.Max(P[0][2], math.Max(P[1][2], P[2][2]))
+		if maxX < X0 || minX > X1 || maxZ < Z0 || minZ > Z1 {
+			continue
+		}
+		var Q [3]Vec
+		for i := 0; i < 3; i++ {
+			x := math.Min(math.Max(P[i][0], X0), X1)
+			z := math.Min(math.Max(P[i][2], Z0), Z1)
+			Q[i] = Vec{x, plane(z), z}
+		}
+		u, v := Q[1].Sub(Q[0]), Q[2].Sub(Q[0])
+		nv := u.Cross(v)
+		L := nv.Len()
+		if L < 1e-4 {
+			continue
+		}
+		if nv.Y < 0 {
+			Q[1], Q[2] = Q[2], Q[1]
+			nv = Vec{-nv.X, -nv.Y, -nv.Z}
+		}
+		vals := []float64{Q[0].X, Q[0].Y, Q[0].Z, Q[1].X, Q[1].Y, Q[1].Z, Q[2].X, Q[2].Y, Q[2].Z, nv.X / L, nv.Y / L, nv.Z / L}
+		for i, x := range vals {
+			le.PutUint32(d[o+4*i:], uint32(int32(math.Round(x*4096))))
+		}
+		le.PutUint16(d[o+48:], 8)
+		le.PutUint16(d[o+50:], 0)
+	}
+	e := 4 + 52*n + 24
+	ne := int(le.Uint32(d[e:]))
+	rec := func(k int) int { return e + 4 + 44*k }
+	o := rec(28)
+	f := 2.8 / 3.6
+	for j := 0; j < 3; j++ {
+		v := int32(le.Uint32(d[o+20+4*j:]))
+		le.PutUint32(d[o+20+4*j:], uint32(int32(float64(v)*f)))
+	}
+	for _, k := range []int{29, 41} {
+		for j := 0; j < 3; j++ {
+			le.PutUint32(d[rec(k)+20+4*j:], 0)
+		}
+	}
+	var recs [][]byte
+	for k := 0; k < ne; k++ {
+		recs = append(recs, append([]byte(nil), d[rec(k):rec(k)+44]...))
+	}
+	edge := func(t uint32, s, v, m [3]float64) []byte {
+		b := make([]byte, 44)
+		le.PutUint32(b, t)
+		for i, x := range [9]float64{s[0], s[1], s[2], v[0], v[1], v[2], m[0], m[1], m[2]} {
+			le.PutUint32(b[8+4*i:], uint32(int32(math.Round(x*4096))))
+		}
+		return b
+	}
+	W := func(t uint32) []byte {
+		return edge(t, [3]float64{X0, 6.5, 14.3}, [3]float64{0, -2.4, 5.6}, [3]float64{1, 0, 0})
+	}
+	E := func(t uint32) []byte {
+		return edge(t, [3]float64{X1, 6.5, 14.3}, [3]float64{0, -2.4, 5.6}, [3]float64{-1, 0, 0})
+	}
+	recs = append(recs, E(224), E(325), E(414), E(331), W(226), W(227), W(328), W(334), W(365))
+	// stable sort by triangle
+	for i := 1; i < len(recs); i++ {
+		for j := i; j > 0 && le.Uint32(recs[j]) < le.Uint32(recs[j-1]); j-- {
+			recs[j], recs[j-1] = recs[j-1], recs[j]
+		}
+	}
+	nd := append([]byte(nil), d[:e]...)
+	var cnt [4]byte
+	le.PutUint32(cnt[:], uint32(len(recs)))
+	nd = append(nd, cnt[:]...)
+	for _, x := range recs {
+		nd = append(nd, x...)
+	}
+	nd = append(nd, d[rec(ne):]...)
+	if ccomp {
+		nd = lz40Encode(nd)
+	}
+	tf[0] = nd
+	tile = narcBuildNamed(tn, tf)
+	if comp {
+		tile = lz40Encode(tile)
+	}
+	files[ti] = tile
+	r.SetFile(wfid, narcBuild(raw, files))
+	return nil
+}
+
+// ---------------------------------------------------------------------
+// Quarry (area 459, overlay 302, map sudo_test): the pass from Tüftlers
+// Laden to Kalay's valley.
+
+func baseQuarry(r, clean *ROM) error {
+	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
+	const F = "sudo_test"
+	const passArea, passOvl = 459, 302
+	if err := r.giveAnimFiles(F, "tink"); err != nil {
+		return err
+	}
+	if err := a.clearMap(F); err != nil {
+		return err
+	}
+	if err := a.setPosScale(F, 4); err != nil {
+		return err
+	}
+	if _, err := a.buildTerrain(F, quarrySpec(r)); err != nil {
+		return err
+	}
+	if err := a.pasteProps(F, quarryProps()); err != nil {
+		return err
+	}
+	if err := a.setObjects(F, quarryObjects()); err != nil {
+		return err
+	}
+	tmpl, err := lz40Decode(clean.File(clean.OvlFid[tmplOvl]))
+	if err != nil {
+		return err
+	}
+	ov := buildAreaOverlayEx(tmpl, []areaExit{
+		{ID: 100, Area: 22, Ent: 11, Cells: [][3]float64{{27.5, 0, 4.5}, {27.5, 0, 5.5}, {27.5, 0, 6.5}}},
+		{ID: 101, Area: 3, Ent: 122, Cells: [][3]float64{{-26.5, 0, 5.5}, {-26.5, 0, 6.5}, {-26.5, 0, 7.5}}},
+	}, []areaEntrance{
+		{1, 24, 0, 5.5, 0xc000},
+		{2, -24, 0, 6.5, 0x4000},
+		{3, 8.5, -4, 7.5, 0x8000}, // pit floor
+		{4, 8.5, 0, 2.5, 0x0000},  // above the vine
+	}, camBox{MinX: -22, MinY: -4, MinZ: -4, MaxX: 23, MaxY: 12, MaxZ: 8}, quarryEvents(), quarryCells()...)
+	ov22, err := lz40Decode(clean.File(clean.OvlFid[22]))
+	if err != nil {
+		return err
+	}
+	ov = appendGrowCallback(ov, ov22, quarryVineFlag, "GROW_DOWN_4GRID")
+	r.SetFile(r.OvlFid[passOvl], lz40Encode(ov))
+	r.fixOvl(passOvl, uint32(len(ov)), 0, tmplOvl)
+	return r.setAreaRow(passArea, passOvl, 0, 313, 11, 2)
+}
+
+// ---------------------------------------------------------------------
+// Towns of a project.
+
+// BuildAll makes the Silver Dusk ROM from a clean ROM and a project.
+func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, error) {
+	if logf == nil {
+		logf = func(string, ...any) {}
+	}
+	clean, err := LoadROMBytes(cleanData)
+	if err != nil {
+		return nil, err
+	}
+	if err := useMapLayout(clean); err != nil {
+		return nil, err
+	}
+	logf("Fassung %s: Felder ab %#x, Gebietstabelle arm9+%#x", ML.Code, ML.FieldBase, ML.AreaTab)
+	r, err := LoadROMBytes(cleanData) // Data is only read; changes go to r.patched
+	if err != nil {
+		return nil, err
+	}
+	step := func(name string, f func() error) error {
+		logf("%s …", name)
+		if err := f(); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		return nil
+	}
+	if err := step("Tüftlers Laden: Westausgang", func() error { return baseTinkWest(r) }); err != nil {
+		return nil, err
+	}
+	if err := step("Weltkarte: Kalay, Hafen, Pass, Brücke", func() error { return baseWorld(r) }); err != nil {
+		return nil, err
+	}
+	if err := step("Brücke: Kollision", func() error { return baseBridgeCol(r) }); err != nil {
+		return nil, err
+	}
+	if err := step("Steinbruch", func() error { return baseQuarry(r, clean) }); err != nil {
+		return nil, err
+	}
+	var pr Projekt
+	if len(projJSON) > 0 {
+		if err := json.Unmarshal(projJSON, &pr); err != nil {
+			return nil, fmt.Errorf("Projektdatei: %w", err)
+		}
+		if err := pr.resolve(); err != nil {
+			return nil, err
+		}
+		for i := range pr.Staedte {
+			if i >= len(townSlots) {
+				logf("Stadt %q: noch kein Kartenplatz frei, übersprungen", pr.Staedte[i].Name)
+				continue
+			}
+			c := &pr.Staedte[i]
+			if err := step("Stadt "+c.Name, func() error { return buildTown(r, clean, c, townSlots[i]) }); err != nil {
+				return nil, err
+			}
+		}
+		if err := step("Weltkarte: Orte", func() error {
+			l, err := pr.applyWelt(r)
+			for _, s := range l {
+				logf("  %s", s)
+			}
+			return err
+		}); err != nil {
+			return nil, err
+		}
+	}
+	logf("ROM zusammensetzen …")
+	return r.Build(), nil
+}
+
+// buildTown builds one town of a project into a slot.
+func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
+	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
+	F := s.Folder
+	// the clean sudo_test files as base (its model draws in any area)
+	for _, ext := range []string{".nsbmd", ".nsbtx", ".nbb", ".col"} {
+		src, ok1 := clean.ByName["mapdata/flmap/sudo_test/sudo_test"+ext]
+		dst, ok2 := r.ByName["mapdata/flmap/"+F+"/"+F+ext]
+		if ok1 && ok2 {
+			r.SetFile(dst, clean.File(src))
+		}
+	}
+	if fid, ok := r.ByName["mapdata/flmap/"+F+"/"+F+".nsbca"]; ok {
+		if d, err := r.emptyAnimFile("tink", ".nsbca"); err == nil {
+			r.SetFile(fid, d)
+		}
+	}
+	if err := r.giveAnimFiles(F, "tink"); err != nil {
+		return err
+	}
+	if err := a.clearMap(F); err != nil {
+		return err
+	}
+	if err := a.setPosScale(F, 8); err != nil {
+		return err
+	}
+	spec, pt := planSpec(r, pl)
+	if _, err := a.buildTerrain(F, spec); err != nil {
+		return err
+	}
+	if err := a.pasteProps(F, pt.planProps()); err != nil {
+		return err
+	}
+	if err := a.fitModelBox(F); err != nil {
+		return err
+	}
+	if _, _, err := a.pruneTextures(F); err != nil {
+		return err
+	}
+	tmpl, err := lz40Decode(clean.File(clean.OvlFid[tmplOvl]))
+	if err != nil {
+		return err
+	}
+	exits, ents := pt.exitsEntrances()
+	cam := camBox{MinX: float64(pl.X0) + 9, MinY: -7, MinZ: float64(pl.Z0) + 9, MaxX: float64(pl.X0+pl.W) - 9, MaxY: 12, MaxZ: float64(pl.Z0+pl.H) - 11}
+	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, nil)
+	r.SetFile(r.OvlFid[s.Ovl], lz40Encode(ov))
+	r.fixOvl(s.Ovl, uint32(len(ov)), 0, tmplOvl)
+	return r.setAreaRow(s.Area, s.Ovl, 0, s.Map, 11, 3)
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -364,6 +365,48 @@ func (a *App) routes() *http.ServeMux {
 		a.saveConfig()
 		writeJSON(w, map[string]string{"saved": dst})
 	})
+	mux.HandleFunc("/api/patch", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Enemies []Enemy    `json:"enemies"`
+			Groups  []Group    `json:"groups"`
+			Tables  []EncTable `json:"tables"`
+			Out     string     `json:"out"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			fail(w, err)
+			return
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.game == nil {
+			fail(w, errors.New("no ROM loaded"))
+			return
+		}
+		out := strings.TrimSpace(req.Out)
+		if out == "" {
+			fail(w, errors.New("choose where to save the patch"))
+			return
+		}
+		out = strings.TrimSuffix(out, filepath.Ext(out)) + ".xdelta"
+		src, err := os.ReadFile(a.rom.Path)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		clean := sha1Hex(src) == cleanEUSHA1
+		a.game.Apply(req.Enemies, req.Groups, req.Tables)
+		tgt := a.game.BuildROM()
+		p := vcdiffEncode(src, tgt)
+		if back, err := vcdiffDecode(src, p); err != nil || !bytes.Equal(back, tgt) {
+			fail(w, errors.New("the patch did not check out, nothing was written"))
+			return
+		}
+		if err := writeFileAtomic(out, p); err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, map[string]any{"saved": out, "bytes": len(p), "clean": clean, "base": sha1Hex(src)})
+	})
 	mux.HandleFunc("/api/model", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			ID     int    `json:"id"`
@@ -518,7 +561,14 @@ func openWindow(url string) {
 	fmt.Println("Open this address in your browser:", url)
 }
 
+// wasmEntry is set by the browser build (wasm_main.go).
+var wasmEntry func()
+
 func main() {
+	if wasmEntry != nil {
+		wasmEntry()
+		return
+	}
 	if len(os.Args) > 3 && os.Args[1] == "--quickstart" {
 		quickStart(os.Args[2], os.Args[3])
 		return

@@ -11,19 +11,26 @@ import (
 var le = binary.LittleEndian
 
 type ROM struct {
-	Path     string
-	Data     []byte
-	Code     string
-	Lang     int
-	langs    []Lang
-	FatOff   uint32
-	NumFiles int
-	Names    map[int]string
-	ByName   map[string]int
-	OvlFid   map[int]int
-	patched  map[int][]byte
-	raw      map[int][]byte
-	newArm9  []byte
+	Path          string
+	Data          []byte
+	Code          string
+	Lang          int
+	langs         []Lang
+	FatOff        uint32
+	NumFiles      int
+	Names         map[int]string
+	ByName        map[string]int
+	OvlFid        map[int]int
+	patched       map[int][]byte
+	raw           map[int][]byte
+	newArm9       []byte
+	added         []addFile
+	addedDirs     map[string]int
+	addedDirOrder []addedDir
+	relocDirs     []relocDir
+	ovlFixes      map[int]ovlFix
+	ovl3Base      int
+	newOvls       []newOvl
 }
 
 func LoadROM(path string) (*ROM, error) {
@@ -31,6 +38,10 @@ func LoadROM(path string) (*ROM, error) {
 	if err != nil {
 		return nil, err
 	}
+	return loadROMData(d, path)
+}
+
+func loadROMData(d []byte, path string) (*ROM, error) {
 	if len(d) < 0x200 {
 		return nil, errors.New("file too small")
 	}
@@ -80,6 +91,13 @@ func LoadROM(path string) (*ROM, error) {
 func (r *ROM) File(fid int) []byte {
 	if p, ok := r.patched[fid]; ok {
 		return p
+	}
+	if fid >= r.NumFiles {
+		a := r.added[fid-r.NumFiles]
+		if a.From > 0 {
+			return r.File(a.From)
+		}
+		return a.Data
 	}
 	s := le.Uint32(r.Data[r.FatOff+uint32(fid)*8:])
 	e := le.Uint32(r.Data[r.FatOff+uint32(fid)*8+4:])
@@ -180,6 +198,8 @@ func (r *ROM) Build() []byte {
 		le.PutUint32(out[0x2C:], uint32(len(r.newArm9)))
 		used = ne
 	}
+	out, used = r.buildAdded(out, used)
+	out, used = r.finishOvlTable(out, used)
 	le.PutUint32(out[0x80:], used)
 	le.PutUint16(out[0x15E:], crc16(out[:0x15E]))
 	return out

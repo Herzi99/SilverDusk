@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"image/color"
 	"math"
+	"os"
 )
 
 type MapModel struct {
@@ -667,6 +668,14 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 				names = [2]string{tn, pn}
 				texDone[part.Tex+"/"+part.Pal] = names
 			}
+			// an identical material already here (same record, texture and
+			// palette): share it. Every material costs; with too many the
+			// change to the world map hangs.
+			if ex := findSameMat(mb, smb.Records[part.MatID], names); ex >= 0 {
+				newMats[part.MatID] = ex
+				mat = ex
+				goto haveMat
+			}
 			if len(mb.Records) >= 255 {
 				return errors.New("this map has too many materials or shapes")
 			}
@@ -681,6 +690,7 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 			}
 			newMats[part.MatID] = mat
 		}
+	haveMat:
 		// anchor shape near the part's centre
 		var c Vec
 		for _, t := range part.Tris {
@@ -711,22 +721,66 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 		}
 		var dl []byte
 		word := func(v uint32) { dl = le.AppendUint32(dl, v) }
-		word(0x00000040)
-		word(0)
-		for _, t := range part.Tris {
-			for _, q := range t {
-				lx, ly, lz := inv.apply(q.P.X, q.P.Y, q.P.Z)
-				lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
-				if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
-					return fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.P.X, q.P.Y, q.P.Z)
-				}
-				word(0x00232220)
-				word(q.C)
-				word(uint32(uint16(int16(clampf(q.S*16, -32768, 32767)))) | uint32(uint16(int16(clampf(q.T*16, -32768, 32767))))<<16)
-				word(uint32(uint16(int16(math.Round(lx*4096)))) | uint32(uint16(int16(math.Round(ly*4096))))<<16)
-				word(uint32(uint16(int16(math.Round(lz * 4096)))))
+		// compact display list: triangles joined into strips where they share
+		// an edge (same position, texture coordinates and colour), colour only
+		// when it changes, VTX_10 where the vertex sits on its 1/64 grid,
+		// commands packed four a word
+		var ids []byte
+		var params [][]uint32
+		cmd := func(id byte, ps ...uint32) { ids = append(ids, id); params = append(params, ps) }
+		prevC := uint32(0xffffffff)
+		var vErr error
+		emitV := func(q meshVert) {
+			lx, ly, lz := inv.apply(q.P.X, q.P.Y, q.P.Z)
+			lx, ly, lz = lx/m.posScale, ly/m.posScale, lz/m.posScale
+			if math.Abs(lx) >= 8 || math.Abs(ly) >= 8 || math.Abs(lz) >= 8 {
+				vErr = fmt.Errorf("point (%.1f %.1f %.1f) is outside this model's range", q.P.X, q.P.Y, q.P.Z)
+				return
 			}
+			if q.C != prevC {
+				cmd(0x20, q.C)
+				prevC = q.C
+			}
+			cmd(0x22, uint32(uint16(int16(clampf(q.S*16, -32768, 32767))))|uint32(uint16(int16(clampf(q.T*16, -32768, 32767))))<<16)
+			vx, vy, vz := int(math.Round(lx*4096)), int(math.Round(ly*4096)), int(math.Round(lz*4096))
+			if os.Getenv("DLNO10") == "" && vx%64 == 0 && vy%64 == 0 && vz%64 == 0 && abs(vx/64) < 512 && abs(vy/64) < 512 && abs(vz/64) < 512 {
+				cmd(0x24, uint32(vx/64)&0x3ff|(uint32(vy/64)&0x3ff)<<10|(uint32(vz/64)&0x3ff)<<20)
+			} else {
+				cmd(0x23, uint32(uint16(int16(vx)))|uint32(uint16(int16(vy)))<<16, uint32(uint16(int16(vz))))
+			}
+		}
+		strips, singles := stripify(part.Tris)
+		if len(singles) > 0 {
+			cmd(0x40, 0) // triangles
+			for _, t := range singles {
+				for _, q := range t {
+					emitV(q)
+				}
+			}
+		}
+		for _, st := range strips {
+			cmd(0x40, 2) // triangle strip
+			for _, q := range st {
+				emitV(q)
+			}
+		}
+		if vErr != nil {
+			return vErr
+		}
+		for _, t := range part.Tris {
 			m.grow[nodes[ash]] = append(m.grow[nodes[ash]], t[0].P, t[1].P, t[2].P)
+		}
+		for k := 0; k < len(ids); k += 4 {
+			var w uint32
+			for j := 0; j < 4 && k+j < len(ids); j++ {
+				w |= uint32(ids[k+j]) << (8 * j)
+			}
+			word(w)
+			for j := 0; j < 4 && k+j < len(ids); j++ {
+				for _, p := range params[k+j] {
+					word(p)
+				}
+			}
 		}
 		word(0x00000041)
 		if len(shapes) >= 255 {
@@ -870,4 +924,123 @@ func trimSBC(s []byte) []byte {
 		}
 	}
 	return s
+}
+
+// stripify joins triangles that share an edge into triangle strips (DS rule:
+// triangle k of a strip is v[k] v[k+1] v[k+2], with the first two swapped for
+// odd k, so every triangle keeps its winding). Triangles left alone come back
+// as singles.
+func stripify(tris [][3]meshVert) (strips [][]meshVert, singles [][3]meshVert) {
+	type vk struct {
+		x, y, z, s, t int64
+		c             uint32
+	}
+	key := func(v meshVert) vk {
+		r := func(f float64) int64 { return int64(math.Round(f * 4096)) }
+		return vk{r(v.P.X), r(v.P.Y), r(v.P.Z), r(v.S * 16), r(v.T * 16), v.C}
+	}
+	n := len(tris)
+	keys := make([][3]vk, n)
+	type ek struct{ a, b vk }
+	byEdge := map[ek][]int{} // directed edge a->b in a triangle's winding
+	for i, t := range tris {
+		for k := 0; k < 3; k++ {
+			keys[i][k] = key(t[k])
+		}
+		for k := 0; k < 3; k++ {
+			e := ek{keys[i][k], keys[i][(k+1)%3]}
+			byEdge[e] = append(byEdge[e], i)
+		}
+	}
+	used := make([]bool, n)
+	find := func(a, b vk) int { // unused triangle with directed edge a->b
+		for _, i := range byEdge[ek{a, b}] {
+			if !used[i] {
+				return i
+			}
+		}
+		return -1
+	}
+	third := func(i int, a, b vk) int {
+		for k := 0; k < 3; k++ {
+			if keys[i][k] != a && keys[i][k] != b {
+				return k
+			}
+		}
+		return -1
+	}
+	for i := 0; i < n; i++ {
+		if used[i] {
+			continue
+		}
+		used[i] = true
+		// pick the rotation whose last edge continues best
+		best, bestRot := []int{}, 0
+		for rot := 0; rot < 3; rot++ {
+			a, b, c := (rot)%3, (rot+1)%3, (rot+2)%3
+			// next (k=1, odd) needs a triangle with directed edge c->b
+			if j := find(keys[i][c], keys[i][b]); j >= 0 {
+				best, bestRot = []int{a, b, c}, rot
+				break
+			}
+		}
+		_ = bestRot
+		if len(best) == 0 {
+			singles = append(singles, tris[i])
+			continue
+		}
+		st := []meshVert{tris[i][best[0]], tris[i][best[1]], tris[i][best[2]]}
+		sk := []vk{keys[i][best[0]], keys[i][best[1]], keys[i][best[2]]}
+		for {
+			k := len(st) - 2 // index of the next triangle in the strip
+			p, q := sk[len(sk)-2], sk[len(sk)-1]
+			var j int
+			if k%2 == 0 {
+				j = find(p, q)
+			} else {
+				j = find(q, p)
+			}
+			if j < 0 {
+				break
+			}
+			o := third(j, p, q)
+			if o < 0 {
+				break
+			}
+			used[j] = true
+			st = append(st, tris[j][o])
+			sk = append(sk, keys[j][o])
+		}
+		strips = append(strips, st)
+	}
+	return strips, singles
+}
+
+func findSameMat(mb *matBlock, rec []byte, names [2]string) int {
+	bound := func(list []matBind, name string, id int) bool {
+		for _, b := range list {
+			if b.Name != name {
+				continue
+			}
+			for _, x := range b.IDs {
+				if int(x) == id {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for i, r := range mb.Records {
+		if !bytes.Equal(r, rec) {
+			continue
+		}
+		if names[0] != "" && !bound(mb.TexBinds, names[0], i) {
+			continue
+		}
+		if names[1] != "" && !bound(mb.PalBinds, names[1], i) {
+			continue
+		}
+		return i
+	}
+	return -1
 }

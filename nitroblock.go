@@ -101,6 +101,23 @@ func (nb *nblock) item(name string) []byte {
 	return nil
 }
 
+// itemToEnd returns an item together with everything stored after it in
+// the block: animation items keep their keyframe data behind all item
+// headers, at offsets relative to the item, so copying the item alone
+// loses it.
+func (nb *nblock) itemToEnd(name string) []byte {
+	for i, n := range nb.Dict.Names {
+		if n == name {
+			var out []byte
+			for _, it := range nb.Items[nb.Of[i]:] {
+				out = append(out, it...)
+			}
+			return out
+		}
+	}
+	return nil
+}
+
 func (nb *nblock) add(name string, data []byte) {
 	for len(data)%4 != 0 {
 		data = append(data, 0)

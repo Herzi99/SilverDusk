@@ -1,0 +1,1010 @@
+package main
+
+// Stadtbaukasten: a town plan made in the browser editor (baukasten.html)
+// becomes a field map. The plan is a grid of 1x1 cells (ground type and
+// height level per cell), objects from a catalogue (buildings, stalls,
+// palms ... with wall and roof colour), fountains, and entrance/exit marks.
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image/color"
+	"math"
+	"os"
+	"strconv"
+	"strings"
+)
+
+type Plan struct {
+	Name    string     `json:"name"`
+	X0      int        `json:"x0"`
+	Z0      int        `json:"z0"`
+	W       int        `json:"w"`
+	H       int        `json:"h"`
+	Boden   []string   `json:"boden"` // one char per cell, see planGround
+	Hoehe   []string   `json:"hoehe"` // '0'..'8' level (4 = 0), 'r' ramp
+	Objekte []PlanObj  `json:"objekte"`
+	Linien  []PlanLine `json:"linien,omitempty"`
+	Marken  []PlanMark `json:"marken"`
+}
+
+// PlanLine: a path or a wall drawn as a line through points; smoothed.
+type PlanLine struct {
+	Typ    string       `json:"typ"`   // "weg" | "mauer"
+	Belag  string       `json:"belag"` // path: ground char (p, e, g, h, .)
+	Breite float64      `json:"breite"`
+	Hoehe  float64      `json:"hoehe,omitempty"` // wall height (0: 2.5)
+	Punkte [][2]float64 `json:"punkte"`
+}
+
+// smoothLine: Catmull-Rom through the points. Bends get a sample about
+// every 8 degrees (at most every 0.5 units), straight stretches none. The
+// editor uses the same rule, so what you draw is what you get.
+func smoothLine(pts [][2]float64) [][2]float64 {
+	if len(pts) < 2 {
+		return pts
+	}
+	var out [][2]float64
+	get := func(i int) [2]float64 {
+		if i < 0 {
+			i = 0
+		}
+		if i >= len(pts) {
+			i = len(pts) - 1
+		}
+		return pts[i]
+	}
+	ang := func(a, b, c [2]float64) float64 {
+		u, v := math.Atan2(b[1]-a[1], b[0]-a[0]), math.Atan2(c[1]-b[1], c[0]-b[0])
+		if a == b || b == c {
+			return 0
+		}
+		d := math.Abs(v - u)
+		if d > math.Pi {
+			d = 2*math.Pi - d
+		}
+		return d
+	}
+	for i := 0; i+1 < len(pts); i++ {
+		p0, p1, p2, p3 := get(i-1), get(i), get(i+1), get(i+2)
+		l := math.Hypot(p2[0]-p1[0], p2[1]-p1[1])
+		bend := math.Max(ang(p0, p1, p2), ang(p1, p2, p3))
+		n := int(math.Ceil(bend / (8 * math.Pi / 180)))
+		n = max(1, min(n, int(math.Ceil(l/0.5))))
+		for k := 0; k < n; k++ {
+			t := float64(k) / float64(n)
+			t2, t3 := t*t, t*t*t
+			f := func(a, b, c, d float64) float64 {
+				return 0.5 * (2*b + (-a+c)*t + (2*a-5*b+4*c-d)*t2 + (-a+3*b-3*c+d)*t3)
+			}
+			out = append(out, [2]float64{f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])})
+		}
+	}
+	return append(out, pts[len(pts)-1])
+}
+
+// densify: extra samples so no piece is longer than step (paths follow
+// the ground and leave out water exactly)
+func densify(q [][2]float64, step float64) [][2]float64 {
+	if len(q) < 2 {
+		return q
+	}
+	out := [][2]float64{q[0]}
+	for i := 0; i+1 < len(q); i++ {
+		a, b := q[i], q[i+1]
+		n := int(math.Ceil(math.Hypot(b[0]-a[0], b[1]-a[1]) / step))
+		for k := 1; k <= n; k++ {
+			t := float64(k) / float64(n)
+			out = append(out, [2]float64{a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t})
+		}
+	}
+	return out
+}
+
+// lineSides: left and right offsets of a smoothed line, half width w.
+func lineSides(q [][2]float64, w float64) (l, r [][2]float64) {
+	for i := range q {
+		a, b := q[max(0, i-1)], q[min(len(q)-1, i+1)]
+		dx, dz := b[0]-a[0], b[1]-a[1]
+		d := math.Hypot(dx, dz)
+		if d < 1e-9 {
+			dx, dz, d = 1, 0, 1
+		}
+		nx, nz := -dz/d, dx/d
+		l = append(l, [2]float64{q[i][0] + nx*w, q[i][1] + nz*w})
+		r = append(r, [2]float64{q[i][0] - nx*w, q[i][1] - nz*w})
+	}
+	return
+}
+
+type PlanObj struct {
+	Typ  string  `json:"typ"`
+	X    float64 `json:"x"`
+	Z    float64 `json:"z"`
+	Rot  float64 `json:"rot"`
+	Wand string  `json:"wand,omitempty"` // "#rrggbb" or ""
+	Dach string  `json:"dach,omitempty"`
+	R    float64 `json:"r,omitempty"` // fountain radius
+}
+
+type PlanMark struct {
+	Typ string  `json:"typ"` // "eingang" | "ausgang"
+	ID  int     `json:"id"`
+	X   float64 `json:"x"`
+	Z   float64 `json:"z"`
+	Dir float64 `json:"dir"` // facing in degrees, 0 = north (−z), 90 = east
+	W   float64 `json:"w,omitempty"`
+	D   float64 `json:"d,omitempty"`
+	// exit target: area and entrance (0: world map, area 3)
+	Area   int       `json:"area,omitempty"`
+	Ent    int       `json:"ent,omitempty"`
+	Ziel   *PlanZiel `json:"ziel,omitempty"`
+	Schiff bool      `json:"schiff,omitempty"`
+}
+
+// PlanZiel: where an exit (or a world-map place) leads.
+type PlanZiel struct {
+	Typ     string          `json:"typ"` // welt | stadt | gebiet
+	Ort     json.RawMessage `json:"ort,omitempty"`
+	Stadt   string          `json:"stadt,omitempty"`
+	Eingang int             `json:"eingang,omitempty"`
+	Gebiet  int             `json:"gebiet,omitempty"`
+}
+
+// Projekt: the editor's save file.
+type Projekt struct {
+	Staedte []Plan `json:"staedte"`
+	Welt    struct {
+		Orte map[string]*WeltOrt `json:"orte"`
+		Neu  []*WeltOrt          `json:"neu"`
+	} `json:"welt"`
+}
+
+type WeltOrt struct {
+	Label  string    `json:"label,omitempty"`
+	X      *float64  `json:"x,omitempty"`
+	Z      *float64  `json:"z,omitempty"`
+	Rot    float64   `json:"rot,omitempty"`
+	Modell string    `json:"modell,omitempty"`
+	Ziel   *PlanZiel `json:"ziel,omitempty"`
+	Hafen  bool      `json:"hafen,omitempty"`
+}
+
+// town slots: area, overlay, map number, map folder
+type townSlot struct {
+	Area, Ovl, Map int
+	Folder         string
+}
+
+var townSlots = []townSlot{{463, 308, 412, "sato_test"}}
+
+// resolve fills area/entrance of every exit and returns the world changes.
+func (pr *Projekt) resolve() error {
+	areaOf := map[string]int{}
+	for i := range pr.Staedte {
+		if i >= len(townSlots) {
+			fmt.Printf("HINWEIS Stadt %q wird noch nicht gebaut: es gibt erst %d freien Kartenplatz\n", pr.Staedte[i].Name, len(townSlots))
+			continue
+		}
+		areaOf[pr.Staedte[i].Name] = townSlots[i].Area
+	}
+	worldOf := func(city string) int {
+		for k, o := range pr.Welt.Orte {
+			if o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == city {
+				if v, err := strconv.Atoi(k); err == nil {
+					return v
+				}
+			}
+		}
+		return -1
+	}
+	for ci := range pr.Staedte {
+		if ci >= len(townSlots) {
+			break
+		}
+		c := &pr.Staedte[ci]
+		for mi := range c.Marken {
+			m := &c.Marken[mi]
+			if m.Typ != "ausgang" || m.Ziel == nil {
+				continue
+			}
+			switch m.Ziel.Typ {
+			case "welt":
+				idx := -1
+				if len(m.Ziel.Ort) > 0 {
+					json.Unmarshal(m.Ziel.Ort, &idx)
+				}
+				if idx < 0 {
+					idx = worldOf(c.Name)
+				}
+				if idx < 0 {
+					return fmt.Errorf("Stadt %q, Ausgang %d: kein Ort auf der Weltkarte führt in diese Stadt", c.Name, m.ID)
+				}
+				m.Area, m.Ent = 3, idx+40
+			case "stadt":
+				a, ok := areaOf[m.Ziel.Stadt]
+				if !ok {
+					return fmt.Errorf("Ausgang %d: Stadt %q gibt es nicht", m.ID, m.Ziel.Stadt)
+				}
+				m.Area, m.Ent = a, m.Ziel.Eingang
+			case "gebiet":
+				m.Area, m.Ent = m.Ziel.Gebiet, m.Ziel.Eingang
+			}
+		}
+	}
+	for _, o := range pr.Welt.Orte {
+		if o.Ziel != nil && o.Ziel.Typ == "stadt" {
+			a, ok := areaOf[o.Ziel.Stadt]
+			if !ok {
+				return fmt.Errorf("Weltkarte: Stadt %q gibt es nicht", o.Ziel.Stadt)
+			}
+			o.Ziel.Gebiet = a
+		}
+	}
+	return nil
+}
+
+// ground types
+const (
+	gSand   = '.'
+	gBoden  = 'g'
+	gPflast = 'p'
+	gErde   = 'e'
+	gMauer  = 'm'
+	gKanal  = 'k'
+	gMeer   = 's'
+	gSteg   = 'h'
+)
+
+const levelStep = 1.25
+
+func LoadPlan(path string) (*Plan, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var p Plan
+	if err := json.Unmarshal(b, &p); err != nil {
+		return nil, err
+	}
+	if p.W <= 0 || p.H <= 0 || len(p.Boden) != p.H || len(p.Hoehe) != p.H {
+		return nil, errors.New("plan: grid size does not match")
+	}
+	for _, o := range p.Objekte {
+		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" {
+			return nil, fmt.Errorf("plan: unknown object %q", o.Typ)
+		}
+	}
+	return &p, nil
+}
+
+func (p *Plan) cell(x, z float64) (byte, byte) {
+	i, j := int(math.Floor(x))-p.X0, int(math.Floor(z))-p.Z0
+	if i < 0 || j < 0 || i >= p.W || j >= p.H {
+		return gSand, '4'
+	}
+	return p.Boden[j][i], p.Hoehe[j][i]
+}
+
+func levelOf(h byte) float64 {
+	if h >= '0' && h <= '8' {
+		return float64(int(h)-'4') * levelStep
+	}
+	return 0
+}
+
+// planHeights: one height per cell; ramps are relaxed between their
+// non-ramp neighbours (a smooth slope).
+func (p *Plan) heights() [][]float64 {
+	hs := make([][]float64, p.H)
+	ramp := make([][]bool, p.H)
+	for j := range hs {
+		hs[j] = make([]float64, p.W)
+		ramp[j] = make([]bool, p.W)
+		for i := 0; i < p.W; i++ {
+			g, h := p.Boden[j][i], p.Hoehe[j][i]
+			base := levelOf(h)
+			ramp[j][i] = h == 'r'
+			switch g {
+			case gMeer:
+				hs[j][i] = -6.25
+				ramp[j][i] = false
+			case gMauer:
+				hs[j][i] = base + 2.5
+			case gKanal:
+				hs[j][i] = base - 0.75
+			default:
+				hs[j][i] = base
+			}
+		}
+	}
+	for it := 0; it < 400; it++ {
+		for j := 0; j < p.H; j++ {
+			for i := 0; i < p.W; i++ {
+				if !ramp[j][i] {
+					continue
+				}
+				s, n := 0.0, 0
+				for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+					ii, jj := i+d[0], j+d[1]
+					if ii < 0 || jj < 0 || ii >= p.W || jj >= p.H {
+						continue
+					}
+					s += hs[jj][ii]
+					n++
+				}
+				if n > 0 {
+					hs[j][i] = s / float64(n)
+				}
+			}
+		}
+	}
+	return hs
+}
+
+type planTerr struct {
+	p     *Plan
+	hs    [][]float64
+	fs    []PlanObj // fountains
+	walls [][][2]float64
+	wallW []float64
+}
+
+// blocked: under a wall drawn as a line or a building (no floor there, so
+// the floor's border is the wall the game checks).
+func (t *planTerr) blocked(x, z float64) bool {
+	for k, q := range t.walls {
+		hw := t.wallW[k] / 2
+		for i := 0; i+1 < len(q); i++ {
+			if distSeg(x, z, q[i][0], q[i][1], q[i+1][0], q[i+1][1]) < hw+0.72 {
+				return true
+			}
+		}
+		for _, e := range [][2]float64{q[0], q[len(q)-1]} {
+			if math.Abs(x-e[0]) < t.wallW[k]*0.75+0.35 && math.Abs(z-e[1]) < t.wallW[k]*0.75+0.35 {
+				return true
+			}
+		}
+	}
+	for _, o := range t.p.Objekte {
+		b, ok := kB[o.Typ]
+		if !ok || b.block <= 0 {
+			continue
+		}
+		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
+		ax, az := cx, cz
+		if b.ax != 0 || b.az != 0 {
+			ax, az = b.ax, b.az
+		}
+		// point in the object's frame (same turn as pasteProps)
+		sn, cs := math.Sincos(o.Rot * math.Pi / 180)
+		dx, dz := x-o.X, z-o.Z
+		lx, lz := dx*cs-dz*sn, dx*sn+dz*cs
+		lx += ax - cx
+		lz += az - cz
+		hw, hd := (b.x1-b.x0)/2*b.block, (b.z1-b.z0)/2*b.block
+		if math.Abs(lx) < hw && math.Abs(lz) < hd {
+			return true
+		}
+	}
+	return false
+}
+
+func (t *planTerr) idx(x, z float64) (int, int, bool) {
+	i, j := int(math.Floor(x))-t.p.X0, int(math.Floor(z))-t.p.Z0
+	return i, j, i >= 0 && j >= 0 && i < t.p.W && j < t.p.H
+}
+
+func (t *planTerr) hcell(x, z float64) float64 {
+	i, j, ok := t.idx(x, z)
+	if !ok {
+		// outside the plan: continue the edge cell
+		i = int(math.Max(0, math.Min(float64(t.p.W-1), float64(i))))
+		j = int(math.Max(0, math.Min(float64(t.p.H-1), float64(j))))
+	}
+	return t.hs[j][i]
+}
+
+func (t *planTerr) fountain(x, z float64) (PlanObj, float64, bool) {
+	for _, f := range t.fs {
+		if d := math.Hypot(x-f.X, z-f.Z); d < f.R+1.5 {
+			return f, d, true
+		}
+	}
+	return PlanObj{}, 0, false
+}
+
+func (t *planTerr) height(x, z float64) float64 {
+	h := t.hcell(x, z)
+	if f, d, ok := t.fountain(x, z); ok {
+		g := t.hcell(f.X, f.Z)
+		switch {
+		case d < f.R-0.8:
+			return g + 0.5
+		case d < f.R:
+			return g + 0.75
+		}
+	}
+	return h
+}
+
+func (t *planTerr) ground(x, z float64) byte {
+	g, _ := t.p.cell(x, z)
+	return g
+}
+
+func (t *planTerr) isRamp(x, z float64) bool {
+	_, h := t.p.cell(x, z)
+	return h == 'r'
+}
+
+// warp: vertices sit at cell centres; at a step both sides move to the
+// cell border so the step becomes a vertical wall. Fountains are round.
+func (t *planTerr) warp(x, z float64, p Vec) Vec {
+	if f, d, ok := t.fountain(x, z); ok && d > 1e-6 {
+		to := -1.0
+		switch {
+		case d >= f.R && d < f.R+1:
+			to = f.R + 0.05
+		case d >= f.R-0.8 && d < f.R-0.4:
+			to = f.R - 0.78
+		case d >= f.R-0.4 && d < f.R:
+			to = f.R
+		case d >= f.R-1.8 && d < f.R-0.8:
+			to = f.R - 0.83
+		}
+		if to > 0 {
+			k := to / d
+			return Vec{f.X + (x-f.X)*k, p.Y, f.Z + (z-f.Z)*k}
+		}
+		return p
+	}
+	if t.isRamp(x, z) {
+		return p
+	}
+	h := t.hcell(x, z)
+	dx, dz := 0.0, 0.0
+	for _, d := range [][2]float64{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		if t.isRamp(x+d[0], z+d[1]) {
+			continue
+		}
+		if math.Abs(t.hcell(x+d[0], z+d[1])-h) > 0.3 {
+			dx += d[0]
+			dz += d[1]
+		}
+	}
+	p.X += dx * 0.47
+	p.Z += dz * 0.47
+	return p
+}
+
+func parseHex(s string) ([3]float64, bool) {
+	s = strings.TrimPrefix(s, "#")
+	if len(s) != 6 {
+		return [3]float64{}, false
+	}
+	v, err := strconv.ParseUint(s, 16, 32)
+	if err != nil {
+		return [3]float64{}, false
+	}
+	return [3]float64{float64(v>>16&255) / 255, float64(v>>8&255) / 255, float64(v&255) / 255}, true
+}
+
+func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
+	t := &planTerr{p: p, hs: p.heights()}
+	for _, ln := range p.Linien {
+		if ln.Typ == "mauer" && len(ln.Punkte) >= 2 {
+			w := ln.Breite
+			if w <= 0 {
+				w = 1
+			}
+			t.walls = append(t.walls, smoothLine(ln.Punkte))
+			t.wallW = append(t.wallW, w)
+		}
+	}
+	for _, o := range p.Objekte {
+		if o.Typ == "brunnen" {
+			if o.R < 1.5 {
+				o.R = 3.4
+			}
+			t.fs = append(t.fs, o)
+		}
+	}
+	const (
+		tSand = iota
+		tGround
+		tPave
+		tWall
+		tSea
+		tBank
+		tWater
+		tQuay
+		tEarth
+		tPlank
+		tLWall
+		tLTop
+	)
+	attr := uint32(0)
+	if c, err := r.LoadCol("hrpr_town_1a"); err == nil {
+		cnt := map[uint32]int{}
+		for _, tr := range c.Tris {
+			if tr.N.Y > 0.9 {
+				cnt[tr.Attr]++
+			}
+		}
+		for a, v := range cnt {
+			if v > cnt[attr] {
+				attr = a
+			}
+		}
+	}
+	waterAt := func(x, z, y float64) bool {
+		if f, d, ok := t.fountain(x, z); ok && d < f.R-0.75 && y > t.hcell(f.X, f.Z)+0.3 {
+			return true
+		}
+		return t.ground(x, z) == gKanal && y < t.hcell(x, z)+0.1
+	}
+	near := func(x, z float64, g byte) bool {
+		for _, d := range [][2]float64{{0, 0}, {0.6, 0}, {-0.6, 0}, {0, 0.6}, {0, -0.6}} {
+			if t.ground(x+d[0], z+d[1]) == g {
+				return true
+			}
+		}
+		return false
+	}
+	x0, z0 := float64(p.X0)+0.5, float64(p.Z0)+0.5
+	spec := terrSpec{
+		X0: x0, Z0: z0, X1: x0 + float64(p.W-1), Z1: z0 + float64(p.H-1), Step: 1,
+		H:     t.height,
+		Warp:  t.warp,
+		Block: t.blocked,
+		Attr:  attr,
+		Light: Vec{-0.45, 0.9, 0.55},
+		Texs: []terrTex{
+			{"hrpr_town_1a", 5122}, // sand
+			{"hrpr_town_1a", 255},  // town ground
+			{"hrpr_town_1a", 4361}, // paving
+			{"hrpr_town_1a", 5735}, // wall face
+			{"urgo_town", 114},     // sea
+			{"hrpr_town_1a", 6126}, // bank
+			{"urgo_town", 114},     // water (tinted)
+			{"urgo_town", 2481},    // quay wall
+			{"hrpr_town_1a", 4116}, // earth
+			{"urgo_town", 2990},    // planks
+			{"hrpr_town_1a", 3829}, // sandstone wall with battlements (walls drawn as lines)
+			{"hrpr_town_1a", 4772}, // its top: cream stones
+		},
+		Tex: func(c, n Vec) int {
+			x, z := c.X, c.Z
+			g := t.ground(x, z)
+			switch {
+			case c.Y < -5.5:
+				return tSea
+			case n.Y > 0.7 && waterAt(x, z, c.Y):
+				return tWater
+			case n.Y < 0.7 && (near(x, z, gMeer) || near(x, z, gKanal)):
+				return tQuay
+			case n.Y < 0.7 && near(x, z, gMauer):
+				return tWall
+			case n.Y < 0.7:
+				if _, _, ok := t.fountain(x, z); ok {
+					return tPave
+				}
+				return tBank
+			}
+			if f, d, ok := t.fountain(x, z); ok && d < f.R+0.1 {
+				return tPave
+			}
+			switch g {
+			case gPflast, gMauer:
+				return tPave
+			case gBoden:
+				return tGround
+			case gErde:
+				return tEarth
+			case gSteg:
+				return tPlank
+			}
+			return tSand
+		},
+		Walk: func(c, n Vec) bool {
+			if waterAt(c.X, c.Z, c.Y) {
+				return false
+			}
+			if f, d, ok := t.fountain(c.X, c.Z); ok && d < f.R+0.05 && c.Y > t.hcell(f.X, f.Z)+0.3 {
+				return false
+			}
+			switch t.ground(c.X, c.Z) {
+			case gMauer, gMeer, gKanal:
+				return false
+			}
+			return n.Y > 0.8
+		},
+		Tint: func(q Vec, sh float64) [3]float64 {
+			if q.Y < -5 {
+				return [3]float64{sh * 0.42, sh * 0.5, sh * 0.85}
+			}
+			if waterAt(q.X, q.Z, q.Y) {
+				return [3]float64{sh * 0.55, sh * 0.95, sh * 1.0}
+			}
+			return [3]float64{sh, sh, sh}
+		},
+	}
+	ground := map[string]int{"p": tPave, "e": tEarth, "g": tGround, "h": tPlank, ".": tSand}
+	// paths and squares leave out water, walls and fountains under them
+	wet := func(v [3]Vec) bool {
+		c := centroid(v)
+		switch t.ground(c.X, c.Z) {
+		case gKanal, gMeer, gMauer:
+			return true
+		}
+		if f, d, ok := t.fountain(c.X, c.Z); ok && d < f.R+0.05 {
+			return true
+		}
+		return false
+	}
+	nExtra := len(spec.Extra)
+	for _, ln := range p.Linien {
+		q := smoothLine(ln.Punkte)
+		if len(q) < 2 && !(ln.Typ == "platz" && len(q) == 1) {
+			continue
+		}
+		w := ln.Breite
+		switch ln.Typ {
+		case "platz":
+			r := ln.Breite / 2
+			if r <= 0 {
+				r = 4
+			}
+			tex, ok := ground[ln.Belag]
+			if !ok {
+				tex = tPave
+			}
+			c := ln.Punkte[0]
+			y := func(c [2]float64) float64 { return t.height(c[0], c[1]) + 0.05 }
+			// rings around the centre; a fountain in the middle stays free
+			r0 := 0.0
+			for _, f := range t.fs {
+				if math.Hypot(f.X-c[0], f.Z-c[1]) < 0.6 {
+					r0 = f.R + 0.05
+				}
+			}
+			nr := int(math.Max(1, math.Ceil((r-r0)/2.5)))
+			seg := 32
+			pt := func(rr, a float64) Vec {
+				q := [2]float64{c[0] + math.Cos(a)*rr, c[1] + math.Sin(a)*rr}
+				return Vec{q[0], y(q), q[1]}
+			}
+			for k := 0; k < seg; k++ {
+				a1, a2 := 2*math.Pi*float64(k)/float64(seg), 2*math.Pi*float64(k+1)/float64(seg)
+				for ri := 0; ri < nr; ri++ {
+					ra, rb := r0+(r-r0)*float64(ri)/float64(nr), r0+(r-r0)*float64(ri+1)/float64(nr)
+					if ra < 1e-6 {
+						spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{pt(0, 0), pt(rb, a1), pt(rb, a2)}, Tex: tex, Up: true})
+						continue
+					}
+					A, B, C, D := pt(ra, a1), pt(rb, a1), pt(rb, a2), pt(ra, a2)
+					spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, Up: true})
+				}
+			}
+		case "weg":
+			if w <= 0 {
+				w = 2
+			}
+			q = densify(q, 1)
+			tex, ok := ground[ln.Belag]
+			if !ok {
+				tex = tPave
+			}
+			l, r := lineSides(q, w/2)
+			y := func(c [2]float64) float64 { return t.height(c[0], c[1]) + 0.06 }
+			for i := 0; i+1 < len(q); i++ {
+				a, b, c, d := l[i], r[i], r[i+1], l[i+1]
+				A, B, C, D := Vec{a[0], y(a), a[1]}, Vec{b[0], y(b), b[1]}, Vec{c[0], y(c), c[1]}, Vec{d[0], y(d), d[1]}
+				spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, Up: true})
+			}
+			// round ends
+			for _, e := range [][2]int{{0, 1}, {len(q) - 1, len(q) - 2}} {
+				c, o := q[e[0]], q[e[1]]
+				dx, dz := c[0]-o[0], c[1]-o[1]
+				a0 := math.Atan2(dz, dx) - math.Pi/2
+				C := Vec{c[0], y(c), c[1]}
+				for k := 0; k < 6; k++ {
+					a1, a2 := a0+math.Pi*float64(k)/6, a0+math.Pi*float64(k+1)/6
+					p1 := [2]float64{c[0] + math.Cos(a1)*w/2, c[1] + math.Sin(a1)*w/2}
+					p2 := [2]float64{c[0] + math.Cos(a2)*w/2, c[1] + math.Sin(a2)*w/2}
+					spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{C, {p1[0], y(p1), p1[1]}, {p2[0], y(p2), p2[1]}}, Tex: tex, Up: true})
+				}
+			}
+		case "mauer":
+			if w <= 0 {
+				w = 1
+			}
+			q = densify(q, 3)
+			h := ln.Hoehe
+			if h <= 0 {
+				h = 2.5
+			}
+			l, r := lineSides(q, w/2)
+			base := func(c [2]float64) float64 { return t.height(c[0], c[1]) }
+			top := make([]float64, len(q))
+			for i := range q {
+				top[i] = math.Max(base(l[i]), base(r[i])) + h
+			}
+			quad := func(A, B, C, D Vec, tex int, ao float64) {
+				spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, AO: ao}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, AO: ao})
+			}
+			for i := 0; i+1 < len(q); i++ {
+				for _, side := range [][][2]float64{l, r} {
+					a, b := side[i], side[i+1]
+					A, B := Vec{a[0], base(a) - 0.3, a[1]}, Vec{b[0], base(b) - 0.3, b[1]}
+					C, D := Vec{b[0], top[i+1], b[1]}, Vec{a[0], top[i], a[1]}
+					if &side[0] == &l[0] {
+						quad(B, A, D, C, tLWall, 0.95)
+					} else {
+						quad(A, B, C, D, tLWall, 0.95)
+					}
+				}
+				quad(Vec{l[i][0], top[i], l[i][1]}, Vec{l[i+1][0], top[i+1], l[i+1][1]}, Vec{r[i+1][0], top[i+1], r[i+1][1]}, Vec{r[i][0], top[i], r[i][1]}, tLTop, 1.05)
+			}
+			// pillars at both ends (a wall never just stops)
+			for _, i := range []int{0, len(q) - 1} {
+				c := q[i]
+				hw := w * 0.75
+				y0, y1 := base(c)-0.3, top[i]+0.4
+				cs := [][2]float64{{c[0] - hw, c[1] - hw}, {c[0] + hw, c[1] - hw}, {c[0] + hw, c[1] + hw}, {c[0] - hw, c[1] + hw}}
+				for k := 0; k < 4; k++ {
+					a, b := cs[k], cs[(k+1)%4]
+					quad(Vec{a[0], y0, a[1]}, Vec{b[0], y0, b[1]}, Vec{b[0], y1, b[1]}, Vec{a[0], y1, a[1]}, tLWall, 0.95)
+				}
+				quad(Vec{cs[0][0], y1, cs[0][1]}, Vec{cs[3][0], y1, cs[3][1]}, Vec{cs[2][0], y1, cs[2][1]}, Vec{cs[1][0], y1, cs[1][1]}, tLTop, 1.05)
+			}
+		}
+	}
+	// drop path triangles over water
+	keep := spec.Extra[:nExtra]
+	for _, e := range spec.Extra[nExtra:] {
+		if e.Tex != tLWall && e.Tex != tLTop && wet(e.V) {
+			continue
+		}
+		keep = append(keep, e)
+	}
+	spec.Extra = keep
+	return spec, t
+}
+
+// lineWalls: collision for the walls drawn as lines (both sides and the
+// end pillars).
+func (t *planTerr) lineWalls(c *ColFile) {
+	for _, ln := range t.p.Linien {
+		if ln.Typ != "mauer" {
+			continue
+		}
+		q := smoothLine(ln.Punkte)
+		if len(q) < 2 {
+			continue
+		}
+		w := ln.Breite
+		if w <= 0 {
+			w = 1
+		}
+		l, r := lineSides(q, w/2)
+		at := func(p [2]float64) Vec { return Vec{p[0], t.height(p[0], p[1]), p[1]} }
+		for i := 0; i+1 < len(q); i++ {
+			c.AddEdgeWall(at(l[i]), at(l[i+1]))
+			c.AddEdgeWall(at(r[i]), at(r[i+1]))
+		}
+		for _, i := range []int{0, len(q) - 1} {
+			hw := w * 0.75
+			p := q[i]
+			cs := [][2]float64{{p[0] - hw, p[1] - hw}, {p[0] + hw, p[1] - hw}, {p[0] + hw, p[1] + hw}, {p[0] - hw, p[1] + hw}}
+			for k := 0; k < 4; k++ {
+				c.AddEdgeWall(at(cs[k]), at(cs[(k+1)%4]))
+			}
+		}
+	}
+}
+
+// texture roles for recolouring
+var kWallTex = map[string]bool{"hrp_wall01": true, "hrp_wall02": true, "hrp_wall06": true,
+	"hrp_wall_komado": true, "hrp_pillar01": true, "hrp_pillar02": true, "hrp_arch01": true,
+	"hrp_ph_gate01": true}
+var kRoofTex = map[string]bool{"hrp_dansa01": true, "hrp_jimen05": true, "hrp_tile01": true,
+	"hrp_tile02": true, "hrp_tento01": true, "hrp_uranai_tento": true}
+
+func (t *planTerr) planProps() []propSpec {
+	var ps []propSpec
+	for _, o := range t.p.Objekte {
+		if o.Typ == "brunnen" {
+			continue
+		}
+		b := kB[o.Typ]
+		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
+		if b.ax != 0 || b.az != 0 {
+			cx, cz = b.ax, b.az
+		}
+		y := t.hcell(o.X, o.Z)
+		if b.src == "urgo_town" && y < -3 {
+			y = 0 // piers and boats: at the quay level over the water
+		}
+		ps2 := propSpec{
+			Src: b.src, Sel: pieceSel{b.x0, b.z0, b.x1, b.z1},
+			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
+			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append([]string(nil), kGroundTex...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
+		}
+
+		if c, ok := parseHex(o.Wand); ok {
+			ps2.Tint = append(ps2.Tint, texTint{kWallTex, c})
+		}
+		if c, ok := parseHex(o.Dach); ok {
+			ps2.Tint = append(ps2.Tint, texTint{kRoofTex, c})
+		}
+		ps = append(ps, ps2)
+	}
+	return ps
+}
+
+type texTint struct {
+	texs map[string]bool
+	c    [3]float64
+}
+
+func tint555(c color.NRGBA, k [3]float64) color.NRGBA {
+	return color.NRGBA{uint8(float64(c.R) * k[0]), uint8(float64(c.G) * k[1]), uint8(float64(c.B) * k[2]), 255}
+}
+
+// planGameDir: plan degrees (0 north, 90 east) to the game's angle.
+func planGameDir(deg float64) uint32 {
+	g := math.Mod(180-deg+720, 360)
+	return uint32(math.Round(g/360*65536)) & 0xffff
+}
+
+func (t *planTerr) exitsEntrances() ([]areaExit, []areaEntrance) {
+	var ex []areaExit
+	var en []areaEntrance
+	for _, m := range t.p.Marken {
+		switch m.Typ {
+		case "eingang":
+			en = append(en, areaEntrance{m.ID, m.X, t.hcell(m.X, m.Z), m.Z, planGameDir(m.Dir)})
+		case "ausgang":
+			area, ent := m.Area, m.Ent
+			if area == 0 {
+				area, ent = 3, 120
+			}
+			w, d := math.Max(m.W, 1), math.Max(m.D, 1)
+			var cells [][3]float64
+			for x := math.Floor(m.X-w/2) + 0.5; x < m.X+w/2; x++ {
+				for z := math.Floor(m.Z-d/2) + 0.5; z < m.Z+d/2; z++ {
+					cells = append(cells, [3]float64{x, t.hcell(x, z), z})
+				}
+			}
+			ex = append(ex, areaExit{ID: m.ID, Area: area, Ent: ent, Cells: cells})
+		}
+	}
+	return ex, en
+}
+
+// kalay2Plan writes the hand-made Kalay layout as a plan (editor template).
+func kalay2Plan() *Plan {
+	k := kalay2{}
+	p := &Plan{Name: "Kalay", X0: -40, Z0: -40, W: 80, H: 80}
+	road := func(x, z float64) bool {
+		return math.Hypot(x-kPlazaX, z-kPlazaZ) < 9 ||
+			distSeg(x, z, 31, -6, 8, -6) < 1.6 ||
+			distSeg(x, z, 6, 0, 22, 19) < 1.6 ||
+			distSeg(x, z, 0, -14, 0, -20) < 1.6 ||
+			distSeg(x, z, -16, -24, -16, 11) < 1.3 ||
+			(z > 11 && z < 13.5 && x > -18 && x < 10)
+	}
+	for j := 0; j < p.H; j++ {
+		var g, h []byte
+		for i := 0; i < p.W; i++ {
+			x, z := float64(p.X0+i)+0.5, float64(p.Z0+j)+0.5
+			d := k.inner(x, z)
+			c, l := byte(gSand), byte('4')
+			switch {
+			case k.basin(x, z) || math.Max(z-27, -x-36) > 0:
+				c = gMeer
+			case d >= 0 && d < 1.4 && !k.gate(x, z):
+				c = gMauer
+			case k.canal(x, z) && !k.bridge(x, z):
+				c = gKanal
+			case d < 0 && road(x, z):
+				c = gPflast
+			case d < 0 || k.gate(x, z):
+				c = gBoden
+			}
+			if d < 0 && k.lower(x, z) {
+				l = '3'
+				if road(x, z) && (x < 16 || z < 5) {
+					l = 'r'
+				}
+			}
+			if c == gSand && math.Max(z-27, -x-36) > -5 {
+				l = 'r'
+			}
+			g, h = append(g, c), append(h, l)
+		}
+		p.Boden, p.Hoehe = append(p.Boden, string(g)), append(p.Hoehe, string(h))
+	}
+	p.Objekte = append(p.Objekte, PlanObj{Typ: "brunnen", X: kPlazaX, Z: kPlazaZ, R: 3.4})
+	for _, q := range kalay2Places() {
+		p.Objekte = append(p.Objekte, PlanObj{Typ: q.b, X: q.x, Z: q.z, Rot: q.rot})
+	}
+	p.Objekte = append(p.Objekte, PlanObj{Typ: "hafen", X: -4, Z: 20.5})
+	p.Marken = []PlanMark{
+		{Typ: "eingang", ID: 1, X: 24, Z: -6, Dir: 270},
+		{Typ: "eingang", ID: 2, X: -4, Z: 12, Dir: 0},
+		{Typ: "eingang", ID: 3, X: 22, Z: 17, Dir: 0},
+		{Typ: "ausgang", ID: 100, X: 30.5, Z: -6, W: 1, D: 4},
+		{Typ: "ausgang", ID: 101, X: 22, Z: 20.5, W: 4, D: 1},
+	}
+	return p
+}
+
+// applyWelt moves world-map places and sets where they lead.
+func (pr *Projekt) applyWelt(r *ROM) ([]string, error) {
+	var log []string
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	names, files := narcNames(raw), narcFiles(raw)
+	wi := -1
+	for i, n := range names {
+		if n == "worldInst.bin" {
+			wi = i
+		}
+	}
+	if wi < 0 {
+		return nil, errors.New("worldInst.bin not found")
+	}
+	inst, err := lz40Decode(files[wi])
+	if err != nil {
+		return nil, err
+	}
+	// walk the entries: u32 0, u32 count, u32 namelen, name, count x 64 bytes, u32 model, 5 x 0xff
+	pos := map[int]int{} // instance index -> offset of its record
+	p := 9
+	n := int(le.Uint32(inst[5:]))
+	for e := 0; e < n && p+12 <= len(inst); e++ {
+		cnt := int(le.Uint32(inst[p+4:]))
+		nl := int(le.Uint32(inst[p+8:]))
+		p += 12 + nl
+		for k := 0; k < cnt; k++ {
+			pos[int(le.Uint32(inst[p:]))] = p
+			p += 64
+		}
+		p += 4 + 5
+	}
+	moved := false
+	for k, o := range pr.Welt.Orte {
+		idx, err := strconv.Atoi(k)
+		if err != nil {
+			continue
+		}
+		if o.X != nil && o.Z != nil {
+			q, ok := pos[idx]
+			if !ok {
+				return nil, fmt.Errorf("Weltkarte: Ort %d nicht gefunden", idx)
+			}
+			fxw(inst[q+8:], *o.X)
+			fxw(inst[q+16:], *o.Z)
+			moved = true
+			log = append(log, fmt.Sprintf("Ort %d (%s) verschoben nach %.1f, %.1f", idx, o.Label, *o.X, *o.Z))
+		}
+		if o.Ziel != nil && (o.Ziel.Typ == "stadt" || o.Ziel.Typ == "gebiet") {
+			if err := setWorldEntrance(r, idx+40, o.Ziel.Gebiet, o.Ziel.Eingang); err != nil {
+				return nil, fmt.Errorf("Weltkarte: Ort %d: %v", idx, err)
+			}
+			log = append(log, fmt.Sprintf("Ort %d (%s) führt in Gebiet %d, Eingang %d", idx, o.Label, o.Ziel.Gebiet, o.Ziel.Eingang))
+		}
+	}
+	if len(pr.Welt.Neu) > 0 {
+		log = append(log, fmt.Sprintf("%d neue Orte noch nicht eingebaut", len(pr.Welt.Neu)))
+	}
+	if moved {
+		files[wi] = lz40Encode(inst)
+		r.SetFile(wfid, narcBuild(raw, files))
+	}
+	return log, nil
+}
