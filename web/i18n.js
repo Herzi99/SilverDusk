@@ -562,4 +562,8 @@ async function i18Init() {
   i18Start();
   const sel = document.getElementById("uilang");
   if (sel) sel.value = UIL;
+  i18Ready = true;
+  // a ROM may have been opened before the saved language was known
+  if (typeof syncGameLang === "function") syncGameLang();
 }
+let i18Ready = false;
