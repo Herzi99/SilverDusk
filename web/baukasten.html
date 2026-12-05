@@ -54,6 +54,9 @@ h3:first-child{margin-top:0}
 .hide{display:none!important}
 #romDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10}
 #romDlg.hide{display:none}
+#pickDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:11}
+#pickDlg.hide{display:none}
+.pgrid.big{grid-template-columns:repeat(10,1fr);max-height:55vh}
 #figDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:11}
 #figDlg.hide{display:none}
 .dlg.wide{width:min(900px,96vw)}
@@ -65,6 +68,10 @@ h3:first-child{margin-top:0}
 .fdrow{display:flex;align-items:center;gap:6px;margin:3px 0}.fdrow .sw{width:22px;height:22px;border-radius:4px;border:1px solid #0006}
 .fdrow input[type=color]{width:40px;height:24px;border:none;background:none;padding:0}
 .pcell small{display:block;font-size:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.subtabs{display:flex;gap:4px;margin:4px 0 6px}.subtabs button{flex:1}
+.pfilter .row{gap:4px;margin:4px 0}.pfilter select{flex:1;min-width:0}
+.hairs{align-items:center}.hc{cursor:pointer;font-size:11px;padding:2px 5px;border-radius:4px;border:1px solid transparent}.hc.sw{width:16px;height:16px;padding:0;display:inline-block}.hc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+details.sec{border-top:1px solid var(--line);padding:4px 0}details.sec>summary{cursor:pointer;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);padding:4px 0}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;max-height:300px;overflow:auto}
 .pcell{background:#ffffff10;border:1px solid transparent;border-radius:6px;padding:2px;cursor:pointer}
 .pcell.on{border-color:var(--gold);background:#ffffff22}
@@ -114,6 +121,14 @@ small{color:var(--dim)}
     <pre id="startLog"></pre>
   </div>
 </div>
+<div id="pickDlg" class="hide">
+  <div class="dlg wide">
+    <h2>Figur wählen</h2>
+    <div id="pickFilter"></div>
+    <div class="pgrid big" id="pickGrid"></div>
+    <div class="row"><button id="pickClose">Abbrechen</button></div>
+  </div>
+</div>
 <div id="figDlg" class="hide">
   <div class="dlg wide">
     <h2>Figur gestalten</h2>
@@ -121,7 +136,7 @@ small{color:var(--dim)}
     <div class="fdcols">
       <div class="fdleft">
         <h3>Grundform</h3>
-        <select id="fdKultur" style="width:100%"></select>
+        <div id="fdFilter"></div>
         <div class="pgrid" id="fdBase"></div>
         <p class="hint">Die Grundform bestimmt Körper und Frisur.</p>
         <h3>Gesicht</h3>
@@ -130,6 +145,9 @@ small{color:var(--dim)}
       </div>
       <div class="fdright">
         <div class="fdprev"><img id="fdPrev"><div class="fdface"><img id="fdFaceImg"><small id="fdFaceLbl"></small></div></div>
+        <h3>Augen</h3>
+        <div class="fdrow"><span class="sw" style="background:#3a2416"></span>→<input type="color" id="fdEye" value="#3a2416"><span class="sw" id="fdEyeSw"></span><button class="mini" id="fdEyeReset">↺</button></div>
+        <div class="fdrow" id="fdEyeSw2" style="flex-wrap:wrap"></div>
         <h3>Farben</h3>
         <div id="fdCols"></div>
         <p class="hint">Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.</p>
@@ -791,7 +809,14 @@ const EN = {
 'Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.':'Area numbers from Dark Dawn, e.g. 22 = tinker\'s house, 69 = Harapa. The "World map" tab shows which area each place opens.',
 '(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
 // people
-'Figur':'Person','Eigene Figuren':'Own characters','Neue Figur':'New character','Figur gestalten …':'Design character …','Figur gestalten':'Design a character',
+'Figur':'Person','Spielfiguren':'Game figures','Eigene':'Own','Figuren':'figures','die ersten 240':'the first 240',
+'Klicke in die Stadt, um die Figur hinzustellen – so oft du willst.':'Click in the town to place the figure – as often as you like.',
+'Wähle eine Figur und klicke in die Stadt.':'Pick a figure and click in the town.','Suchen …':'Search …','Alle Orte':'All places','Jedes Alter':'Any age',
+'Kind':'Child','Jung':'Young','Mittel':'Middle-aged','Alt':'Old','m / w':'m / f','Mann':'Man','Frau':'Woman','Haare / Kopfbedeckung':'Hair / headwear','alle':'all',
+'schwarz':'black','braun':'brown','blond':'blond','rot':'red','grau':'grey','dunkel':'dark','bunt':'colourful',
+'Aussehen':'Look','Verhalten':'Behaviour','Andere Figur …':'Other figure …','Als eigene Figur gestalten':'Design as own character','Steht':'Stands','Läuft umher':'Walks around',
+'Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.':'The person walks around near their place and stops when spoken to.',
+'Figur wählen':'Choose a figure','Augen':'Eyes','Eigene Figuren':'Own characters','Neue Figur':'New character','Figur gestalten …':'Design character …','Figur gestalten':'Design a character',
 'Grundform':'Base figure','Gesicht':'Face','Eigenes Gesicht':'Own face','eigenes':'own','Farben':'Colours','Übernehmen':'Apply','Wähle eine Grundform':'Pick a base figure','Diese Figur steht noch in einer Stadt':'This character still stands in a town',
 'Die Grundform bestimmt Körper und Frisur.':'The base figure sets body and hair style.',
 'Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.':'Each row is a colour group of the figure (hair, skin, clothes …). The shading is kept. In the game the figure can use the colours of its palette; the preview shows exactly those.',
@@ -857,6 +882,7 @@ const ENP = [
  [/^Eingang (\d+) liegt nicht auf begehbarem Boden$/,'Entrance $1 is not on walkable ground'],
  [/^Loses Mauerstück \((\d+) Felder?\) – verbinden oder löschen$/,'Loose piece of wall ($1 cells) – connect or delete it'],
  [/^Nummer (\d+) ist doppelt vergeben$/,'Number $1 is used twice'],
+ [/^Figur (\d+)$/,'Person $1'],
  [/^Figur (\d+) steht nicht auf begehbarem Boden$/,'Person $1 is not on walkable ground'],
  [/^Figur (\d+) steht in einem Gebäude$/,'Person $1 stands inside a building'],
  [/^Figur (\d+) steht auf Eingang (\d+)$/,'Person $1 stands on entrance $2'],
@@ -983,7 +1009,41 @@ function setGameData(d){
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
-let figKultur='hrpr', figChar=0, PALS=[];
+let figKultur='hrpr', figChar=0, PALS=[], figTab='spiel';
+const figFilter={q:'',ort:'',alter:'',geschl:'',haar:''};
+const HAAR=[['schwarz','#151515'],['braun','#6b4024'],['blond','#e0c060'],['rot','#c0482a'],['grau','#b8b8b8'],['dunkel','#4a4a4a'],['bunt','linear-gradient(90deg,#c33,#3a3,#33c)']];
+function filteredPeople(f, recolourable){
+  const out=[], q=f.q.trim().toLowerCase();
+  for(const g of LEUTE){ if(f.ort&&(g.code||'_einzeln')!==f.ort) continue;
+    for(const p of g.leute){
+      if(recolourable&&!(p.pal>=0)) continue;
+      if(f.alter&&p.alter!==f.alter) continue;
+      if(f.geschl&&p.geschl!==f.geschl) continue;
+      if(f.haar&&p.haar!==f.haar) continue;
+      if(q&&!(p.model.toLowerCase().includes(q)||kulturName(g).toLowerCase().includes(q))) continue;
+      out.push(p); } }
+  return out;
+}
+// search and filters for people (town, age, sex, hair / head)
+function personFilter(f, onChange){
+  const box=document.createElement('div'); box.className='pfilter';
+  const q=document.createElement('input'); q.placeholder=T('Suchen …'); q.value=f.q; q.style.width='100%';
+  q.oninput=()=>{ f.q=q.value; clearTimeout(q._t); q._t=setTimeout(()=>{ onChange(); const n=document.querySelector('.pfilter input'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); };
+  box.appendChild(q);
+  const sel=(opts,key)=>{ const s=document.createElement('select'); opts.forEach(([v,n])=>{ const o=document.createElement('option'); o.value=v; o.textContent=n; if(f[key]===v) o.selected=true; s.appendChild(o); }); s.onchange=()=>{ f[key]=s.value; onChange(); }; return s; };
+  const r1=document.createElement('div'); r1.className='row';
+  r1.appendChild(sel([['',T('Alle Orte')]].concat(LEUTE.map(g=>[g.code||'_einzeln',kulturName(g)])),'ort'));
+  box.appendChild(r1);
+  const r2=document.createElement('div'); r2.className='row';
+  r2.appendChild(sel([['',T('Jedes Alter')],['kind',T('Kind')],['jung',T('Jung')],['mittel',T('Mittel')],['alt',T('Alt')]],'alter'));
+  r2.appendChild(sel([['',T('m / w')],['m',T('Mann')],['w',T('Frau')]],'geschl'));
+  box.appendChild(r2);
+  const r3=document.createElement('div'); r3.className='row hairs'; r3.title=T('Haare / Kopfbedeckung');
+  const all=document.createElement('span'); all.className='hc'+(f.haar?'':' on'); all.textContent=T('alle'); all.onclick=()=>{ f.haar=''; onChange(); }; r3.appendChild(all);
+  HAAR.forEach(([k,c])=>{ const e=document.createElement('span'); e.className='hc sw'+(f.haar===k?' on':''); e.style.background=c; e.title=T(k); e.onclick=()=>{ f.haar=f.haar===k?'':k; onChange(); }; r3.appendChild(e); });
+  box.appendChild(r3);
+  return box;
+}
 // ---- own characters: colour groups, recolour with the shading kept, the
 // result mapped to the figure's palette (that is all the game shows) ----
 function rgbHSL(c){ const r=c[0]/255,g=c[1]/255,b=c[2]/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2;
@@ -1590,26 +1650,26 @@ function renderLeft(){
   if(tool==='figur'){
     if(!LEUTE.length){ L.insertAdjacentHTML('beforeend','<p class="hint">In dieser ROM wurden keine Bewohner gefunden.</p>'); }
     else {
-      h('Bewohner aus');
-      const sl=document.createElement('select'); sl.style.width='100%';
-      { const o=document.createElement('option'); o.value='_own'; o.textContent='★ '+T('Eigene Figuren'); if(figKultur==='_own') o.selected=true; sl.appendChild(o); }
-      LEUTE.forEach(g=>{ const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(g.code===figKultur) o.selected=true; sl.appendChild(o); });
-      sl.onchange=()=>{ figKultur=sl.value; figChar=0; renderLeft(); }; L.appendChild(sl);
+      const tabs=document.createElement('div'); tabs.className='subtabs';
+      [['spiel',T('Spielfiguren')],['eigen','★ '+T('Eigene')]].forEach(([k,n])=>{ const b=btn(n,figTab===k,()=>{ figTab=k; renderLeft(); }); tabs.appendChild(b); });
+      L.appendChild(tabs);
       const grid=document.createElement('div'); grid.className='pgrid';
-      if(figKultur==='_own'){
+      if(figTab==='eigen'){
         (P.figurDesigns||[]).forEach(d=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===d.id?' on':''); b.title=d.name;
           const im=designPreview(d, img=>{ const e=b.querySelector('img'); if(e) e.src=img.src; }); b.innerHTML=`<img src="${im?im.src:(PERSON[d.base]||{}).icon||''}"><small>${esc(d.name)}</small>`;
           b.onclick=()=>{ figChar=d.id; renderLeft(); }; b.ondblclick=()=>openDesigner(d.id); grid.appendChild(b); });
         const nb=document.createElement('button'); nb.className='pcell'; nb.innerHTML='<b style="font-size:22px">+</b><small>'+T('Neue Figur')+'</small>'; nb.onclick=()=>openDesigner(null); grid.appendChild(nb);
         L.appendChild(grid);
         if(typeof figChar==='string'&&figDesign(figChar)){ const eb=btn(T('Figur gestalten …'),false,()=>openDesigner(figChar)); L.appendChild(eb); }
-        L.insertAdjacentHTML('beforeend','<p class="hint">Eigene Figuren baust du aus einer Figur des Spiels: Grundform wählen, Farben von Haaren, Haut und Kleidung ändern. Doppelklick = bearbeiten.</p>');
+        L.insertAdjacentHTML('beforeend','<p class="hint">Eigene Figuren baust du aus einer Figur des Spiels: Grundform, Gesicht, Augen und alle Farben. Doppelklick = bearbeiten.</p>');
       } else {
-        const g=LEUTE.find(x=>x.code===figKultur)||LEUTE[0];
-        g.leute.forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
+        L.appendChild(personFilter(figFilter, ()=>renderLeft()));
+        const list=filteredPeople(figFilter,false);
+        list.slice(0,240).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
         L.appendChild(grid);
+        L.insertAdjacentHTML('beforeend',`<div class="hint">${list.length} ${T('Figuren')}${list.length>240?' · '+T('die ersten 240'):''}</div>`);
       }
-      L.insertAdjacentHTML('beforeend','<p class="hint">Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.</p>');
+      L.insertAdjacentHTML('beforeend','<p class="hint">'+(figChar?T('Klicke in die Stadt, um die Figur hinzustellen – so oft du willst.'):T('Wähle eine Figur und klicke in die Stadt.'))+'</p>');
     }
   }
   if(tool==='brunnen') L.insertAdjacentHTML('beforeend','<p class="hint">Klicke auf die Stelle für den Brunnen. Größe stellst du danach rechts ein.</p>');
@@ -1645,18 +1705,34 @@ function renderRight(){
   if(sel.kind==='fig'){
     const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
     const p=figPerson(f), dsg=f.design?figDesign(f.design):null;
-    R.insertAdjacentHTML('beforeend',`<h3>Figur</h3>`);
-    if(p){ const ic=figIcon(f); R.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))+'<br>'+esc(p.model)}</span></div>`); }
-    if(dsg){ const eb=btn(T('Figur gestalten …'),false,()=>openDesigner(dsg.id)); R.appendChild(eb); }
+    R.insertAdjacentHTML('beforeend',`<h3>Figur ${sel.i+1}</h3>`);
+    const sec=(title,open)=>{ const d=document.createElement('details'); d.className='sec'; d.open=open!==false; const s2=document.createElement('summary'); s2.textContent=T(title); d.appendChild(s2); R.appendChild(d); return d; };
+    // appearance
+    const a=sec('Aussehen');
+    if(p){ const ic=figIcon(f); a.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))+'<br>'+esc(p.model)}</span></div>`); }
+    const ar=document.createElement('div'); ar.className='row';
+    if(dsg) ar.appendChild(btn(T('Figur gestalten …'),false,()=>openDesigner(dsg.id)));
+    ar.appendChild(btn(T('Andere Figur …'),false,()=>{ figPick(f); }));
+    if(!dsg&&p&&p.pal>=0) ar.appendChild(btn(T('Als eigene Figur gestalten'),false,()=>{
+      const d={id:'f'+Date.now().toString(36),name:p.model,base:p.char,farben:{}}; snapshot(); P.figurDesigns=P.figurDesigns||[]; P.figurDesigns.push(d); f.design=d.id; changed(); openDesigner(d.id); }));
+    a.appendChild(ar);
+    // behaviour
+    const b=sec('Verhalten');
     const pr=document.createElement('div'); pr.className='row'; pr.innerHTML=`<label>Position</label>x <input type="number" step="0.5" value="${f.x}"> z <input type="number" step="0.5" value="${f.z}">`;
-    const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{snapshot(); f.x=+ix.value; changed();}; iz.onchange=()=>{snapshot(); f.z=+iz.value; changed();}; R.appendChild(pr);
+    const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{snapshot(); f.x=+ix.value; changed();}; iz.onchange=()=>{snapshot(); f.z=+iz.value; changed();}; b.appendChild(pr);
     const dr=document.createElement('div'); dr.className='row'; dr.innerHTML=`<label>Blickrichtung</label><input type="range" min="0" max="315" step="45" value="${f.dir||0}" style="flex:1"><span>${f.dir||0}°</span>`;
-    const di=dr.querySelector('input'); di.oninput=()=>{ f.dir=+di.value; dr.querySelector('span').textContent=f.dir+'°'; draw(); }; di.onchange=()=>{snapshot(); changed();}; R.appendChild(dr);
-    R.insertAdjacentHTML('beforeend','<h3>Was sagt die Figur?</h3>');
+    const di=dr.querySelector('input'); di.oninput=()=>{ f.dir=+di.value; dr.querySelector('span').textContent=f.dir+'°'; draw(); }; di.onchange=()=>{snapshot(); changed();}; b.appendChild(dr);
+    const mv=document.createElement('div'); mv.className='row';
+    [[false,T('Steht')],[true,T('Läuft umher')]].forEach(([v,n])=>mv.appendChild(btn(n,!!f.laeuft===v,()=>{ snapshot(); f.laeuft=v||undefined; changed(); renderRight(); })));
+    b.appendChild(mv);
+    if(f.laeuft) b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.')+'</p>');
+    // text
+    const t=sec('Was sagt die Figur?');
     const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';
-    let tsnap=false; ta.oninput=()=>{ if(!tsnap){ snapshot(); tsnap=true; } f.text=ta.value; changed(); draw(); }; R.appendChild(ta);
-    R.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
-    const del=btn('Löschen',false,()=>deleteSel()); R.appendChild(del);
+    let tsnap=false; ta.oninput=()=>{ if(!tsnap){ snapshot(); tsnap=true; } f.text=ta.value; changed(); draw(); }; t.appendChild(ta);
+    t.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
+    const row=document.createElement('div'); row.className='row';
+    row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row);
     return;
   }
   if(sel.kind==='line'){
@@ -2040,18 +2116,29 @@ document.getElementById('romGo').onclick=async()=>{
 document.getElementById('romSave').onclick=()=>built&&saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds');
 document.getElementById('patchSave').onclick=()=>built&&saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta');
 
+// ---- picker: another look for a placed figure ----
+const pickFilter={q:'',ort:'',alter:'',geschl:'',haar:''};
+function figPick(f){
+  const dlg=document.getElementById('pickDlg'); dlg.classList.remove('hide');
+  const render=()=>{ const pf=document.getElementById('pickFilter'); pf.innerHTML=''; pf.appendChild(personFilter(pickFilter,render));
+    const g=document.getElementById('pickGrid'); g.innerHTML='';
+    (P.figurDesigns||[]).forEach(d=>{ const b=document.createElement('button'); b.className='pcell'; const im=designPreview(d); b.innerHTML=`<img src="${im?im.src:(PERSON[d.base]||{}).icon||''}"><small>★ ${esc(d.name)}</small>`;
+      b.onclick=()=>{ snapshot(); f.design=d.id; f.char=0; dlg.classList.add('hide'); changed(); renderRight(); }; g.appendChild(b); });
+    filteredPeople(pickFilter,false).slice(0,300).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'; b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
+      b.onclick=()=>{ snapshot(); delete f.design; f.char=p.char; dlg.classList.add('hide'); changed(); renderRight(); }; g.appendChild(b); }); };
+  render();
+}
+document.getElementById('pickClose').onclick=()=>document.getElementById('pickDlg').classList.add('hide');
+
 // ---- designer ----
-let fdWork=null, fdId=null;
+let fdWork=null, fdId=null; const fdFilt={q:'',ort:'',alter:'',geschl:'',haar:''};
 const FD_SWATCH=['#1a1a1a','#5a3a22','#8a5a2a','#c8a050','#e8dcb0','#d0d0d8','#a02020','#d05a28','#e0b030','#3a7a30','#2e5a8c','#6a3d9a','#9a70d8','#c86a90','#8c8a9c','#e8c8a8','#a06542','#6b4030'];
 function openDesigner(id){
   fdId=id; const d=id?figDesign(id):null;
   fdWork=d?JSON.parse(JSON.stringify(d)):{id:'f'+Date.now().toString(36),name:T('Neue Figur'),base:0,farben:{}};
   if(!fdWork.base){ const g=LEUTE.find(x=>x.leute.some(p=>p.pal>=0)); const p=g&&g.leute.find(p=>p.pal>=0); if(p) fdWork.base=p.char; }
   document.getElementById('fdName').value=fdWork.name;
-  const sl=document.getElementById('fdKultur'); sl.innerHTML='';
-  const cur=PERSON[fdWork.base];
-  LEUTE.forEach(g=>{ if(!g.leute.some(p=>p.pal>=0)) return; const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(cur&&cur.kultur===g.code) o.selected=true; sl.appendChild(o); });
-  sl.onchange=()=>fdRender();
+  const cur=PERSON[fdWork.base]; fdFilt.ort=cur?(cur.kultur||'_einzeln'):''; fdFilt.q=''; fdFilt.alter=''; fdFilt.geschl=''; fdFilt.haar='';
   const fk=document.getElementById('fdFaceK'); fk.innerHTML='';
   LEUTE.forEach(g=>{ if(!g.leute.some(p=>p.face)) return; const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); const fp=PERSON[fdWork.face||fdWork.base]; if(fp&&fp.kultur===g.code) o.selected=true; fk.appendChild(o); });
   fk.onchange=()=>fdRender();
@@ -2060,9 +2147,9 @@ function openDesigner(id){
   fdRender();
 }
 function fdRender(){
-  const code=document.getElementById('fdKultur').value, g=LEUTE.find(x=>x.code===code);
+  const ff=document.getElementById('fdFilter'); ff.innerHTML=''; ff.appendChild(personFilter(fdFilt,()=>fdRender()));
   const grid=document.getElementById('fdBase'); grid.innerHTML='';
-  if(g) g.leute.filter(p=>p.pal>=0).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(fdWork.base===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
+  filteredPeople(fdFilt,true).slice(0,300).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(fdWork.base===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
     b.onclick=()=>{ if(fdWork.base!==p.char){ fdWork.base=p.char; fdWork.farben={}; } fdRender(); }; grid.appendChild(b); });
   const fg=LEUTE.find(x=>x.code===document.getElementById('fdFaceK').value), fgrid=document.getElementById('fdFaces'); fgrid.innerHTML='';
   if(fg) fg.leute.filter(q=>q.face).forEach(q=>{ const b=document.createElement('button'); b.className='pcell'+((fdWork.face||0)===q.char?' on':''); b.title=q.model; b.innerHTML=`<img src="${q.face}">`;
@@ -2078,6 +2165,11 @@ function fdRender(){
     FD_SWATCH.forEach(h=>{ const b=document.createElement('span'); b.className='sw'; b.style.cssText+=`background:${h};width:14px;height:14px;cursor:pointer`; b.onclick=()=>{ fdWork.farben[k]=h; fdRender(); }; sw.appendChild(b); });
     box.appendChild(row); box.appendChild(sw);
   });
+  const ei=document.getElementById('fdEye'); ei.value=fdWork.augen||'#3a2416'; document.getElementById('fdEyeSw').style.background=fdWork.augen||'#3a2416';
+  ei.oninput=()=>{ fdWork.augen=ei.value; document.getElementById('fdEyeSw').style.background=ei.value; };
+  document.getElementById('fdEyeReset').onclick=()=>{ delete fdWork.augen; fdRender(); };
+  const es=document.getElementById('fdEyeSw2'); es.innerHTML='';
+  ['#3a2416','#1a1a1a','#2a6ae0','#2a9a4a','#7a4ad0','#b02020','#c8a030','#6a8a9a'].forEach(h=>{ const b=document.createElement('span'); b.className='sw'; b.style.cssText+=`background:${h};width:14px;height:14px;cursor:pointer`; b.onclick=()=>{ fdWork.augen=h; fdRender(); }; es.appendChild(b); });
   fdPreview();
 }
 function fdPreview(){ const tmp=Object.assign({},fdWork,{id:'_prev'}); delete designImgs['_prev'];

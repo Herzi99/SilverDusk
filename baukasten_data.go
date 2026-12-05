@@ -495,6 +495,96 @@ type personInfo struct {
 	Farben []string `json:"farben,omitempty"` // colour groups for own characters
 	Pal    int      `json:"pal"`              // index into the palettes (-1: cannot recolour)
 	Face   string   `json:"face,omitempty"`   // the face part of the texture (picture)
+	Alter  string   `json:"alter,omitempty"`  // kind, jung, mittel, alt (from the model name)
+	Geschl string   `json:"geschl,omitempty"` // m, w
+	Haar   string   `json:"haar,omitempty"`   // hair colour class from the picture
+}
+
+// personTags reads age and sex from model names like hrpr_old_f1.
+func personTags(model string) (alter, geschl string) {
+	for _, t := range strings.Split(model, "_") {
+		switch {
+		case t == "kid":
+			alter = "kind"
+		case t == "yng":
+			alter = "jung"
+		case t == "mid":
+			alter = "mittel"
+		case t == "old":
+			alter = "alt"
+		case len(t) >= 2 && (t[0] == 'f' || t[0] == 'm') && t[1] >= '0' && t[1] <= '9':
+			geschl = map[byte]string{'f': "w", 'm': "m"}[t[0]]
+		}
+	}
+	return
+}
+
+// hairClass looks at the top of the figure in its picture (hair or hat).
+func hairClass(pngData []byte) string {
+	img, err := png.Decode(bytes.NewReader(pngData))
+	if err != nil {
+		return ""
+	}
+	b := img.Bounds()
+	top, bottom := -1, -1
+	for y := b.Min.Y; y < b.Max.Y && top < 0; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if _, _, _, a := img.At(x, y).RGBA(); a > 0x8000 {
+				top = y
+				break
+			}
+		}
+	}
+	for y := b.Max.Y - 1; y >= b.Min.Y && bottom < 0; y-- {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if _, _, _, a := img.At(x, y).RGBA(); a > 0x8000 {
+				bottom = y
+				break
+			}
+		}
+	}
+	if top < 0 || bottom <= top {
+		return ""
+	}
+	// the top tenth of the figure, middle half of the width
+	var sr, sg, sb, n float64
+	for y := top; y <= top+(bottom-top)/10; y++ {
+		for x := b.Min.X + b.Dx()/4; x < b.Max.X-b.Dx()/4; x++ {
+			r, g, bb, a := img.At(x, y).RGBA()
+			if a < 0x8000 {
+				continue
+			}
+			sr, sg, sb, n = sr+float64(r>>8), sg+float64(g>>8), sb+float64(bb>>8), n+1
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	h, sat, l := rgbHSL([3]float64{sr / n, sg / n, sb / n})
+	switch {
+	case l < 0.17:
+		return "schwarz"
+	case sat < 0.18 && l > 0.45:
+		return "grau"
+	case sat < 0.18:
+		return "dunkel"
+	case h < 0.08 || h > 0.92:
+		if l < 0.35 {
+			return "braun"
+		}
+		return "rot"
+	case h < 0.15:
+		if l < 0.4 {
+			return "braun"
+		}
+		if l > 0.55 {
+			return "blond"
+		}
+		return "rot"
+	case h < 0.2:
+		return "blond"
+	}
+	return "bunt"
 }
 
 type cultureInfo struct {
@@ -666,6 +756,8 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		}
 		seen[b] = true
 		pi := personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), Pal: -1}
+		pi.Alter, pi.Geschl = personTags(b)
+		pi.Haar = hairClass(png)
 		if ch >= 8 {
 			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {
 				gs, _ := colourGroups(m.pix)

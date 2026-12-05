@@ -40,6 +40,8 @@ type PlanFigur struct {
 	Text string  `json:"text,omitempty"`
 	// Design: id of an own character of the project (then Char is ignored)
 	Design string `json:"design,omitempty"`
+	// Laeuft: walks around near its place instead of standing
+	Laeuft bool `json:"laeuft,omitempty"`
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.

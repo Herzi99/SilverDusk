@@ -26,6 +26,7 @@ type FigDesign struct {
 	Base   int               `json:"base"`             // character whose model is the body
 	Face   int               `json:"face,omitempty"`   // character whose face is used (0: own)
 	Farben map[string]string `json:"farben,omitempty"` // colour group (index) -> new colour "#rrggbb"
+	Augen  string            `json:"augen,omitempty"`  // eye colour "#rrggbb"
 }
 
 const figGroups = 9
@@ -443,6 +444,9 @@ func buildDesign(r *ROM, d FigDesign) ([]byte, error) {
 		}
 	}
 	recolour(m.pix, m.w, groups, to)
+	if c, ok := parseHexColor(d.Augen); ok {
+		recolourEyes(m.pix, m.w, m.h, c)
+	}
 	tab, _ := charTable(r)
 	if err := m.writeTex(); err != nil {
 		return nil, err
@@ -544,4 +548,99 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 		}
 	}
 	return nil
+}
+
+// eyeBoxes finds the eyes in the face part of the atlas: dark pixels with
+// a whitish pixel (eye white or shine) close by, in the upper face and in
+// the strip of blink frames below it.
+func eyeBoxes(pix []color.NRGBA, w, h int) [][4]int {
+	hsl := func(x, y int) (float64, float64, float64, bool) {
+		if x < 0 || y < 0 || x >= w || y >= h {
+			return 0, 0, 0, false
+		}
+		p := pix[y*w+x]
+		a, b, c := rgbHSL([3]float64{float64(p.R), float64(p.G), float64(p.B)})
+		return a, b, c, p.A >= 128
+	}
+	var boxes [][4]int
+	for wi, win := range [][4]int{{3, 8, 22, 32}, {0, 54, 16, 84}} {
+		var cx, cy []int
+		for y := win[1]; y < win[3] && y < h; y++ {
+			for x := win[0]; x < win[2] && x < w; x++ {
+				_, _, l, ok := hsl(x, y)
+				if !ok || l > 0.38 || l < 0.03 {
+					continue
+				}
+				white := false
+				for dy := -2; dy <= 2 && !white; dy++ {
+					for dx := -2; dx <= 2; dx++ {
+						if _, s2, l2, ok2 := hsl(x+dx, y+dy); ok2 && ((l2 > 0.5 && s2 < 0.15) || (l2 > 0.58 && s2 < 0.32) || (l2 > 0.82 && s2 < 0.35)) {
+							white = true
+							break
+						}
+					}
+				}
+				if white {
+					cx, cy = append(cx, x), append(cy, y)
+				}
+			}
+		}
+		if len(cx) == 0 {
+			// blink frames not found: the open eye there sits about 40
+			// pixels below the one in the face
+			if wi == 1 && len(boxes) == 1 {
+				b := boxes[0]
+				boxes = append(boxes, [4]int{b[0], min(b[1]+40, 83), b[2], min(b[3]+40, 84)})
+			}
+			continue
+		}
+		// the eye is the bunch around the middle candidate
+		sx, sy := append([]int(nil), cx...), append([]int(nil), cy...)
+		sort.Ints(sx)
+		sort.Ints(sy)
+		mx, my := sx[len(sx)/2], sy[len(sy)/2]
+		x0, y0, x1, y1 := win[2], win[3], win[0], win[1]
+		for i := range cx {
+			if abs(cx[i]-mx) <= 4 && abs(cy[i]-my) <= 4 {
+				x0, y0, x1, y1 = min(x0, cx[i]), min(y0, cy[i]), max(x1, cx[i]), max(y1, cy[i])
+			}
+		}
+		if x1 >= x0 && y1 >= y0 {
+			boxes = append(boxes, [4]int{x0, y0, x1 + 1, y1 + 1})
+		}
+	}
+	return boxes
+}
+
+// recolourEyes gives the irises a new colour: dark, saturated-enough
+// pixels around the eye whites, the darkest outline left alone.
+func recolourEyes(pix []color.NRGBA, w, h int, to [3]float64) {
+	ht, st, lt := rgbHSL(to)
+	for _, b := range eyeBoxes(pix, w, h) {
+		var sum, n float64
+		var sel []int
+		for y := b[1]; y < b[3]; y++ {
+			for x := b[0]; x < b[2]; x++ {
+				p := pix[y*w+x]
+				hh, s, l := rgbHSL([3]float64{float64(p.R), float64(p.G), float64(p.B)})
+				_ = hh
+				// iris: darker than skin, not the black outline, not white
+				if p.A >= 128 && l > 0.03 && l < 0.42 && (s > 0.12 || l < 0.15) {
+					sel = append(sel, y*w+x)
+					sum += l
+					n++
+				}
+			}
+		}
+		if n == 0 {
+			continue
+		}
+		avg := sum / n
+		for _, i := range sel {
+			p := pix[i]
+			_, _, l := rgbHSL([3]float64{float64(p.R), float64(p.G), float64(p.B)})
+			c := hslRGB(ht, math.Max(st, 0.35), math.Max(0.05, math.Min(0.9, lt+(l-avg))))
+			pix[i] = color.NRGBA{uint8(c[0]), uint8(c[1]), uint8(c[2]), p.A}
+		}
+	}
 }

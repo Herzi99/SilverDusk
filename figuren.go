@@ -129,6 +129,9 @@ func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int
 		}
 		row := make([]byte, 24)
 		le.PutUint32(row[0:], uint32(f.Char))
+		if f.Laeuft {
+			le.PutUint32(row[4:], 2) // 2: walks around (as in Harapa)
+		}
 		fxw(row[8:], f.X)
 		fxw(row[12:], pt.hcell(f.X, f.Z))
 		fxw(row[16:], f.Z)
