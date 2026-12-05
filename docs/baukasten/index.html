@@ -107,8 +107,8 @@ small{color:var(--dim)}
 .mfoe img{width:48px;height:48px}
 .mflow{max-width:880px;color:var(--dim);font-size:13px;border-left:3px solid var(--gold);padding:4px 10px;margin-top:14px}
 .mlist div .tag{font-size:10px;color:var(--dim);margin-left:auto}
-#foeDlg,#mfDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:12}
-#foeDlg.hide,#mfDlg.hide{display:none}
+#foeDlg,#mfDlg,#ddmDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:12}
+#foeDlg.hide,#mfDlg.hide,#ddmDlg.hide{display:none}
 .foegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:60vh;overflow:auto;margin:8px 0}
 .foecell{display:flex;gap:6px;align-items:center;background:#ffffff0c;border:1px solid transparent;border-radius:8px;padding:4px;cursor:pointer;font-size:12px;line-height:1.2}
 .foecell:hover{border-color:var(--gold)}.foecell.on{border-color:var(--gold);background:#5a442388}
@@ -168,6 +168,15 @@ small{color:var(--dim)}
     <div class="row"><label>Stadt</label><select id="mfCity"></select></div>
     <div class="pgrid big" id="mfGrid"></div>
     <div class="row"><button id="mfClose">Abbrechen</button><span class="hint" id="mfHint"></span></div>
+  </div>
+</div>
+<div id="ddmDlg" class="hide">
+  <div class="dlg wide">
+    <h2>Bewohner aus Dark Dawn bewegen</h2>
+    <div class="row"><label>Ort</label><select id="ddmPlace"></select></div>
+    <div class="pgrid big" id="ddmGrid"></div>
+    <div class="row" id="ddmMove"></div>
+    <div class="row"><button id="ddmClose">Fertig</button><span class="hint" id="ddmHint"></span></div>
   </div>
 </div>
 <div id="pickDlg" class="hide">
@@ -801,6 +810,7 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Bewohner aus Dark Dawn":"People from Dark Dawn","Bewegung einstellen …":"Set how they move …","Bewohner aus Dark Dawn bewegen":"Move people from Dark Dawn","Ort":"Place","Fertig":"Done","Wie im Spiel":"As in the game","Steht":"Stands","Läuft umher":"Walks around","läuft umher":"walks around","läuft einen Weg":"walks a path","steht":"stands","Klicke auf eine Person und wähle, wie sie sich bewegt. Steht dieselbe Figur mehrmals im Ort, gilt es für alle.":"Click a person and choose how they move. If the same person stands in the place more than once, it applies to all of them.",
 "Deine Städte":"Your towns","Orte aus Dark Dawn":"Places from Dark Dawn","Gebiet":"area","Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.":"People from Dark Dawn: when no mission step is open they keep saying their own text. If the same person stands in the place more than once, all of them give the mission.",
 "Alle Merker für Missionen sind vergeben (etwa 1500 Schritte)":"All story flags for missions are used up (about 1500 steps)",
 "Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.":"The look is the model of an existing place on the world map. The place must stand on walkable land, a little away from other places.",
@@ -2517,6 +2527,32 @@ function renderMissLeft(L){
     L.appendChild(box); L.appendChild(btn(haupt?T('+ Hauptmission'):T('+ Nebenmission'),false,()=>newMission(haupt))); };
   sec('Hauptmissionen',true); sec('Nebenmissionen',false);
   L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Hauptmissionen erzählen deine Geschichte weiter, Nebenmissionen sind freiwillig. Im Spiel funktionieren beide gleich.')+'</p>');
+  L.insertAdjacentHTML('beforeend',`<h3>${T('Bewohner aus Dark Dawn')}</h3>`);
+  const n=(P.ddBewegungen||[]).length;
+  L.appendChild(btn('🚶 '+T('Bewegung einstellen …')+(n?` <span class="tag">${n}</span>`:''),false,()=>ddMoveDlg()));
+}
+const DDMOVES=[['','Wie im Spiel'],['steht','Steht'],['umher','Läuft umher']];
+function ddMoveOf(ort,ch){ const m=(P.ddBewegungen||[]).find(x=>x.ort===ort&&x.char===ch); return m?m.bewegung:''; }
+function ddMoveDlg(start){
+  const dlg=document.getElementById('ddmDlg'), ps=document.getElementById('ddmPlace'), grid=document.getElementById('ddmGrid'), mv=document.getElementById('ddmMove');
+  let sel=null;
+  ps.innerHTML=''; DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o),o})).sort((a,b)=>a.t.localeCompare(b.t,'de')).forEach(x=>{
+    const o=document.createElement('option'); o.value=x.v; const k=(P.ddBewegungen||[]).filter(m=>m.ort===x.v).length; o.textContent=x.t+(k?'  ✎'+k:''); ps.appendChild(o); });
+  if(start) ps.value=start;
+  const kindName=k=>T(k==='umher'?'läuft umher':k==='weg'?'läuft einen Weg':'steht');
+  const fill=()=>{ const o=DDORTE.find(x=>'dd:'+x.area===ps.value); grid.innerHTML=''; mv.innerHTML='';
+    o.chars.filter(c=>PERSON[c]).forEach(c=>{ const p=PERSON[c], cur=ddMoveOf(ps.value,c), e=document.createElement('div');
+      e.className='pcell'+(sel===c?' on':'');
+      const orig=(o.moves||{})[c]||'steht';
+      e.innerHTML=`<img src="${p.icon}"><small>${esc(p.model)}</small><small>${cur?'<b>✎ '+esc(kindName(cur))+'</b>':esc(kindName(orig))}</small>`;
+      e.onclick=()=>{ sel=c; fill(); }; grid.appendChild(e); });
+    if(sel!=null&&o.chars.includes(sel)){ const cur=ddMoveOf(ps.value,sel);
+      mv.insertAdjacentHTML('beforeend',`<label>${esc(PERSON[sel].model)}</label>`);
+      DDMOVES.forEach(([v,n])=>mv.appendChild(btn(T(n),cur===v,()=>{ snapshot(); P.ddBewegungen=(P.ddBewegungen||[]).filter(x=>!(x.ort===ps.value&&x.char===sel));
+        if(v) P.ddBewegungen.push({ort:ps.value,char:sel,bewegung:v}); if(!P.ddBewegungen.length) delete P.ddBewegungen; changed(); fill(); }))); }
+    document.getElementById('ddmHint').textContent=T('Klicke auf eine Person und wähle, wie sie sich bewegt. Steht dieselbe Figur mehrmals im Ort, gilt es für alle.'); };
+  ps.onchange=()=>{ sel=null; fill(); }; fill(); dlg.classList.remove('hide');
+  document.getElementById('ddmClose').onclick=()=>{ dlg.classList.add('hide'); refreshAll(); };
 }
 function renderMissRight(R){
   R.insertAdjacentHTML('beforeend','<h3>'+T('So funktioniert es')+'</h3>');

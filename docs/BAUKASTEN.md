@@ -46,3 +46,7 @@ GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o sd.wasm .
 gzip -9 -c sd.wasm > docs/baukasten/sd.wasm.gz
 cp web/baukasten.html docs/baukasten/index.html
 ```
+
+## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
+`[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
+with that character in the place's overlay moves that way.

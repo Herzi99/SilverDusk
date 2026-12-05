@@ -191,7 +191,9 @@ type Projekt struct {
 	Figuren []FigDesign `json:"figurDesigns,omitempty"` // own characters
 	// Missionen: main and side missions (mission.go)
 	Missionen []Mission `json:"missionen,omitempty"`
-	Welt      struct {
+	// DDBewegungen: how people in Dark Dawn's own places move (ddplaces.go)
+	DDBewegungen []DDBewegung `json:"ddBewegungen,omitempty"`
+	Welt         struct {
 		Orte     map[string]*WeltOrt `json:"orte"`
 		Neu      []*WeltOrt          `json:"neu"`
 		Bruecken []WeltBruecke       `json:"bruecken,omitempty"`

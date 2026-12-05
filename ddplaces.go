@@ -104,13 +104,15 @@ type ddPerson struct {
 	Char    int
 	X, Y, Z float64
 	Dir     uint32
+	Move    uint32
+	off     int // file offset of the row
 }
 
 // peopleRows: the persons of a people table (end: 0xffff).
 func (d *ddOverlay) peopleRows(t uint32) []ddPerson {
 	var out []ddPerson
 	for o := d.at(t); o+24 <= len(d.ov) && le.Uint32(d.ov[o:]) != 0xffff && len(out) < 128; o += 24 {
-		out = append(out, ddPerson{Char: int(le.Uint32(d.ov[o:]) & 0xffff), X: fx32(d.ov, o+8), Y: fx32(d.ov, o+12), Z: fx32(d.ov, o+16), Dir: le.Uint32(d.ov[o+20:]) & 0xffff})
+		out = append(out, ddPerson{Char: int(le.Uint32(d.ov[o:]) & 0xffff), X: fx32(d.ov, o+8), Y: fx32(d.ov, o+12), Z: fx32(d.ov, o+16), Dir: le.Uint32(d.ov[o+20:]) & 0xffff, Move: le.Uint32(d.ov[o+4:]), off: o})
 	}
 	return out
 }
@@ -472,6 +474,18 @@ type ddPlaceInfo struct {
 	Area  int    `json:"area"`
 	Map   string `json:"map"`
 	Chars []int  `json:"chars"`
+	// Moves: how each person moves in the game ("steht", "umher", "weg")
+	Moves map[int]string `json:"moves"`
+}
+
+func ddMoveKind(v uint32) string {
+	switch {
+	case v == 2:
+		return "umher"
+	case v >= ML.FieldBase:
+		return "weg"
+	}
+	return "steht"
 }
 
 // ddPlacesData lists the areas whose people can be given mission steps.
@@ -518,11 +532,13 @@ func ddPlacesData(r *ROM) ([]ddPlaceInfo, error) {
 		}
 		seen := map[int]bool{}
 		var chars []int
+		moves := map[int]string{}
 		for _, t := range d.people {
 			for _, p := range d.peopleRows(t) {
 				if p.Char >= 8 && !seen[p.Char] {
 					seen[p.Char] = true
 					chars = append(chars, p.Char)
+					moves[p.Char] = ddMoveKind(p.Move)
 				}
 			}
 		}
@@ -537,7 +553,83 @@ func ddPlacesData(r *ROM) ([]ddPlaceInfo, error) {
 			}
 			folder = strings.TrimPrefix(n, "mapdata/flmap/")
 		}
-		out = append(out, ddPlaceInfo{Area: area, Map: folder, Chars: chars})
+		out = append(out, ddPlaceInfo{Area: area, Map: folder, Chars: chars, Moves: moves})
 	}
 	return out, nil
+}
+
+// DDBewegung changes how a person of one of Dark Dawn's own places moves:
+// "steht" stands, "umher" walks around near its place. Every person with
+// that character in the place's overlay gets it.
+type DDBewegung struct {
+	Ort      string `json:"ort"` // "dd:69"
+	Char     int    `json:"char"`
+	Bewegung string `json:"bewegung"`
+}
+
+// applyDDMoves writes the movement settings into the people tables.
+func (r *ROM) applyDDMoves(ms []DDBewegung, logf func(string, ...any)) error {
+	byOvl := map[int][]DDBewegung{}
+	var order []int
+	for _, m := range ms {
+		if !strings.HasPrefix(m.Ort, ddPrefix) {
+			continue
+		}
+		area, err := strconv.Atoi(m.Ort[len(ddPrefix):])
+		if err != nil {
+			return fmt.Errorf("unbekannter Ort %q", m.Ort)
+		}
+		ovl, _, err := r.ddAreaRow(area)
+		if err != nil {
+			return err
+		}
+		if _, ok := byOvl[ovl]; !ok {
+			order = append(order, ovl)
+		}
+		byOvl[ovl] = append(byOvl[ovl], m)
+	}
+	for _, ovl := range order {
+		d, err := r.loadDDOverlay(ovl)
+		if err != nil {
+			return err
+		}
+		n := 0
+		for _, m := range byOvl[ovl] {
+			var v uint32
+			switch m.Bewegung {
+			case "steht":
+				v = 0
+			case "umher":
+				v = 2
+			default:
+				return fmt.Errorf("%s: unbekannte Bewegung %q", m.Ort, m.Bewegung)
+			}
+			for _, t := range d.people {
+				for _, p := range d.peopleRows(t) {
+					if p.Char == m.Char {
+						le.PutUint32(d.ov[p.off+4:], v)
+						n++
+					}
+				}
+			}
+		}
+		if n == 0 {
+			continue
+		}
+		if err := r.setOverlay(ovl, d.ov); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// setOverlay stores a changed overlay of the same size.
+func (r *ROM) setOverlay(id int, ov []byte) error {
+	r.SetFile(r.OvlFid[id], lz40Encode(ov))
+	if _, ok := r.ovlFixes[id]; !ok {
+		ovt := le.Uint32(r.Data[0x50:])
+		e := r.Data[ovt+uint32(32*id):]
+		r.fixOvl(id, uint32(len(ov)), le.Uint32(e[12:]), -1)
+	}
+	return nil
 }

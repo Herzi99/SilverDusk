@@ -162,3 +162,6 @@ Addresses EU / US.
 - Matthew's actor: ovl0 EU 0x21462c8 / US 0x21461fc; position at +0x5c, facing at +0x112.
   Battle return entrances get this position when the battle starts.
 - Area overlays (with bss) must end before 0x21f78c0 (EU; shop overlays load there).
+- Movement of Dark Dawn's own people: the u32 at +4 of each people row (0 stands, 2 walks around,
+  else a script pointer) can simply be rewritten; tested in Harapa (EU and US, after the end of
+  the game; on the first visit a cutscene holds everyone still). US field object pointer: 0x207923c.
