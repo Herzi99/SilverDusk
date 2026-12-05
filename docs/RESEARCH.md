@@ -86,3 +86,20 @@ ledge y=3 → stairs → platform end x=21.3, y=4.5.
   Mind Read is type 0x100b06 with action 14.
 - A text file's offset table ends with 0xffffffff; the game counts messages only up to there.
   Messages behind it are not shown, and a file without the end marker crashes the game.
+
+## Events and flags (for missions)
+- Event rows (16 bytes): u32 type, u16 id, u16 flag, u16 facing, u16 action, u32 param.
+  - flag: 0xffff none; the row is active only while the flag is clear; with bit 0x4000 only while
+    it is set (so two rows can give one person a text before and after something happened).
+  - facing: 0xffff any, else the direction Matthew must face (shop counters use 0x8000).
+  - Types seen: 4 talk (id = character, or an actor slot below 100), 6 Psynergy on something
+    (psy in bits 8–15, 0xb Mind Read, 6 Move, 2 Growth …), 9 exit cell, 3 search/touch, 2, 5, 13.
+  - Actions: 1 message (0x2000000|n), 2 call overlay code (param = address), 3 overlay script
+    number, 9 warp (area | entrance<<16), 14 Mind Read message.
+- Getter functions of an overlay (vtable of 40 functions at its end, index 5 entrances, 6 people,
+  7 events) may return different tables depending on story progress.
+- Flags: 8192 bits. arm9 functions (EU / US): get 0x200793c / 0x2007900, set 0x2007964 / 0x2007928,
+  clear 0x200797c / 0x2007940. Code and event rows of Dark Dawn use flags up to about 0xe01;
+  0x1000 and above are never referenced directly.
+- World map entrance rows have the same flag rule (0x4000 = needs the flag). The post-game places
+  (caves, Burning Island) need flags 0x711–0x713, read by the world map overlay.
