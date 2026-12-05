@@ -1,0 +1,30 @@
+# Baukasten (town builder)
+
+Draw towns for Golden Sun: Dark Dawn and build them into the game.
+
+- **In DawnLab:** open the ROM, click "Baukasten". "ROM bauen" writes `SilverDusk_EU.nds` or
+  `SilverDusk_US.nds` and the matching `.xdelta` next to the ROM. The ROM file must be an
+  unchanged dump (Europe BO5P or USA/Australia BO5E).
+- **In the browser:** open `docs/baukasten/` (GitHub Pages) and pick the ROM. Everything runs on
+  your own computer, the ROM is not uploaded. Building takes about a minute and 1.5 GB of memory.
+
+Pictures of the buildings and the world map are made from your ROM when the page starts;
+the repository contains no data from the game. Share only the `.xdelta` patch, never the ROM.
+
+## Project file (JSON)
+`{staedte: [Plan], welt: {orte: {idx: {label, x, z, ziel, hafen}}, neu: []}}`
+
+A Plan is a cell grid (`x0, z0, w, h`):
+- `boden`: one character per cell, `.` sand, `g` grass, `p` paving, `e` earth, `h` wood,
+  `m` stone, `k` canal, `s` sea.
+- `hoehe`: `0`–`8` (4 = ground level, step 1.25) or `r` for a ramp.
+- `objekte`: buildings from the catalogue (`id, x, z, rot, farbe`), `brunnen` with radius.
+- `marken`: `eingang` (arrival), `ausgang` (exit with `ziel`: welt, stadt or gebiet), `schiff`.
+- `linien`: `weg`, `mauer` and `platz`, drawn as smooth curves through the points.
+
+## Building the web version
+```
+GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o sd.wasm .
+gzip -9 -c sd.wasm > docs/baukasten/sd.wasm.gz
+cp web/baukasten.html docs/baukasten/index.html
+```

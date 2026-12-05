@@ -58,3 +58,18 @@ ledge y=3 → stairs → platform end x=21.3, y=4.5.
 - In towns like ccho_1 the houses are part of the terrain model; objects are doors, gates, tables …
 - MDL0/JNT0/VIS0/SRT0/… blocks: dict of u32 item offsets, items self-contained (nitroblock.go;
   all 1570 map model/animation files rebuild identically).
+
+## Building maps (what the game accepts)
+- Field overlays load at 0x21ee1a0 (EU) / 0x21ee000 (US). Area table in arm9 at +0x69df8 (EU) /
+  +0x69d38 (US); US map file numbers are 13 lower, arm9 RAM variables 0xC0 lower. Map data is the
+  same in both. maplayout.go finds all of this by structure.
+- A map with a 4×4-compressed texture (fmt 5) and more than ~80 KB of textures hangs on the way
+  to the world map; texprune.go turns such textures into small 8×8 ones.
+- The model box must fit the map (an inherited ±20 box shows black areas): mapclear.go fitModelBox.
+- Collision walls only block at the border of a floor: wall triangles that stand on a floor are
+  walked on, edges inside a floor are ignored. So the floor under walls and buildings is removed
+  and walls get their own edges. Collision edges must be sorted by triangle.
+- Merging floor cells into big rectangles in the model makes T-junction cracks; only cells whose
+  8 neighbours are flat at the same height are merged. Collision may be merged freely.
+- Original towns are about 430–450 KB in all; Kalay is about 240–280 KB model, 105 KB textures,
+  30 KB collision.
