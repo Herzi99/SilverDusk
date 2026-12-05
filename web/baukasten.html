@@ -756,7 +756,7 @@ const EN = {
 'Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.':'Area numbers from Dark Dawn, e.g. 22 = tinker\'s house, 69 = Harapa. The "World map" tab shows which area each place opens.',
 '(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
 // people
-'Figur':'Person','Bewohner aus':'People from','Wähle zuerst links eine Figur':'Pick a person on the left first',
+'Figur':'Person','Einzelne Figuren':'Single characters','Weitere':'More','Bewohner aus':'People from','Wähle zuerst links eine Figur':'Pick a person on the left first',
 'In dieser ROM wurden keine Bewohner gefunden.':'No townspeople were found in this ROM.',
 'Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.':'Pick a person and click in the town. Write what they say on the right afterwards.',
 'Was sagt die Figur?':'What does this person say?',
@@ -944,7 +944,12 @@ function setGameData(d){
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
 let figKultur='hrpr', figChar=0;
-function kulturName(g){ return g.orte.map(o=>NAMES[o]||o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', '); }
+const CODE_NAMES={tprn:'Tuaparang', mut:'Matthew', caris:'Karis'};
+function kulturName(g){
+  if(g.orte&&g.orte.length) return g.orte.map(o=>NAMES[o]||o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', ');
+  if(!g.code) return T('Einzelne Figuren');
+  return CODE_NAMES[g.code]||T('Weitere')+' ('+g.code+')';
+}
 function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
 function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
 const FREE_AREAS = [463,462,461,460,458,457,456,455,454,453,452,451,450,449,448];

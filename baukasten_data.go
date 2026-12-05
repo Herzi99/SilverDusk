@@ -587,49 +587,79 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo) ([]cultur
 			places[code] = append(places[code], n)
 		}
 	}
-	// towns whose people come from other map folders
+	// people whose code differs from their town's map folders
+	for model, maps := range map[string]string{"chan": "cmpa", "vrfn": "brfn", "sina": "tnfn", "kori": "kym", "hari": "harn", "koti": "kym"} {
+		if len(places[model]) == 0 {
+			places[model] = places[maps]
+		}
+	}
 	if len(places["chan"]) == 0 {
 		places["chan"] = []string{"champa"}
 	}
-	groups := map[string]*cultureInfo{}
-	var order []string
-	for ch, fid := range tab {
-		path := r.Names[fid]
+	codeOf := func(path string) (string, string, bool) {
 		b := strings.TrimSuffix(strings.TrimPrefix(path, "flmodel/f_"), ".narc")
 		if !strings.HasPrefix(path, "flmodel/f_") || b == path {
-			continue
+			return "", "", false
 		}
 		code := b
 		if i := strings.Index(b, "_"); i > 0 {
 			code = b[:i]
 		}
-		if len(places[code]) == 0 {
+		code = strings.TrimRight(code, "0123456789")
+		return code, b, true
+	}
+	count := map[string]int{}
+	for _, fid := range tab {
+		if c, _, ok := codeOf(r.Names[fid]); ok {
+			count[c]++
+		}
+	}
+	groups := map[string]*cultureInfo{}
+	var order []string
+	seen := map[string]bool{}
+	for ch, fid := range tab {
+		path := r.Names[fid]
+		code, b, ok := codeOf(path)
+		if !ok || seen[b] {
 			continue
 		}
-		g := groups[code]
+		key := code
+		if len(places[code]) == 0 && count[code] < 3 {
+			key = "" // single characters
+		}
+		g := groups[key]
 		if g == nil {
-			g = &cultureInfo{Code: code, Orte: places[code]}
-			groups[code] = g
-			order = append(order, code)
-		}
-		dup := false
-		for _, p := range g.Leute {
-			dup = dup || p.Model == b
-		}
-		if dup {
-			continue
+			g = &cultureInfo{Code: key, Orte: places[key]}
+			if g.Orte == nil {
+				g.Orte = []string{}
+			}
+			groups[key] = g
+			order = append(order, key)
 		}
 		png, err := RenderEnemyModel(r, path, 64)
 		if err != nil {
 			continue
 		}
+		seen[b] = true
 		g.Leute = append(g.Leute, personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)})
 	}
+	// towns first, then other groups, single characters last
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := order[i], order[j]
+		rank := func(k string) int {
+			if k == "" {
+				return 2
+			}
+			if len(places[k]) == 0 {
+				return 1
+			}
+			return 0
+		}
+		return rank(a) < rank(b)
+	})
 	var out []cultureInfo
 	for _, c := range order {
-		if len(groups[c].Leute) >= 3 {
-			out = append(out, *groups[c])
-		}
+		out = append(out, *groups[c])
 	}
 	return out, nil
 }
