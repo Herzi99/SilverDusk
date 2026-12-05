@@ -18,6 +18,12 @@ header .rom{color:var(--dim);font-size:12px;flex:1;overflow:hidden;text-overflow
 nav{display:flex;gap:2px;padding:0 14px;background:#1a1722;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
 nav button{background:none;border:none;color:var(--dim);padding:9px 14px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav button.on{color:var(--gold2);border-bottom-color:var(--gold)}
+nav button.sdtab{color:#c9b6ff;border-left:1px solid var(--line);margin-left:6px;padding-left:16px}
+nav button.sdtab.on{color:#e3d6ff;border-bottom-color:#a98bff}
+.sdmark{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:999px;background:#a98bff22;color:#d8c9ff;border:1px solid #a98bff66;margin-left:8px;vertical-align:middle;cursor:help}
+.sdhead{display:flex;align-items:baseline;gap:12px;margin:0 0 4px}.sdhead h2{margin:0;color:#e3d6ff;font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;font-size:24px}
+.sdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.sdgrid .card{border-color:#4a3f63}.sdgrid ul{margin:6px 0 10px;padding-left:18px;line-height:1.6;font-size:13px}
 nav .dirty{margin-left:auto;align-self:center;color:var(--gold);font-size:12px;white-space:nowrap;padding-left:8px}
 main{flex:1;overflow:hidden;display:flex}
 section{display:none;flex:1;overflow:hidden}
@@ -158,7 +164,6 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <button data-t="areas">Map View</button>
 <button data-t="groups">Formations</button>
 <button data-t="maps">Map Editor</button>
-<button onclick="window.open('/baukasten','_blank')" title="Silver Dusk town builder">Baukasten</button>
 <button data-t="models">Models</button>
 <button data-t="music">Music</button>
 <button data-t="text">Text</button>
@@ -167,6 +172,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <button data-t="camera">Camera</button>
 <button data-t="diff">Difficulty</button>
 <button data-t="save">Save</button>
+<button data-t="sd" class="sdtab" title="Everything the Silver Dusk extension adds to DawnLab">✦ Silver Dusk</button>
 <button data-t="settings">Settings</button>
 <span class="dirty" id="dirty"></span>
 </nav>
@@ -241,8 +247,23 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class="card"><h3>Undo</h3><button class="b" onclick="reloadRom()">Reload everything from the ROM (drops unsaved edits)</button></div>
 </div></div></section>
+<section id="s-sd"><div class="scroll"><div class="savebox" style="max-width:1100px">
+<div class="sdhead"><h2>✦ Silver Dusk</h2><span class="note">Extension for DawnLab</span></div>
+<p class="note">Silver Dusk adds a town builder, map building and more to DawnLab. Everything marked <span class="sdmark">✦ Silver Dusk</span> in the other tabs also comes from it. DawnLab itself is by NeomaMonroy.</p>
+<div class="sdgrid">
+<div class="card"><h3>Town builder</h3>
+<p class="note">Build your own towns, world map places, bridges and missions, and give the result to others as a patch.</p>
+<ul><li>Towns: ground, heights, paths, buildings, people</li><li>World map: new places, links into your towns, bridges</li><li>Missions with talks, battles, riddles and rewards</li><li>Dark Dawn's own places: new people, buildings, movement</li><li>Own characters with the character designer</li><li>Patch (.xdelta) for players, EU and US</li></ul>
+<button class="b gold" onclick="window.open('/baukasten','_blank')">Open the town builder</button></div>
+<div class="card"><h3>Building on maps</h3>
+<p class="note">In the Map Editor, the cards marked ✦ Silver Dusk add new floors, walls, ramps and stairs to any field map, and paste objects and textures from other maps.</p>
+<button class="b" onclick="tab('maps')">Go to the Map Editor</button></div>
+<div class="card"><h3>More from Silver Dusk</h3>
+<ul><li>Golden Sun: Dark Dawn Europe (all five languages) besides the US version</li><li>Interface in English and German</li><li>Collision files of maps</li><li>Windows version (DawnLab.exe)</li></ul></div>
+</div>
+</div></div></section>
 <section id="s-settings"><div class="scroll"><div class="savebox">
-<div class="card"><h3>Interface language</h3>
+<div class="card"><h3>Interface language<span class="sdmark" title="From the Silver Dusk extension">✦ Silver Dusk</span></h3>
 <p class="note">Language of buttons, labels and messages in DawnLab. Names and game text come from the ROM; their language is chosen at the top right.</p>
 <div class="row2"><select id="uilang" onchange="setUILang(this.value,true).then(syncGameLang).then(()=>toast('Language changed'))"><option value="en">English</option><option value="de">Deutsch</option></select></div>
 </div>
@@ -269,7 +290,7 @@ function setDirty(v){dirty=v;$('dirty').textContent=v?'● unsaved changes':''}
 async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'error');return j}
 setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
 document.querySelectorAll('#nav button[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-function tab(t){if(!S&&t!=='start'&&t!=='settings'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
+function tab(t){if(!S&&t!=='start'&&t!=='settings'&&t!=='sd'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
 async function browse(id,save){try{const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
 function langOpts(sel){return (S.languages||[]).map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('')}
@@ -391,7 +412,7 @@ function pickPal(t){if(PALFOR==='wall'){MAP.wtex=t;$('texpal').classList.remove(
 async function buildPost(path,args,src){try{MAP.col=await api(path,{folder:MAP.folder,args,src:src||''});setTimeout(loadBudget,50);MAP.wall=-1;MAP.rect=null;mapImg.src='/api/map/view?folder='+MAP.folder+'&t='+Date.now();setDirty(true);drawMap();drawMapSide();return true}catch(e){toast(e.message,1);return false}}
 function doExtend(){if(MAP.wall<0)return toast('Click a red wall first',1);buildPost('/api/map/extend',{edge:MAP.wall,length:+MAP.len})}
 function doFloor(){const R=MAP.rect,S=MAP.seed;if(!S)return toast('Pick a texture first',1);if(!R)return toast('Drag a rectangle on the map first',1);if(MAP.h===null||MAP.h==='')return toast('Set a height first',1);buildPost('/api/map/floor',{x0:R.x0,z0:R.z0,x1:R.x1,z1:R.z1,y:+MAP.h,sx:S.x,sy:S.y,sz:S.z,tri:S.tri||0},S.src)}
-function buildCard(){if(!MAP.col)return`<div class="card"><h3>Build</h3><p class="hint">This map has no collision file.</p></div>`;const T=(t,l)=>`<button class="b ${MAP.tool===t?'gold':''}" onclick="setTool('${t}')">${l}</button>`;let h=`<div class="card"><h3>Build</h3><label style="display:flex;gap:6px;align-items:center;margin:4px 0 8px;font-size:12px;color:var(--dim)"><input type="checkbox" style="margin:0" ${MAP.showCol?'checked':''} onchange="MAP.showCol=this.checked;drawMap()">Show walkable ground (blue) and walls (red)</label><div class="btns">${T('wall','Extend from wall')}${T('seed','New floor')}${T('wallpath','Wall')}${T('ramp','Ramp / stairs')}${T('copy','Copy piece')}${T('paste','Paste piece')}<button class="b" onclick="buildPost('/api/map/undo',{})" ${MAP.col.undo?'':'disabled'}>Undo (${MAP.col.undo})</button></div>`;
+function buildCard(){if(!MAP.col)return`<div class="card"><h3>Build<span class="sdmark" title="From the Silver Dusk extension">✦ Silver Dusk</span></h3><p class="hint">This map has no collision file.</p></div>`;const T=(t,l)=>`<button class="b ${MAP.tool===t?'gold':''}" onclick="setTool('${t}')">${l}</button>`;let h=`<div class="card"><h3>Build<span class="sdmark" title="From the Silver Dusk extension">✦ Silver Dusk</span></h3><label style="display:flex;gap:6px;align-items:center;margin:4px 0 8px;font-size:12px;color:var(--dim)"><input type="checkbox" style="margin:0" ${MAP.showCol?'checked':''} onchange="MAP.showCol=this.checked;drawMap()">Show walkable ground (blue) and walls (red)</label><div class="btns">${T('wall','Extend from wall')}${T('seed','New floor')}${T('wallpath','Wall')}${T('ramp','Ramp / stairs')}${T('copy','Copy piece')}${T('paste','Paste piece')}<button class="b" onclick="buildPost('/api/map/undo',{})" ${MAP.col.undo?'':'disabled'}>Undo (${MAP.col.undo})</button></div>`;
 if(MAP.budget){const B=MAP.budget,bar=(v,m,c)=>`<div style="height:6px;background:#0f0d14;border-radius:3px;overflow:hidden;margin:2px 0 6px"><div style="height:100%;width:${Math.min(100,v/m*100).toFixed(0)}%;background:${v>m?'var(--red)':v>m*0.85?'var(--gold)':c}"></div></div>`;h+=`<div class="f"><label>Triangles</label><div class="hint">${B.tris} / ${B.maxTris}</div>${bar(B.tris,B.maxTris,'var(--green)')}<label>Texture memory</label><div class="hint">${Math.round(B.texBytes/1024)} KB / ${Math.round(B.maxTex/1024)} KB</div>${bar(B.texBytes,B.maxTex,'var(--blue)')}<p class="hint">The right-hand number is the largest original map of the game. Below it is known to be safe.</p></div>`}
 if(MAP.tool==='wall')h+=`<p class="hint">Click a red wall. The ground behind it is continued outward with the same texture; the wall moves to the new edge.</p><div class="f"><label>Length</label><input type="number" step="0.5" min="0.5" max="64" value="${MAP.len}" oninput="MAP.len=+this.value;drawMap()"></div><div class="btns"><button class="b gold" onclick="doExtend()" ${MAP.wall<0?'disabled':''}>Build</button></div>`;
 if(MAP.tool==='seed'||MAP.tool==='rect')h+=`<p class="hint">${MAP.tool==='seed'&&!MAP.seed?'1. Click a floor on the map to take its texture, or open the palette with the textures of all maps.':'2. Drag a rectangle. It gets walls on all sides.'}</p><div class="btns"><button class="b" onclick="MAP.tool='seed';drawMapSide()">Take from this map</button><button class="b" onclick="openPal('floor','floor')">Texture palette…</button></div>${MAP.seed?`<div class="f"><label>Texture</label><div>${esc(MAP.seed.texture)}</div></div>`:''}<div class="f"><label>Height</label><input type="number" step="0.25" value="${MAP.h===null?'':MAP.h}" oninput="MAP.h=+this.value"></div><div class="btns"><button class="b gold" onclick="doFloor()" ${MAP.rect&&MAP.seed?'':'disabled'}>Build</button></div>`;

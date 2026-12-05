@@ -9,6 +9,28 @@
 // <option> in the Settings tab.
 
 const I18N = {de: {
+"Everything the Silver Dusk extension adds to DawnLab": "Alles, was die Silver-Dusk-Erweiterung zu DawnLab hinzufügt",
+"Extension for DawnLab": "Erweiterung für DawnLab",
+"Silver Dusk adds a town builder, map building and more to DawnLab. Everything marked": "Silver Dusk ergänzt DawnLab um einen Stadtbaukasten, Kartenbau und mehr. Alles, was in den anderen Reitern mit",
+"in the other tabs also comes from it. DawnLab itself is by NeomaMonroy.": "markiert ist, stammt ebenfalls daher. DawnLab selbst ist von NeomaMonroy.",
+"Town builder": "Stadtbaukasten",
+"Build your own towns, world map places, bridges and missions, and give the result to others as a patch.": "Baue eigene Städte, Weltkarten-Orte, Brücken und Missionen und gib das Ergebnis als Patch weiter.",
+"Towns: ground, heights, paths, buildings, people": "Städte: Boden, Höhen, Wege, Gebäude, Figuren",
+"World map: new places, links into your towns, bridges": "Weltkarte: neue Orte, Verbindungen in deine Städte, Brücken",
+"Missions with talks, battles, riddles and rewards": "Missionen mit Gesprächen, Kämpfen, Rätseln und Belohnungen",
+"Dark Dawn's own places: new people, buildings, movement": "Orte aus Dark Dawn: neue Figuren, Gebäude, Bewegung",
+"Own characters with the character designer": "Eigene Figuren mit dem Figuren-Designer",
+"Patch (.xdelta) for players, EU and US": "Patch (.xdelta) für Spieler, EU und US",
+"Open the town builder": "Stadtbaukasten öffnen",
+"Building on maps": "Auf Karten bauen",
+"In the Map Editor, the cards marked ✦ Silver Dusk add new floors, walls, ramps and stairs to any field map, and paste objects and textures from other maps.": "Im Map-Editor fügen die mit ✦ Silver Dusk markierten Bereiche jeder Feldkarte neue Böden, Wände, Rampen und Treppen hinzu und übernehmen Objekte und Texturen aus anderen Karten.",
+"Go to the Map Editor": "Zum Map-Editor",
+"More from Silver Dusk": "Außerdem von Silver Dusk",
+"Golden Sun: Dark Dawn Europe (all five languages) besides the US version": "Golden Sun: Dark Dawn Europa (alle fünf Sprachen) neben der US-Fassung",
+"Interface in English and German": "Oberfläche auf Englisch und Deutsch",
+"Collision files of maps": "Kollisionsdateien der Karten",
+"Windows version (DawnLab.exe)": "Windows-Fassung (DawnLab.exe)",
+"From the Silver Dusk extension": "Aus der Silver-Dusk-Erweiterung",
 // --- header, tabs, start
 "DawnLab · Golden Sun Dark Dawn Editor": "DawnLab · Golden Sun Dark Dawn Editor",
 "No ROM loaded": "Keine ROM geladen",
