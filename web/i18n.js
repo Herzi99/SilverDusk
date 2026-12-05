@@ -12,6 +12,7 @@ const I18N = {de: {
 // --- header, tabs, start
 "DawnLab · Golden Sun Dark Dawn Editor": "DawnLab · Golden Sun Dark Dawn Editor",
 "No ROM loaded": "Keine ROM geladen",
+"Language for enemy, item and Psynergy names. German and English also switch the interface.": "Sprache der Namen aus dem Spiel (Gegner, Gegenstände, Psynergie). Deutsch und Englisch schalten auch die Oberfläche um.",
 "Open ROM": "ROM öffnen",
 "Save ROM": "ROM speichern",
 "Enemies": "Gegner",
@@ -460,6 +461,7 @@ const I18P = {de: [
   [/^texture "(.+)" not found$/, "Textur „$1“ nicht gefunden"],
   [/^the PNG must be (\d+)x(\d+) \(same size as the original texture\)$/, "das PNG muss $1×$2 groß sein (so groß wie die Originaltextur)"],
   [/^overlay (\d+) missing$/, "Overlay $1 fehlt"],
+  [/^(.+): names and texts from the game\. The interface is available in English and German \(Settings\)\.$/, "$1: Namen und Texte aus dem Spiel. Die Oberfläche gibt es auf Deutsch und Englisch (Einstellungen)."],
   [/^(battle|kernel) text: (.+)$/, (m, a, b) => `Spieltext (${a}): ${trText(b)}`],
 ]};
 

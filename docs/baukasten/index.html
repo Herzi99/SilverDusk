@@ -3095,7 +3095,7 @@ document.getElementById('langSel').value=LANG; document.getElementById('langSel'
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
 resize();
-if(APP){ startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+if(APP){ fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang&&(j.uiLang==='de'||j.uiLang==='en')&&j.uiLang!==LANG){ document.getElementById('langSel').value=j.uiLang; setLang(j.uiLang); } }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>
