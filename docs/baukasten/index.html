@@ -163,6 +163,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #status{border-radius:8px;background:#000000b0;border:1px solid #ffffff14}
 #toast{border-radius:10px;background:#1d1922f0;border:1px solid var(--gold);box-shadow:0 6px 20px #000a;padding:8px 16px}
 .mstep{border-radius:12px;background:linear-gradient(180deg,#241f29,#1f1b24);box-shadow:0 2px 10px #0006}
+#citySel{max-width:250px}#top button,#top select{white-space:nowrap;flex:none}#cityBar{display:inline-flex;gap:6px;flex:none}
 .beta{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#b48cff22;color:#d9c8ff;border:1px solid #b48cff70;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
 #helpDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:25}
 #helpDlg.hide{display:none}
@@ -882,6 +883,23 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Karte wird geladen …":"Loading map …",
+"Karte ließ sich nicht laden":"The map could not be loaded",
+"Die ROM ist nicht geladen":"The ROM is not loaded",
+"Ort aus Dark Dawn":"Place from Dark Dawn",
+"Die Karte bleibt, wie sie ist. Du kannst neue Figuren hinstellen und den Bewohnern sagen, wie sie sich bewegen. Ihre Texte änderst du über Missionen.":"The map stays as it is. You can put new people there and set how the people who live there move. Their lines are changed through missions.",
+"Diese Figur steht hier schon. Beide sagen dann denselben Text – nimm besser eine andere.":"This person already stands here. Both would say the same lines – better pick another one.",
+"Eine neue Figur sagt nichts":"A new person says nothing",
+"Zu viele Figuren an diesem Ort (höchstens etwa 60)":"Too many people in this place (about 60 at most)",
+"Bewohner aus dem Spiel":"people from the game",
+"neue Figuren":"new people",
+"Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur, um sie zu bearbeiten.":"Click someone who lives here (blue ring) to set how they move, or a new person to edit them.",
+"Bewohner":"Resident",
+"im Spiel":"in the game",
+"Bewegung":"Movement",
+"Steht dieselbe Figur mehrmals im Ort, gilt die Bewegung für alle. Was sie sagt, änderst du im Reiter „Missionen“.":"If the same person stands here more than once, the movement applies to all of them. What they say is changed in the “Missions” tab.",
+"Mission mit dieser Figur":"Mission with this person",
+"Lege einen Schritt an und wähle bei „Figur wählen …“ diesen Ort.":"Add a step and pick this place under “Choose person …”.",
 "Baukasten":"Builder",
 "Werkzeuge":"Tools",
 "Ansicht":"View",
@@ -1450,7 +1468,17 @@ let P = null;
 try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
 if (!P || !P.staedte || !P.staedte.length) P = defaultProject();
 let cityIdx = 0;
-const city = () => P.staedte[cityIdx];
+// a Dark Dawn place open in the town tab ('dd:69'), shown as a town view whose
+// people list is the project's P.ddOrte entry (the map itself stays as it is)
+let ddOrt=null, ddView=null;
+function ddEntry(ort,create){ if(!P.ddOrte) P.ddOrte=[]; let e=P.ddOrte.find(x=>x.ort===ort); if(!e&&create){ e={ort,figuren:[]}; P.ddOrte.push(e); } if(e&&!e.figuren) e.figuren=[]; return e; }
+function makeDDView(e){ const m=DDMAPS[+e.ort.slice(3)]; const b=m?m.bounds:{minX:-40,minY:40,scale:12.8,size:1024};
+  const span=b.size/b.scale, x0=Math.floor(b.minX), z0=Math.floor(-b.minY), w=Math.ceil(span)+1, h=w;
+  return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:[], marken:[], linien:[]}; }
+const city = () => { if(!ddOrt) return P.staedte[cityIdx]; const e=ddEntry(ddOrt,true); if(!ddView||ddView.e!==e||(!ddView.map&&DDMAPS[+ddOrt.slice(3)])) ddView=makeDDView(e); return ddView; };
+async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur'].includes(tool)) tool='select'; setMode('stadt');
+  if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
+  ddView=null; groundDirty=true; fitCity(); refreshAll(); }
 
 // undo
 let undoS=[], redoS=[];
@@ -1505,6 +1533,7 @@ function drawCity(){
   const c=city(); const dpr=devicePixelRatio;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+  if(c.dd) drawDDBase(c); else {
   if(groundDirty) buildGround();
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(groundCanvas,view.x,view.y,c.w*view.s,c.h*view.s);
@@ -1524,6 +1553,7 @@ function drawCity(){
     for(let i=0;i<=c.w;i+=5){ const X=view.x+i*view.s; ctx.moveTo(X,view.y); ctx.lineTo(X,view.y+c.h*view.s); }
     for(let j=0;j<=c.h;j+=5){ const Y=view.y+j*view.s; ctx.moveTo(view.x,Y); ctx.lineTo(view.x+c.w*view.s,Y); }
     ctx.stroke();
+  }
   }
   drawLines();
   // objects
@@ -1593,6 +1623,18 @@ function drawCity(){
   if(hover && tool==='place'){
     const k=KAT[objType]; if(k){ ctx.save(); ctx.globalAlpha=.6; ctx.translate(sx(snapV(hover.x)),sy(snapV(hover.z))); ctx.rotate(-placeRot*Math.PI/180); const b=k.box; ctx.drawImage(ICONS[objType],b[0]*view.s,b[1]*view.s,(b[2]-b[0])*view.s,(b[3]-b[1])*view.s); ctx.restore(); }
   }
+}
+// Dark Dawn place: the map seen from above and the people already there
+function drawDDBase(c){
+  const m=c.map;
+  if(!m){ ctx.fillStyle='#bbb'; ctx.font='14px system-ui'; ctx.fillText(T('Karte wird geladen …'),20,30); return; }
+  const b=m.bounds, S=b.size/b.scale*view.s;
+  ctx.imageSmoothingEnabled=true; ctx.drawImage(m.img,sx(b.minX),sy(-b.minY),S,S);
+  (m.people||[]).forEach((p,i)=>{ const X=sx(p.x), Y=sy(p.z), isSel=sel&&sel.kind==='ddp'&&sel.i===i, S2=Math.max(16,view.s*2.2), mv=ddMoveOf(c.e.ort,p.char)||p.move;
+    ctx.globalAlpha=.85; ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(X,Y,S2*0.3,S2*0.17,0,0,7); ctx.fill();
+    const im=PICONS[p.char]; if(im&&im.complete) ctx.drawImage(im,X-S2/2,Y-S2*0.95,S2,S2); ctx.globalAlpha=1;
+    ctx.strokeStyle=isSel?getCss('--sel'):'rgba(143,179,255,.9)'; ctx.lineWidth=isSel?2.5:1.5; ctx.setLineDash(isSel?[4,3]:[]); ctx.beginPath(); ctx.arc(X,Y-S2*0.45,S2*0.55,0,7); ctx.stroke(); ctx.setLineDash([]);
+    if(mv==='umher'&&view.s>4){ ctx.fillStyle='#fff'; ctx.font='11px system-ui'; ctx.fillText('↻',X+S2*0.35,Y-S2*0.8); } });
 }
 function label(x,y,t){ t=T(t); ctx.font='12px system-ui'; const w=ctx.measureText(t).width; ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x-w/2-4,y-13,w+8,16); ctx.fillStyle='#fff'; ctx.fillText(t,x-w/2,y); }
 function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -1670,6 +1712,7 @@ function paintAt(p){
 function hitObj(p){
   const c=city();
   for(let i=(c.figuren||[]).length-1;i>=0;i--){ const f=c.figuren[i]; if(Math.hypot(p.x-f.x,p.z-f.z)<Math.max(0.9,8/view.s)) return {kind:'fig',i}; }
+  if(c.dd&&c.map){ const ps=c.map.people||[]; for(let i=ps.length-1;i>=0;i--){ if(Math.hypot(p.x-ps[i].x,p.z-ps[i].z+0.8)<Math.max(1.1,10/view.s)) return {kind:'ddp',i}; } }
   for(let i=c.marken.length-1;i>=0;i--){ const m=c.marken[i];
     if(m.typ==='ausgang'){ if(Math.abs(p.x-m.x)<=(m.w||1)/2+0.3&&Math.abs(p.z-m.z)<=(m.d||1)/2+0.3) return {kind:'mark',i}; }
     else if(Math.hypot(p.x-m.x,p.z-m.z)<Math.max(1,8/view.s)) return {kind:'mark',i};
@@ -1705,7 +1748,7 @@ cv.addEventListener('mousedown',e=>{
     }
     const h=hitObj(p)||hitLine(p); sel=h; selPt=-1; renderRight();
     if(h&&h.kind==='line'){ snapshot(); drag={line:true,pt:-1,ox:p.x,oz:p.z,orig:JSON.parse(JSON.stringify(lines()[h.i].punkte)),moved:false}; }
-    else if(h){ snapshot(); const o=selArr(h.kind)[h.i]; drag={dx:o.x-p.x,dz:o.z-p.z,moved:false}; }
+    else if(h&&h.kind!=='ddp'){ snapshot(); const o=selArr(h.kind)[h.i]; drag={dx:o.x-p.x,dz:o.z-p.z,moved:false}; }
     draw(); return;
   }
   if(tool==='weg'||tool==='mauer'){
@@ -1780,7 +1823,7 @@ cv.addEventListener('wheel',e=>{
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
 },{passive:false});
-function cellInfo(p){ const c=city(); const i=Math.floor(p.x)-c.x0, j=Math.floor(p.z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return ''; const g=GROUND.find(g=>g.c===c.boden[j][i]); const l=LEVELS.find(l=>l.c===c.hoehe[j][i]); return `   ·  ${g?g.n:'?'}  ·  Höhe ${l?l.n:'?'}`; }
+function cellInfo(p){ const c=city(); if(c.dd) return ''; const i=Math.floor(p.x)-c.x0, j=Math.floor(p.z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return ''; const g=GROUND.find(g=>g.c===c.boden[j][i]); const l=LEVELS.find(l=>l.c===c.hoehe[j][i]); return `   ·  ${g?g.n:'?'}  ·  Höhe ${l?l.n:'?'}`; }
 
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
@@ -1842,7 +1885,12 @@ function updateBudget(){
 }
 
 // ---------- checks ----------
-function runChecks(c){
+function ddChecks(c){ const out=[]; const orig=new Set(((c.map||{}).people||[]).map(p=>p.char));
+  (c.figuren||[]).forEach((f,i)=>{ if(!f.design&&orig.has(f.char)) out.push({lvl:'warn',t:T('Diese Figur steht hier schon. Beide sagen dann denselben Text – nimm besser eine andere.'),x:f.x,z:f.z,sel:{kind:'fig',i}});
+    if(!(f.text||'').trim()&&!figMissions(c.name,f).length) out.push({lvl:'warn',t:T('Eine neue Figur sagt nichts'),x:f.x,z:f.z,sel:{kind:'fig',i}}); });
+  if((c.figuren||[]).length+((c.map||{}).people||[]).length>60) out.push({lvl:'err',t:T('Zu viele Figuren an diesem Ort (höchstens etwa 60)')});
+  return out; }
+function runChecks(c){ if(c.dd) return ddChecks(c);
   const out=[]; const add=(lvl,t,x,z,sel)=>out.push({lvl,t,x,z,sel});
   const cell=(x,z)=>{ const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return null; return {g:c.boden[j][i], l:c.hoehe[j][i]}; };
   // loose wall pieces
@@ -1936,6 +1984,9 @@ function renderLeft(){
   if(mode==='welt') return renderWorldLeft(L);
   if(mode==='miss') return renderMissLeft(L);
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
+  const isDD=!!city().dd;
+  if(isDD){ h('Ort aus Dark Dawn'); L.lastChild.insertAdjacentHTML('beforeend',betaTag());
+    L.insertAdjacentHTML('beforeend','<p class="hint">Die Karte bleibt, wie sie ist. Du kannst neue Figuren hinstellen und den Bewohnern sagen, wie sie sich bewegen. Ihre Texte änderst du über Missionen.</p>'); }
   h('Werkzeug');
   const pick=t=>()=>{ if(lineDraft) finishLine(); tool=t; if(t!=='select') sel=null; renderLeft(); renderRight(); draw(); };
   const sb=btn('↖ Auswählen und verschieben',tool==='select',pick('select'),'Dinge anklicken, verschieben und rechts bearbeiten'); sb.className+=' toolsel'; L.appendChild(sb);
@@ -1943,7 +1994,7 @@ function renderLeft(){
    ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
    ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen']]],
    ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
-   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].forEach(([gn,ts])=>{
+   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].filter(g=>!isDD||g[0]==='Leben').forEach(([gn,ts])=>{
     L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
     const g=document.createElement('div'); g.className='grid'; ts.forEach(([t,n,tt])=>g.appendChild(btn(n,tool===t,pick(t),tt))); L.appendChild(g); });
   if(tool==='ground'||tool==='level'){
@@ -2012,6 +2063,7 @@ function renderLeft(){
   if(tool==='ausgang') L.insertAdjacentHTML('beforeend','<p class="hint">Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).</p>');
   h('Prüfung');
   L.insertAdjacentHTML('beforeend','<div id="checks"></div>');
+  if(isDD){ renderChecks(); return; }
   h('Größe der Karte');
   L.insertAdjacentHTML('beforeend','<div class="hint" style="margin:2px 0" title="Wie viel Platz die Stadt im Spiel braucht. Wird der Balken rot, passt sie nicht mehr.">Modell</div><div id="budget"><div id="budgetBar"></div></div><div class="hint" style="margin:6px 0 2px">Texturen</div><div id="budget2" class="budget"><div id="budgetBar2"></div></div><div class="hint" id="budgetTxt"></div>');
   updateBudget();
@@ -2030,12 +2082,25 @@ function renderRight(){
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
   const c=city();
+  if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+'</div>');
+    if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur, um sie zu bearbeiten.'))+'</p>'); return; }
+    if(sel.kind==='ddp'){ const p=(c.map.people||[])[sel.i]; if(!p){ sel=null; return renderRight(); }
+      const pp=PERSON[p.char]||{}; const cur=ddMoveOf(c.e.ort,p.char);
+      R.insertAdjacentHTML('beforeend',`<h3>${esc(T('Bewohner'))}</h3><div class="mfig"><img src="${pp.icon||''}"><span>${esc(pp.model||'?')}<br><small>#${p.char} · ${esc(T('im Spiel'))}: ${esc(T(p.move==='umher'?'läuft umher':p.move==='weg'?'läuft einen Weg':'steht'))}</small></span></div><h3>${esc(T('Bewegung'))}</h3>`);
+      const row=document.createElement('div'); row.className='row';
+      DDMOVES.forEach(([v,n])=>row.appendChild(btn(T(n),cur===v,()=>{ snapshot(); P.ddBewegungen=(P.ddBewegungen||[]).filter(x=>!(x.ort===c.e.ort&&x.char===p.char)); if(v) P.ddBewegungen.push({ort:c.e.ort,char:p.char,bewegung:v}); if(!P.ddBewegungen.length) delete P.ddBewegungen; changed(); renderRight(); })));
+      R.appendChild(row);
+      R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Steht dieselbe Figur mehrmals im Ort, gilt die Bewegung für alle. Was sie sagt, änderst du im Reiter „Missionen“.'))+'</p>');
+      const mb=btn('📜 '+T('Mission mit dieser Figur'),false,()=>{ setMode('miss'); toast(T('Lege einen Schritt an und wähle bei „Figur wählen …“ diesen Ort.')); }); R.appendChild(mb);
+      return; }
+  } else {
   R.insertAdjacentHTML('beforeend','<h3>Stadt</h3>');
   const nm=document.createElement('div'); nm.className='row';
   nm.innerHTML=`<label>Name</label><input id="cityName" value="${esc(c.name)}" style="flex:1">`; R.appendChild(nm);
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
   if(P.staedte.length>1){ const db=btn('Diese Stadt löschen',false,()=>{ if(!db.dataset.sure){ db.dataset.sure=1; db.textContent='Wirklich löschen? Nochmal klicken'; return; } snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); }); R.appendChild(db); }
+  }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
   if(sel.kind==='fig'){
     const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
@@ -2319,7 +2384,7 @@ function renderWorldLeft(L){
 }
 let worldQ='';
 // openCity: switch to the town tab with this town open for building
-function openCity(name){ const i=P.staedte.findIndex(c=>c.name===name); if(i<0) return; cityIdx=i; sel=null; tool='select'; groundDirty=true; setMode('stadt'); fitCity(); refreshAll(); toast(T('Du baust jetzt an')+' „'+name+'“'); }
+function openCity(name){ const i=P.staedte.findIndex(c=>c.name===name); if(i<0) return; ddOrt=null; ddView=null; cityIdx=i; sel=null; tool='select'; groundDirty=true; setMode('stadt'); fitCity(); refreshAll(); toast(T('Du baust jetzt an')+' „'+name+'“'); }
 function worldZielEditor(holder){
   const z=holder.ziel||{typ:'original'};
   const box=document.createElement('div');
@@ -2402,9 +2467,13 @@ function wPos(R,p,after){
 
 // ---------- top bar ----------
 function renderCityBar(){
-  const s=document.getElementById('citySel'); s.innerHTML=P.staedte.map((c,i)=>`<option value="${i}">${esc(c.name)}${i>=6?' · Beta':''}</option>`).join(''); s.value=cityIdx;
+  const s=document.getElementById('citySel');
+  const dd=DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o),n:(((P.ddOrte||[]).find(x=>x.ort==='dd:'+o.area)||{}).figuren||[]).length})).sort((a,b)=>a.t.localeCompare(b.t,'de'));
+  s.innerHTML='<optgroup label="'+esc(T('Deine Städte'))+'">'+P.staedte.map((c,i)=>`<option value="${i}">${esc(c.name)}${i>=6?' · Beta':''}</option>`).join('')+'</optgroup>'
+    +(dd.length?'<optgroup label="'+esc(T('Orte aus Dark Dawn'))+' (Beta)">'+dd.map(o=>`<option value="${o.v}">${esc(o.t)}${o.n?'  ✎'+o.n:''}</option>`).join('')+'</optgroup>':'');
+  s.value=ddOrt||cityIdx;
 }
-document.getElementById('citySel').onchange=e=>{ cityIdx=+e.target.value; sel=null; groundDirty=true; fitCity(); refreshAll(); };
+document.getElementById('citySel').onchange=e=>{ const v=e.target.value; if(v.startsWith('dd:')) return openDD(v); ddOrt=null; ddView=null; cityIdx=+v; sel=null; groundDirty=true; fitCity(); refreshAll(); };
 document.getElementById('cityNew').onclick=()=>{
   mode='stadt'; sel=null; const R=document.getElementById('right');
   R.innerHTML=`<h3>Neue Stadt</h3>
@@ -2418,7 +2487,7 @@ document.getElementById('cityNew').onclick=()=>{
     const name=document.getElementById('ncName').value.trim()||'Neue Stadt';
     if(P.staedte.some(c=>c.name===name)){ toast('Diesen Namen gibt es schon'); return; }
     const w=Math.max(24,Math.min(80,+document.getElementById('ncW').value||64)), h=Math.max(24,Math.min(80,+document.getElementById('ncH').value||64));
-    snapshot(); P.staedte.push(blankPlan(name,w,h)); cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
+    snapshot(); P.staedte.push(blankPlan(name,w,h)); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
 function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); }
@@ -2554,6 +2623,41 @@ function runWorker(op, rom, proj, onLog){
   });
 }
 const runBuild=(rom, proj)=>runWorker('build', rom, proj);
+// ---- map views of Dark Dawn's own places (a worker that keeps the ROM loaded) ----
+const MAPW_SRC = `
+let romBytes=null, ready=null;
+self.onmessage = async (e) => {
+  const d=e.data;
+  try {
+    if (d.op === 'init') {
+      romBytes=d.rom;
+      ready=(async()=>{ const ds=new Blob([d.gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const wasm=await new Response(ds).arrayBuffer(); const go=new Go();
+        const r=new Promise(res=>self.addEventListener('silverdusk-ready',res,{once:true}));
+        const {instance}=await WebAssembly.instantiate(wasm, go.importObject); go.run(instance); await r; })();
+      return;
+    }
+    await ready;
+    const json = await self.silverDusk.ddmap(romBytes, d.area);
+    self.postMessage({id:d.id, json});
+  } catch (err) { self.postMessage({id:d.id, error:String(err)}); }
+};`;
+let mapWorker=null, mapReq=0; const mapWait={}, DDMAPS={};
+async function ddMapLoad(area){
+  if(DDMAPS[area]) return DDMAPS[area];
+  if(!romData) throw T('Die ROM ist nicht geladen');
+  if(!mapWorker){
+    const src=document.getElementById('wasmExec').textContent+'\n'+MAPW_SRC;
+    mapWorker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    mapWorker.onmessage=e=>{ const w=mapWait[e.data.id]; if(!w) return; delete mapWait[e.data.id]; e.data.error!==undefined?w.reject(e.data.error):w.resolve(e.data.json); };
+    const gz=(await engineBytes()).slice(), copy=romData.slice();
+    mapWorker.postMessage({op:'init', gz, rom:copy}, [gz.buffer, copy.buffer]);
+  }
+  const id=++mapReq;
+  const json=await new Promise((resolve,reject)=>{ mapWait[id]={resolve,reject}; mapWorker.postMessage({op:'ddmap', area, id}); });
+  const m=JSON.parse(json); const img=new Image(); img.src='data:image/png;base64,'+m.png; await img.decode().catch(()=>{});
+  m.img=img; delete m.png; DDMAPS[area]=m; return m;
+}
 function romStep(n){ [1,2,3].forEach(k=>document.getElementById('st'+k).classList.toggle('now',k===n)); }
 function romLog(t){ const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function saveBytes(bytes,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes])); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
@@ -2697,7 +2801,7 @@ function figMissions(town,f){ const out=[]; for(const m of missions()) m.schritt
 // places of mission steps: own towns (by name) and Dark Dawn's areas ("dd:69")
 let DDORTE=[];
 function ddPlace(name){ const a=+name.slice(3), o=DDORTE.find(x=>x.area===a); if(!o) return null;
-  const figuren=o.chars.filter(c=>PERSON[c]).map(c=>({id:'c'+c,char:c,text:''}));
+  const figuren=o.chars.filter(c=>PERSON[c]).map(c=>({id:'c'+c,char:c,text:''})).concat(((P.ddOrte||[]).find(x=>x.ort===name)||{figuren:[]}).figuren||[]);
   return {name, label:ddLabel(o), figuren, dd:true}; }
 function ddLabel(o){ const pre=(o.map||'').split('_')[0]; const g=LEUTE.find(g=>g.code===pre); const n=g&&g.orte&&g.orte.length?kulturName(g):(o.map||'?');
   return n+' · '+(o.map||'')+' ('+T('Gebiet')+' '+o.area+')'; }

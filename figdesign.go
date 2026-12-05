@@ -502,6 +502,13 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 			}
 		}
 	}
+	for _, o := range pr.DDOrte {
+		for _, f := range o.Figuren {
+			if f.Design != "" {
+				used[f.Design] = true
+			}
+		}
+	}
 	if len(used) == 0 {
 		return nil
 	}
@@ -545,6 +552,18 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 				return fmt.Errorf("unknown own character %q", f.Design)
 			}
 			pr.Staedte[ci].Figuren[k].Char = n
+		}
+	}
+	for oi := range pr.DDOrte {
+		for k, f := range pr.DDOrte[oi].Figuren {
+			if f.Design == "" {
+				continue
+			}
+			n, ok := char[f.Design]
+			if !ok {
+				return fmt.Errorf("unknown own character %q", f.Design)
+			}
+			pr.DDOrte[oi].Figuren[k].Char = n
 		}
 	}
 	return nil

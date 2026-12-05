@@ -165,3 +165,8 @@ Addresses EU / US.
 - Movement of Dark Dawn's own people: the u32 at +4 of each people row (0 stands, 2 walks around,
   else a script pointer) can simply be rewritten; tested in Harapa (EU and US, after the end of
   the game; on the first visit a cutscene holds everyone still). US field object pointer: 0x207923c.
+- New people in Dark Dawn's places: extended copies of the people tables whose rows stand on the
+  area's map (floor found in its collision), the people getter (function 6) swapped for a stub.
+  Characters from other places load fine. Tested in Harapa, EU and US.
+- Test harness note: a save state keeps the overlay table of the ROM it was made with; an overlay
+  that grew then gets overwritten by the heap. Boot the patched ROM with the save instead.

@@ -33,6 +33,7 @@ type ROM struct {
 	newOvls       []newOvl
 	townTexts     []string // what people in Baukasten towns say (one shared text file)
 	missions      []Mission
+	ddOrte        []DDOrt             // additions to Dark Dawn's own places
 	areaTexts     map[string][]string // texts added to Dark Dawn's own text files (by first file name)
 	items         []gameItem
 }

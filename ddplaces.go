@@ -24,6 +24,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -183,6 +184,29 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 			}
 		}
 	}
+	for _, o := range r.ddOrte {
+		if len(o.Figuren) == 0 {
+			continue
+		}
+		area, err := strconv.Atoi(strings.TrimPrefix(o.Ort, ddPrefix))
+		if err != nil || !strings.HasPrefix(o.Ort, ddPrefix) {
+			return fmt.Errorf("unbekannter Ort %q", o.Ort)
+		}
+		ovl, _, err := r.ddAreaRow(area)
+		if err != nil {
+			return err
+		}
+		if _, ok := byOvl[ovl]; !ok {
+			order = append(order, ovl)
+		}
+		dup := false
+		for _, a := range byOvl[ovl] {
+			dup = dup || a == area
+		}
+		if !dup {
+			byOvl[ovl] = append(byOvl[ovl], area)
+		}
+	}
 	if len(order) == 0 {
 		return nil
 	}
@@ -216,6 +240,22 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			}
 			charIdx[p.Char] = len(people)
 			people = append(people, PlanFigur{ID: fmt.Sprintf("c%d", p.Char), Char: p.Char, X: p.X, Z: p.Z, Dir: gameDirDeg(p.Dir)})
+		}
+	}
+	// new people of these areas (from the project)
+	extraOf := map[int][]int{} // area -> indices into people
+	for _, area := range areas {
+		for _, o := range r.ddOrte {
+			if o.Ort != ddPrefix+strconv.Itoa(area) {
+				continue
+			}
+			for _, f := range o.Figuren {
+				if f.Char < 8 || f.Char >= 0xffff {
+					return fmt.Errorf("Gebiet %d: unbekannte Figur", area)
+				}
+				extraOf[area] = append(extraOf[area], len(people))
+				people = append(people, f)
+			}
 		}
 	}
 	heightOf := map[[2]float64]float64{}
@@ -293,8 +333,24 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		}
 		ents = append(ents, mp.ents...)
 		start = append(start, mp.start...)
+		// new people: their texts as callback cases behind the mission cases
+		for _, k := range extraOf[area] {
+			f := people[k]
+			for _, v := range f.Varianten {
+				if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
+					continue
+				}
+				cases[k] = append(cases[k], mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: msg(v.Text)}}, v.Danach...)})
+			}
+			if strings.TrimSpace(f.Text) != "" {
+				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "msg", A: msg(f.Text)}}})
+			}
+		}
+		if base == -2 {
+			return terr
+		}
 	}
-	if len(cases) == 0 {
+	if len(cases) == 0 && len(extraOf) == 0 {
 		return nil
 	}
 	if len(ents) > 0 && len(d.ents) == 0 {
@@ -413,6 +469,92 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		b, err := a.bytes()
 		return b, at, err
 	}
+	// new people: extended copies of the people tables that lie on the
+	// area's map (tables of other maps of the overlay stay as they are)
+	var oldPe, newPe []uint32
+	for _, area := range areas {
+		ks := extraOf[area]
+		if len(ks) == 0 {
+			continue
+		}
+		folder, err := r.ddAreaFolder(area)
+		if err != nil {
+			return err
+		}
+		col, err := r.LoadCol(folder)
+		if err != nil {
+			return err
+		}
+		var rows, scripts []byte
+		floor := func(x, z float64) float64 {
+			y, _, _ := floorAt(col, x, math.NaN(), z)
+			return y
+		}
+		type pend struct{ row, script int }
+		var fix []pend
+		for _, k := range ks {
+			f := people[k]
+			row := make([]byte, 24)
+			le.PutUint32(row[0:], uint32(f.Char))
+			switch {
+			case len(f.Weg) > 0:
+				pts := [][3]float64{{f.X, floor(f.X, f.Z), f.Z}}
+				for _, q := range f.Weg {
+					pts = append(pts, [3]float64{q[0], floor(q[0], q[1]), q[1]})
+				}
+				wait := f.Warte
+				if wait <= 0 {
+					wait = 60
+				}
+				fix = append(fix, pend{len(rows), len(scripts)})
+				scripts = append(scripts, walkScript(pts, wait)...)
+			case f.Laeuft:
+				le.PutUint32(row[4:], 2)
+			}
+			fxw(row[8:], f.X)
+			fxw(row[12:], floor(f.X, f.Z))
+			fxw(row[16:], f.Z)
+			le.PutUint32(row[20:], planGameDir(f.Dir)|0x10000|0x2000000)
+			rows = append(rows, row...)
+		}
+		sAt := ML.FieldBase + uint32(len(ov))
+		ov = append(ov, scripts...)
+		for _, fx := range fix {
+			le.PutUint32(rows[fx.row+4:], sAt+uint32(fx.script))
+		}
+		for _, t := range d.people {
+			ps := d.peopleRows(t)
+			on := 0
+			for _, p := range ps {
+				if _, _, ok := floorAt(col, p.X, p.Y, p.Z); ok {
+					on++
+				}
+			}
+			if len(ps) > 0 && on*2 < len(ps) {
+				continue
+			}
+			if len(ps)+len(ks) > 64 {
+				return fmt.Errorf("Gebiet %d: zu viele Figuren (höchstens 64 an einem Ort)", area)
+			}
+			oldPe = append(oldPe, t)
+			newPe = append(newPe, ML.FieldBase+uint32(len(ov)))
+			for _, p := range ps {
+				ov = append(ov, d.ov[p.off:p.off+24]...)
+			}
+			ov = append(ov, rows...)
+			term := make([]byte, 24)
+			le.PutUint32(term, 0xffff)
+			ov = append(ov, term...)
+		}
+	}
+	if len(oldPe) > 0 {
+		code, at, err := swapStub(d.getters[1], oldPe, newPe)
+		if err != nil {
+			return err
+		}
+		ov = append(ov, code...)
+		le.PutUint32(ov[d.vt+4*6:], at)
+	}
 	code, at, err := swapStub(d.getters[0], d.events, newEv)
 	if err != nil {
 		return err
@@ -442,7 +584,11 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	}
 	r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
 	r.fixOvl(ovl, uint32(len(ov)), 0, -1)
-	logf("  Gebiet %v: %d Personen mit Missionen", areas, len(persons))
+	n := 0
+	for _, ks := range extraOf {
+		n += len(ks)
+	}
+	logf("  Gebiet %v: %d Personen mit Missionen oder Texten, %d neue Figuren", areas, len(persons), n)
 	return nil
 }
 
@@ -632,4 +778,104 @@ func (r *ROM) setOverlay(id int, ov []byte) error {
 		r.fixOvl(id, uint32(len(ov)), le.Uint32(e[12:]), -1)
 	}
 	return nil
+}
+
+// ddAreaFolder: the map folder of an area (mapdata/flmap/<folder>).
+func (r *ROM) ddAreaFolder(area int) (string, error) {
+	a9, _, err := r.arm9Dec()
+	if err != nil {
+		return "", err
+	}
+	ov0, err := r.overlay(0)
+	if err != nil {
+		return "", err
+	}
+	ro := ML.AreaTab + 12*area
+	if area < 0 || ro+12 > len(a9) {
+		return "", fmt.Errorf("area %d does not exist", area)
+	}
+	mapNr := int(le.Uint16(a9[ro+6:]))
+	if mapNr >= mapCount {
+		return "", fmt.Errorf("area %d has no map", area)
+	}
+	v := int(int32(le.Uint32(ov0[ML.MapTabs[".col"]+4*mapNr:])))
+	if v <= 0 {
+		return "", fmt.Errorf("area %d has no map", area)
+	}
+	n := r.Names[v+mapFileFidBase]
+	if i := strings.LastIndex(n, "/"); i > 0 {
+		n = n[:i]
+	}
+	return strings.TrimPrefix(n, "mapdata/flmap/"), nil
+}
+
+// ddMapPerson: a person who already stands in one of Dark Dawn's places.
+type ddMapPerson struct {
+	Char int     `json:"char"`
+	X    float64 `json:"x"`
+	Z    float64 `json:"z"`
+	Dir  float64 `json:"dir"`
+	Move string  `json:"move"`
+}
+
+type ddMapInfo struct {
+	Area   int           `json:"area"`
+	Folder string        `json:"folder"`
+	PNG    []byte        `json:"png"`
+	Bounds Bounds        `json:"bounds"`
+	People []ddMapPerson `json:"people"`
+}
+
+// ddMapData: a top view of an area's map and the people of the overlay's
+// people tables that stand on it (tables of other maps lie elsewhere).
+func ddMapData(r *ROM, area int) (*ddMapInfo, error) {
+	folder, err := r.ddAreaFolder(area)
+	if err != nil {
+		return nil, err
+	}
+	png, b, err := RenderMapTop(r, folder, 1024)
+	if err != nil {
+		return nil, err
+	}
+	out := &ddMapInfo{Area: area, Folder: folder, PNG: png, Bounds: b}
+	ovl, _, err := r.ddAreaRow(area)
+	if err != nil {
+		return nil, err
+	}
+	d, err := r.loadDDOverlay(ovl)
+	if err != nil {
+		return out, nil
+	}
+	c, err := r.LoadCol(folder)
+	if err != nil {
+		return out, nil
+	}
+	seen := map[[3]int]bool{}
+	for _, t := range d.people {
+		ps := d.peopleRows(t)
+		on := 0
+		for _, p := range ps {
+			if _, _, ok := floorAt(c, p.X, p.Y, p.Z); ok {
+				on++
+			}
+		}
+		if on*2 < len(ps) {
+			continue
+		}
+		for _, p := range ps {
+			k := [3]int{p.Char, int(p.X * 16), int(p.Z * 16)}
+			if p.Char < 8 || seen[k] {
+				continue
+			}
+			seen[k] = true
+			out.People = append(out.People, ddMapPerson{Char: p.Char, X: p.X, Z: p.Z, Dir: gameDirDeg(p.Dir), Move: ddMoveKind(p.Move)})
+		}
+	}
+	return out, nil
+}
+
+// DDOrt: what the project adds to one of Dark Dawn's own places.
+type DDOrt struct {
+	Ort     string      `json:"ort"` // "dd:69"
+	Figuren []PlanFigur `json:"figuren,omitempty"`
 }

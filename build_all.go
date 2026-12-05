@@ -842,6 +842,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			return nil, err
 		}
 		r.missions = pr.Missionen
+		r.ddOrte = pr.DDOrte
 		for i := range pr.Staedte {
 			if i >= len(townSlots) {
 				logf("Stadt %q: noch kein Kartenplatz frei, übersprungen", pr.Staedte[i].Name)

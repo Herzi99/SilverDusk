@@ -7,11 +7,15 @@ package main
 // the player's own computer; the ROM never leaves it.
 
 import (
+	"encoding/json"
 	"fmt"
 	"syscall/js"
 )
 
 func init() { wasmEntry = runWasm }
+
+// wasmROM: the ROM kept loaded for map views (ddmap)
+var wasmROM *ROM
 
 func runWasm() {
 	api := js.Global().Get("Object").New()
@@ -97,6 +101,41 @@ func runWasm() {
 					return
 				}
 				resolve.Invoke(string(d))
+			}()
+			return nil
+		})
+		return js.Global().Get("Promise").New(handler)
+	}))
+	// silverDusk.ddmap(rom, area): top view and people of one of Dark
+	// Dawn's own places (JSON text, picture as base64).
+	api.Set("ddmap", js.FuncOf(func(this js.Value, args []js.Value) any {
+		romJS, area := args[0], args[1].Int()
+		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
+			resolve, reject := pa[0], pa[1]
+			go func() {
+				defer func() {
+					if e := recover(); e != nil {
+						reject.Invoke(fmt.Sprint("Interner Fehler: ", e))
+					}
+				}()
+				if wasmROM == nil {
+					clean := make([]byte, romJS.Get("length").Int())
+					js.CopyBytesToGo(clean, romJS)
+					r, err := LoadROMBytes(clean)
+					if err != nil {
+						reject.Invoke(err.Error())
+						return
+					}
+					useMapLayout(r)
+					wasmROM = r
+				}
+				m, err := ddMapData(wasmROM, area)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				b, _ := json.Marshal(m)
+				resolve.Invoke(string(b))
 			}()
 			return nil
 		})
