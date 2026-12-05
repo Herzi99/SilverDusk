@@ -79,6 +79,13 @@ details.sec{border-top:1px solid var(--line);padding:4px 0}details.sec>summary{c
 textarea.figtext{width:100%;min-height:110px;background:#0006;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit;font-size:13px;resize:vertical}
 #startDlg{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20}
 #startDlg.hide{display:none}
+.spin{width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#startGo:disabled{opacity:.5;cursor:default}
+#startGo{font-size:16px;padding:6px 22px}
+#startDrop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--ink);text-align:center;padding:12px;margin:10px 0}
+#startDrop:hover,#startDrop.over{border-color:var(--gold);background:#ffffff08}
+#startDrop.ok{border-style:solid;border-color:var(--ok)}
 #startLog{background:#0006;border-radius:6px;padding:8px;min-height:40px;max-height:200px;overflow:auto;font-size:12px;white-space:pre-wrap}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(640px,94vw);max-height:90vh;overflow:auto}
 .dlg h2{margin:0 0 8px;font-size:18px;color:var(--gold)}
@@ -137,7 +144,12 @@ small{color:var(--dim)}
   <div class="dlg">
     <h2>Silver Dusk · Stadtbaukasten</h2>
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.</p>
-    <div class="row" id="startPick"><input type="file" id="startFile" accept=".nds"></div>
+    <div id="startPick">
+      <label id="startDrop" for="startFile"><span id="startDropText">ROM hierher ziehen oder klicken, um sie auszuwählen</span><small id="startDropInfo">eine Datei, .nds</small></label>
+      <input type="file" id="startFile" accept=".nds" class="hide">
+      <div class="row" style="justify-content:flex-end"><button id="startGo" class="on" disabled>Weiter</button></div>
+    </div>
+    <div class="row hide" id="startBusy"><span class="spin"></span><span id="startBusyText">Lese Häuser, Figuren und Weltkarte aus der ROM … das dauert etwa eine halbe Minute.</span></div>
     <pre id="startLog"></pre>
   </div>
 </div>
@@ -789,6 +801,8 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"ROM hierher ziehen oder klicken, um sie auszuwählen":"Drag the ROM here or click to choose it","eine Datei, .nds":"one file, .nds","Bitte nur eine ROM ablegen":"Please drop only one ROM","Das ist keine .nds-Datei":"That is not an .nds file",
+"Weiter":"Continue","Lese Häuser, Figuren und Weltkarte aus der ROM … das dauert etwa eine halbe Minute.":"Reading houses, people and the world map from the ROM … this takes about half a minute.",
 "Mehr Städte passen noch nicht ins Spiel":"No more towns fit into the game yet",
 "Brücke: klicke auf das eine Ufer (Esc = Abbruch)":"Bridge: click one bank (Esc = cancel)",
 "Brücke: klicke jetzt auf das andere Ufer":"Bridge: now click the other bank",
@@ -2613,15 +2627,35 @@ async function startApp(){
     gameDataReady(d);
   }catch(err){ startLog('⛔ '+err+'\nÖffne in DawnLab zuerst die ROM (Golden Sun: Dark Dawn, Europa oder USA) und lade diese Seite neu.'); }
 }
-document.getElementById('startFile').onchange=async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  startLog(`${f.name} · ${(f.size/1048576).toFixed(0)} MB`);
-  romData=new Uint8Array(await f.arrayBuffer());
+let startFileObj=null;
+function startChoose(files){
+  const list=[...(files||[])];
+  const drop=document.getElementById('startDrop'), info=document.getElementById('startDropInfo'), txt=document.getElementById('startDropText');
+  if(list.length!==1||!/\.nds$/i.test(list[0].name)){
+    startFileObj=null; drop.classList.remove('ok'); document.getElementById('startGo').disabled=true;
+    txt.textContent=T(list.length>1?'Bitte nur eine ROM ablegen':'Das ist keine .nds-Datei'); info.textContent=T('eine Datei, .nds'); return; }
+  const f=list[0]; startFileObj=f; drop.classList.add('ok');
+  txt.textContent='✓ '+f.name; info.textContent=(f.size/1048576).toFixed(0)+' MB';
+  document.getElementById('startGo').disabled=false;
+}
+document.getElementById('startFile').onchange=e=>startChoose(e.target.files);
+{ const d=document.getElementById('startDrop');
+  d.addEventListener('dragover',e=>{ e.preventDefault(); d.classList.add('over'); });
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{ e.preventDefault(); d.classList.remove('over'); startChoose(e.dataTransfer.files); }); }
+document.getElementById('startGo').onclick=async()=>{
+  const f=startFileObj; if(!f) return;
+  const go=document.getElementById('startGo'), busy=document.getElementById('startBusy');
+  go.disabled=true; document.getElementById('startFile').disabled=true; document.getElementById('startDrop').style.pointerEvents='none'; busy.classList.remove('hide');
+  const t0=Date.now();
   try{
+    romData=new Uint8Array(await f.arrayBuffer());
     const res=await runWorker('data', romData, '', startLog);
     gameDataReady(JSON.parse(res.json));
     document.getElementById('romInfo').textContent=f.name;
-  }catch(err){ startLog('⛔ '+err); }
+  }catch(err){ startLog('⛔ '+err); go.disabled=false; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
+  busy.classList.add('hide');
+  console.log('start data', (Date.now()-t0)/1000);
 };
 document.getElementById('langSel').value=LANG; document.getElementById('langSel').onchange=e=>setLang(e.target.value); setLang(LANG);
 resize();
