@@ -42,6 +42,10 @@ type PlanFigur struct {
 	Design string `json:"design,omitempty"`
 	// Laeuft: walks around near its place instead of standing
 	Laeuft bool `json:"laeuft,omitempty"`
+	// Weg: walks from point to point (starting at its place) and around
+	// again, waiting Warte frames at each point (0: one second)
+	Weg   [][2]float64 `json:"weg,omitempty"`
+	Warte int          `json:"warte,omitempty"`
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.

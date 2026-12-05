@@ -814,7 +814,8 @@ const EN = {
 'Wähle eine Figur und klicke in die Stadt.':'Pick a figure and click in the town.','Suchen …':'Search …','Alle Orte':'All places','Jedes Alter':'Any age',
 'Kind':'Child','Jung':'Young','Mittel':'Middle-aged','Alt':'Old','m / w':'m / f','Mann':'Man','Frau':'Woman','Haare / Kopfbedeckung':'Hair / headwear','alle':'all',
 'schwarz':'black','braun':'brown','blond':'blond','rot':'red','grau':'grey','dunkel':'dark','bunt':'colourful',
-'Aussehen':'Look','Verhalten':'Behaviour','Andere Figur …':'Other figure …','Als eigene Figur gestalten':'Design as own character','Steht':'Stands','Läuft umher':'Walks around',
+'Aussehen':'Look','Verhalten':'Behaviour','Andere Figur …':'Other figure …','Als eigene Figur gestalten':'Design as own character','Steht':'Stands','Fester Weg':'Fixed path','Weg weiterzeichnen':'Continue path','Weg löschen':'Delete path','Pause je Punkt':'Pause per point','Wegpunkte':'waypoints',
+'Klicke Punkt für Punkt in die Stadt. Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg. Vom letzten Punkt geht die Figur zurück zum Start.':'Click point by point in the town. Double-click or Enter = done, Backspace = remove the last point. From the last point the person walks back to the start.','Läuft umher':'Walks around',
 'Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.':'The person walks around near their place and stops when spoken to.',
 'Figur wählen':'Choose a figure','Augen':'Eyes','Eigene Figuren':'Own characters','Neue Figur':'New character','Figur gestalten …':'Design character …','Figur gestalten':'Design a character',
 'Grundform':'Base figure','Gesicht':'Face','Eigenes Gesicht':'Own face','eigenes':'own','Farben':'Colours','Übernehmen':'Apply','Wähle eine Grundform':'Pick a base figure','Diese Figur steht noch in einer Stadt':'This character still stands in a town',
@@ -883,6 +884,7 @@ const ENP = [
  [/^Loses Mauerstück \((\d+) Felder?\) – verbinden oder löschen$/,'Loose piece of wall ($1 cells) – connect or delete it'],
  [/^Nummer (\d+) ist doppelt vergeben$/,'Number $1 is used twice'],
  [/^Figur (\d+)$/,'Person $1'],
+ [/^Figur (\d+): Wegpunkt (\d+) liegt nicht auf begehbarem Boden$/,'Person $1: waypoint $2 is not on walkable ground'],
  [/^Figur (\d+) steht nicht auf begehbarem Boden$/,'Person $1 is not on walkable ground'],
  [/^Figur (\d+) steht in einem Gebäude$/,'Person $1 stands inside a building'],
  [/^Figur (\d+) steht auf Eingang (\d+)$/,'Person $1 stands on entrance $2'],
@@ -1009,7 +1011,7 @@ function setGameData(d){
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
-let figKultur='hrpr', figChar=0, PALS=[], figTab='spiel';
+let figKultur='hrpr', figChar=0, PALS=[], figTab='spiel', figWegEdit=-1;
 const figFilter={q:'',ort:'',alter:'',geschl:'',haar:''};
 const HAAR=[['schwarz','#151515'],['braun','#6b4024'],['blond','#e0c060'],['rot','#c0482a'],['grau','#b8b8b8'],['dunkel','#4a4a4a'],['bunt','linear-gradient(90deg,#c33,#3a3,#33c)']];
 function filteredPeople(f, recolourable){
@@ -1250,6 +1252,13 @@ function drawCity(){
       label(X,Y-Math.max(9,view.s)-4,(ship?'⚓ Anleger ':'Eingang ')+m.id);
     }
   });
+  // walking paths
+  (c.figuren||[]).forEach((f,i)=>{ if(!f.weg||!f.weg.length) return;
+    const pts=[[f.x,f.z]].concat(f.weg); const act=(sel&&sel.kind==='fig'&&sel.i===i)||figWegEdit===i;
+    ctx.save(); ctx.strokeStyle=act?getCss('--sel'):'rgba(255,255,255,.75)'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); pts.forEach((q,k)=>{ const X=sx(q[0]),Y=sy(q[1]); k?ctx.lineTo(X,Y):ctx.moveTo(X,Y); }); ctx.lineTo(sx(f.x),sy(f.z)); ctx.stroke(); ctx.setLineDash([]);
+    f.weg.forEach((q,k)=>{ ctx.fillStyle=act?getCss('--sel'):'#fff'; ctx.beginPath(); ctx.arc(sx(q[0]),sy(q[1]),4,0,7); ctx.fill(); if(act){ ctx.fillStyle='#000'; ctx.font='10px system-ui'; ctx.fillText(k+1,sx(q[0])-3,sy(q[1])+3); } });
+    ctx.restore(); });
   // people
   (c.figuren||[]).forEach((f,i)=>{
     const isSel=sel&&sel.kind==='fig'&&sel.i===i; const X=sx(f.x), Y=sy(f.z), R=Math.max(7,view.s*0.8);
@@ -1369,6 +1378,9 @@ cv.addEventListener('mousedown',e=>{
   if(mode==='welt') return worldDown(e,px,py);
   const p={x:wx(px),z:wz(py)};
   if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
+  if(figWegEdit>=0){ const f=figs()[figWegEdit]; if(!f){ figWegEdit=-1; return; }
+    if(e.detail>=2){ figWegEdit=-1; renderRight(); draw(); return; }
+    snapshot(); f.weg=f.weg||[]; f.weg.push([snapV(p.x),snapV(p.z)]); delete f.laeuft; changed(); renderRight(); return; }
   if(tool==='select'){
     // handles of the selected line first
     if(sel&&sel.kind==='line'){ const l=lines()[sel.i];
@@ -1462,6 +1474,8 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if(mode!=='stadt') return;
+  if(figWegEdit>=0){ if(e.key==='Enter'||e.key==='Escape'){ figWegEdit=-1; renderRight(); draw(); return; }
+    if(e.key==='Backspace'){ const f=figs()[figWegEdit]; if(f&&f.weg&&f.weg.length){ snapshot(); f.weg.pop(); if(!f.weg.length) delete f.weg; changed(); renderRight(); } e.preventDefault(); return; } }
   if(lineDraft){
     if(e.key==='Enter'){ finishLine(); return; }
     if(e.key==='Escape'){ lineDraft=null; draw(); return; }
@@ -1585,6 +1599,7 @@ function runChecks(c){
     for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel'||o.typ==='hafen') continue; if(Math.hypot(o.x-f.x,o.z-f.z)<Math.min(k.w,k.d)*0.4){ add('err',`Figur ${i+1} steht in einem Gebäude`,f.x,f.z,{kind:'fig',i}); break; } }
     for(const m of c.marken) if(m.typ==='eingang'&&Math.hypot(m.x-f.x,m.z-f.z)<1.5) add('err',`Figur ${i+1} steht auf Eingang ${m.id}`,f.x,f.z,{kind:'fig',i});
     if(!figPerson(f)&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
+    (f.weg||[]).forEach((q,k)=>{ const qq=cell(q[0],q[1]); if(!qq||['m','s','k'].includes(qq.g)) add('warn',`Figur ${i+1}: Wegpunkt ${k+1} liegt nicht auf begehbarem Boden`,q[0],q[1],{kind:'fig',i}); });
   });
   if(!worldPlacesFor(c.name).length) add('warn','Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden',c.x0+c.w/2,c.z0+c.h/2);
   const b=budget(c); if(b.model>300||b.tex>128) add('err','Die Karte ist zu groß (siehe Größenanzeige)',c.x0+c.w/2,c.z0+c.h/2);
@@ -1722,10 +1737,23 @@ function renderRight(){
     const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{snapshot(); f.x=+ix.value; changed();}; iz.onchange=()=>{snapshot(); f.z=+iz.value; changed();}; b.appendChild(pr);
     const dr=document.createElement('div'); dr.className='row'; dr.innerHTML=`<label>Blickrichtung</label><input type="range" min="0" max="315" step="45" value="${f.dir||0}" style="flex:1"><span>${f.dir||0}°</span>`;
     const di=dr.querySelector('input'); di.oninput=()=>{ f.dir=+di.value; dr.querySelector('span').textContent=f.dir+'°'; draw(); }; di.onchange=()=>{snapshot(); changed();}; b.appendChild(dr);
+    const mode=f.weg&&f.weg.length?'weg':f.laeuft?'umher':(figWegEdit===sel.i?'weg':'steht');
     const mv=document.createElement('div'); mv.className='row';
-    [[false,T('Steht')],[true,T('Läuft umher')]].forEach(([v,n])=>mv.appendChild(btn(n,!!f.laeuft===v,()=>{ snapshot(); f.laeuft=v||undefined; changed(); renderRight(); })));
+    [['steht',T('Steht')],['umher',T('Läuft umher')],['weg',T('Fester Weg')]].forEach(([v,n])=>mv.appendChild(btn(n,mode===v,()=>{ snapshot();
+      if(v==='steht'){ delete f.laeuft; delete f.weg; figWegEdit=-1; }
+      if(v==='umher'){ f.laeuft=true; delete f.weg; figWegEdit=-1; }
+      if(v==='weg'){ delete f.laeuft; figWegEdit=sel.i; }
+      changed(); renderRight(); draw(); })));
     b.appendChild(mv);
-    if(f.laeuft) b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.')+'</p>');
+    if(mode==='umher') b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.')+'</p>');
+    if(mode==='weg'){
+      if(figWegEdit===sel.i) b.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--gold)">'+T('Klicke Punkt für Punkt in die Stadt. Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg. Vom letzten Punkt geht die Figur zurück zum Start.')+'</p>');
+      else { const r2=document.createElement('div'); r2.className='row'; r2.appendChild(btn(T('Weg weiterzeichnen'),false,()=>{ figWegEdit=sel.i; renderRight(); draw(); })); r2.appendChild(btn(T('Weg löschen'),false,()=>{ snapshot(); delete f.weg; changed(); renderRight(); })); b.appendChild(r2); }
+      const wr=document.createElement('div'); wr.className='row'; const wv=((f.warte||60)/60).toFixed(1);
+      wr.innerHTML=`<label>${T('Pause je Punkt')}</label><input type="range" min="0" max="10" step="0.5" value="${wv}" style="flex:1"><span>${wv} s</span>`;
+      const wi=wr.querySelector('input'); wi.oninput=()=>{ f.warte=Math.max(1,Math.round(+wi.value*60)); wr.querySelector('span').textContent=(+wi.value).toFixed(1)+' s'; }; wi.onchange=()=>{ snapshot(); changed(); }; b.appendChild(wr);
+      b.insertAdjacentHTML('beforeend',`<div class="hint">${(f.weg||[]).length} ${T('Wegpunkte')}</div>`);
+    }
     // text
     const t=sec('Was sagt die Figur?');
     const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';

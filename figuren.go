@@ -23,14 +23,46 @@ import (
 const litActors = 300
 
 // appendActors puts the list of people behind the overlay and lets the
-// getter return it.
-func appendActors(ov []byte, rows []byte) []byte {
+// getter return it. Walking scripts go behind it; their rows hold the
+// script's offset from the end of the list until then.
+func appendActors(ov []byte, rows []byte, scripts []byte) []byte {
 	addr := ML.FieldBase + uint32(len(ov))
 	term := make([]byte, 24)
 	le.PutUint32(term, 0xffff)
-	ov = append(append(ov, rows...), term...)
+	sbase := addr + uint32(len(rows)+len(term))
+	for o := 0; o+24 <= len(rows); o += 24 {
+		if v := le.Uint32(rows[o+4:]); v >= scriptMark {
+			le.PutUint32(rows[o+4:], sbase+v-scriptMark)
+		}
+	}
+	ov = append(append(append(ov, rows...), term...), scripts...)
 	le.PutUint32(ov[litActors:], addr)
 	return ov
+}
+
+const scriptMark = 0x80000000
+
+// walkScript is a person's movement script: 32-byte commands (u32 op, then
+// words), as the game's own walkers use them: 7 walk to x,y,z at a speed,
+// 2 wait until there, 4 stand, 1 wait n frames, 0x19 start again.
+func walkScript(pts [][3]float64, wait int) []byte {
+	cmd := func(op uint32, w ...uint32) []byte {
+		b := make([]byte, 32)
+		le.PutUint32(b, op)
+		for i, v := range w {
+			le.PutUint32(b[4+4*i:], v)
+		}
+		return b
+	}
+	fx := func(v float64) uint32 { return uint32(int32(v * 4096)) }
+	var out []byte
+	for _, p := range pts {
+		out = append(out, cmd(7, fx(p[0]), fx(p[1]), fx(p[2]), 256, 0, 0, 2)...)
+		out = append(out, cmd(2)...)
+		out = append(out, cmd(4)...)
+		out = append(out, cmd(1, uint32(wait))...)
+	}
+	return append(out, cmd(0x19)...)
 }
 
 // wrapMsg breaks a text into lines of at most 34 characters and boxes of
@@ -118,18 +150,30 @@ func ownMessages(strs []*string) []*string {
 
 // townPeople builds the people list and their talk events; the texts go to
 // r.townTexts. It returns the text file number for the area row (0: nobody talks).
-func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int, err error) {
+func (r *ROM) townPeople(pt *planTerr) (rows []byte, scripts []byte, talk []areaEvent, msgNr int, err error) {
 	if len(pt.p.Figuren) > 80 {
-		return nil, nil, 0, errors.New("more than 80 people in one town")
+		return nil, nil, nil, 0, errors.New("more than 80 people in one town")
 	}
 	base := -1
 	for k, f := range pt.p.Figuren {
 		if f.Char < 8 || f.Char >= 0xffff {
-			return nil, nil, 0, errors.New("unknown person")
+			return nil, nil, nil, 0, errors.New("unknown person")
 		}
 		row := make([]byte, 24)
 		le.PutUint32(row[0:], uint32(f.Char))
-		if f.Laeuft {
+		switch {
+		case len(f.Weg) > 0:
+			pts := [][3]float64{{f.X, pt.hcell(f.X, f.Z), f.Z}}
+			for _, q := range f.Weg {
+				pts = append(pts, [3]float64{q[0], pt.hcell(q[0], q[1]), q[1]})
+			}
+			wait := f.Warte
+			if wait <= 0 {
+				wait = 60
+			}
+			le.PutUint32(row[4:], scriptMark+uint32(len(scripts)))
+			scripts = append(scripts, walkScript(pts, wait)...)
+		case f.Laeuft:
 			le.PutUint32(row[4:], 2) // 2: walks around (as in Harapa)
 		}
 		fxw(row[8:], f.X)
@@ -145,7 +189,7 @@ func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int
 		}
 		if base < 0 {
 			if base, err = r.townTextBase(); err != nil {
-				return nil, nil, 0, err
+				return nil, nil, nil, 0, err
 			}
 		}
 		// talk to the k-th person: people take the actor slots from 8 on in
@@ -154,13 +198,13 @@ func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int
 		r.townTexts = append(r.townTexts, wrapMsg(f.Text))
 	}
 	if len(talk) == 0 {
-		return rows, nil, 0, nil
+		return rows, scripts, nil, 0, nil
 	}
 	fid, ok := r.ByName[townTextFile]
 	if !ok {
-		return nil, nil, 0, errors.New("text file for towns missing")
+		return nil, nil, nil, 0, errors.New("text file for towns missing")
 	}
-	return rows, talk, fid - mapFileFidBase, nil
+	return rows, scripts, talk, fid - mapFileFidBase, nil
 }
 
 // writeTownTexts puts the towns' texts into all language versions of the
