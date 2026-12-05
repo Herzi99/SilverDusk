@@ -225,6 +225,7 @@ func (a *App) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	a.routes2(mux)
 	a.routesBuild(mux)
+	a.routesBaukasten(mux)
 	mux.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/i18n.js")
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")

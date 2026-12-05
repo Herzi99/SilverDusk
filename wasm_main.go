@@ -1,0 +1,109 @@
+//go:build js && wasm
+
+package main
+
+// Browser build: the Baukasten calls silverDusk.build(rom, project, log)
+// and gets the finished ROM and an .xdelta patch back. Everything runs on
+// the player's own computer; the ROM never leaves it.
+
+import (
+	"fmt"
+	"syscall/js"
+)
+
+func init() { wasmEntry = runWasm }
+
+func runWasm() {
+	api := js.Global().Get("Object").New()
+	api.Set("build", js.FuncOf(func(this js.Value, args []js.Value) any {
+		romJS, proj, logFn := args[0], args[1].String(), args[2]
+		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
+			resolve, reject := pa[0], pa[1]
+			go func() {
+				defer func() {
+					if e := recover(); e != nil {
+						reject.Invoke(fmt.Sprint("Interner Fehler: ", e))
+					}
+				}()
+				log := func(f string, a ...any) { logFn.Invoke(fmt.Sprintf(f, a...)) }
+				clean := make([]byte, romJS.Get("length").Int())
+				js.CopyBytesToGo(clean, romJS)
+				region := ""
+				switch sha1Hex(clean) {
+				case cleanEUSHA1:
+					region = "EU"
+					log("ROM erkannt: Golden Sun – Die dunkle Dämmerung (Europa)")
+				case cleanUSSHA1:
+					region = "US"
+					log("ROM erkannt: Golden Sun – Dark Dawn (USA, Australien)")
+				default:
+					reject.Invoke("Das ist keine unveränderte ROM von Golden Sun: Dark Dawn. Unterstützt werden genau diese Sicherungen: Europa (SHA-1 " + cleanEUSHA1 + ") und USA/Australien (SHA-1 " + cleanUSSHA1 + ").")
+					return
+				}
+				rom, err := BuildAll(clean, []byte(proj), log)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				log("Patch erstellen …")
+				patch := vcdiffEncode(clean, rom)
+				res := js.Global().Get("Object").New()
+				ra := js.Global().Get("Uint8Array").New(len(rom))
+				js.CopyBytesToJS(ra, rom)
+				pa2 := js.Global().Get("Uint8Array").New(len(patch))
+				js.CopyBytesToJS(pa2, patch)
+				res.Set("region", region)
+				res.Set("rom", ra)
+				res.Set("patch", pa2)
+				log("Fertig: ROM %d MB, Patch %d KB", len(rom)>>20, len(patch)>>10)
+				resolve.Invoke(res)
+			}()
+			return nil
+		})
+		return js.Global().Get("Promise").New(handler)
+	}))
+	// silverDusk.data(rom, log): catalogue pictures and world map for the
+	// Baukasten, made from the player's ROM (JSON text).
+	api.Set("data", js.FuncOf(func(this js.Value, args []js.Value) any {
+		romJS, logFn := args[0], args[1]
+		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
+			resolve, reject := pa[0], pa[1]
+			go func() {
+				defer func() {
+					if e := recover(); e != nil {
+						reject.Invoke(fmt.Sprint("Interner Fehler: ", e))
+					}
+				}()
+				clean := make([]byte, romJS.Get("length").Int())
+				js.CopyBytesToGo(clean, romJS)
+				switch sha1Hex(clean) {
+				case cleanEUSHA1:
+					logFn.Invoke("ROM erkannt: Europa")
+				case cleanUSSHA1:
+					logFn.Invoke("ROM erkannt: USA/Australien")
+				default:
+					reject.Invoke("Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien).")
+					return
+				}
+				logFn.Invoke("Bauteile und Weltkarte lesen …")
+				r, err := LoadROMBytes(clean)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				d, err := BaukastenData(r)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				resolve.Invoke(string(d))
+			}()
+			return nil
+		})
+		return js.Global().Get("Promise").New(handler)
+	}))
+	api.Set("version", "2")
+	js.Global().Set("silverDusk", api)
+	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("silverdusk-ready"))
+	select {}
+}

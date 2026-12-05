@@ -157,6 +157,7 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <button data-t="areas">Map View</button>
 <button data-t="groups">Formations</button>
 <button data-t="maps">Map Editor</button>
+<button onclick="window.open('/baukasten','_blank')" title="Silver Dusk town builder">Baukasten</button>
 <button data-t="models">Models</button>
 <button data-t="music">Music</button>
 <button data-t="text">Text</button>
@@ -266,7 +267,7 @@ function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'
 function setDirty(v){dirty=v;$('dirty').textContent=v?'● unsaved changes':''}
 async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'error');return j}
 setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+document.querySelectorAll('#nav button[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function tab(t){if(!S&&t!=='start'&&t!=='settings'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
 async function browse(id,save){try{const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
