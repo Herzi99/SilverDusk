@@ -30,12 +30,12 @@ type SeqInfo struct {
 }
 
 type StrmInfo struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	FileID   int    `json:"fileId"`
-	Volume   int    `json:"volume"`
-	Rate     int    `json:"rate"`
-	Channels int    `json:"channels"`
+	ID       int     `json:"id"`
+	Name     string  `json:"name"`
+	FileID   int     `json:"fileId"`
+	Volume   int     `json:"volume"`
+	Rate     int     `json:"rate"`
+	Channels int     `json:"channels"`
 	Seconds  float64 `json:"seconds"`
 	infoAt   int
 }
@@ -519,11 +519,11 @@ func SeqToMIDI(f []byte) ([]byte, error) {
 }
 
 type mEv struct {
-	tick   int
-	kind   int
-	a, b   int
-	dur    int
-	order  int
+	tick  int
+	kind  int
+	a, b  int
+	dur   int
+	order int
 }
 
 func MIDIToSeq(m []byte, loop bool) ([]byte, error) {

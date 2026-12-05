@@ -18,29 +18,29 @@ const (
 )
 
 type Enemy struct {
-	ID        int       `json:"id"`
-	Name      string    `json:"name"`
-	Level     int       `json:"level"`
-	LvFlag    int       `json:"lvflag"`
-	HP        int       `json:"hp"`
-	PP        int       `json:"pp"`
-	Atk       int       `json:"atk"`
-	Def       int       `json:"def"`
-	Agi       int       `json:"agi"`
-	Luck      int       `json:"luck"`
-	Turns     int       `json:"turns"`
-	HPRegen   int       `json:"hpregen"`
-	PPRegen   int       `json:"ppregen"`
-	Element   int       `json:"element"`
-	ELv       [4]int    `json:"elv"`
-	Pow       [4]int    `json:"pow"`
-	Res       [4]int    `json:"res"`
-	Attacks   [8]int    `json:"attacks"`
-	AI        [4]int    `json:"ai"`
-	Coins     int       `json:"coins"`
-	Item      int       `json:"item"`
-	Rate      int       `json:"rate"`
-	Exp       int       `json:"exp"`
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Level   int    `json:"level"`
+	LvFlag  int    `json:"lvflag"`
+	HP      int    `json:"hp"`
+	PP      int    `json:"pp"`
+	Atk     int    `json:"atk"`
+	Def     int    `json:"def"`
+	Agi     int    `json:"agi"`
+	Luck    int    `json:"luck"`
+	Turns   int    `json:"turns"`
+	HPRegen int    `json:"hpregen"`
+	PPRegen int    `json:"ppregen"`
+	Element int    `json:"element"`
+	ELv     [4]int `json:"elv"`
+	Pow     [4]int `json:"pow"`
+	Res     [4]int `json:"res"`
+	Attacks [8]int `json:"attacks"`
+	AI      [4]int `json:"ai"`
+	Coins   int    `json:"coins"`
+	Item    int    `json:"item"`
+	Rate    int    `json:"rate"`
+	Exp     int    `json:"exp"`
 }
 
 type Slot struct {
@@ -69,28 +69,28 @@ type Area struct {
 }
 
 type Game struct {
-	rom       *ROM
-	ovEnemy   []byte
-	ovMain    []byte
-	ovNar     []byte
-	arm9      []byte
+	rom        *ROM
+	ovEnemy    []byte
+	ovMain     []byte
+	ovNar      []byte
+	arm9       []byte
 	arm9Params int
-	arm9Dirty bool
-	narDirty  bool
-	narDone   bool
-	L         Layout
-	Region    Region
-	Lang      int
+	arm9Dirty  bool
+	narDirty   bool
+	narDone    bool
+	L          Layout
+	Region     Region
+	Lang       int
 	battleText []string
 	kernelText []string
-	Enemies   []Enemy    `json:"enemies"`
-	Groups    []Group    `json:"groups"`
-	Tables    []EncTable `json:"tables"`
-	Areas     []Area     `json:"areas"`
-	Abilities []string   `json:"abilities"`
-	AbilDesc  []string   `json:"abilityDesc"`
-	Items     []string   `json:"items"`
-	Scenes    []string   `json:"scenes"`
+	Enemies    []Enemy    `json:"enemies"`
+	Groups     []Group    `json:"groups"`
+	Tables     []EncTable `json:"tables"`
+	Areas      []Area     `json:"areas"`
+	Abilities  []string   `json:"abilities"`
+	AbilDesc   []string   `json:"abilityDesc"`
+	Items      []string   `json:"items"`
+	Scenes     []string   `json:"scenes"`
 }
 
 func msgStrings(raw []byte) ([]string, error) {

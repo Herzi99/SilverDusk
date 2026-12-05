@@ -19,9 +19,9 @@ type InstRec struct {
 }
 
 type InstKind struct {
-	Type   uint32 `json:"type"`
-	Name   string `json:"name"`
-	Gap    []byte `json:"-"`
+	Type uint32 `json:"type"`
+	Name string `json:"name"`
+	Gap  []byte `json:"-"`
 }
 
 type InstFile struct {

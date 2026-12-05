@@ -10,13 +10,13 @@ import (
 )
 
 type region struct {
-	lo, hi    int
-	typ       int
-	swav      int
-	swar      int
-	note      int
+	lo, hi     int
+	typ        int
+	swav       int
+	swar       int
+	note       int
 	a, d, s, r int
-	pan       int
+	pan        int
 }
 
 type instrument struct {

@@ -14,10 +14,10 @@ func (r *ROM) arm9Off() int {
 }
 
 type SkipState struct {
-	FastText     bool `json:"fastText"`
-	FastTextOK   bool `json:"fastTextOk"`
-	SkipIntro    bool `json:"skipIntro"`
-	SkipIntroOK  bool `json:"skipIntroOk"`
+	FastText    bool `json:"fastText"`
+	FastTextOK  bool `json:"fastTextOk"`
+	SkipIntro   bool `json:"skipIntro"`
+	SkipIntroOK bool `json:"skipIntroOk"`
 }
 
 func (g *Game) Skips() SkipState {
@@ -68,7 +68,6 @@ func (g *Game) introState() (bool, bool) {
 	}
 	return false, false
 }
-
 
 var narOrig, _ = hex.DecodeString("1c1094e5013081e2a32fa0e1831f62e01c3084e5e11f92e0d000001a")
 var narPatch, _ = hex.DecodeString("0113a0e3301191e5080011e30010a0032c1084053010840534108405")

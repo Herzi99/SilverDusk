@@ -36,10 +36,16 @@ func textCheck(path string) {
 			s2 := t2.texts()
 			ok := s2[3] != nil && *s2[3] == e
 			for i := range strs {
-				if i == 3 { continue }
-				if (strs[i] == nil) != (s2[i] == nil) || (strs[i] != nil && *strs[i] != *s2[i]) { ok = false }
+				if i == 3 {
+					continue
+				}
+				if (strs[i] == nil) != (s2[i] == nil) || (strs[i] != nil && *strs[i] != *s2[i]) {
+					ok = false
+				}
 			}
-			if !ok { fmt.Println("edit roundtrip failed", n) }
+			if !ok {
+				fmt.Println("edit roundtrip failed", n)
+			}
 		}
 		if !bytes.Equal(orig, mine) {
 			bad++

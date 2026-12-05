@@ -6,11 +6,11 @@ import (
 )
 
 const (
-	itemCount  = 278
-	itemSize   = 28
-	abilCount  = 618
-	abilSize   = 12
-	modMarker  = 0xDEC00621
+	itemCount = 278
+	itemSize  = 28
+	abilCount = 618
+	abilSize  = 12
+	modMarker = 0xDEC00621
 )
 
 func blzDecode(raw []byte) ([]byte, error) {

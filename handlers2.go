@@ -2,10 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"math"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -124,7 +124,7 @@ func (a *App) routes2(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/text/set", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			Path    string   `json:"path"`
+			Path    string    `json:"path"`
 			Strings []*string `json:"strings"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

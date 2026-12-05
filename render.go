@@ -68,17 +68,17 @@ type texImg struct {
 }
 
 type material struct {
-	tex       *texImg
-	diffuse   color.NRGBA
-	repS      bool
-	repT      bool
-	flipS     bool
-	flipT     bool
-	alpha     float64
-	scaleS    float64
-	scaleT    float64
-	texName   string
-	palName   string
+	tex     *texImg
+	diffuse color.NRGBA
+	repS    bool
+	repT    bool
+	flipS   bool
+	flipT   bool
+	alpha   float64
+	scaleS  float64
+	scaleT  float64
+	texName string
+	palName string
 }
 
 type vtx struct {
@@ -716,7 +716,10 @@ func renderProj(tris []tri, size int, tr func(v vtx) (float64, float64, float64)
 	for i := range zb {
 		zb[i] = math.Inf(-1)
 	}
-	type sv struct{ x, y, z, s, t float64; c color.NRGBA }
+	type sv struct {
+		x, y, z, s, t float64
+		c             color.NRGBA
+	}
 	for _, t := range tris {
 		var p [3]sv
 		for i, v := range t.v {
