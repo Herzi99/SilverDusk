@@ -114,23 +114,86 @@ small{color:var(--dim)}
 .foecell:hover{border-color:var(--gold)}.foecell.on{border-color:var(--gold);background:#5a442388}
 .foecell img{width:48px;height:48px;flex:none}
 .boss{color:var(--warn);font-weight:700;font-size:10px}
+
+/* ===== look (theme) ===== */
+:root{--bg:#141218;--panel:#1e1a22;--panel2:#2a2430;--line:#3c3344;--ink:#f3ead9;--dim:#a99db0;
+  --gold:#e9b955;--gold2:#bf852a;--sel:#ffd56a;--warn:#f08a5d;--ok:#79c98a;--accent:#8fb3ff;--beta:#b48cff;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif}
+html,body{background:var(--bg)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#ffffff1c;border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:#ffffff33}
+button,select,input{border-radius:8px;transition:border-color .12s,background .12s,box-shadow .12s}
+button:hover{border-color:var(--gold);background:#352d3b}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:linear-gradient(180deg,#5d4524,#4a361c);border-color:var(--gold);color:#fff;box-shadow:inset 0 0 0 1px #ffd56a22}
+button:disabled{opacity:.45;cursor:default}
+#top{height:56px;gap:12px;padding:0 14px;background:linear-gradient(180deg,#2a2331,#1c1821);border-bottom:1px solid #00000080;box-shadow:0 2px 12px #0009;position:relative;z-index:5}
+#top h1{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--gold);letter-spacing:.6px;display:flex;align-items:baseline;gap:8px;margin-right:6px}
+#top h1 .logo{font-size:18px;filter:drop-shadow(0 0 6px #e9b95577)}
+#top h1 small{font-family:system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+#main{top:56px}
+.tabs{display:inline-flex;gap:2px;background:#0000004d;border:1px solid var(--line);border-radius:11px;padding:3px}
+.tabs button{border:none;background:transparent;border-radius:8px;padding:6px 14px;color:var(--dim)}
+.tabs button:hover{background:#ffffff10;color:var(--ink)}
+.tabs button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1406;font-weight:700;box-shadow:0 2px 8px #e9b9553d}
+.tgroup{display:inline-flex;gap:0}.tgroup button{border-radius:0}.tgroup button:first-child{border-radius:8px 0 0 8px}.tgroup button:last-child{border-radius:0 8px 8px 0;border-left:none}
+button.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1406;font-weight:700;border:1px solid #ffdc8a;padding:6px 16px;box-shadow:0 2px 10px #e9b95540}
+button.primary:hover{filter:brightness(1.08);background:linear-gradient(180deg,var(--gold),var(--gold2))}
+.ddwrap{position:relative}
+.ddmenu{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #000a;padding:6px;z-index:30;display:flex;flex-direction:column;gap:2px}
+.ddmenu button{border:none;background:transparent;text-align:left;padding:7px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.ddmenu button:hover{background:#ffffff12}
+.ddmenu button small{font-size:11px}
+#left,#right{background:linear-gradient(180deg,#201b25,#19161d);padding:12px}
+#left{width:262px}#right{width:300px}
+#view{background:radial-gradient(ellipse at center,#1a1720,#0d0b10)}
+h3{font-family:var(--serif);font-size:13px;letter-spacing:.8px;color:var(--gold);text-transform:none;font-weight:600;margin:16px 0 7px;display:flex;align-items:center;gap:6px}
+h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.tgl{font-size:11px;color:var(--dim);margin:8px 0 3px;text-transform:uppercase;letter-spacing:1px}
+.grid{gap:5px}
+.grid button,.grid3 button{padding:6px 6px}
+.toolsel{width:100%;margin-bottom:2px}
+#left p.hint,.tip{background:#ffffff07;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:7px 9px;line-height:1.45}
+.hint{line-height:1.45}
+.list{border-radius:8px;background:#0000002a}
+.list div.on{background:linear-gradient(90deg,#5d4524,#5d452400)}
+.pcell{border-radius:8px}.pcell:hover{border-color:#e9b95566}
+.dlg{background:linear-gradient(180deg,#26202b,#1d1922);border-radius:14px;box-shadow:0 20px 60px #000c;border-color:#4a3f53}
+.dlg h2{font-family:var(--serif);font-size:21px}
+#romDlg,#pickDlg,#figDlg,#foeDlg,#mfDlg,#ddmDlg,#helpDlg{backdrop-filter:blur(3px)}
+#status{border-radius:8px;background:#000000b0;border:1px solid #ffffff14}
+#toast{border-radius:10px;background:#1d1922f0;border:1px solid var(--gold);box-shadow:0 6px 20px #000a;padding:8px 16px}
+.mstep{border-radius:12px;background:linear-gradient(180deg,#241f29,#1f1b24);box-shadow:0 2px 10px #0006}
+.beta{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#b48cff22;color:#d9c8ff;border:1px solid #b48cff70;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
+#helpDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:25}
+#helpDlg.hide{display:none}
+#helpDlg .dlg{width:min(820px,96vw)}
+.htabs{display:flex;gap:4px;margin:4px 0 12px;flex-wrap:wrap}
+.hbody{line-height:1.55;font-size:14px}
+.hbody h4{font-family:var(--serif);color:var(--gold);font-size:15px;margin:14px 0 4px}
+.hbody ol,.hbody ul{margin:4px 0 8px;padding-left:22px}.hbody li{margin:3px 0}
+.hbody code{background:#0006;border-radius:4px;padding:1px 5px;font-size:12.5px}
+.steps{display:flex;gap:8px;margin:10px 0}.steps div{flex:1;background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--dim)}.steps b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.steps div.now{border-color:var(--gold);color:var(--ink)}
 </style>
 </head>
 <body>
 <div id="top">
-  <h1>Silver Dusk · Baukasten</h1>
-  <span class="tabs"><button id="tabStadt" class="on">Stadt</button> <button id="tabWelt">Weltkarte</button> <button id="tabMiss">Missionen</button></span>
+  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small></h1>
+  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">🏘 Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">🗺 Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">📜 Missionen</button></span>
   <span id="cityBar">
-    <select id="citySel"></select>
+    <select id="citySel" title="Welche Stadt du gerade baust"></select>
     <button id="cityNew" title="Neue Stadt anlegen">+ Neue Stadt</button>
   </span>
   <span class="sp"></span>
-  <button id="romBtn" class="on" title="Aus deiner eigenen ROM das Spiel mit deinen Städten bauen">🎮 ROM bauen</button>
-  <button id="undo" title="Rückgängig (Strg+Z)">↶</button>
-  <button id="redo" title="Wiederholen (Strg+Y)">↷</button>
-  <button id="save" title="Projekt als Datei speichern">💾 Projekt speichern</button>
-  <button id="copy" title="Projekt in die Zwischenablage kopieren (falls Speichern nicht geht)">📋</button>
-  <button id="load">📂 Laden</button>
+  <span class="tgroup"><button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button></span>
+  <span class="ddwrap"><button id="projBtn" title="Projekt speichern oder laden">📁 Projekt ▾</button>
+    <div id="projMenu" class="ddmenu hide">
+      <button id="save">💾 Projekt speichern<small>Lädt eine .json-Datei herunter. Damit arbeitest du später weiter.</small></button>
+      <button id="load">📂 Projekt laden<small>Eine gespeicherte .json-Datei öffnen.</small></button>
+      <button id="copy">📋 In die Zwischenablage<small>Falls das Herunterladen nicht klappt.</small></button>
+    </div></span>
+  <button id="helpBtn" title="Hilfe: erste Schritte, Patch weitergeben, Beta-Funktionen">❓ Hilfe</button>
+  <button id="romBtn" class="primary" title="Aus deiner eigenen ROM das Spiel mit deinen Städten bauen">🎮 Spiel bauen</button>
   <select id="langSel" title="Sprache / Language"><option value="de">DE</option><option value="en">EN</option></select>
   <input type="file" id="file" accept=".json" class="hide">
 </div>
@@ -179,6 +242,14 @@ small{color:var(--dim)}
     <div class="row"><button id="ddmClose">Fertig</button><span class="hint" id="ddmHint"></span></div>
   </div>
 </div>
+<div id="helpDlg" class="hide">
+  <div class="dlg">
+    <h2>Hilfe</h2>
+    <div class="htabs" id="helpTabs"></div>
+    <div class="hbody" id="helpBody"></div>
+    <div class="row" style="margin-top:12px"><button id="helpClose" class="on">Schließen</button></div>
+  </div>
+</div>
 <div id="pickDlg" class="hide">
   <div class="dlg wide">
     <h2>Figur wählen</h2>
@@ -217,15 +288,16 @@ small{color:var(--dim)}
 <div id="romDlg" class="hide">
   <div class="dlg">
     <h2>Spiel bauen</h2>
+    <div class="steps"><div class="now" id="st1"><b>1 · ROM wählen</b>deine eigene, unveränderte Sicherung</div><div id="st2"><b>2 · Bauen</b>dauert etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch zum Weitergeben, ROM zum Spielen</div></div>
     <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>, unverändert. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
-    <div class="row"><button id="romGo" class="on" disabled>Bauen</button><button id="romClose">Schließen</button></div>
+    <div class="row"><button id="romGo" class="primary" disabled>Bauen</button><button id="romClose">Schließen</button></div>
     <pre id="romLog"></pre>
     <div class="row hide" id="romOut">
-      <button id="romSave" class="on">💾 ROM speichern (.nds)</button>
-      <button id="patchSave">📦 Patch speichern (.xdelta)</button>
+      <button id="patchSave" class="primary">📦 Patch speichern (.xdelta)</button>
+      <button id="romSave">💾 ROM speichern (.nds)</button>
     </div>
-    <p class="hint">Den Patch kann man weitergeben: Jeder wendet ihn mit xdelta, Delta Patcher oder Rom Patcher JS auf seine eigene ROM derselben Fassung an (der EU-Patch passt nur auf die EU-ROM, der US-Patch nur auf die US-ROM). Die ROM selbst bitte nicht weitergeben. Braucht etwa 1,5 GB Arbeitsspeicher im Browser und rund eine Minute.</p>
+    <p class="hint tip">Weitergeben darfst du nur den <b>Patch</b>. Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ❓ Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
   </div>
 </div>
 <script type="text/plain" id="wasmExec">// Copyright 2018 The Go Authors. All rights reserved.
@@ -810,6 +882,63 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Baukasten":"Builder",
+"Werkzeuge":"Tools",
+"Ansicht":"View",
+"Ort suchen …":"Search place …",
+"Einen neuen Ort auf die Karte setzen, der in eine deiner Städte führt":"Put a new place on the map that leads into one of your towns",
+"Eine Brücke über einen Fluss legen: Anfang und Ende anklicken":"Lay a bridge across a river: click its start and end",
+"🏘 Stadt":"🏘 Town",
+"🗺 Weltkarte":"🗺 World map",
+"📜 Missionen":"📜 Missions",
+"Eigene Städte bauen: Boden, Häuser, Wege, Figuren":"Build your own towns: ground, houses, paths, people",
+"Orte auf der Weltkarte setzen, verbinden und Brücken bauen":"Place and link spots on the world map, build bridges",
+"Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln":"Main and side missions with talks, battles and riddles",
+"Welche Stadt du gerade baust":"The town you are building",
+"📁 Projekt ▾":"📁 Project ▾",
+"Projekt speichern oder laden":"Save or open a project",
+"💾 Projekt speichern":"💾 Save project",
+"Lädt eine .json-Datei herunter. Damit arbeitest du später weiter.":"Downloads a .json file to carry on with later.",
+"📂 Projekt laden":"📂 Open project",
+"Eine gespeicherte .json-Datei öffnen.":"Open a saved .json file.",
+"📋 In die Zwischenablage":"📋 Copy to clipboard",
+"Falls das Herunterladen nicht klappt.":"In case downloading does not work.",
+"❓ Hilfe":"❓ Help",
+"Hilfe: erste Schritte, Patch weitergeben, Beta-Funktionen":"Help: getting started, sharing the patch, beta features",
+"🎮 Spiel bauen":"🎮 Build game",
+"Hilfe":"Help",
+"Schließen":"Close",
+"1 · ROM wählen":"1 · Pick ROM",
+"deine eigene, unveränderte Sicherung":"your own unchanged dump",
+"2 · Bauen":"2 · Build",
+"dauert etwa eine Minute":"takes about a minute",
+"3 · Speichern":"3 · Save",
+"Patch zum Weitergeben, ROM zum Spielen":"patch to share, ROM to play",
+"Weitergeben darfst du nur den":"Share only the",
+"Patch":"patch",
+". Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ❓ Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.":". Players need their own ROM of the same version (EU patch only for the EU ROM, US patch only for the US ROM) and apply the patch with Rom Patcher JS, Delta Patcher or xdelta. More under ❓ Help → Sharing. Building needs about 1.5 GB of memory in the browser.",
+"↖ Auswählen und verschieben":"↖ Select and move",
+"Dinge anklicken, verschieben und rechts bearbeiten":"Click things, move them and edit them on the right",
+"Gelände":"Terrain",
+"Wege und Plätze":"Paths and squares",
+"Bauen":"Build",
+"Übergänge":"Ways in and out",
+"Leben":"Life",
+"🏠 Gebäude":"🏠 Building",
+"Bodenart malen: Sand, Gras, Wasser …":"Paint the ground: sand, grass, water …",
+"Felder anheben oder absenken":"Raise or lower cells",
+"Einen Weg Punkt für Punkt legen":"Lay a path point by point",
+"Einen runden Platz anlegen":"Make a round square",
+"Häuser und Gegenstände aus dem Katalog setzen":"Place houses and objects from the catalogue",
+"Eine Stadtmauer ziehen":"Draw a town wall",
+"Einen Brunnen setzen":"Place a fountain",
+"Wo Matthew ankommt":"Where Matthew arrives",
+"Ankunft mit dem Schiff":"Arrival by ship",
+"Wo Matthew die Stadt verlässt":"Where Matthew leaves the town",
+"Bewohner hinstellen und ihnen Texte geben":"Place people and give them lines",
+"Wie viel Platz die Stadt im Spiel braucht. Wird der Balken rot, passt sie nicht mehr.":"How much room the town takes in the game. When the bar turns red it no longer fits.",
+"Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.":"Still being tested: works in our tests but not checked everywhere yet. Please report problems.",
+"Figuren gibt es aus deinen Städten und aus den Orten von Dark Dawn, zum Beispiel einen Bewohner von Harapa.":"People can come from your towns or from Dark Dawn's own places, for example someone in Harapa.",
 "Bewohner aus Dark Dawn":"People from Dark Dawn","Bewegung einstellen …":"Set how they move …","Bewohner aus Dark Dawn bewegen":"Move people from Dark Dawn","Ort":"Place","Fertig":"Done","Wie im Spiel":"As in the game","Steht":"Stands","Läuft umher":"Walks around","läuft umher":"walks around","läuft einen Weg":"walks a path","steht":"stands","Klicke auf eine Person und wähle, wie sie sich bewegt. Steht dieselbe Figur mehrmals im Ort, gilt es für alle.":"Click a person and choose how they move. If the same person stands in the place more than once, it applies to all of them.",
 "Deine Städte":"Your towns","Orte aus Dark Dawn":"Places from Dark Dawn","Gebiet":"area","Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.":"People from Dark Dawn: when no mission step is open they keep saying their own text. If the same person stands in the place more than once, all of them give the mission.",
 "Alle Merker für Missionen sind vergeben (etwa 1500 Schritte)":"All story flags for missions are used up (about 1500 steps)",
@@ -1032,6 +1161,8 @@ const EN = {
 'Weltkarte: Orte …':'World map: places …',
 };
 const ENP = [
+ [/^(.*) · Beta$/,(m,a)=>a+' · Beta'],
+ [/^Orte aus Dark Dawn \(Beta\)$/,'Places from Dark Dawn (beta)'],
  [/^Felder, höchstens 80 × 80\. Städte im Projekt: (\d+) von (\d+)\.$/,'cells, at most 80 × 80. Towns in the project: $1 of $2.'],
  [/^(\s*)(.*): Ort (\d+) \(Modell (.*)\) führt in Gebiet (\d+), Eingang (\d+)$/,'$1$2: place $3 (model $4) leads into area $5, entrance $6'],
  [/^Weltkarte: neue Orte …$/,'World map: new places …'],
@@ -1265,7 +1396,7 @@ function figIcon(f){ if(f.design){ const d=figDesign(f.design); return d?designP
 function figPerson(f){ if(f.design){ const d=figDesign(f.design); return d?PERSON[d.base]:null; } return PERSON[f.char]; }
 const CODE_NAMES={tprn:'Tuaparang', mut:'Matthew', caris:'Karis'};
 function kulturName(g){
-  if(g.orte&&g.orte.length) return g.orte.map(o=>NAMES[o]||o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', ');
+  if(g.orte&&g.orte.length) return g.orte.map(o=>NAMES[o]?T(NAMES[o]):o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', ');
   if(!g.code) return T('Einzelne Figuren');
   return CODE_NAMES[g.code]||T('Weitere')+' ('+g.code+')';
 }
@@ -1806,10 +1937,15 @@ function renderLeft(){
   if(mode==='miss') return renderMissLeft(L);
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   h('Werkzeug');
-  const g=document.createElement('div'); g.className='grid';
-  [['select','↖ Auswählen'],['ground','🖌 Boden'],['level','⛰ Höhe'],['place','🏠 Bauen'],['weg','〰 Weg'],['mauer','▬ Mauer'],['platz','◯ Platz'],['brunnen','⛲ Brunnen'],['eingang','● Eingang'],['anleger','⚓ Anleger'],['ausgang','▭ Ausgang'],['figur','👤 Figur']]
-    .forEach(([t,n])=>g.appendChild(btn(n,tool===t,()=>{ if(lineDraft) finishLine(); tool=t; if(t!=='select') sel=null; renderLeft(); renderRight(); draw();})));
-  L.appendChild(g);
+  const pick=t=>()=>{ if(lineDraft) finishLine(); tool=t; if(t!=='select') sel=null; renderLeft(); renderRight(); draw(); };
+  const sb=btn('↖ Auswählen und verschieben',tool==='select',pick('select'),'Dinge anklicken, verschieben und rechts bearbeiten'); sb.className+=' toolsel'; L.appendChild(sb);
+  [['Gelände',[['ground','🖌 Boden','Bodenart malen: Sand, Gras, Wasser …'],['level','⛰ Höhe','Felder anheben oder absenken']]],
+   ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
+   ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen']]],
+   ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
+   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].forEach(([gn,ts])=>{
+    L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
+    const g=document.createElement('div'); g.className='grid'; ts.forEach(([t,n,tt])=>g.appendChild(btn(n,tool===t,pick(t),tt))); L.appendChild(g); });
   if(tool==='ground'||tool==='level'){
     h(tool==='ground'?'Bodenart':'Höhenstufe');
     const gg=document.createElement('div'); gg.style.display='grid'; gg.style.gap='4px';
@@ -1874,10 +2010,10 @@ function renderLeft(){
   if(tool==='eingang') L.insertAdjacentHTML('beforeend','<p class="hint">Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.</p>');
   if(tool==='anleger') L.insertAdjacentHTML('beforeend','<p class="hint">Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.</p>');
   if(tool==='ausgang') L.insertAdjacentHTML('beforeend','<p class="hint">Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).</p>');
-  h('Größe der Karte');
-  L.insertAdjacentHTML('beforeend','<div class="hint" style="margin:2px 0">Modell</div><div id="budget"><div id="budgetBar"></div></div><div class="hint" style="margin:6px 0 2px">Texturen</div><div id="budget2" class="budget"><div id="budgetBar2"></div></div><div class="hint" id="budgetTxt"></div>');
   h('Prüfung');
   L.insertAdjacentHTML('beforeend','<div id="checks"></div>');
+  h('Größe der Karte');
+  L.insertAdjacentHTML('beforeend','<div class="hint" style="margin:2px 0" title="Wie viel Platz die Stadt im Spiel braucht. Wird der Balken rot, passt sie nicht mehr.">Modell</div><div id="budget"><div id="budgetBar"></div></div><div class="hint" style="margin:6px 0 2px">Texturen</div><div id="budget2" class="budget"><div id="budgetBar2"></div></div><div class="hint" id="budgetTxt"></div>');
   updateBudget();
 }
 function colorRow(o,key,title){
@@ -2150,13 +2286,14 @@ function worldMove(e,px,py){
 }
 function worldUp(){ if(wpan){wpan=null; return;} if(wdrag){ if(!wdrag.moved) undoS.pop(); wdrag=null; renderWorldRight(document.getElementById('right')); } }
 function renderWorldLeft(L){
-  L.innerHTML='<h3>Weltkarte</h3>';
+  L.innerHTML='<h3>Werkzeuge</h3>';
+  const nb=btn('★ Neuen Ort setzen',addMode,()=>{addMode=!addMode; brMode=0; renderWorldLeft(L); draw();},'Einen neuen Ort auf die Karte setzen, der in eine deiner Städte führt'); nb.className+=' toolsel'; L.appendChild(nb);
+  const bb=btn('🌉 Brücke bauen'+betaTag(),brMode>0,()=>{ brMode=brMode?0:1; brA=null; addMode=false; renderWorldLeft(L); draw(); },'Eine Brücke über einen Fluss legen: Anfang und Ende anklicken'); bb.className+=' toolsel'; L.appendChild(bb);
+  L.insertAdjacentHTML('beforeend','<h3>Ansicht</h3>');
   const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label style="min-width:0"><input type="checkbox" ${allowMove?'checked':''}> Orte verschieben erlauben</label>`;
   r.querySelector('input').onchange=e=>{allowMove=e.target.checked;}; L.appendChild(r);
   const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label style="min-width:0"><input type="checkbox" ${showBridges?'checked':''}> Brücken zeigen</label>`;
   r2.querySelector('input').onchange=e=>{showBridges=e.target.checked; draw();}; L.appendChild(r2);
-  L.appendChild(btn('★ Neuen Ort setzen',addMode,()=>{addMode=!addMode; brMode=0; renderWorldLeft(L); draw();}));
-  L.appendChild(btn('🌉 Brücke bauen',brMode>0,()=>{ brMode=brMode?0:1; brA=null; addMode=false; renderWorldLeft(L); draw(); }));
   if(bridges().length){ L.insertAdjacentHTML('beforeend','<h3>Eigene Brücken</h3>'); const bl=document.createElement('div'); bl.className='list';
     bridges().forEach((b,k)=>{ const d=document.createElement('div'); if(wsel&&wsel.br===k) d.className='on'; d.innerHTML=`🌉 ${T('Brücke')} ${k+1} <span class="tag" style="margin-left:auto;font-size:10px;color:var(--dim)">${brLen(b).toFixed(1)}</span>`;
       d.onclick=()=>{ wsel={br:k}; wview.x+=viewEl.clientWidth/2-WX((b.ax+b.bx)/2); wview.y+=viewEl.clientHeight/2-WY((b.az+b.bz)/2); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; bl.appendChild(d); });
@@ -2168,7 +2305,9 @@ function renderWorldLeft(L){
    <div class="row"><span class="dot" style="background:${CATCOL.neu}"></span>neuer Ort (★)</div>
    <p class="hint">Linke Maus auf einem Ort = auswählen und ziehen. Auf freier Fläche ziehen = Karte verschieben, Mausrad = zoomen.</p>
    <h3>Orte</h3>`);
-  const list=document.createElement('div'); list.className='list';
+  const q=document.createElement('input'); q.placeholder='Ort suchen …'; q.style.width='100%'; q.style.marginBottom='6px'; q.value=worldQ; L.appendChild(q);
+  const list=document.createElement('div'); list.className='list'; list.style.maxHeight='calc(100vh - 560px)'; list.style.minHeight='160px';
+  q.oninput=()=>{ worldQ=q.value; const t=worldQ.trim().toLowerCase(); [...list.children].forEach(d=>d.classList.toggle('hide',!!t&&!d.textContent.toLowerCase().includes(t))); };
   const items=WELT.inst.filter(i=>catOf(i)==='ort').map(i=>({k:{idx:i.idx},n:placeName(i),c:CATCOL.ort}));
   P.welt.neu.forEach((p,k)=>items.push({k:{neu:k},n:'★ '+(p.label||'Neuer Ort'),c:CATCOL.neu}));
   items.sort((a,b)=>a.n.localeCompare(b.n,'de'));
@@ -2176,8 +2315,9 @@ function renderWorldLeft(L){
     if(wsel&&((it.k.idx!==undefined&&wsel.idx===it.k.idx)||(it.k.neu!==undefined&&wsel.neu===it.k.neu))) d.className='on';
     d.onclick=()=>{ wsel=it.k; const p=it.k.neu!==undefined?P.welt.neu[it.k.neu]:instPos(WELT.inst.find(x=>x.idx===it.k.idx)); wview.x+=viewEl.clientWidth/2-WX(p.x); wview.y+=viewEl.clientHeight/2-WY(p.z); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); };
     list.appendChild(d); }
-  L.appendChild(list);
+  L.appendChild(list); if(worldQ) q.oninput();
 }
+let worldQ='';
 // openCity: switch to the town tab with this town open for building
 function openCity(name){ const i=P.staedte.findIndex(c=>c.name===name); if(i<0) return; cityIdx=i; sel=null; tool='select'; groundDirty=true; setMode('stadt'); fitCity(); refreshAll(); toast(T('Du baust jetzt an')+' „'+name+'“'); }
 function worldZielEditor(holder){
@@ -2262,7 +2402,7 @@ function wPos(R,p,after){
 
 // ---------- top bar ----------
 function renderCityBar(){
-  const s=document.getElementById('citySel'); s.innerHTML=P.staedte.map((c,i)=>`<option value="${i}">${esc(c.name)}</option>`).join(''); s.value=cityIdx;
+  const s=document.getElementById('citySel'); s.innerHTML=P.staedte.map((c,i)=>`<option value="${i}">${esc(c.name)}${i>=6?' · Beta':''}</option>`).join(''); s.value=cityIdx;
 }
 document.getElementById('citySel').onchange=e=>{ cityIdx=+e.target.value; sel=null; groundDirty=true; fitCity(); refreshAll(); };
 document.getElementById('cityNew').onclick=()=>{
@@ -2281,10 +2421,79 @@ document.getElementById('cityNew').onclick=()=>{
     snapshot(); P.staedte.push(blankPlan(name,w,h)); cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
-function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); refreshAll(); }
+function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); }
 document.getElementById('tabMiss').onclick=()=>setMode('miss');
 document.getElementById('tabStadt').onclick=()=>setMode('stadt');
 document.getElementById('tabWelt').onclick=()=>setMode('welt');
+const projMenu=document.getElementById('projMenu');
+document.getElementById('projBtn').onclick=e=>{ e.stopPropagation(); projMenu.classList.toggle('hide'); };
+document.addEventListener('click',e=>{ if(!e.target.closest('.ddwrap')) projMenu.classList.add('hide'); });
+projMenu.addEventListener('click',e=>{ if(e.target.closest('button')) projMenu.classList.add('hide'); });
+// ---- help ----
+const BETA_TIP='Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.';
+function betaTag(){ return '<span class="beta" title="'+BETA_TIP+'">Beta</span>'; }
+const HELP=[
+ ['start','🚀 Erste Schritte',`<h4>So entsteht dein Mod</h4><ol>
+<li><b>Stadt</b>: Lege eine Stadt an und gestalte sie mit den Werkzeugen links (Boden, Höhe, Wege, Gebäude, Figuren). Rechts bearbeitest du, was du angeklickt hast.</li>
+<li><b>Weltkarte</b>: Setze einen Ort auf die Karte oder nimm einen vorhandenen und lege fest, in welche deiner Städte er führt.</li>
+<li><b>Missionen</b>: Erzähle deine Geschichte mit Gesprächen, Kämpfen und Rätseln, mit Belohnungen.</li>
+<li><b>🎮 Spiel bauen</b>: Aus deiner eigenen ROM entsteht das fertige Spiel und ein Patch zum Weitergeben.</li></ol>
+<h4>Gut zu wissen</h4><ul>
+<li>Dein Projekt wird im Browser zwischengespeichert. Sichere es trotzdem regelmäßig über <b>📁 Projekt → Projekt speichern</b>.</li>
+<li>Unter „Prüfung“ (links bzw. rechts) steht, was noch fehlt oder im Spiel Probleme machen würde. Ein Klick darauf zeigt die Stelle.</li>
+<li>Rückgängig: Strg+Z, wiederholen: Strg+Y. Rechte Maustaste ziehen verschiebt die Ansicht, das Mausrad zoomt.</li></ul>`],
+ ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur den <b>Patch</b> (<code>SilverDusk_EU.xdelta</code> oder <code>SilverDusk_US.xdelta</code>) aus „🎮 Spiel bauen“. Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p>
+<h4>Was Spieler brauchen</h4><ol>
+<li>Ihre eigene, unveränderte Sicherung von Golden Sun: Dark Dawn in <b>derselben Fassung</b> wie der Patch (EU-Patch → europäische ROM, US-Patch → ROM aus USA/Australien).</li>
+<li>Ein Patch-Programm, zum Beispiel <b>Rom Patcher JS</b> (läuft im Browser, nichts installieren), Delta Patcher (Windows) oder xdelta.</li>
+<li>In Rom Patcher JS: links die ROM wählen, darunter den Patch, dann „Apply patch“. Heraus kommt die fertige .nds-Datei für Emulator oder Flashkarte.</li></ol>
+<p>Spieler brauchen <b>weder DawnLab noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
+<h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
+<h4>DawnLab oder Browser?</h4><p>Den Baukasten kannst du als einzelne HTML-Datei im Browser öffnen oder in DawnLab. Das Ergebnis ist gleich. In DawnLab legt der Bau ROM und Patch neben die geöffnete ROM.</p>`],
+ ['beta','🧪 Beta-Funktionen',`<p>Mit ${'<span class="beta">Beta</span>'} markierte Funktionen laufen in unseren Tests im Emulator, sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich.</p><ul>
+<li><b>Brücken auf der Weltkarte</b>: getestet an einer Stelle.</li>
+<li><b>Stadtplätze 7 bis 12</b>: in der EU-Fassung geprüft, in der US-Fassung noch nicht alle.</li>
+<li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
+<li><b>Bewohner aus Dark Dawn bewegen</b>: geprüft in Harapa.</li></ul>
+<p>In Arbeit und noch nicht im Baukasten: Gruppengespräche im Menü, Gruppe läuft auf der Weltkarte mit, Dungeon-Editor.</p>`],
+ ['keys','⌨ Tasten',`<ul><li><b>Strg+Z / Strg+Y</b>: rückgängig / wiederholen</li><li><b>Entf</b>: Ausgewähltes löschen · <b>Strg+D</b>: kopieren · <b>R</b> oder Mausrad beim Bauen: drehen</li>
+<li><b>Umschalt + Ziehen</b> beim Malen: Rechteck füllen</li><li>Wege und Mauern: <b>Doppelklick</b> oder <b>Enter</b> = fertig, <b>Rücktaste</b> = letzter Punkt weg, <b>Esc</b> = abbrechen</li>
+<li><b>Rechte Maustaste ziehen</b>: Ansicht verschieben · <b>Mausrad</b>: zoomen</li></ul>`]];
+const HELP_EN=[
+ ['start','🚀 Getting started',`<h4>How your mod comes together</h4><ol>
+<li><b>Town</b>: create a town and shape it with the tools on the left (ground, height, paths, buildings, people). On the right you edit whatever you clicked.</li>
+<li><b>World map</b>: place a new spot on the map or take an existing one and choose which of your towns it leads into.</li>
+<li><b>Missions</b>: tell your story with talks, battles and riddles, with rewards.</li>
+<li><b>🎮 Build game</b>: your own ROM becomes the finished game plus a patch to share.</li></ol>
+<h4>Good to know</h4><ul>
+<li>Your project is kept in the browser. Still save it now and then with <b>📁 Project → Save project</b>.</li>
+<li>“Checks” lists what is missing or would cause trouble in the game. Click an entry to see the spot.</li>
+<li>Undo: Ctrl+Z, redo: Ctrl+Y. Drag with the right mouse button to move the view, the mouse wheel zooms.</li></ul>`],
+ ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patch</b> (<code>SilverDusk_EU.xdelta</code> or <code>SilverDusk_US.xdelta</code>) from “🎮 Build game”. Never share the ROM itself.</p>
+<h4>What players need</h4><ol>
+<li>Their own unchanged dump of Golden Sun: Dark Dawn in the <b>same version</b> as the patch (EU patch → European ROM, US patch → USA/Australia ROM).</li>
+<li>A patching tool, for example <b>Rom Patcher JS</b> (runs in the browser, nothing to install), Delta Patcher (Windows) or xdelta.</li>
+<li>In Rom Patcher JS: pick the ROM, then the patch, then “Apply patch”. Out comes the finished .nds file for an emulator or flash card.</li></ol>
+<p>Players need <b>neither DawnLab nor this builder</b>. Only you need them, to build.</p>
+<h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
+<h4>DawnLab or browser?</h4><p>You can open the builder as a single HTML file in the browser or inside DawnLab. The result is the same; in DawnLab the build puts ROM and patch next to the opened ROM.</p>`],
+ ['beta','🧪 Beta features',`<p>Features marked <span class="beta">Beta</span> work in our emulator tests but have not been checked in every place and version yet. Try them and test your game well afterwards.</p><ul>
+<li><b>Bridges on the world map</b>: tested in one spot.</li>
+<li><b>Town slots 7 to 12</b>: checked in the EU version, not all of them in the US version yet.</li>
+<li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
+<li><b>Moving people from Dark Dawn</b>: checked in Harapa.</li></ul>
+<p>In progress, not in the builder yet: party talks from the menu, the party following Matthew on the world map, a dungeon editor.</p>`],
+ ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
+<li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
+<li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
+let helpTab='start';
+function openHelp(tab){ if(tab) helpTab=tab; const tb=document.getElementById('helpTabs'); tb.innerHTML='';
+  const H=LANG==='en'?HELP_EN:HELP;
+  tb.innerHTML=''; H.forEach(([k,n])=>tb.appendChild(btn(n,helpTab===k,()=>openHelp(k))));
+  document.getElementById('helpBody').innerHTML=H.find(h=>h[0]===helpTab)[2];
+  document.getElementById('helpDlg').classList.remove('hide'); }
+document.getElementById('helpBtn').onclick=()=>openHelp();
+document.getElementById('helpClose').onclick=()=>document.getElementById('helpDlg').classList.add('hide');
 document.getElementById('undo').onclick=undo; document.getElementById('redo').onclick=redo;
 document.getElementById('save').onclick=()=>{
   const blob=new Blob([JSON.stringify(P,null,1)],{type:'application/json'}); const a=document.createElement('a');
@@ -2345,12 +2554,14 @@ function runWorker(op, rom, proj, onLog){
   });
 }
 const runBuild=(rom, proj)=>runWorker('build', rom, proj);
+function romStep(n){ [1,2,3].forEach(k=>document.getElementById('st'+k).classList.toggle('now',k===n)); }
 function romLog(t){ const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function saveBytes(bytes,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes])); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
   document.getElementById('romPick').classList.toggle('hide', APP||!!romData);
   if(romData) document.getElementById('romGo').disabled=false;
+  romStep(romData||APP?2:1);
   if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent='DawnLab baut das Spiel aus der geöffneten ROM (sie muss unverändert sein) und legt ROM und Patch daneben ab.'; }
 };
 document.getElementById('romClose').onclick=()=>document.getElementById('romDlg').classList.add('hide');
@@ -2358,7 +2569,7 @@ document.getElementById('romFile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   document.getElementById('romInfo').textContent=`${f.name} · ${(f.size/1048576).toFixed(0)} MB`;
   romData=new Uint8Array(await f.arrayBuffer());
-  document.getElementById('romGo').disabled=false;
+  document.getElementById('romGo').disabled=false; romStep(2);
 };
 document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
@@ -2372,12 +2583,12 @@ document.getElementById('romGo').onclick=async()=>{
       const r=await fetch('/api/bk/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)});
       const j=await r.json(); (j.log||[]).forEach(romLog);
       if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
-      romLog('Gespeichert: '+j.rom); romLog('Patch: '+j.patch); toast('Fertig gebaut');
+      romLog('Gespeichert: '+j.rom); romLog('Patch: '+j.patch); romStep(3); toast('Fertig gebaut');
     } else {
       if(!romData) throw 'Bitte zuerst die ROM wählen';
       romLog('Motor starten …');
       const res=await runBuild(romData, JSON.stringify(P));
-      built=res; document.getElementById('romOut').classList.remove('hide'); toast('Fertig gebaut');
+      built=res; document.getElementById('romOut').classList.remove('hide'); romStep(3); toast('Fertig gebaut');
     }
   }catch(err){ romLog('⛔ '+err); }
   go.disabled=false;
@@ -2527,7 +2738,7 @@ function renderMissLeft(L){
     L.appendChild(box); L.appendChild(btn(haupt?T('+ Hauptmission'):T('+ Nebenmission'),false,()=>newMission(haupt))); };
   sec('Hauptmissionen',true); sec('Nebenmissionen',false);
   L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Hauptmissionen erzählen deine Geschichte weiter, Nebenmissionen sind freiwillig. Im Spiel funktionieren beide gleich.')+'</p>');
-  L.insertAdjacentHTML('beforeend',`<h3>${T('Bewohner aus Dark Dawn')}</h3>`);
+  L.insertAdjacentHTML('beforeend',`<h3>${T('Bewohner aus Dark Dawn')}${betaTag()}</h3>`);
   const n=(P.ddBewegungen||[]).length;
   L.appendChild(btn('🚶 '+T('Bewegung einstellen …')+(n?` <span class="tag">${n}</span>`:''),false,()=>ddMoveDlg()));
 }
@@ -2557,6 +2768,7 @@ function ddMoveDlg(start){
 function renderMissRight(R){
   R.insertAdjacentHTML('beforeend','<h3>'+T('So funktioniert es')+'</h3>');
   R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Jeder Schritt gehört zu einer Figur in einer deiner Städte. Ist der Schritt dran, sagt die Figur seinen Text. Bei „Reden“ ist der Schritt damit erledigt, bei „Kampf“ folgt der Kampf: Gewinnt Matthew, ist der Schritt erledigt und er steht wieder vor der Figur. Verliert er, steht er auch wieder dort und kann es noch einmal versuchen.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Figuren gibt es aus deinen Städten und aus den Orten von Dark Dawn, zum Beispiel einen Bewohner von Harapa.')+betaTag()+'</p>');
   R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Bei „Rätsel“ stellt die Figur eine Frage, und Matthew muss die richtige Person in der Stadt finden. Belohnungen (Münzen, ein Gegenstand) bekommt er, wenn der Schritt erledigt ist. Der Gegenstand kommt in Matthews Tasche; ist sie voll, geht er verloren.')+'</p>');
   R.insertAdjacentHTML('beforeend','<p class="hint">'+T('„Nach Dark Dawn“: Die Mission beginnt erst, wenn das Spiel einmal durchgespielt ist.')+'</p>');
   R.insertAdjacentHTML('beforeend','<h3>'+T('Prüfung')+'</h3>');
@@ -2663,7 +2875,7 @@ function pickStepFig(s,onlyTown,apply){
   cs.innerHTML=''; cs.disabled=!!onlyTown;
   const add=(par,v,t)=>{ if(onlyTown&&v!==onlyTown) return; const o=document.createElement('option'); o.value=v; o.textContent=t; if(v===s.stadt) o.selected=true; par.appendChild(o); };
   const g1=document.createElement('optgroup'); g1.label=T('Deine Städte'); P.staedte.forEach(c=>add(g1,c.name,c.name)); if(g1.children.length) cs.appendChild(g1);
-  const g2=document.createElement('optgroup'); g2.label=T('Orte aus Dark Dawn');
+  const g2=document.createElement('optgroup'); g2.label=T('Orte aus Dark Dawn')+' (Beta)';
   DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o)})).sort((a,b)=>a.t.localeCompare(b.t,'de')).forEach(x=>add(g2,x.v,x.t));
   if(g2.children.length) cs.appendChild(g2);
   if(!placeOf(cs.value)) cs.value=P.staedte[0].name;

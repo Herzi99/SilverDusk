@@ -50,3 +50,12 @@ cp web/baukasten.html docs/baukasten/index.html
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.
+
+## Sharing a mod
+"🎮 Build game" gives a ROM to play and an `.xdelta` patch. Only the patch is shared. Players
+apply it to their own unchanged dump of the same version (EU patch → European ROM, US patch →
+USA/Australia ROM) with Rom Patcher JS, Delta Patcher or xdelta; they need neither DawnLab nor
+the builder. Build once per version to offer both.
+
+Features marked **Beta** in the builder (bridges, town slots 7–12, missions and movement in
+Dark Dawn's own places) work in emulator tests but are not yet checked in every place and version.
