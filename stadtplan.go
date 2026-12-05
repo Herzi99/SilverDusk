@@ -894,6 +894,9 @@ func (t *planTerr) planProps() []propSpec {
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append([]string(nil), kGroundTex...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
 		}
+		if b.src == "hrpr_town_1a" {
+			ps2.RoofY = b.gy + 2
+		}
 
 		if c, ok := parseHex(o.Wand); ok {
 			ps2.Tint = append(ps2.Tint, texTint{kWallTex, c})

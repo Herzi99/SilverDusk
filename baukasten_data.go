@@ -90,6 +90,10 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 		farbe := false
 		seen := map[string]bool{}
 		var texList []string
+		var trim *roofTrim
+		if b.src == "hrpr_town_1a" {
+			trim = newRoofTrim(src, sel, b.gy+2)
+		}
 		for _, tr := range src.Tris {
 			if tr.mat == nil || (len(ok) > 0 && !ok[tr.mat.texName]) || skip[tr.mat.texName] {
 				continue
@@ -97,6 +101,10 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 			w := triWorld(tr)
 			cc := centroid(w)
 			if !sel.has(cc.X, cc.Z) || (b.src != "urgo_town" && cc.Y < b.gy-0.4) {
+				continue
+			}
+			var keep bool
+			if w, keep = trim.apply(tr.mat.texName, w); !keep {
 				continue
 			}
 			key := b.src + "/" + tr.mat.texName

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"image/color"
 	"math"
+	"strings"
 )
 
 type propSpec struct {
@@ -25,6 +26,8 @@ type propSpec struct {
 	// BlockW, BlockD: half sizes of a turned blocking rectangle
 	BlockW, BlockD float64
 	Tint           []texTint // multiply vertex colours of these textures
+	// RoofY > 0: trim roof parts above this source height to the walls
+	RoofY float64
 }
 
 func (a *App) pasteProps(folder string, props []propSpec) error {
@@ -66,6 +69,10 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 			dx, dz := (v.X-p.Anchor.X)*sc, (v.Z-p.Anchor.Z)*sc
 			return Vec{p.At.X + dx*cs + dz*sn, p.At.Y + (v.Y-p.Anchor.Y)*sc, p.At.Z - dx*sn + dz*cs}
 		}
+		var trim *roofTrim
+		if p.RoofY > 0 {
+			trim = newRoofTrim(src, p.Sel, p.RoofY)
+		}
 		byMat := map[int]*meshPart{}
 		var mats []int
 		for _, t := range src.Tris {
@@ -74,6 +81,10 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 			}
 			w := triWorld(t)
 			if cc := centroid(w); !p.Sel.has(cc.X, cc.Z) || (p.UseMin && cc.Y < p.MinY) {
+				continue
+			}
+			var keep bool
+			if w, keep = trim.apply(t.mat.texName, w); !keep {
 				continue
 			}
 			mp := byMat[t.matID]
@@ -140,4 +151,66 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 	}
 	a.rom.SaveCol(folder, c)
 	return nil
+}
+
+// Roof trim for the Kalay houses: in the source town the roof terraces
+// (ledges, roof floor, roof jars) reach about two units over to the next
+// building. Cut out alone, those parts hang in the air, so above roofY they
+// are kept only over the house's own walls (and squeezed onto them).
+var roofTrimTex = map[string]bool{"hrp_dansa01": true, "hrp_jimen05": true, "hrp_obj02": true}
+
+func isHouseWallTex(t string) bool {
+	for _, p := range []string{"hrp_wall", "hrp_tile", "hrp_arch", "hrp_ph_gate"} {
+		if strings.HasPrefix(t, p) {
+			return true
+		}
+	}
+	return false
+}
+
+type roofTrim struct {
+	box   pieceSel // footprint of the walls (source xz)
+	roofY float64  // source height from which the trim applies
+}
+
+// newRoofTrim finds the wall footprint of the piece sel in src.
+func newRoofTrim(src *MapModel, sel pieceSel, roofY float64) *roofTrim {
+	t := &roofTrim{box: pieceSel{math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)}, roofY: roofY}
+	for _, tr := range src.Tris {
+		if tr.mat == nil || !isHouseWallTex(tr.mat.texName) {
+			continue
+		}
+		w := triWorld(tr)
+		if cc := centroid(w); !sel.has(cc.X, cc.Z) || cc.Y < roofY-3 {
+			continue
+		}
+		for _, v := range w {
+			t.box.X0, t.box.Z0 = math.Min(t.box.X0, v.X), math.Min(t.box.Z0, v.Z)
+			t.box.X1, t.box.Z1 = math.Max(t.box.X1, v.X), math.Max(t.box.Z1, v.Z)
+		}
+	}
+	if t.box.X0 > t.box.X1 {
+		return nil
+	}
+	return t
+}
+
+// apply returns the triangle to use (false: leave it out).
+func (t *roofTrim) apply(tex string, w [3]Vec) ([3]Vec, bool) {
+	if t == nil || !roofTrimTex[tex] {
+		return w, true
+	}
+	cc := centroid(w)
+	if cc.Y < t.roofY {
+		return w, true
+	}
+	const m = 0.15
+	if cc.X < t.box.X0-m || cc.X > t.box.X1+m || cc.Z < t.box.Z0-m || cc.Z > t.box.Z1+m {
+		return w, false
+	}
+	for k := range w {
+		w[k].X = math.Min(math.Max(w[k].X, t.box.X0), t.box.X1)
+		w[k].Z = math.Min(math.Max(w[k].Z, t.box.Z0), t.box.Z1)
+	}
+	return w, true
 }
