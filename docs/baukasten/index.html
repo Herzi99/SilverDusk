@@ -59,7 +59,9 @@ h3:first-child{margin-top:0}
 .dlg.wide{width:min(900px,96vw)}
 .fdcols{display:flex;gap:16px}.fdleft{flex:1;min-width:0}.fdright{width:330px}
 .fdprev{background:#ffffff10;border-radius:8px;display:flex;justify-content:center;padding:6px}
-.fdprev img{width:192px;height:192px;image-rendering:pixelated}
+.fdprev{position:relative}.fdprev img#fdPrev{width:192px;height:192px;image-rendering:pixelated}
+.fdface{position:absolute;right:6px;bottom:6px;text-align:center}.fdface img{width:45px;height:81px;image-rendering:pixelated;border-radius:4px;background:#0004}.fdface small{display:block;font-size:10px}
+.pgrid.faces{grid-template-columns:repeat(8,1fr);max-height:170px}.pgrid.faces img{image-rendering:pixelated}
 .fdrow{display:flex;align-items:center;gap:6px;margin:3px 0}.fdrow .sw{width:22px;height:22px;border-radius:4px;border:1px solid #0006}
 .fdrow input[type=color]{width:40px;height:24px;border:none;background:none;padding:0}
 .pcell small{display:block;font-size:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -122,9 +124,12 @@ small{color:var(--dim)}
         <select id="fdKultur" style="width:100%"></select>
         <div class="pgrid" id="fdBase"></div>
         <p class="hint">Die Grundform bestimmt Körper und Frisur.</p>
+        <h3>Gesicht</h3>
+        <div class="row"><select id="fdFaceK" style="flex:1"></select><button id="fdFaceOwn">Eigenes Gesicht</button></div>
+        <div class="pgrid faces" id="fdFaces"></div>
       </div>
       <div class="fdright">
-        <div class="fdprev"><img id="fdPrev"></div>
+        <div class="fdprev"><img id="fdPrev"><div class="fdface"><img id="fdFaceImg"><small id="fdFaceLbl"></small></div></div>
         <h3>Farben</h3>
         <div id="fdCols"></div>
         <p class="hint">Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.</p>
@@ -787,7 +792,7 @@ const EN = {
 '(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
 // people
 'Figur':'Person','Eigene Figuren':'Own characters','Neue Figur':'New character','Figur gestalten …':'Design character …','Figur gestalten':'Design a character',
-'Grundform':'Base figure','Farben':'Colours','Übernehmen':'Apply','Wähle eine Grundform':'Pick a base figure','Diese Figur steht noch in einer Stadt':'This character still stands in a town',
+'Grundform':'Base figure','Gesicht':'Face','Eigenes Gesicht':'Own face','eigenes':'own','Farben':'Colours','Übernehmen':'Apply','Wähle eine Grundform':'Pick a base figure','Diese Figur steht noch in einer Stadt':'This character still stands in a town',
 'Die Grundform bestimmt Körper und Frisur.':'The base figure sets body and hair style.',
 'Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.':'Each row is a colour group of the figure (hair, skin, clothes …). The shading is kept. In the game the figure can use the colours of its palette; the preview shows exactly those.',
 'Eigene Figuren baust du aus einer Figur des Spiels: Grundform wählen, Farben von Haaren, Haut und Kleidung ändern. Doppelklick = bearbeiten.':'Own characters start from a figure of the game: pick the base, change the colours of hair, skin and clothes. Double-click = edit.',
@@ -1038,16 +1043,20 @@ function blankPlan(name,w,h){
 // Figures of the GBA games that Dark Dawn does not have, 30 years older
 // (base figures in Dark Dawn's character numbers)
 function GBA_FIGUREN(){ return [
-  {id:'gba_hammet',name:'Meister Hammet',base:359,farben:{0:'#6b5e55',2:'#6a3d9a',1:'#3e2358',6:'#d8b060'}},
-  {id:'gba_layana',name:'Lady Layana',base:343,farben:{1:'#8c2a2a',2:'#9c2040',4:'#5a1020',6:'#3a0810',3:'#a0503a',5:'#c88a6a'}},
+  {id:'gba_hammet',name:'Meister Hammet',base:359,farben:{4:'#5e524a',5:'#7a6a5e',1:'#6a3d9a',0:'#3e2358',7:'#d8b060'}},
+  {id:'gba_layana',name:'Lady Layana',base:343,farben:{5:'#a0503a',3:'#9c2040',6:'#7a1a30',8:'#3a0810',1:'#c8a050',7:'#b08a30'}},
   {id:'gba_hama',name:'Hama',base:675,farben:{1:'#9a70d8'}},
-  {id:'gba_faran',name:'Faran',base:345,farben:{0:'#a08050',3:'#2e5a8c',4:'#8a6a20',2:'#d8cfa0'}},
-  {id:'gba_iodem',name:'Iodem',base:715,farben:{0:'#5a1a1a',3:'#8a2a20',6:'#c8a040',4:'#b08a30'}},
-  {id:'gba_puelle',name:'Puelle',base:618,farben:{0:'#6a2020',1:'#803028',5:'#401010',3:'#d05a28',2:'#8c8a9c'}}
+  {id:'gba_faran',name:'Faran',base:345,farben:{0:'#a08050',1:'#d8cfa0',3:'#8a6a20',4:'#2e5a8c',5:'#1e3a6c',8:'#5a4020'}},
+  {id:'gba_iodem',name:'Iodem',base:715,farben:{0:'#5a1a1a',1:'#8a2a20',7:'#b08a30',8:'#c8a040'}},
+  {id:'gba_puelle',name:'Puelle',base:618,farben:{5:'#d0502a',0:'#5a2a24',6:'#7a3a30',4:'#3a1a18',2:'#5a3a30',7:'#4a2a24'}}
 ]; }
 // projects from before 6.12.: character numbers were one too high
 function migrateProject(q){
   if(!q.version||q.version<2){ for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(f.char) f.char-=1; q.version=2; }
+  if(q.version<3){ // colour groups changed (9 instead of 7): templates anew, own designs keep their base only
+    const tpl=GBA_FIGUREN(); q.figurDesigns=(q.figurDesigns||[]).map(d=>tpl.find(t=>t.id===d.id)||Object.assign(d,{farben:{}}));
+    for(const t of tpl) if(!q.figurDesigns.some(d=>d.id===t.id)) q.figurDesigns.push(t);
+    q.version=3; }
   if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
   return q;
 }
@@ -1058,7 +1067,7 @@ function defaultProject(){
     if (m.typ==='ausgang') m.ziel = {typ:'welt', ort:80};
     delete m.area; delete m.ent;
   }
-  return {version:2, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
+  return {version:3, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
     orte:{80:{label:'Kalay', ziel:{typ:'stadt', stadt:'Kalay', eingang:1}}, 81:{label:'Kalay (Hafen)', ziel:{typ:'stadt', stadt:'Kalay', eingang:2}}},
     neu:[]
   }};
@@ -2043,6 +2052,9 @@ function openDesigner(id){
   const cur=PERSON[fdWork.base];
   LEUTE.forEach(g=>{ if(!g.leute.some(p=>p.pal>=0)) return; const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(cur&&cur.kultur===g.code) o.selected=true; sl.appendChild(o); });
   sl.onchange=()=>fdRender();
+  const fk=document.getElementById('fdFaceK'); fk.innerHTML='';
+  LEUTE.forEach(g=>{ if(!g.leute.some(p=>p.face)) return; const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); const fp=PERSON[fdWork.face||fdWork.base]; if(fp&&fp.kultur===g.code) o.selected=true; fk.appendChild(o); });
+  fk.onchange=()=>fdRender();
   document.getElementById('fdDel').classList.toggle('hide',!id);
   document.getElementById('figDlg').classList.remove('hide');
   fdRender();
@@ -2052,6 +2064,10 @@ function fdRender(){
   const grid=document.getElementById('fdBase'); grid.innerHTML='';
   if(g) g.leute.filter(p=>p.pal>=0).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(fdWork.base===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
     b.onclick=()=>{ if(fdWork.base!==p.char){ fdWork.base=p.char; fdWork.farben={}; } fdRender(); }; grid.appendChild(b); });
+  const fg=LEUTE.find(x=>x.code===document.getElementById('fdFaceK').value), fgrid=document.getElementById('fdFaces'); fgrid.innerHTML='';
+  if(fg) fg.leute.filter(q=>q.face).forEach(q=>{ const b=document.createElement('button'); b.className='pcell'+((fdWork.face||0)===q.char?' on':''); b.title=q.model; b.innerHTML=`<img src="${q.face}">`;
+    b.onclick=()=>{ fdWork.face=q.char===fdWork.base?0:q.char; fdRender(); }; fgrid.appendChild(b); });
+  const fp=PERSON[fdWork.face||fdWork.base]; document.getElementById('fdFaceImg').src=fp&&fp.face?fp.face:''; document.getElementById('fdFaceLbl').textContent=fdWork.face?T('Gesicht'):T('eigenes');
   const p=PERSON[fdWork.base], box=document.getElementById('fdCols'); box.innerHTML='';
   (p&&p.farben||[]).forEach((c,k)=>{
     const row=document.createElement('div'); row.className='fdrow'; const now=fdWork.farben[k]||'';
@@ -2066,6 +2082,7 @@ function fdRender(){
 }
 function fdPreview(){ const tmp=Object.assign({},fdWork,{id:'_prev'}); delete designImgs['_prev'];
   designPreview(tmp, img=>{ document.getElementById('fdPrev').src=img.src; }); const p=PERSON[fdWork.base]; if(p&&!document.getElementById('fdPrev').src) document.getElementById('fdPrev').src=p.icon; }
+document.getElementById('fdFaceOwn').onclick=()=>{ fdWork.face=0; fdRender(); };
 document.getElementById('fdClose').onclick=()=>document.getElementById('figDlg').classList.add('hide');
 document.getElementById('fdOk').onclick=()=>{
   fdWork.name=document.getElementById('fdName').value.trim()||T('Neue Figur');

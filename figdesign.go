@@ -28,7 +28,7 @@ type FigDesign struct {
 	Farben map[string]string `json:"farben,omitempty"` // colour group (index) -> new colour "#rrggbb"
 }
 
-const figGroups = 7
+const figGroups = 9
 
 // faceRect is the face area of the atlas (with eyes and mouth below it).
 var faceRects = [][4]int{{0, 0, 30, 54}, {0, 54, 16, 84}}
@@ -417,6 +417,8 @@ func buildDesign(r *ROM, d FigDesign) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// colour groups of the base figure (as the editor shows them)
+	groups, _ := colourGroups(m.pix)
 	if d.Face > 0 && d.Face != d.Base {
 		f, err := loadModelTex(r, d.Face)
 		if err != nil {
@@ -432,7 +434,6 @@ func buildDesign(r *ROM, d FigDesign) ([]byte, error) {
 			}
 		}
 	}
-	groups, _ := colourGroups(m.pix)
 	to := map[int][3]float64{}
 	for k, v := range d.Farben {
 		i, err := strconv.Atoi(k)

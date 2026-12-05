@@ -14,6 +14,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"math"
 	"sort"
 	"strings"
@@ -493,6 +494,7 @@ type personInfo struct {
 	Icon   string   `json:"icon"`
 	Farben []string `json:"farben,omitempty"` // colour groups for own characters
 	Pal    int      `json:"pal"`              // index into the palettes (-1: cannot recolour)
+	Face   string   `json:"face,omitempty"`   // the face part of the texture (picture)
 }
 
 type cultureInfo struct {
@@ -671,6 +673,7 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 					pi.Farben = append(pi.Farben, fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B))
 				}
 				pi.Pal = pals.add(m.pal[:512])
+				pi.Face = facePicture(m)
 			}
 		}
 		g.Leute = append(g.Leute, pi)
@@ -694,4 +697,18 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		out = append(out, *groups[c])
 	}
 	return out, nil
+}
+
+// facePicture is the face area of a figure's texture as a small PNG.
+func facePicture(m *modelTex) string {
+	f := faceRects[0]
+	img := image.NewNRGBA(image.Rect(0, 0, f[2]-f[0], f[3]-f[1]))
+	for y := f[1]; y < f[3] && y < m.h; y++ {
+		for x := f[0]; x < f[2] && x < m.w; x++ {
+			img.SetNRGBA(x-f[0], y-f[1], m.pix[y*m.w+x])
+		}
+	}
+	var b bytes.Buffer
+	png.Encode(&b, img)
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
 }
