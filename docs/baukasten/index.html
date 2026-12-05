@@ -78,9 +78,10 @@ small{color:var(--dim)}
   <button id="romBtn" class="on" title="Aus deiner eigenen ROM das Spiel mit deinen Städten bauen">🎮 ROM bauen</button>
   <button id="undo" title="Rückgängig (Strg+Z)">↶</button>
   <button id="redo" title="Wiederholen (Strg+Y)">↷</button>
-  <button id="save" title="Projekt als Datei speichern – diese Datei schickst du mir">💾 Projekt speichern</button>
+  <button id="save" title="Projekt als Datei speichern">💾 Projekt speichern</button>
   <button id="copy" title="Projekt in die Zwischenablage kopieren (falls Speichern nicht geht)">📋</button>
   <button id="load">📂 Laden</button>
+  <select id="langSel" title="Sprache / Language"><option value="de">DE</option><option value="en">EN</option></select>
   <input type="file" id="file" accept=".json" class="hide">
 </div>
 <div id="main">
@@ -688,6 +689,203 @@ small{color:var(--dim)}
 })();
 </script>
 <script>
+// Baukasten: German is written in the page, English comes from this table.
+// Text nodes and titles are translated as they appear (MutationObserver);
+// canvas labels and log lines go through T() directly.
+let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
+const EN = {
+'Silver Dusk · Baukasten':'Silver Dusk · Town Builder','Silver Dusk · Stadtbaukasten':'Silver Dusk · Town Builder',
+'Silver Dusk – Stadtbaukasten':'Silver Dusk – Town Builder',
+'Stadt':'Town','Weltkarte':'World map','+ Neue Stadt':'+ New town','Neue Stadt anlegen':'Create a new town',
+'🎮 ROM bauen':'🎮 Build ROM','Aus deiner eigenen ROM das Spiel mit deinen Städten bauen':'Build the game with your towns from your own ROM',
+'Rückgängig (Strg+Z)':'Undo (Ctrl+Z)','Wiederholen (Strg+Y)':'Redo (Ctrl+Y)',
+'💾 Projekt speichern':'💾 Save project','Projekt als Datei speichern':'Save the project as a file',
+'Projekt in die Zwischenablage kopieren (falls Speichern nicht geht)':'Copy the project to the clipboard (if saving does not work)',
+'📂 Laden':'📂 Open',
+'Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von':'The town builder shows houses, palm trees and the world map from your own game. Pick your unchanged ROM of',
+'(Europa oder USA/Australien). Sie bleibt auf deinem Rechner.':'(Europe or USA/Australia). It stays on your computer.',
+'Spiel bauen':'Build the game','Wähle die Sicherung deiner eigenen Spielkarte:':'Pick the backup of your own game card:',
+'Golden Sun – Die dunkle Dämmerung (Europa)':'Golden Sun: Dark Dawn (Europe)','Golden Sun: Dark Dawn (USA/Australien)':'Golden Sun: Dark Dawn (USA/Australia)',
+', unverändert. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.':', unchanged. The town builder makes the game with all towns and world map places of this project. Everything happens here on your computer, the ROM is not sent anywhere.',
+'DawnLab baut das Spiel aus der geöffneten ROM (sie muss unverändert sein) und legt ROM und Patch daneben ab.':'DawnLab builds the game from the opened ROM (it must be unchanged) and puts the ROM and the patch next to it.',
+'Bauen':'Build','Schließen':'Close','💾 ROM speichern (.nds)':'💾 Save ROM (.nds)','📦 Patch speichern (.xdelta)':'📦 Save patch (.xdelta)',
+'Den Patch kann man weitergeben: Jeder wendet ihn mit xdelta, Delta Patcher oder Rom Patcher JS auf seine eigene ROM derselben Fassung an (der EU-Patch passt nur auf die EU-ROM, der US-Patch nur auf die US-ROM). Die ROM selbst bitte nicht weitergeben. Braucht etwa 1,5 GB Arbeitsspeicher im Browser und rund eine Minute.':'You can share the patch: everyone applies it with xdelta, Delta Patcher or Rom Patcher JS to their own ROM of the same version (the EU patch fits only the EU ROM, the US patch only the US ROM). Please do not share the ROM itself. Needs about 1.5 GB of memory in the browser and about a minute.',
+// tools
+'Werkzeug':'Tool','↖ Auswählen':'↖ Select','🖌 Boden':'🖌 Ground','⛰ Höhe':'⛰ Height','🏠 Bauen':'🏠 Build','〰 Weg':'〰 Path','▬ Mauer':'▬ Wall',
+'◯ Platz':'◯ Plaza','⛲ Brunnen':'⛲ Fountain','● Eingang':'● Entrance','⚓ Anleger':'⚓ Landing','▭ Ausgang':'▭ Exit','👤 Figur':'👤 Person',
+'Klicken = auswählen, ziehen = verschieben.':'Click = select, drag = move.','Bei Wegen und Mauern: Punkte ziehen,':'Paths and walls: drag the points,',
+'Doppelklick':'Double-click','auf die Linie = neuer Punkt, Punkt +':'on the line = new point, point +','Entf':'Del','= Punkt weg.':'= remove point.',
+'drehen ·':'rotate ·','löschen ·':'delete ·','Strg+D':'Ctrl+D','kopieren':'copy',
+'Rechte Maustaste ziehen = Ansicht verschieben, Mausrad = zoomen.':'Drag with the right mouse button = move the view, mouse wheel = zoom.',
+'Ziehen = malen.':'Drag = paint.','Umschalt + Ziehen':'Shift + drag','= Rechteck füllen.':'= fill a rectangle.',
+'Rampen brauchen mindestens 2 Felder Länge pro Stufe, sonst kommt man nicht hoch.':'Ramps need at least 2 cells of length per step, or you cannot walk up.',
+'Klicken = setzen.':'Click = place.','Mausrad':'Mouse wheel','oder':'or','= drehen (15°-Schritte). Drehung jetzt:':'= rotate (15° steps). Rotation now:',
+'Klicke Punkt für Punkt, die Linie wird automatisch rund.':'Click point by point, the line is rounded automatically.',
+'= fertig,':'= done,','Rücktaste':'Backspace','= letzten Punkt weg,':'= remove the last point,','= abbrechen.':'= cancel.',
+'Mauerenden bekommen automatisch einen Pfeiler. Für ein Tor einfach eine Lücke lassen.':'Wall ends get a pillar automatically. For a gate just leave a gap.',
+'Über Wasser wird der Weg ausgelassen – Brücken malst du mit dem Boden-Pinsel.':'Paths are left out over water – paint bridges with the ground brush.',
+'Klicke auf die Mitte des Platzes. Steht dort ein Brunnen, bleibt er frei.':'Click the middle of the plaza. A fountain there is kept free.',
+'Klicke auf die Stelle für den Brunnen. Größe stellst du danach rechts ein.':'Click where the fountain goes. Set its size on the right afterwards.',
+'Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.':'Entrance = where Matthew arrives (from the world map, from a house …). The line shows the direction he faces.',
+'Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.':'Landing = entrance for arriving by ship. Link a harbour place on the world map to it.',
+'Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).':'Exit = a strip of cells; when Matthew steps on it the map changes (to the world map or another town).',
+'Pinselgröße':'Brush size','Boden':'Ground','Höhenstufe':'Height level','Aussehen':'Look',
+'Sand / Wüste':'Sand / desert','Stadtboden':'Town ground','Pflaster':'Paving','Erde':'Earth','Holzsteg':'Wooden walkway','Mauer':'Wall',
+'Kanal (Wasser)':'Canal (water)','Meer / Hafenbecken':'Sea / harbour basin',
+'−2 (tief)':'−2 (low)','0 (normal)':'0 (normal)','+2 (hoch)':'+2 (high)','Rampe / Treppe':'Ramp / stairs',
+'Original (Sandstein)':'Original (sandstone)','Creme':'Cream','Hell-Ocker':'Light ochre','Ocker':'Ochre','Hellblau':'Light blue','Kalay-Blau':'Kalay blue',
+'Königsblau':'Royal blue','Türkis':'Turquoise','Jade':'Jade','Rosé':'Rose','Ziegelrot':'Brick red','Grün':'Green','Lavendel':'Lavender','Grau':'Grey',
+'Eigene Farbe':'Own colour','Dach / Terrasse / Stoff':'Roof / terrace / cloth','Wände':'Walls','Kleidung':'Clothes',
+'Größe der Karte':'Map size','Modell':'Model','Texturen':'Textures','Prüfung':'Checks','✓ Alles in Ordnung':'✓ All fine',
+'Zu groß – die Karte würde im Spiel hängen.':'Too big – the map would hang in the game.',
+// right panel
+'Name':'Name','Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.':'Nothing selected. Pick a building, a fountain or a marker to edit it here.',
+'Diese Stadt löschen':'Delete this town','Wirklich löschen? Nochmal klicken':'Really delete? Click again','Löschen':'Delete','Kopieren':'Copy','Punkt löschen':'Delete point',
+'Position':'Position','Drehung':'Rotation','Größe (Radius)':'Size (radius)','Breite':'Width','Durchmesser':'Diameter','Höhe':'Height',
+'Weg':'Path','Runder Platz':'Round plaza','Ausgang':'Exit','⚓ Anleger':'⚓ Landing','Eingang':'Entrance','Nummer':'Number','Blickrichtung':'Facing',
+'Breite × Tiefe':'Width × depth','Führt nach':'Leads to','Stadt aus dem Baukasten':'Town from the builder','Gebiet aus Dark Dawn':'Area from Dark Dawn',
+'Ankunft bei':'Arrive at','Gebiet':'Area','Ankunft mit dem Schiff (Anleger)':'Arrival by ship (landing)',
+'Der Brunnen bekommt einen Steinrand und echtes Wasser; Matthew kann nicht hinein.':'The fountain gets a stone rim and real water; Matthew cannot walk into it.',
+'Die Farbe wird mit dem Stein gemischt: helle Töne wirken natürlich, kräftige Töne färben stark.':'The colour is mixed with the stone: light tones look natural, strong tones colour strongly.',
+'Dieses Teil lässt sich nicht umfärben.':'This piece cannot be recoloured.',
+'Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.':'Area numbers from Dark Dawn, e.g. 22 = tinker\'s house, 69 = Harapa. The "World map" tab shows which area each place opens.',
+'(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
+// world map
+'Legende':'Legend','Ort aus Dark Dawn':'Place from Dark Dawn','führt in eine Baukasten-Stadt':'leads into a builder town','Höhle / Dungeon':'Cave / dungeon',
+'neuer Ort (★)':'new place (★)','Orte':'Places','Orte verschieben erlauben':'Allow moving places','Brücken zeigen':'Show bridges',
+'Linke Maus auf einem Ort = auswählen und ziehen. Auf freier Fläche ziehen = Karte verschieben, Mausrad = zoomen.':'Left mouse on a place = select and drag. Drag on empty ground = move the map, mouse wheel = zoom.',
+'★ Neuen Ort setzen':'★ Place a new place','★ Neuer Ort':'★ New place','Neuer Ort':'New place','Ort löschen':'Delete place',
+'Wähle einen Ort, um ihn umzubenennen, zu verschieben oder festzulegen, wohin er führt.':'Pick a place to rename it, move it or set where it leads.',
+'Grüne Orte führen in eine Stadt aus diesem Baukasten.':'Green places lead into a town from this builder.',
+'Betreten führt':'Entering leads','wie in Dark Dawn':'as in Dark Dawn','in eine Baukasten-Stadt':'into a builder town','in ein anderes Gebiet':'into another area',
+'In Dark Dawn':'In Dark Dawn','Ankunft':'Arrival','An die Originalstelle zurück':'Back to the original spot',
+'Hafen: Zugang nur mit dem Schiff':'Harbour: reachable only by ship','(folgt)':'(coming)',
+'Dieser Ort hat bisher keinen Eingang.':'This place has no entrance yet.',
+'Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Neue Orte kann der Kartenbauer noch nicht einbauen – das folgt im nächsten Schritt; verschieben und umleiten geht schon.':'The look is the model of an existing world map place. New places cannot be built into the game yet – that comes next; moving and redirecting already works.',
+'Klicke auf die Karte, um den neuen Ort zu setzen (Esc = Abbruch)':'Click the map to set the new place (Esc = cancel)',
+'Neue Stadt':'New town','Größe':'Size','Anlegen':'Create','Abbrechen':'Cancel',
+'Kalay (Hafen)':'Kalay (harbour)','Tüftlers Laden':'Tinker\'s house','Holzfällerdorf':'Woodcutters\' village','Hütte am Goma-Kliff':'Hut at the Goma Cliffs',
+'Goma-Hütte':'Goma hut','Insel':'Island','Champa-Lager':'Champa camp',
+// catalogue (names come from DawnLab)
+'Haus mit Dachterrasse':'House with roof terrace','Haus mit Arkade':'House with arcade','Eckhaus':'Corner house','Haus mit Bogen':'House with arch',
+'Laden mit Teppich':'Shop with carpet','Haus mit Fenstern':'House with windows','Säulenhaus':'House with pillars','Kuppelhaus':'Dome house',
+'Kuppelhaus 2':'Dome house 2','Kuppelhaus 3':'Dome house 3','Große Halle (Palasttor)':'Great hall (palace gate)','Marktstand':'Market stall',
+'Zelt':'Tent','Palme':'Palm tree','Fackel':'Torch','Stege mit Booten':'Jetties with boats',
+// messages
+'Diesen Namen gibt es schon':'That name is already taken','Projekt gespeichert':'Project saved','Projekt in die Zwischenablage kopiert':'Project copied to the clipboard',
+'Kopieren ging nicht':'Copying did not work','Projekt geladen':'Project loaded','Diese Datei ist kein Baukasten-Projekt':'This file is not a builder project',
+'Fertig gebaut':'Build finished','Bitte zuerst die ROM wählen':'Please pick the ROM first','Fehler im Baukasten-Motor':'Error in the builder engine',
+'Motor starten …':'Starting the engine …','DawnLab baut das Spiel …':'DawnLab is building the game …',
+'DawnLab liest die Bauteile aus der geöffneten ROM …':'DawnLab is reading the parts from the opened ROM …',
+'Die Stadt hat keinen Eingang':'The town has no entrance','Die Karte ist zu groß (siehe Größenanzeige)':'The map is too big (see the size bars)',
+'Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden':'This town is not linked to any world map place yet',
+'Brunnen steht nicht auf ebenem Boden':'Fountain is not on level ground','Mauer steht im Wasser':'Wall stands in water',
+'Weg führt übers Wasser – dort wird er ausgelassen (Brücke mit dem Boden-Pinsel malen)':'Path crosses water – it is left out there (paint a bridge with the ground brush)',
+// log lines from the engine
+'ROM erkannt: Europa':'ROM recognised: Europe','ROM erkannt: USA/Australien':'ROM recognised: USA/Australia',
+'ROM erkannt: Golden Sun – Die dunkle Dämmerung (Europa)':'ROM recognised: Golden Sun: Dark Dawn (Europe)',
+'ROM erkannt: Golden Sun – Dark Dawn (USA, Australien)':'ROM recognised: Golden Sun: Dark Dawn (USA, Australia)',
+'Bauteile und Weltkarte lesen …':'Reading parts and world map …','ROM zusammensetzen …':'Putting the ROM together …','Patch erstellen …':'Making the patch …',
+'Tink-West, Hafen, Pass, Brücke …':'Tink west, harbour, pass, bridge …','Brücke: Kollision …':'Bridge: collision …','Steinbruch …':'Quarry …',
+'Weltkarte: Orte …':'World map: places …',
+};
+const ENP = [
+ [/^(.*) gehört ins Wasser \(Hafenbecken\)$/,'$1 belongs in the water (harbour basin)'],
+ [/^(.*) ragt über den Kartenrand$/,'$1 sticks out over the map edge'],
+ [/^(.*) steht auf der Mauer$/,'$1 stands on the wall'],
+ [/^(.*) steht teilweise im Wasser$/,'$1 stands partly in water'],
+ [/^(.*) steht über einer Kante \(Höhenstufe\)$/,'$1 stands over a step (height level)'],
+ [/^(.*) und (.*) überlappen$/,'$1 and $2 overlap'],
+ [/^Anleger (\d+): noch kein Hafen auf der Weltkarte verknüpft$/,'Landing $1: no harbour on the world map is linked yet'],
+ [/^Ausgang (\d+) führt zur Weltkarte, aber kein Ort der Weltkarte führt in diese Stadt$/,'Exit $1 leads to the world map, but no world map place leads into this town'],
+ [/^Ausgang (\d+) liegt nicht auf begehbarem Boden – man erreicht ihn nicht$/,'Exit $1 is not on walkable ground – it cannot be reached'],
+ [/^Eingang (\d+) liegt direkt an Ausgang (\d+) – Matthew würde sofort wieder hinausgehen$/,'Entrance $1 is right next to exit $2 – Matthew would walk straight out again'],
+ [/^Eingang (\d+) liegt in einem Gebäude$/,'Entrance $1 is inside a building'],
+ [/^Eingang (\d+) liegt nicht auf begehbarem Boden$/,'Entrance $1 is not on walkable ground'],
+ [/^Loses Mauerstück \((\d+) Felder?\) – verbinden oder löschen$/,'Loose piece of wall ($1 cells) – connect or delete it'],
+ [/^Nummer (\d+) ist doppelt vergeben$/,'Number $1 is used twice'],
+ [/^Figur (\d+) steht (.*)$/,'Person $1 stands $2'],
+ [/^Ausgang (\d+) → (.*)$/,(m,a,b)=>'Exit '+a+' → '+T(b)],
+ [/^Eingang (\d+)$/,'Entrance $1'],[/^Eingang $/,'Entrance '],[/^⚓ Anleger (\d+)$/,'⚓ Landing $1'],[/^Ausgang (\d+)$/,'Exit $1'],
+ [/^Weltkarte \((.*)\)$/,(m,a)=>'World map ('+T(a)+')'],[/^Weltkarte: (.*)$/,(m,a)=>'World map: '+T(a)],
+ [/^(.*) \/ Eingang (\d+)$/,'$1 / entrance $2'],[/^Gebiet (\d+) \/ (\d+)$/,'Area $1 / $2'],[/^Gebiet (\d+)$/,'Area $1'],
+ [/^Stadt „(.*)“ angelegt$/,'Town "$1" created'],
+ [/^(\d+) × (\d+) Felder · (\d+) Objekte · (\d+) Marken$/,'$1 × $2 cells · $3 objects · $4 markers'],
+ [/^(\d+) × (\d+) Felder · (\d+) Objekte · (\d+) Marken · (\d+) Figuren$/,'$1 × $2 cells · $3 objects · $4 markers · $5 people'],
+ [/^Modell ≈ (\d+) KB von ~300 · Texturen ≈ (\d+) KB von 128$/,'Model ≈ $1 KB of ~300 · textures ≈ $2 KB of 128'],
+ [/^Modell „(.*)“ · Nr\. (\d+)$/,'Model "$1" · no. $2'],
+ [/^Felder, höchstens 80 × 80\. Freie Kartenplätze im Spiel: (\d+)\.$/,'Cells, at most 80 × 80. Free map slots in the game: $1.'],
+ [/^(\d+) Punkte\. Punkte ziehen zum Formen, Doppelklick auf die Linie = neuer Punkt( · Punkt (\d+) gewählt: Entf löscht ihn)?\.$/,(m,a,b,c)=>a+' points. Drag points to shape it, double-click the line = new point'+(b?' · point '+c+' selected: Del removes it':'')+'.'],
+ [/^Ziehen = verschieben\.$/,'Drag = move.'],
+ [/^Hierher führt: (.*)$/,'Leads here: $1'],
+ [/^Noch kein Ort der Weltkarte führt hierher\. Verknüpfe ihn im Reiter „Weltkarte“\.$/,'No world map place leads here yet. Link one in the "World map" tab.'],
+ [/^Matthew steht danach auf der Weltkarte vor diesem Ort\.( Diese Stadt hat noch keinen Ort auf der Weltkarte\.)?$/,(m,a)=>'Matthew then stands on the world map in front of this place.'+(a?' This town has no place on the world map yet.':'')],
+ [/^· {2}(.*?) {2}· {2}Höhe (.*)$/,(m,a,b)=>'·  '+T(a)+'  ·  height '+T(b)],
+ [/^Neuer Ort (\d+)$/,'New place $1'],[/^★ (.*)$/,(m,a)=>'★ '+T(a)],
+ [/^Gespeichert: (.*)$/,'Saved: $1'],[/^Patch: (.*)$/,'Patch: $1'],[/^Fehler (\d+)$/,'Error $1'],
+ [/^Baukasten-Motor nicht gefunden \((.*)\)$/,'Builder engine not found ($1)'],
+ [/^Fertig: ROM (\d+) MB, Patch (\d+) KB$/,'Done: ROM $1 MB, patch $2 KB'],
+ [/^Fassung (\w+): Felder ab (.*), Gebietstabelle (.*)$/,'Version $1: fields at $2, area table $3'],
+ [/^(\s*)Ort (\d+) \((.*)\) führt in Gebiet (\d+), Eingang (\d+)$/,'$1Place $2 ($3) leads into area $4, entrance $5'],
+ [/^Stadt (.*) …$/,'Town $1 …'],[/^Stadt "(.*)": noch kein Kartenplatz frei, übersprungen$/,'Town "$1": no free map slot left, skipped'],
+ [/^⚠ (.*)$/s,(m,a)=>'⚠ '+T(a)],
+ [/^(x -?[\d.]+ {2}z -?[\d.]+)( {3}· {2}.*)$/,(m,a,b)=>a+T(b)],
+ [/^öffnet (.*)$/,(m,a)=>'opens '+a.replace(/Gebiet (\d+), Eingang (\d+)/g,'area $1, entrance $2').replace(' (abhängig vom Spielfortschritt)',' (depends on story progress)')],
+ [/^⛔ (.*)$/s,(m,a)=>'⛔ '+T(a)],
+ [/^Das ist keine unveränderte ROM von Golden Sun: Dark Dawn \(Europa oder USA\/Australien\)\.$/,'This is not an unchanged ROM of Golden Sun: Dark Dawn (Europe or USA/Australia).'],
+ [/^Das ist keine unveränderte ROM von Golden Sun: Dark Dawn\. (.*)$/,'This is not an unchanged ROM of Golden Sun: Dark Dawn. Supported are exactly these dumps: Europe and USA/Australia.'],
+ [/^Öffne in DawnLab zuerst die ROM von Golden Sun: Dark Dawn$/,'Open the Golden Sun: Dark Dawn ROM in DawnLab first'],
+ [/^Die geöffnete ROM ist verändert\. (.*)$/,'The opened ROM has been changed. The builder needs the unchanged dump (Europe or USA/Australia)'],
+ [/^Öffne in DawnLab zuerst die ROM \(Golden Sun: Dark Dawn, Europa oder USA\) und lade diese Seite neu\.$/,'Open the ROM in DawnLab first (Golden Sun: Dark Dawn, Europe or USA) and reload this page.'],
+];
+function T(s){
+  if(LANG!=='en'||typeof s!=='string') return s;
+  if(s.includes('\n')) return s.split('\n').map(T).join('\n');
+  const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core=m[2];
+  if(!core) return s;
+  if(EN[core]!==undefined) return m[1]+EN[core]+m[3];
+  for(const [re,rep] of ENP){ if(re.test(core)) return m[1]+core.replace(re,rep)+m[3]; }
+  return s;
+}
+// DOM: remember the German text of each node and show it in the chosen language.
+function trText(n){
+  if(n.__tr!==undefined && n.data===n.__tr) return;
+  n.__de=n.data; const t=T(n.data); n.__tr=t; if(t!==n.data) n.data=t;
+}
+function trAttrs(el){
+  for(const a of ['title','placeholder']){
+    if(!el.hasAttribute||!el.hasAttribute(a)) continue;
+    const v=el.getAttribute(a), k='__'+a;
+    if(el[k+'tr']!==undefined && v===el[k+'tr']) continue;
+    el[k+'de']=v; const t=T(v); el[k+'tr']=t; if(t!==v) el.setAttribute(a,t);
+  }
+}
+function trTree(root){
+  if(root.nodeType===3){ if(root.parentNode&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.parentNode.nodeName)) trText(root); return; }
+  if(root.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+  trAttrs(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  let n; while((n=w.nextNode())){ if(n.nodeType===1){ if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) continue; trAttrs(n); } else if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) trText(n); }
+}
+function setLang(l){
+  LANG=l; try{ localStorage.setItem('sd_lang',l); }catch(e){}
+  document.documentElement.lang=l;
+  // back to German first, then translate again
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  let n; while((n=w.nextNode())){
+    if(n.nodeType===3){ if(n.__de!==undefined&&n.data===n.__tr){ n.data=n.__de; } n.__tr=undefined; }
+    else for(const a of ['title','placeholder']){ const k='__'+a; if(n[k+'de']!==undefined&&n.getAttribute(a)===n[k+'tr']) n.setAttribute(a,n[k+'de']); n[k+'tr']=undefined; }
+  }
+  trTree(document.body);
+  document.title=T('Silver Dusk – Stadtbaukasten');
+  if(typeof refreshAll==='function' && typeof KATALOG!=='undefined' && KATALOG.length) refreshAll();
+}
+new MutationObserver(ms=>{ for(const m of ms){
+  if(m.type==='characterData') trText(m.target);
+  else if(m.type==='attributes') trAttrs(m.target);
+  else m.addedNodes.forEach(trTree);
+} }).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder']});
+
 // Game data (catalogue pictures, world map) is made from the player's own ROM
 // when the Baukasten starts; nothing from the game is stored in this file.
 const WASM_GZ = "";            // embedded engine (single-file build) or "" (load WASM_URL)
@@ -876,7 +1074,7 @@ function drawCity(){
     const k=KAT[objType]; if(k){ ctx.save(); ctx.globalAlpha=.6; ctx.translate(sx(snapV(hover.x)),sy(snapV(hover.z))); ctx.rotate(-placeRot*Math.PI/180); const b=k.box; ctx.drawImage(ICONS[objType],b[0]*view.s,b[1]*view.s,(b[2]-b[0])*view.s,(b[3]-b[1])*view.s); ctx.restore(); }
   }
 }
-function label(x,y,t){ ctx.font='12px system-ui'; const w=ctx.measureText(t).width; ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x-w/2-4,y-13,w+8,16); ctx.fillStyle='#fff'; ctx.fillText(t,x-w/2,y); }
+function label(x,y,t){ t=T(t); ctx.font='12px system-ui'; const w=ctx.measureText(t).width; ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x-w/2-4,y-13,w+8,16); ctx.fillStyle='#fff'; ctx.fillText(t,x-w/2,y); }
 function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function zielText(z){
   if(!z) return '?';
@@ -1405,7 +1603,7 @@ function drawWorld(){
     ctx.fillStyle=col; ctx.strokeStyle=isSel?'#fff':'#000'; ctx.lineWidth=isSel?3:1.5;
     ctx.beginPath(); if(star){ for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2, rr=k%2?r*0.5:r*1.2; ctx.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr);} ctx.closePath(); } else ctx.arc(X,Y,r,0,7);
     ctx.fill(); ctx.stroke();
-    if(name&&(wview.s>0.9||isSel)){ ctx.font='bold 12px system-ui'; ctx.lineWidth=3; ctx.strokeStyle='#000c'; ctx.strokeText(name,X+r+3,Y+4); ctx.fillStyle='#fff'; ctx.fillText(name,X+r+3,Y+4); }
+    if(name&&(wview.s>0.9||isSel)){ ctx.font='bold 12px system-ui'; ctx.lineWidth=3; ctx.strokeStyle='#000c'; const nm=T(name); ctx.strokeText(nm,X+r+3,Y+4); ctx.fillStyle='#fff'; ctx.fillText(nm,X+r+3,Y+4); }
   };
   for(const i of WELT.inst){
     const c=catOf(i); if(c==='bruecke'&&!showBridges) continue; if(c==='landschaft') continue;
@@ -1415,7 +1613,7 @@ function drawWorld(){
     if(P.welt.orte[i.idx]&&(P.welt.orte[i.idx].x!==undefined)){ ctx.strokeStyle='#fff8'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(WX(i.x),WY(i.z)); ctx.lineTo(WX(p.x),WY(p.z)); ctx.stroke(); ctx.setLineDash([]); }
   }
   P.welt.neu.forEach((p,k)=>drawPin(p.x,p.z,CATCOL.neu,p.label||'Neuer Ort '+(k+1),wsel&&wsel.neu===k,true));
-  if(addMode){ ctx.fillStyle='#000a'; ctx.fillRect(10,10,330,26); ctx.fillStyle='#fff'; ctx.font='13px system-ui'; ctx.fillText('Klicke auf die Karte, um den neuen Ort zu setzen (Esc = Abbruch)',18,28); }
+  if(addMode){ ctx.fillStyle='#000a'; ctx.fillRect(10,10,330,26); ctx.fillStyle='#fff'; ctx.font='13px system-ui'; ctx.fillText(T('Klicke auf die Karte, um den neuen Ort zu setzen (Esc = Abbruch)'),18,28); }
 }
 function worldHit(px,py){
   let best=null, bd=14;
@@ -1554,9 +1752,9 @@ document.getElementById('undo').onclick=undo; document.getElementById('redo').on
 document.getElementById('save').onclick=()=>{
   const blob=new Blob([JSON.stringify(P,null,1)],{type:'application/json'}); const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download='SilverDusk_Baukasten.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  toast('Gespeichert – schick mir diese Datei, dann baue ich daraus die Karten.');
+  toast('Projekt gespeichert');
 };
-document.getElementById('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(JSON.stringify(P)); toast('Projekt kopiert – du kannst es mir auch einfach in den Chat einfügen'); }catch(e){ toast('Kopieren ging nicht'); } };
+document.getElementById('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(JSON.stringify(P)); toast('Projekt in die Zwischenablage kopiert'); }catch(e){ toast('Kopieren ging nicht'); } };
 document.getElementById('load').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
@@ -1672,6 +1870,7 @@ document.getElementById('startFile').onchange=async e=>{
     document.getElementById('romInfo').textContent=f.name;
   }catch(err){ startLog('⛔ '+err); }
 };
+document.getElementById('langSel').value=LANG; document.getElementById('langSel').onchange=e=>setLang(e.target.value); setLang(LANG);
 resize();
 if(APP){ startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
