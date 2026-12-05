@@ -830,6 +830,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := pr.resolve(); err != nil {
 			return nil, err
 		}
+		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
+			return nil, err
+		}
 		for i := range pr.Staedte {
 			if i >= len(townSlots) {
 				logf("Stadt %q: noch kein Kartenplatz frei, übersprungen", pr.Staedte[i].Name)

@@ -813,7 +813,12 @@ func RenderEnemyModel(r *ROM, path string, size int) ([]byte, error) {
 	if !ok {
 		return nil, errors.New("model not found")
 	}
-	raw := r.File(fid)
+	return renderModelBytes(r.File(fid), size)
+}
+
+// renderModelBytes renders a model file (NARC with model and textures, or
+// a plain model) seen from the front.
+func renderModelBytes(raw []byte, size int) ([]byte, error) {
 	var bmdSrc []byte
 	var texs [][]byte
 	if files := narcFiles(raw); files != nil {

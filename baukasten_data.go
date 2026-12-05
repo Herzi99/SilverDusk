@@ -462,7 +462,8 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	people, err := townPeopleData(r, inst, rows)
+	pals := &paletteSet{idx: map[string]int{}}
+	people, err := townPeopleData(r, inst, rows, pals)
 	if err != nil {
 		return nil, err
 	}
@@ -471,11 +472,12 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		code = "US"
 	}
 	return json.Marshal(map[string]any{
-		"region":  code,
-		"katalog": map[string]any{"items": items, "texsize": ts},
-		"welt":    map[string]any{"inst": inst, "rows": rows},
-		"leute":   people,
-		"bg":      "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
+		"region":   code,
+		"katalog":  map[string]any{"items": items, "texsize": ts},
+		"welt":     map[string]any{"inst": inst, "rows": rows},
+		"leute":    people,
+		"paletten": pals.list,
+		"bg":       "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }
 
@@ -486,9 +488,11 @@ func BaukastenData(r *ROM) ([]byte, error) {
 // that town, which tells which world map places the people belong to.
 
 type personInfo struct {
-	Char  int    `json:"char"`
-	Model string `json:"model"`
-	Icon  string `json:"icon"`
+	Char   int      `json:"char"`
+	Model  string   `json:"model"`
+	Icon   string   `json:"icon"`
+	Farben []string `json:"farben,omitempty"` // colour groups for own characters
+	Pal    int      `json:"pal"`              // index into the palettes (-1: cannot recolour)
 }
 
 type cultureInfo struct {
@@ -497,8 +501,8 @@ type cultureInfo struct {
 	Leute []personInfo `json:"leute"`
 }
 
-// charTable finds the character table in ovl0: entry 0 is empty, 1-3 are
-// Matthew, Karis and Tyrell.
+// charTable finds the character table in ovl0: characters 0-2 are Matthew,
+// Karis and Tyrell (0-7 the party); an entry 0 means no model of its own.
 func charTable(r *ROM) ([]int, error) {
 	ov0, err := r.overlay(0)
 	if err != nil {
@@ -522,8 +526,10 @@ func charTable(r *ROM) ([]int, error) {
 	if p < 0 || p%2 != 0 {
 		return nil, errors.New("character table not found")
 	}
+	// the game indexes the table from Matthew on (character 0); the empty
+	// entry in front of him belongs to the data before it
 	var out []int
-	for q := p; q+2 <= len(ov0); q += 2 {
+	for q := p + 2; q+2 <= len(ov0) && len(out) < 891; q += 2 { // the game reads up to 890
 		v := int(le.Uint16(ov0[q:]))
 		if v != 0 && !strings.HasPrefix(r.Names[v+mapFileFidBase], "flmodel/") {
 			break
@@ -533,7 +539,23 @@ func charTable(r *ROM) ([]int, error) {
 	return out, nil
 }
 
-func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo) ([]cultureInfo, error) {
+// paletteSet collects the distinct palettes of the people (base64 BGR555).
+type paletteSet struct {
+	idx  map[string]int
+	list []string
+}
+
+func (p *paletteSet) add(pal []byte) int {
+	k := base64.StdEncoding.EncodeToString(pal)
+	if i, ok := p.idx[k]; ok {
+		return i
+	}
+	p.idx[k] = len(p.list)
+	p.list = append(p.list, k)
+	return len(p.list) - 1
+}
+
+func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *paletteSet) ([]cultureInfo, error) {
 	tab, err := charTable(r)
 	if err != nil {
 		return nil, err
@@ -641,7 +663,17 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo) ([]cultur
 			continue
 		}
 		seen[b] = true
-		g.Leute = append(g.Leute, personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)})
+		pi := personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), Pal: -1}
+		if ch >= 8 {
+			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {
+				gs, _ := colourGroups(m.pix)
+				for _, c := range gs {
+					pi.Farben = append(pi.Farben, fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B))
+				}
+				pi.Pal = pals.add(m.pal[:512])
+			}
+		}
+		g.Leute = append(g.Leute, pi)
 	}
 	// towns first, then other groups, single characters last
 	sort.SliceStable(order, func(i, j int) bool {

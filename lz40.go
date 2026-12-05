@@ -52,7 +52,13 @@ func lz40Decode(d []byte) ([]byte, error) {
 	return out[:size], nil
 }
 
-func lz40Encode(src []byte) []byte {
+func lz40Encode(src []byte) []byte { return lz40EncodeMin(src, 1) }
+
+// lz40EncodeVRAM never copies from the byte just before: the game unpacks
+// textures straight into video memory, which is written 16 bits at a time.
+func lz40EncodeVRAM(src []byte) []byte { return lz40EncodeMin(src, 2) }
+
+func lz40EncodeMin(src []byte, minDisp int) []byte {
 	n := len(src)
 	const win = 4095
 	const maxLen = 0xFFFF + 0x110
@@ -67,7 +73,7 @@ func lz40Encode(src []byte) []byte {
 	}
 	for i := 0; i+1 < n; i++ {
 		h := int(src[i]) | int(src[i+1])<<8
-		if p := last2[h]; p >= 0 && i-int(p) <= win {
+		if p := last2[h]; p >= 0 && i-int(p) <= win && i-int(p) >= minDisp {
 			d2[i] = int32(i - int(p))
 		}
 		last2[h] = int32(i)
@@ -84,6 +90,11 @@ func lz40Encode(src []byte) []byte {
 		if ok {
 			for j >= 0 && i-int(j) <= win && tries < 512 {
 				jj := int(j)
+				if i-jj < minDisp {
+					j = prev[jj]
+					tries++
+					continue
+				}
 				l := 0
 				for i+l < n && l < maxLen && src[jj+l] == src[i+l] {
 					l++

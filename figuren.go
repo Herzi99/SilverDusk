@@ -5,7 +5,8 @@ package main
 // An area overlay lists the people standing in it through a getter (the
 // template's literal at 0x12c, empty list at first): 24-byte rows
 // (u32 character, u32 0, fx32 x, y, z, u32 facing), end u32 0xffff.
-// Talking to one is an event row of type 4 with the character number as id,
+// Talking to one is an event row of type 4 with the person's actor slot
+// (8 + place in the list) as id,
 // action 1 and parameter 0x2000000|n: message n of the area's text file
 // (area row field "msg" = file number of the first of 8 language files).
 //
@@ -118,10 +119,12 @@ func ownMessages(strs []*string) []*string {
 // townPeople builds the people list and their talk events; the texts go to
 // r.townTexts. It returns the text file number for the area row (0: nobody talks).
 func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int, err error) {
-	said := map[int]bool{}
+	if len(pt.p.Figuren) > 80 {
+		return nil, nil, 0, errors.New("more than 80 people in one town")
+	}
 	base := -1
-	for _, f := range pt.p.Figuren {
-		if f.Char <= 0 || f.Char >= 0xffff {
+	for k, f := range pt.p.Figuren {
+		if f.Char < 8 || f.Char >= 0xffff {
 			return nil, nil, 0, errors.New("unknown person")
 		}
 		row := make([]byte, 24)
@@ -134,17 +137,17 @@ func (r *ROM) townPeople(pt *planTerr) (rows []byte, talk []areaEvent, msgNr int
 		// game's own reach of 2.0 is about where Matthew bumps into them)
 		le.PutUint32(row[20:], planGameDir(f.Dir)|0x10000|0x2000000)
 		rows = append(rows, row...)
-		// talking goes by character: the same look says the same thing
-		if strings.TrimSpace(f.Text) == "" || said[f.Char] {
+		if strings.TrimSpace(f.Text) == "" {
 			continue
 		}
-		said[f.Char] = true
 		if base < 0 {
 			if base, err = r.townTextBase(); err != nil {
 				return nil, nil, 0, err
 			}
 		}
-		talk = append(talk, areaEvent{Type: 4, ID: uint16(f.Char), Cond: -1, Action: 1, Param: 0x2000000 | uint32(base+len(r.townTexts))})
+		// talk to the k-th person: people take the actor slots from 8 on in
+		// list order, and an event id below 100 means a slot
+		talk = append(talk, areaEvent{Type: 4, ID: uint16(8 + k), Cond: -1, Action: 1, Param: 0x2000000 | uint32(base+len(r.townTexts))})
 		r.townTexts = append(r.townTexts, wrapMsg(f.Text))
 	}
 	if len(talk) == 0 {

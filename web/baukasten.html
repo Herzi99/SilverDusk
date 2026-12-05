@@ -54,6 +54,15 @@ h3:first-child{margin-top:0}
 .hide{display:none!important}
 #romDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10}
 #romDlg.hide{display:none}
+#figDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:11}
+#figDlg.hide{display:none}
+.dlg.wide{width:min(900px,96vw)}
+.fdcols{display:flex;gap:16px}.fdleft{flex:1;min-width:0}.fdright{width:330px}
+.fdprev{background:#ffffff10;border-radius:8px;display:flex;justify-content:center;padding:6px}
+.fdprev img{width:192px;height:192px;image-rendering:pixelated}
+.fdrow{display:flex;align-items:center;gap:6px;margin:3px 0}.fdrow .sw{width:22px;height:22px;border-radius:4px;border:1px solid #0006}
+.fdrow input[type=color]{width:40px;height:24px;border:none;background:none;padding:0}
+.pcell small{display:block;font-size:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;max-height:300px;overflow:auto}
 .pcell{background:#ffffff10;border:1px solid transparent;border-radius:6px;padding:2px;cursor:pointer}
 .pcell.on{border-color:var(--gold);background:#ffffff22}
@@ -101,6 +110,27 @@ small{color:var(--dim)}
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.</p>
     <div class="row" id="startPick"><input type="file" id="startFile" accept=".nds"></div>
     <pre id="startLog"></pre>
+  </div>
+</div>
+<div id="figDlg" class="hide">
+  <div class="dlg wide">
+    <h2>Figur gestalten</h2>
+    <div class="row"><label>Name</label><input id="fdName" style="flex:1"></div>
+    <div class="fdcols">
+      <div class="fdleft">
+        <h3>Grundform</h3>
+        <select id="fdKultur" style="width:100%"></select>
+        <div class="pgrid" id="fdBase"></div>
+        <p class="hint">Die Grundform bestimmt Körper und Frisur.</p>
+      </div>
+      <div class="fdright">
+        <div class="fdprev"><img id="fdPrev"></div>
+        <h3>Farben</h3>
+        <div id="fdCols"></div>
+        <p class="hint">Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.</p>
+      </div>
+    </div>
+    <div class="row"><button id="fdOk" class="on">Übernehmen</button><button id="fdDel">Löschen</button><button id="fdClose">Abbrechen</button></div>
   </div>
 </div>
 <div id="romDlg" class="hide">
@@ -756,7 +786,12 @@ const EN = {
 'Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.':'Area numbers from Dark Dawn, e.g. 22 = tinker\'s house, 69 = Harapa. The "World map" tab shows which area each place opens.',
 '(automatisch: Ort dieser Stadt)':'(automatic: this town\'s place)',
 // people
-'Figur':'Person','Einzelne Figuren':'Single characters','Weitere':'More','Bewohner aus':'People from','Wähle zuerst links eine Figur':'Pick a person on the left first',
+'Figur':'Person','Eigene Figuren':'Own characters','Neue Figur':'New character','Figur gestalten …':'Design character …','Figur gestalten':'Design a character',
+'Grundform':'Base figure','Farben':'Colours','Übernehmen':'Apply','Wähle eine Grundform':'Pick a base figure','Diese Figur steht noch in einer Stadt':'This character still stands in a town',
+'Die Grundform bestimmt Körper und Frisur.':'The base figure sets body and hair style.',
+'Jede Zeile ist eine Farbgruppe der Figur (Haare, Haut, Kleidung …). Die Schattierung bleibt erhalten. Im Spiel stehen der Figur die Farben ihrer Palette zur Verfügung, die Vorschau zeigt genau diese.':'Each row is a colour group of the figure (hair, skin, clothes …). The shading is kept. In the game the figure can use the colours of its palette; the preview shows exactly those.',
+'Eigene Figuren baust du aus einer Figur des Spiels: Grundform wählen, Farben von Haaren, Haut und Kleidung ändern. Doppelklick = bearbeiten.':'Own characters start from a figure of the game: pick the base, change the colours of hair, skin and clothes. Double-click = edit.',
+'Meister Hammet':'Master Hammet','Einzelne Figuren':'Single characters','Weitere':'More','Bewohner aus':'People from','Wähle zuerst links eine Figur':'Pick a person on the left first',
 'In dieser ROM wurden keine Bewohner gefunden.':'No townspeople were found in this ROM.',
 'Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.':'Pick a person and click in the town. Write what they say on the right afterwards.',
 'Was sagt die Figur?':'What does this person say?',
@@ -939,11 +974,49 @@ function setGameData(d){
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={};
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
-  LEUTE=d.leute||[]; PERSON={}; PICONS={};
+  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={};
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
-let figKultur='hrpr', figChar=0;
+let figKultur='hrpr', figChar=0, PALS=[];
+// ---- own characters: colour groups, recolour with the shading kept, the
+// result mapped to the figure's palette (that is all the game shows) ----
+function rgbHSL(c){ const r=c[0]/255,g=c[1]/255,b=c[2]/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2;
+  if(mx===mn) return [0,0,l]; const d=mx-mn, s=l>0.5?d/(2-mx-mn):d/(mx+mn); let h;
+  if(mx===r){ h=(g-b)/d; if(g<b) h+=6; } else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; return [h/6,s,l]; }
+function hslRGB(h,s,l){ if(s===0) return [l*255,l*255,l*255]; const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
+  const f=t=>{ t=((t%1)+1)%1; if(t<1/6) return p+(q-p)*6*t; if(t<0.5) return q; if(t<2/3) return p+(q-p)*(2/3-t)*6; return p; };
+  return [f(h+1/3)*255,f(h)*255,f(h-1/3)*255]; }
+function colDist(a,b){ const [ha,sa,la]=rgbHSL(a), [hb,sb,lb]=rgbHSL(b); let dh=Math.abs(ha-hb); if(dh>0.5) dh=1-dh; const s=Math.min(sa,sb); return (dh*s*4)**2+(sa-sb)**2+(la-lb)**2*0.6; }
+function hex3(h){ const v=parseInt(h.slice(1),16); return [v>>16&255,v>>8&255,v&255]; }
+function toHex(c){ return '#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join(''); }
+const palCache={};
+function palColours(i){ if(palCache[i]) return palCache[i]; const b=atob(PALS[i]||''), out=[];
+  for(let k=0;k+1<b.length;k+=2){ const v=b.charCodeAt(k)|b.charCodeAt(k+1)<<8; out.push([(v&31)<<3,(v>>5&31)<<3,(v>>10&31)<<3]); } return palCache[i]=out; }
+function figDesign(id){ return (P.figurDesigns||[]).find(d=>d.id===id); }
+const designImgs={};
+// preview of a design on the base figure's picture
+function designPreview(d, cb){
+  const p=PERSON[d.base]; if(!p) return null;
+  const key=JSON.stringify([d.base,d.farben]); if(designImgs[d.id]&&designImgs[d.id].key===key) return designImgs[d.id].img;
+  const src=new Image(); src.onload=()=>{
+    const c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const x=c.getContext('2d'); x.drawImage(src,0,0);
+    const im=x.getImageData(0,0,c.width,c.height), px=im.data, groups=(p.farben||[]).map(hex3), pal=p.pal>=0?palColours(p.pal):[];
+    const to={}; for(const k in (d.farben||{})) if(d.farben[k]) to[k]=hex3(d.farben[k]);
+    const memo={};
+    for(let i=0;i<px.length;i+=4){ if(px[i+3]<128) continue; const key=px[i]<<16|px[i+1]<<8|px[i+2];
+      let out=memo[key]; if(!out){ const col=[px[i],px[i+1],px[i+2]]; let g=0,bd=1e9; groups.forEach((q,k)=>{ const dd=colDist(col,q); if(dd<bd){bd=dd;g=k;} });
+        out=col; const t=to[g];
+        if(t){ const [,sg,lg]=rgbHSL(groups[g]), [,sp,lp]=rgbHSL(col), [ht,st,lt]=rgbHSL(t); const s=sg>0.05?Math.min(1,st*sp/sg):st; out=hslRGB(ht,s,Math.max(0,Math.min(1,lt+(lp-lg))));
+          if(pal.length){ let b=1,bb=1e12; for(let k=1;k<pal.length;k++){ const dr=out[0]-pal[k][0],dg=out[1]-pal[k][1],db=out[2]-pal[k][2], dd=dr*dr*.3+dg*dg*.59+db*db*.11; if(dd<bb){bb=dd;b=k;} } out=pal[b]; } }
+        memo[key]=out; }
+      px[i]=out[0]; px[i+1]=out[1]; px[i+2]=out[2]; }
+    x.putImageData(im,0,0); const img=new Image(); img.onload=()=>{ draw(); if(cb) cb(img); }; img.src=c.toDataURL(); designImgs[d.id]={key,img};
+  }; src.src=p.icon;
+  return designImgs[d.id]?designImgs[d.id].img:null;
+}
+function figIcon(f){ if(f.design){ const d=figDesign(f.design); return d?designPreview(d):null; } return PICONS[f.char]; }
+function figPerson(f){ if(f.design){ const d=figDesign(f.design); return d?PERSON[d.base]:null; } return PERSON[f.char]; }
 const CODE_NAMES={tprn:'Tuaparang', mut:'Matthew', caris:'Karis'};
 function kulturName(g){
   if(g.orte&&g.orte.length) return g.orte.map(o=>NAMES[o]||o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', ');
@@ -962,6 +1035,22 @@ function blankPlan(name,w,h){
     boden:Array.from({length:h},()=>'.'.repeat(w)), hoehe:Array.from({length:h},()=>'4'.repeat(w)),
     objekte:[], marken:[{typ:'eingang',id:1,x:0,z:Math.floor(h/2)-4,dir:0},{typ:'ausgang',id:100,x:0,z:Math.floor(h/2)-1.5,w:4,d:1,ziel:{typ:'welt'}}]};
 }
+// Figures of the GBA games that Dark Dawn does not have, 30 years older
+// (base figures in Dark Dawn's character numbers)
+function GBA_FIGUREN(){ return [
+  {id:'gba_hammet',name:'Meister Hammet',base:359,farben:{0:'#6b5e55',2:'#6a3d9a',1:'#3e2358',6:'#d8b060'}},
+  {id:'gba_layana',name:'Lady Layana',base:343,farben:{1:'#8c2a2a',2:'#9c2040',4:'#5a1020',6:'#3a0810',3:'#a0503a',5:'#c88a6a'}},
+  {id:'gba_hama',name:'Hama',base:675,farben:{1:'#9a70d8'}},
+  {id:'gba_faran',name:'Faran',base:345,farben:{0:'#a08050',3:'#2e5a8c',4:'#8a6a20',2:'#d8cfa0'}},
+  {id:'gba_iodem',name:'Iodem',base:715,farben:{0:'#5a1a1a',3:'#8a2a20',6:'#c8a040',4:'#b08a30'}},
+  {id:'gba_puelle',name:'Puelle',base:618,farben:{0:'#6a2020',1:'#803028',5:'#401010',3:'#d05a28',2:'#8c8a9c'}}
+]; }
+// projects from before 6.12.: character numbers were one too high
+function migrateProject(q){
+  if(!q.version||q.version<2){ for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(f.char) f.char-=1; q.version=2; }
+  if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
+  return q;
+}
 function defaultProject(){
   const k = KALAY ? JSON.parse(JSON.stringify(KALAY)) : blankPlan('Kalay',80,80);
   for (const m of k.marken){
@@ -969,13 +1058,13 @@ function defaultProject(){
     if (m.typ==='ausgang') m.ziel = {typ:'welt', ort:80};
     delete m.area; delete m.ent;
   }
-  return {version:1, staedte:[k], welt:{
+  return {version:2, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
     orte:{80:{label:'Kalay', ziel:{typ:'stadt', stadt:'Kalay', eingang:1}}, 81:{label:'Kalay (Hafen)', ziel:{typ:'stadt', stadt:'Kalay', eingang:2}}},
     neu:[]
   }};
 }
 let P = null;
-try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = JSON.parse(s); } catch(e) {}
+try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
 if (!P || !P.staedte || !P.staedte.length) P = defaultProject();
 let cityIdx = 0;
 const city = () => P.staedte[cityIdx];
@@ -1098,7 +1187,7 @@ function drawCity(){
     const a=(f.dir||0)*Math.PI/180;
     ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(X,Y,R,R*0.55,0,0,7); ctx.fill();
     ctx.strokeStyle=isSel?getCss('--sel'):'#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+Math.sin(a)*R*1.6,Y-Math.cos(a)*R*1.6); ctx.stroke();
-    const im=PICONS[f.char], S=Math.max(18,view.s*2.4);
+    const im=figIcon(f), S=Math.max(18,view.s*2.4);
     if(im&&im.complete) ctx.drawImage(im,X-S/2,Y-S*0.95,S,S);
     if(isSel){ ctx.strokeStyle=getCss('--sel'); ctx.setLineDash([4,3]); ctx.strokeRect(X-S/2,Y-S*0.95,S,S); ctx.setLineDash([]); }
     if(f.text&&f.text.trim()&&view.s>5){ ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.fillText('💬',X+S/2-6,Y-S*0.8); }
@@ -1255,7 +1344,9 @@ cv.addEventListener('mousedown',e=>{
   }
   if(tool==='figur'){
     if(!figChar){ toast('Wähle zuerst links eine Figur'); return; }
-    snapshot(); figs().push({char:figChar,x:snapV(p.x),z:snapV(p.z),dir:180,text:''}); sel={kind:'fig',i:figs().length-1}; renderRight(); changed(); return;
+    snapshot(); const nf={char:0,x:snapV(p.x),z:snapV(p.z),dir:180,text:''};
+    if(typeof figChar==='string') nf.design=figChar; else nf.char=figChar;
+    figs().push(nf); sel={kind:'fig',i:figs().length-1}; renderRight(); changed(); return;
   }
   if(tool==='ausgang'){
     snapshot(); const used=city().marken.filter(m=>m.typ==='ausgang').map(m=>m.id); let id=100; while(used.includes(id)) id++;
@@ -1424,8 +1515,7 @@ function runChecks(c){
     if(!q||['m','s','k'].includes(q.g)) add('err',`Figur ${i+1} steht nicht auf begehbarem Boden`,f.x,f.z,{kind:'fig',i});
     for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel'||o.typ==='hafen') continue; if(Math.hypot(o.x-f.x,o.z-f.z)<Math.min(k.w,k.d)*0.4){ add('err',`Figur ${i+1} steht in einem Gebäude`,f.x,f.z,{kind:'fig',i}); break; } }
     for(const m of c.marken) if(m.typ==='eingang'&&Math.hypot(m.x-f.x,m.z-f.z)<1.5) add('err',`Figur ${i+1} steht auf Eingang ${m.id}`,f.x,f.z,{kind:'fig',i});
-    if(!PERSON[f.char]&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
-    if(f.text&&f.text.trim()){ if(firstText[f.char]!==undefined&&firstText[f.char]!==f.text.trim()) add('warn',`Figur ${i+1} sagt dasselbe wie die erste gleiche Figur (gleiche Figuren teilen sich den Text)`,f.x,f.z,{kind:'fig',i}); if(firstText[f.char]===undefined) firstText[f.char]=f.text.trim(); }
+    if(!figPerson(f)&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
   });
   if(!worldPlacesFor(c.name).length) add('warn','Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden',c.x0+c.w/2,c.z0+c.h/2);
   const b=budget(c); if(b.model>300||b.tex>128) add('err','Die Karte ist zu groß (siehe Größenanzeige)',c.x0+c.w/2,c.z0+c.h/2);
@@ -1493,12 +1583,23 @@ function renderLeft(){
     else {
       h('Bewohner aus');
       const sl=document.createElement('select'); sl.style.width='100%';
+      { const o=document.createElement('option'); o.value='_own'; o.textContent='★ '+T('Eigene Figuren'); if(figKultur==='_own') o.selected=true; sl.appendChild(o); }
       LEUTE.forEach(g=>{ const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(g.code===figKultur) o.selected=true; sl.appendChild(o); });
       sl.onchange=()=>{ figKultur=sl.value; figChar=0; renderLeft(); }; L.appendChild(sl);
-      const g=LEUTE.find(x=>x.code===figKultur)||LEUTE[0];
       const grid=document.createElement('div'); grid.className='pgrid';
-      g.leute.forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
-      L.appendChild(grid);
+      if(figKultur==='_own'){
+        (P.figurDesigns||[]).forEach(d=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===d.id?' on':''); b.title=d.name;
+          const im=designPreview(d, img=>{ const e=b.querySelector('img'); if(e) e.src=img.src; }); b.innerHTML=`<img src="${im?im.src:(PERSON[d.base]||{}).icon||''}"><small>${esc(d.name)}</small>`;
+          b.onclick=()=>{ figChar=d.id; renderLeft(); }; b.ondblclick=()=>openDesigner(d.id); grid.appendChild(b); });
+        const nb=document.createElement('button'); nb.className='pcell'; nb.innerHTML='<b style="font-size:22px">+</b><small>'+T('Neue Figur')+'</small>'; nb.onclick=()=>openDesigner(null); grid.appendChild(nb);
+        L.appendChild(grid);
+        if(typeof figChar==='string'&&figDesign(figChar)){ const eb=btn(T('Figur gestalten …'),false,()=>openDesigner(figChar)); L.appendChild(eb); }
+        L.insertAdjacentHTML('beforeend','<p class="hint">Eigene Figuren baust du aus einer Figur des Spiels: Grundform wählen, Farben von Haaren, Haut und Kleidung ändern. Doppelklick = bearbeiten.</p>');
+      } else {
+        const g=LEUTE.find(x=>x.code===figKultur)||LEUTE[0];
+        g.leute.forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
+        L.appendChild(grid);
+      }
       L.insertAdjacentHTML('beforeend','<p class="hint">Wähle eine Figur und klicke in die Stadt. Was sie sagt, schreibst du danach rechts.</p>');
     }
   }
@@ -1534,9 +1635,10 @@ function renderRight(){
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
   if(sel.kind==='fig'){
     const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
-    const p=PERSON[f.char];
+    const p=figPerson(f), dsg=f.design?figDesign(f.design):null;
     R.insertAdjacentHTML('beforeend',`<h3>Figur</h3>`);
-    if(p) R.insertAdjacentHTML('beforeend',`<div class="row"><img src="${p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))}<br>${esc(p.model)}</span></div>`);
+    if(p){ const ic=figIcon(f); R.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))+'<br>'+esc(p.model)}</span></div>`); }
+    if(dsg){ const eb=btn(T('Figur gestalten …'),false,()=>openDesigner(dsg.id)); R.appendChild(eb); }
     const pr=document.createElement('div'); pr.className='row'; pr.innerHTML=`<label>Position</label>x <input type="number" step="0.5" value="${f.x}"> z <input type="number" step="0.5" value="${f.z}">`;
     const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{snapshot(); f.x=+ix.value; changed();}; iz.onchange=()=>{snapshot(); f.z=+iz.value; changed();}; R.appendChild(pr);
     const dr=document.createElement('div'); dr.className='row'; dr.innerHTML=`<label>Blickrichtung</label><input type="range" min="0" max="315" step="45" value="${f.dir||0}" style="flex:1"><span>${f.dir||0}°</span>`;
@@ -1545,8 +1647,6 @@ function renderRight(){
     const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';
     let tsnap=false; ta.oninput=()=>{ if(!tsnap){ snapshot(); tsnap=true; } f.text=ta.value; changed(); draw(); }; R.appendChild(ta);
     R.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
-    const same=figs().filter((x,k)=>k!==sel.i&&x.char===f.char);
-    if(same.length) R.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn)">Diese Figur steht mehrmals in der Stadt. Im Spiel sagen gleiche Figuren alle den Text der ersten.</p>');
     const del=btn('Löschen',false,()=>deleteSel()); R.appendChild(del);
     return;
   }
@@ -1844,7 +1944,7 @@ document.getElementById('copy').onclick=async()=>{ try{ await navigator.clipboar
 document.getElementById('load').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
-  rd.onload=()=>{ try{ const q=JSON.parse(rd.result); if(!q.staedte) throw 0; snapshot(); P=q; P.welt=P.welt||{orte:{},neu:[]}; cityIdx=0; sel=null; wsel=null; groundDirty=true; fitCity(); refreshAll(); changed(); toast('Projekt geladen'); }catch(err){ toast('Diese Datei ist kein Baukasten-Projekt'); } };
+  rd.onload=()=>{ try{ const q=JSON.parse(rd.result); if(!q.staedte) throw 0; snapshot(); P=migrateProject(q); P.welt=P.welt||{orte:{},neu:[]}; cityIdx=0; sel=null; wsel=null; groundDirty=true; fitCity(); refreshAll(); changed(); toast('Projekt geladen'); }catch(err){ toast('Diese Datei ist kein Baukasten-Projekt'); } };
   rd.readAsText(f); e.target.value='';
 };
 
@@ -1930,6 +2030,57 @@ document.getElementById('romGo').onclick=async()=>{
 };
 document.getElementById('romSave').onclick=()=>built&&saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds');
 document.getElementById('patchSave').onclick=()=>built&&saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta');
+
+// ---- designer ----
+let fdWork=null, fdId=null;
+const FD_SWATCH=['#1a1a1a','#5a3a22','#8a5a2a','#c8a050','#e8dcb0','#d0d0d8','#a02020','#d05a28','#e0b030','#3a7a30','#2e5a8c','#6a3d9a','#9a70d8','#c86a90','#8c8a9c','#e8c8a8','#a06542','#6b4030'];
+function openDesigner(id){
+  fdId=id; const d=id?figDesign(id):null;
+  fdWork=d?JSON.parse(JSON.stringify(d)):{id:'f'+Date.now().toString(36),name:T('Neue Figur'),base:0,farben:{}};
+  if(!fdWork.base){ const g=LEUTE.find(x=>x.leute.some(p=>p.pal>=0)); const p=g&&g.leute.find(p=>p.pal>=0); if(p) fdWork.base=p.char; }
+  document.getElementById('fdName').value=fdWork.name;
+  const sl=document.getElementById('fdKultur'); sl.innerHTML='';
+  const cur=PERSON[fdWork.base];
+  LEUTE.forEach(g=>{ if(!g.leute.some(p=>p.pal>=0)) return; const o=document.createElement('option'); o.value=g.code; o.textContent=kulturName(g); if(cur&&cur.kultur===g.code) o.selected=true; sl.appendChild(o); });
+  sl.onchange=()=>fdRender();
+  document.getElementById('fdDel').classList.toggle('hide',!id);
+  document.getElementById('figDlg').classList.remove('hide');
+  fdRender();
+}
+function fdRender(){
+  const code=document.getElementById('fdKultur').value, g=LEUTE.find(x=>x.code===code);
+  const grid=document.getElementById('fdBase'); grid.innerHTML='';
+  if(g) g.leute.filter(p=>p.pal>=0).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(fdWork.base===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
+    b.onclick=()=>{ if(fdWork.base!==p.char){ fdWork.base=p.char; fdWork.farben={}; } fdRender(); }; grid.appendChild(b); });
+  const p=PERSON[fdWork.base], box=document.getElementById('fdCols'); box.innerHTML='';
+  (p&&p.farben||[]).forEach((c,k)=>{
+    const row=document.createElement('div'); row.className='fdrow'; const now=fdWork.farben[k]||'';
+    row.innerHTML=`<span class="sw" style="background:${c}"></span>→<input type="color" value="${now||c}"><span class="sw" style="background:${now||c}"></span><button class="mini">↺</button>`;
+    const inp=row.querySelector('input'); inp.oninput=()=>{ fdWork.farben[k]=inp.value; row.querySelectorAll('.sw')[1].style.background=inp.value; fdPreview(); };
+    row.querySelector('button').onclick=()=>{ delete fdWork.farben[k]; fdRender(); };
+    const sw=document.createElement('div'); sw.className='fdrow'; sw.style.flexWrap='wrap';
+    FD_SWATCH.forEach(h=>{ const b=document.createElement('span'); b.className='sw'; b.style.cssText+=`background:${h};width:14px;height:14px;cursor:pointer`; b.onclick=()=>{ fdWork.farben[k]=h; fdRender(); }; sw.appendChild(b); });
+    box.appendChild(row); box.appendChild(sw);
+  });
+  fdPreview();
+}
+function fdPreview(){ const tmp=Object.assign({},fdWork,{id:'_prev'}); delete designImgs['_prev'];
+  designPreview(tmp, img=>{ document.getElementById('fdPrev').src=img.src; }); const p=PERSON[fdWork.base]; if(p&&!document.getElementById('fdPrev').src) document.getElementById('fdPrev').src=p.icon; }
+document.getElementById('fdClose').onclick=()=>document.getElementById('figDlg').classList.add('hide');
+document.getElementById('fdOk').onclick=()=>{
+  fdWork.name=document.getElementById('fdName').value.trim()||T('Neue Figur');
+  if(!PERSON[fdWork.base]){ toast(T('Wähle eine Grundform')); return; }
+  snapshot(); P.figurDesigns=P.figurDesigns||[];
+  const i=P.figurDesigns.findIndex(d=>d.id===fdWork.id); if(i>=0) P.figurDesigns[i]=fdWork; else P.figurDesigns.push(fdWork);
+  delete designImgs[fdWork.id]; figKultur='_own'; figChar=fdWork.id;
+  document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); renderRight(); draw();
+};
+document.getElementById('fdDel').onclick=()=>{
+  const used=P.staedte.some(c=>(c.figuren||[]).some(f=>f.design===fdId));
+  if(used){ toast(T('Diese Figur steht noch in einer Stadt')); return; }
+  snapshot(); P.figurDesigns=(P.figurDesigns||[]).filter(d=>d.id!==fdId); figChar=0;
+  document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); draw();
+};
 
 function draw(){ if(mode==='stadt') drawCity(); else drawWorld(); }
 function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); groundDirty=true; draw(); updateBudget(); }

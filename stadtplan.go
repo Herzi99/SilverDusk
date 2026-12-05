@@ -38,6 +38,8 @@ type PlanFigur struct {
 	Z    float64 `json:"z"`
 	Dir  float64 `json:"dir"` // facing in degrees, 0 = north (−z), 90 = east
 	Text string  `json:"text,omitempty"`
+	// Design: id of an own character of the project (then Char is ignored)
+	Design string `json:"design,omitempty"`
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.
@@ -165,7 +167,8 @@ type PlanZiel struct {
 
 // Projekt: the editor's save file.
 type Projekt struct {
-	Staedte []Plan `json:"staedte"`
+	Staedte []Plan      `json:"staedte"`
+	Figuren []FigDesign `json:"figurDesigns,omitempty"` // own characters
 	Welt    struct {
 		Orte map[string]*WeltOrt `json:"orte"`
 		Neu  []*WeltOrt          `json:"neu"`
