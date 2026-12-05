@@ -901,7 +901,7 @@ const EN = {
 "Die Gruppe kämpft genau so wie im Spiel. Mehrere Namen = mehrere Gegner.":"The group fights exactly as in the game. Several names = several enemies.",
 "Schritt":"step",
 "Solange ein Missionsschritt dran ist, sagt die Figur dessen Text statt ihres eigenen.":"While a mission step is open, the person says its text instead of their own.",
-"Höchstens 128 Missionen":"At most 128 missions",
+"Höchstens 32 Missionen":"At most 32 missions",
 "Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“)":"Missions: please fix the errors above first (“Missions” tab)",
 'Silver Dusk · Baukasten':'Silver Dusk · Town Builder','Silver Dusk · Stadtbaukasten':'Silver Dusk · Town Builder',
 'Silver Dusk – Stadtbaukasten':'Silver Dusk – Town Builder',
@@ -2481,7 +2481,7 @@ function missionChecks(){
     });
     if(m.ab&&m.ab.startsWith('m:')&&!missions().some(o=>o.id===m.ab.slice(2))) out.push({lvl:'err',t:`„${m.name}“: die Mission davor gibt es nicht mehr`,mi});
   });
-  if(missions().length>128) out.push({lvl:'err',t:'Höchstens 128 Missionen'});
+  if(missions().length>32) out.push({lvl:'err',t:'Höchstens 32 Missionen'});
   return out;
 }
 function renderMissLeft(L){

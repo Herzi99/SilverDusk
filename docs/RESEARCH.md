@@ -122,7 +122,10 @@ Addresses EU / US.
 - The area template's start routine (ovl20 vtable slot at file 0x3f8, 0x21ee2f0 / 0x21ee150) is
   called on every load with (this, field); a replacement can check the entrance (win return) and
   set flags.
-- Flag 9 switches random encounters off. Flags from 0x1000 are free (missions use 0x1000–0x1fff).
+- Flag 9 switches random encounters off. Save games set flags in 0x1400–0x1bff and from 0x1e00
+  on (no direct constants in the code); 0x1000–0x13ff and 0x1c00–0x1dff stay clear even after the
+  end, so missions use 0x1000–0x13ff. Flags 0x711–0x713 are set in a save after the end of the
+  game and clear before it.
 
 ## World map bridges
 - Dark Dawn's bridges are the world object `bridge` (5.66 long along x, deck 2.4 wide), placed with

@@ -70,15 +70,17 @@ type MSchritt struct {
 	Gegenstand int `json:"gegenstand,omitempty"`
 }
 
-// Story flags: Dark Dawn uses flags below 0x1000; missions take 32 flags each
-// from there: step k done (k < 16) and 16+k: the reward of battle step k
-// handed over.
+// Story flags: missions take 32 flags each from 0x1000 to 0x13ff: step k done
+// (k < 16) and 16+k: the reward of battle step k handed over. Dark Dawn sets
+// flags in 0x1400–0x1bff and from 0x1e00 on (seen in save games, though no
+// code names them directly); 0x1000–0x13ff and 0x1c00–0x1dff stay clear even
+// after the end of the game.
 const (
 	missionFlagBase = 0x1000
-	missionMax      = 0x1000 / 32
+	missionMax      = 0x400 / 32
 	missionSteps    = 16
 	// flagAfterDD: set when Dark Dawn is finished (the world map shows the
-	// post-game places with it)
+	// post-game places with it; set in a save after the end, clear before)
 	flagAfterDD = 0x711
 )
 
