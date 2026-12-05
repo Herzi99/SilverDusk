@@ -34,7 +34,8 @@ A Plan is a cell grid (`x0, z0, w, h`):
   battle against enemy group `gruppe`; a win finishes the step, after a loss Matthew stands in
   front of the person again and can retry) or `raten` (the person asks `text`; talking to `ziel`
   says `zielText` and finishes the step, the people in `falsche` say `falschText`).
-- `stadt`, `figurId`: who; `danach`: what the person says once the step is done.
+- `stadt`, `figurId`: who (an own town and the person's id, or a Dark Dawn area `dd:69` and a
+  character `c354`); `danach`: what the person says once the step is done.
 - `muenzen`, `gegenstand`: reward (coins, an item id into Matthew's bag; stackable items stack).
 - `ab` on the mission: `""` right away, `"dd"` after Dark Dawn is finished, `"m:<id>"` after
   another mission. Every step keeps its own story flag (`merker`, and `merkerB` for a battle reward) from 0x1000–0x13ff or 0x1c00–0x1dff; about 1500 steps in all.

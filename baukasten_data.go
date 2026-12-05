@@ -480,6 +480,10 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	ddp, err := ddPlacesData(r)
+	if err != nil {
+		return nil, err
+	}
 	code := "EU"
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
@@ -491,6 +495,7 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		"leute":    people,
 		"paletten": pals.list,
 		"gegner":   foes,
+		"ddOrte":   ddp,
 		"bg":       "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }

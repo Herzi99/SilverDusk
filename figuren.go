@@ -259,18 +259,56 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 	return rows, scripts, talk, cbs, mp, fid - mapFileFidBase, nil
 }
 
-// writeTownTexts puts the towns' texts into all language versions of the
-// shared text file, behind the file's own messages and before the end marker.
+// writeTownTexts puts the towns' texts (and those of missions in Dark Dawn's
+// own places, r.areaTexts) into all language versions of their text files,
+// behind the files' own messages and before the end marker.
 func (r *ROM) writeTownTexts() error {
-	if len(r.townTexts) == 0 {
-		return nil
+	if len(r.townTexts) > 0 {
+		if err := r.appendTexts(townTextFile, r.townTexts); err != nil {
+			return err
+		}
 	}
-	base, err := r.townTextBase()
+	for name, ts := range r.areaTexts {
+		if err := r.appendTexts(name, ts); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// textFileName: language version lang of a text file (.dat, .dat1 …).
+func textFileName(first string, lang int) string {
+	if lang == 0 {
+		return first
+	}
+	return first + string(rune('0'+lang))
+}
+
+// textBase: where added messages of a text file start (behind its own
+// messages in every language).
+func (r *ROM) textBase(first string) (int, error) {
+	base := 0
+	for i := 0; i < 8; i++ {
+		fid, ok := r.ByName[textFileName(first, i)]
+		if !ok {
+			return 0, errors.New("text file missing: " + textFileName(first, i))
+		}
+		t, err := parseMsg(r.File(fid))
+		if err != nil {
+			return 0, err
+		}
+		base = max(base, len(ownMessages(t.texts())))
+	}
+	return base, nil
+}
+
+func (r *ROM) appendTexts(first string, add []string) error {
+	base, err := r.textBase(first)
 	if err != nil {
 		return err
 	}
 	for i := 0; i < 8; i++ {
-		fid := r.ByName[townTextName(i)]
+		fid := r.ByName[textFileName(first, i)]
 		raw := r.File(fid)
 		t, err := parseMsg(raw)
 		if err != nil {
@@ -281,8 +319,8 @@ func (r *ROM) writeTownTexts() error {
 			sp := " "
 			strs = append(strs, &sp)
 		}
-		for k := range r.townTexts {
-			strs = append(strs, &r.townTexts[k])
+		for k := range add {
+			strs = append(strs, &add[k])
 		}
 		strs = append(strs, nil) // end marker
 		d, err := msgRebuild(raw, strs)

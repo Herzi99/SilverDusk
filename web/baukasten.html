@@ -801,6 +801,7 @@ small{color:var(--dim)}
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Deine Städte":"Your towns","Orte aus Dark Dawn":"Places from Dark Dawn","Gebiet":"area","Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.":"People from Dark Dawn: when no mission step is open they keep saying their own text. If the same person stands in the place more than once, all of them give the mission.",
 "Alle Merker für Missionen sind vergeben (etwa 1500 Schritte)":"All story flags for missions are used up (about 1500 steps)",
 "Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.":"The look is the model of an existing place on the world map. The place must stand on walkable land, a little away from other places.",
 "Diese Stadt bauen":"Build this town","Neue Stadt für diesen Ort":"New town for this place","Du baust jetzt an":"Now building","Neue Stadt":"New town",
@@ -1174,7 +1175,7 @@ function setGameData(d){
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={};
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
-  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
+  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
@@ -2472,7 +2473,16 @@ function ensureFlags(){
   }
 }
 function figMissions(town,f){ const out=[]; for(const m of missions()) m.schritte.forEach((s,k)=>{ if(s.stadt===town&&s.figurId===f.id) out.push([m,k]); }); return out; }
-function stepFig(s){ const c=P.staedte.find(c=>c.name===s.stadt); if(!c) return null; return (c.figuren||[]).find(f=>f.id===s.figurId)||null; }
+// places of mission steps: own towns (by name) and Dark Dawn's areas ("dd:69")
+let DDORTE=[];
+function ddPlace(name){ const a=+name.slice(3), o=DDORTE.find(x=>x.area===a); if(!o) return null;
+  const figuren=o.chars.filter(c=>PERSON[c]).map(c=>({id:'c'+c,char:c,text:''}));
+  return {name, label:ddLabel(o), figuren, dd:true}; }
+function ddLabel(o){ const pre=(o.map||'').split('_')[0]; const g=LEUTE.find(g=>g.code===pre); const n=g&&g.orte&&g.orte.length?kulturName(g):(o.map||'?');
+  return n+' · '+(o.map||'')+' ('+T('Gebiet')+' '+o.area+')'; }
+function placeOf(name){ if(name&&name.startsWith('dd:')) return ddPlace(name); return P.staedte.find(c=>c.name===name)||null; }
+function placeLabel(name){ const p=placeOf(name); return p?(p.dd?p.label:p.name):(name||''); }
+function stepFig(s){ const c=placeOf(s.stadt); if(!c) return null; return (c.figuren||[]).find(f=>f.id===s.figurId)||null; }
 function itemName(x){ return LANG==='de'&&x.de?x.de:x.en.replace(/^./,c=>c.toUpperCase()); }
 function foeName(g){ return (LANG==='de'&&g.de&&g.de.length?g.de:g.namen).join(', '); }
 function newMission(haupt){ const ms=missions(); let n=ms.length+1, id; do{ id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }while(ms.some(m=>m.id===id));
@@ -2483,13 +2493,13 @@ function missionChecks(){
     if(!m.schritte.length) out.push({lvl:'warn',t:`„${m.name}“: noch keine Schritte`,mi});
     m.schritte.forEach((s,k)=>{
       const f=stepFig(s);
-      if(!P.staedte.some(c=>c.name===s.stadt)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: Stadt fehlt`,mi});
+      if(!placeOf(s.stadt)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: Stadt fehlt`,mi});
       else if(!f) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: keine Figur gewählt`,mi});
       if(!s.text||!s.text.trim()) out.push({lvl:'warn',t:`„${m.name}“, Schritt ${k+1}: die Figur sagt nichts`,mi});
       if(s.art==='kampf'&&!(s.gruppe>0)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: keine Gegner gewählt`,mi});
-      if(s.art==='raten'){ const c=P.staedte.find(c=>c.name===s.stadt); if(!c||!(c.figuren||[]).some(x=>x.id===s.ziel)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: die richtige Person fehlt`,mi});
+      if(s.art==='raten'){ const c=placeOf(s.stadt); if(!c||!(c.figuren||[]).some(x=>x.id===s.ziel)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: die richtige Person fehlt`,mi});
         else if(s.ziel===s.figurId) out.push({lvl:'warn',t:`„${m.name}“, Schritt ${k+1}: wer fragt, ist auch die Lösung`,mi}); }
-      if(s.art==='kampf'&&f){ const c=P.staedte.find(c=>c.name===s.stadt), a=(f.dir||0)*Math.PI/180, x=f.x+1.5*Math.sin(a), z=f.z-1.5*Math.cos(a);
+      if(s.art==='kampf'&&f&&!placeOf(s.stadt).dd){ const c=P.staedte.find(c=>c.name===s.stadt), a=(f.dir||0)*Math.PI/180, x=f.x+1.5*Math.sin(a), z=f.z-1.5*Math.cos(a);
         const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; const g=(i<0||j<0||i>=c.w||j>=c.h)?null:c.boden[j][i];
         if(!g||['m','s','k'].includes(g)) out.push({lvl:'err',t:`„${m.name}“, Schritt ${k+1}: vor der Figur ist kein begehbarer Boden (dort steht Matthew nach dem Kampf)`,mi}); }
     });
@@ -2552,7 +2562,7 @@ function renderMissMain(){
   else if(m.ab&&m.ab.startsWith('m:')){ const o=ms.find(x=>x.id===m.ab.slice(2)); h+=T('Erst wenn diese Mission fertig ist:')+' „'+esc(o?o.name:'?')+'“<br>'; }
   m.schritte.forEach((s,k)=>{ const f=stepFig(s), p=f&&figPerson(f), who=f?(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?')):'?';
     const rw=[]; if(s.gegenstand){ const x=(GEGNER.items||[]).find(i=>i.id===s.gegenstand); if(x) rw.push(itemName(x)); } if(s.muenzen) rw.push(s.muenzen+' '+T('Münzen'));
-    h+=(k+1)+'. '+(s.art==='kampf'?'⚔ ':s.art==='raten'?'🧩 ':'💬 ')+esc(s.stadt)+': '+esc(who)+' – '+(s.art==='kampf'?T('Kampf gegen')+' '+esc(s.gruppe&&GEGNER_BY[s.gruppe]?foeName(GEGNER_BY[s.gruppe]):'?'):s.art==='raten'?T('Rätsel'):T('Gespräch'))+(rw.length?' · 🎁 '+esc(rw.join(', ')):'')+'<br>'; });
+    h+=(k+1)+'. '+(s.art==='kampf'?'⚔ ':s.art==='raten'?'🧩 ':'💬 ')+esc(placeLabel(s.stadt))+': '+esc(who)+' – '+(s.art==='kampf'?T('Kampf gegen')+' '+esc(s.gruppe&&GEGNER_BY[s.gruppe]?foeName(GEGNER_BY[s.gruppe]):'?'):s.art==='raten'?T('Rätsel'):T('Gespräch'))+(rw.length?' · 🎁 '+esc(rw.join(', ')):'')+'<br>'; });
   if(m.schritte.length) h+='✓ '+T('Mission erledigt');
   fl.innerHTML=h; V.appendChild(fl);
 }
@@ -2566,8 +2576,8 @@ function stepCard(m,s,k){
   top.appendChild(btn('🧩 '+T('Rätsel'),s.art==='raten',()=>{ snapshot(); s.art='raten'; delete s.gruppe; s.falsche=s.falsche||[]; changed(); refreshAll(); }));
   // who
   const f=stepFig(s), who=document.createElement('span'); who.className='mfig';
-  if(f){ const ic=figIcon(f), p=figPerson(f); who.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><span>${esc(s.stadt)}<br><small>${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:''))}</small></span>`; }
-  else who.innerHTML=`<span class="hint">${esc(s.stadt||'')} · ${T('noch keine Figur')}</span>`;
+  if(f){ const ic=figIcon(f), p=figPerson(f); who.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><span>${esc(placeLabel(s.stadt))}<br><small>${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:''))}</small></span>`; }
+  else who.innerHTML=`<span class="hint">${esc(placeLabel(s.stadt))} · ${T('noch keine Figur')}</span>`;
   top.appendChild(who);
   top.appendChild(btn(T('Figur wählen …'),!f,()=>pickStepFig(s,null,(c,f2)=>{ s.stadt=c.name; s.figurId=f2.id; })));
   const sp=document.createElement('span'); sp.style.marginLeft='auto'; top.appendChild(sp);
@@ -2588,7 +2598,7 @@ function stepCard(m,s,k){
   cols.appendChild(ta(T('Danach sagt die Figur (leer: ihr normaler Text)'),'danach',s.art==='kampf'?T('z. B. Du bist stärker, als ich dachte.'):'…'));
   d.appendChild(cols);
   if(s.art==='raten'){
-    const town=P.staedte.find(c=>c.name===s.stadt), byId=id=>town&&(town.figuren||[]).find(x=>x.id===id);
+    const town=placeOf(s.stadt), byId=id=>town&&(town.figuren||[]).find(x=>x.id===id);
     const rz=document.createElement('div'); rz.className='mcols';
     const a=document.createElement('div'); const z=byId(s.ziel);
     a.innerHTML=`<label>✔ ${T('Die richtige Person')}</label><div class="row">${z?figLabel(z):'<span class="hint">'+T('noch niemand')+'</span>'}</div>`;
@@ -2614,14 +2624,19 @@ function stepCard(m,s,k){
 }
 function pickStepFig(s,onlyTown,apply){
   const dlg=document.getElementById('mfDlg'), cs=document.getElementById('mfCity'), grid=document.getElementById('mfGrid');
-  cs.innerHTML=''; cs.disabled=!!onlyTown; P.staedte.forEach(c=>{ if(onlyTown&&c.name!==onlyTown) return; const o=document.createElement('option'); o.value=c.name; o.textContent=c.name; if(c.name===s.stadt) o.selected=true; cs.appendChild(o); });
-  if(!P.staedte.some(c=>c.name===cs.value)) cs.value=P.staedte[0].name;
-  const fill=()=>{ const c=P.staedte.find(c=>c.name===cs.value); grid.innerHTML='';
+  cs.innerHTML=''; cs.disabled=!!onlyTown;
+  const add=(par,v,t)=>{ if(onlyTown&&v!==onlyTown) return; const o=document.createElement('option'); o.value=v; o.textContent=t; if(v===s.stadt) o.selected=true; par.appendChild(o); };
+  const g1=document.createElement('optgroup'); g1.label=T('Deine Städte'); P.staedte.forEach(c=>add(g1,c.name,c.name)); if(g1.children.length) cs.appendChild(g1);
+  const g2=document.createElement('optgroup'); g2.label=T('Orte aus Dark Dawn');
+  DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o)})).sort((a,b)=>a.t.localeCompare(b.t,'de')).forEach(x=>add(g2,x.v,x.t));
+  if(g2.children.length) cs.appendChild(g2);
+  if(!placeOf(cs.value)) cs.value=P.staedte[0].name;
+  const fill=()=>{ const c=placeOf(cs.value); grid.innerHTML='';
     (c.figuren||[]).forEach((f,i)=>{ const p=figPerson(f), ic=figIcon(f), e=document.createElement('div'); e.className='pcell'+(s.figurId===f.id&&s.stadt===c.name?' on':'');
       const txt=(f.text||'').trim().slice(0,28);
-      e.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${i+1}. ${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?'))}</small><small>${esc(txt||'–')}</small>`;
+      e.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${c.dd?'':(i+1)+'. '}${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?'))}</small><small>${esc(c.dd?'#'+f.char:(txt||'–'))}</small>`;
       e.onclick=()=>{ snapshot(); apply(c,f); dlg.classList.add('hide'); changed(); refreshAll(); }; grid.appendChild(e); });
-    document.getElementById('mfHint').textContent=(c.figuren||[]).length?T('Klicke auf die Figur.'):T('In dieser Stadt steht noch niemand. Setze im Reiter „Stadt“ mit dem Werkzeug 👤 Figur jemanden hin.'); };
+    document.getElementById('mfHint').textContent=c.dd?T('Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.'):((c.figuren||[]).length?T('Klicke auf die Figur.'):T('In dieser Stadt steht noch niemand. Setze im Reiter „Stadt“ mit dem Werkzeug 👤 Figur jemanden hin.')); };
   cs.onchange=fill; fill(); dlg.classList.remove('hide');
   document.getElementById('mfClose').onclick=()=>dlg.classList.add('hide');
 }

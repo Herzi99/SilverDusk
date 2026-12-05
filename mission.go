@@ -118,15 +118,20 @@ type engineFns struct {
 	Msg                         uint32 // (field, actor, 0x2000000|n, 0, [sp] 0), waits until closed
 	Battle                      uint32 // Thumb: (field, group, mode, win area|ent<<16, [sp] loss area|ent<<16)
 	Save                        uint32 // returns the save block (+0x2be8 coins, +0xda Matthew's 15 item slots)
-	AreaInit                    uint32 // the template overlay's start routine (music)
+	Dispatch                    uint32 // runs one event row: (field, row)
+	Player                      uint32 // returns Matthew's actor (+0x5c position, +0x112 facing)
+	// EntRows: addresses of the area's entrance rows by number (filled in
+	// by the build before the callbacks are made)
+	EntRows  map[int][]uint32
+	AreaInit uint32 // the template overlay's start routine (music)
 }
 
 func (r *ROM) engine() (engineFns, error) {
 	switch ML.Code {
 	case "BO5P":
-		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, AreaInit: 0x21ee2f0}, nil
+		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, Dispatch: 0x2147900, Player: 0x21462c8, AreaInit: 0x21ee2f0}, nil
 	case "BO5E":
-		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, AreaInit: 0x21ee150}, nil
+		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, Dispatch: 0x2147834, Player: 0x21461fc, AreaInit: 0x21ee150}, nil
 	}
 	return engineFns{}, errors.New("unknown game version")
 }
@@ -310,6 +315,27 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		a.ldr(12, uint32(op.C))
 		a.w(0xE58DC000) // str ip, [sp]
 		a.bl(e.Battle)
+	case "pos":
+		// the entrance a battle comes back to: where Matthew stands now
+		for _, row := range e.EntRows[op.A] {
+			a.bl(e.Player)
+			a.ldr(1, row)
+			for k := 0; k < 3; k++ {
+				a.w(0xE5902000 | uint32(0x5c+4*k)) // ldr r2, [r0, #0x5c+4k]
+				a.w(0xE5812000 | uint32(4+4*k))    // str r2, [r1, #4+4k]
+			}
+			a.w(0xE2803C01) // add r3, r0, #0x100
+			a.w(0xE1D321B2) // ldrh r2, [r3, #0x12]
+			a.w(0xE5812010) // str r2, [r1, #16]
+		}
+	case "row":
+		// an original event row of the area, as if the game had found it
+		if e.Dispatch == 0 {
+			return errors.New("missions in Dark Dawn's places are not known for this game version yet")
+		}
+		a.w(0xE1A00004) // mov r0, r4
+		a.ldr(1, uint32(op.A))
+		a.bl(e.Dispatch)
 	case "coins":
 		if op.A <= 0 || op.A > 999999 {
 			return errors.New("bad number of coins")
@@ -397,13 +423,13 @@ func callbackCode(e engineFns, addr uint32, cs []mCase) ([]byte, error) {
 
 // initCode: the area's start routine (this, field): the template's own
 // routine first (music), then the entrance cases.
-func initCode(e engineFns, addr uint32, cs []mCase) ([]byte, error) {
+func initCode(e engineFns, addr, orig uint32, cs []mCase) ([]byte, error) {
 	a := &armAsm{base: addr}
 	a.w(0xE92D4070) // push {r4, r5, r6, lr}
 	a.w(0xE24DD008) // sub sp, sp, #8
 	a.w(0xE1A04001) // mov r4, r1  (field)
 	a.w(0xE3A05000) // mov r5, #0
-	a.bl(e.AreaInit)
+	a.bl(orig)
 	a.bl(e.Save)
 	a.w(0xE2800B0B) // add r0, r0, #0x2c00
 	a.w(0xE1D060F2) // ldrsh r6, [r0, #2]  (entrance)
@@ -429,6 +455,13 @@ func appendCode(ov []byte, e engineFns, cbs [][]mCase, start []mCase) ([]byte, e
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
 	}
+	e.EntRows = map[int][]uint32{}
+	if et := le.Uint32(ov[litEntrance:]); et >= ML.FieldBase {
+		for o := int(et - ML.FieldBase); o+32 <= len(ov) && le.Uint32(ov[o:]) != 0xffff; o += 32 {
+			n := int(le.Uint32(ov[o:]))
+			e.EntRows[n] = append(e.EntRows[n], ML.FieldBase+uint32(o))
+		}
+	}
 	addrs := make([]uint32, len(cbs))
 	for i, cs := range cbs {
 		addrs[i] = ML.FieldBase + uint32(len(ov))
@@ -452,7 +485,7 @@ func appendCode(ov []byte, e engineFns, cbs [][]mCase, start []mCase) ([]byte, e
 			return nil, errors.New("area template: start routine not found")
 		}
 		at := ML.FieldBase + uint32(len(ov))
-		c, err := initCode(e, at, start)
+		c, err := initCode(e, at, e.AreaInit, start)
 		if err != nil {
 			return nil, err
 		}
@@ -621,7 +654,7 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 				for _, n := range []int{win, lose} {
 					mp.ents = append(mp.ents, areaEntrance{Nr: n, X: x, Y: hcell(x, z), Z: z, Dir: back})
 				}
-				ops = append(ops, mOp{Kind: "fight", A: s.Gruppe, B: area | win<<16, C: area | lose<<16})
+				ops = append(ops, mOp{Kind: "pos", A: win}, mOp{Kind: "pos", A: lose}, mOp{Kind: "fight", A: s.Gruppe, B: area | win<<16, C: area | lose<<16})
 				mp.start = append(mp.start, mCase{Conds: []mCond{{Ent: win}}, Ops: []mOp{{Kind: "flag", A: done}}})
 				if len(reward) > 0 {
 					// handed over when talking to the person after the win

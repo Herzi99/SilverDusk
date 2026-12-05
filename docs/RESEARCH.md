@@ -149,3 +149,16 @@ Addresses EU / US.
   use sato, move, lift, ray01, chara, chilled, catch, checker, spiral, press, goma_day_1, horie001.
 - New world map places: Matthew must arrive outside every place's trigger box (half size 3),
   else he walks straight into it (or into a neighbour).
+
+## Missions in Dark Dawn's own places (ddplaces.go)
+- Area overlays have a table of 40 functions (found as 40 code pointers in a row); 2 start
+  routine, 5 entrances, 6 people, 7 events. The getters return one of a few fixed tables (by map
+  number, entrance or story progress); their literal pools name all of them.
+- Original talk rows name a person by character number or by actor slot (8 + index).
+- The build writes new event tables (own talk rows first), swaps the getter for a stub that maps
+  old tables to new ones, and the callbacks run the person's first matching original row through
+  the event routine (EU 0x2147900, US 0x2147834: (field, row)) when no mission step is open.
+  Tested in Tinker's place (area 438) and Harapa (area 69, after the end of the game), EU and US.
+- Matthew's actor: ovl0 EU 0x21462c8 / US 0x21461fc; position at +0x5c, facing at +0x112.
+  Battle return entrances get this position when the battle starts.
+- Area overlays (with bss) must end before 0x21f78c0 (EU; shop overlays load there).

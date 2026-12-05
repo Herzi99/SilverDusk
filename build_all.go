@@ -852,6 +852,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 				return nil, err
 			}
 		}
+		if err := step("Missionen in Orten von Dark Dawn", func() error { return r.buildDDMissions(logf) }); err != nil {
+			return nil, err
+		}
 		if len(pr.Welt.Bruecken) > 0 {
 			if err := step("Weltkarte: Brücken", func() error { return addBridges(r, pr.Welt.Bruecken, logf) }); err != nil {
 				return nil, err
