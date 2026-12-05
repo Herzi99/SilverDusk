@@ -883,6 +883,9 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Boden und Höhen bleiben, wie sie sind. Du kannst Gebäude und Gegenstände setzen, neue Figuren hinstellen und den Bewohnern sagen, wie sie sich bewegen. Ihre Texte änderst du über Missionen.":"Ground and heights stay as they are. You can place buildings and objects, put new people there and set how the people who live there move. Their lines are changed through missions.",
+"Gebäude/Gegenstände":"buildings/objects",
+"Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.":"Click someone who lives here (blue ring) to set how they move, or a new person or building to edit it.",
 "Karte wird geladen …":"Loading map …",
 "Karte ließ sich nicht laden":"The map could not be loaded",
 "Die ROM ist nicht geladen":"The ROM is not loaded",
@@ -1179,6 +1182,14 @@ const EN = {
 'Weltkarte: Orte …':'World map: places …',
 };
 const ENP = [
+ [/^Tüftlers Laden: Westausgang …$/,"Tinker's house: west exit …"],
+ [/^Eigene Figuren …$/,'Own characters …'],
+ [/^(\s*)(.*) → Figur (\d+)$/,'$1$2 → character $3'],
+ [/^Gebäude in Orten von Dark Dawn …$/,'Buildings in Dark Dawn places …'],
+ [/^Missionen in Orten von Dark Dawn …$/,'Missions in Dark Dawn places …'],
+ [/^Bewegung der Leute in Orten von Dark Dawn …$/,'Movement of people in Dark Dawn places …'],
+ [/^(\s*)(\S+): (\d+) Gebäude und Gegenstände$/,'$1$2: $3 buildings and objects'],
+ [/^(\s*)Gebiet (.*): (\d+) Personen mit Missionen oder Texten, (\d+) neue Figuren$/,'$1Area $2: $3 people with missions or lines, $4 new people'],
  [/^(.*) · Beta$/,(m,a)=>a+' · Beta'],
  [/^Orte aus Dark Dawn \(Beta\)$/,'Places from Dark Dawn (beta)'],
  [/^Felder, höchstens 80 × 80\. Städte im Projekt: (\d+) von (\d+)\.$/,'cells, at most 80 × 80. Towns in the project: $1 of $2.'],
@@ -1474,9 +1485,9 @@ let ddOrt=null, ddView=null;
 function ddEntry(ort,create){ if(!P.ddOrte) P.ddOrte=[]; let e=P.ddOrte.find(x=>x.ort===ort); if(!e&&create){ e={ort,figuren:[]}; P.ddOrte.push(e); } if(e&&!e.figuren) e.figuren=[]; return e; }
 function makeDDView(e){ const m=DDMAPS[+e.ort.slice(3)]; const b=m?m.bounds:{minX:-40,minY:40,scale:12.8,size:1024};
   const span=b.size/b.scale, x0=Math.floor(b.minX), z0=Math.floor(-b.minY), w=Math.ceil(span)+1, h=w;
-  return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:[], marken:[], linien:[]}; }
+  return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:(e.objekte=e.objekte||[]), marken:[], linien:[]}; }
 const city = () => { if(!ddOrt) return P.staedte[cityIdx]; const e=ddEntry(ddOrt,true); if(!ddView||ddView.e!==e||(!ddView.map&&DDMAPS[+ddOrt.slice(3)])) ddView=makeDDView(e); return ddView; };
-async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur'].includes(tool)) tool='select'; setMode('stadt');
+async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place'].includes(tool)) tool='select'; setMode('stadt');
   if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
   ddView=null; groundDirty=true; fitCity(); refreshAll(); }
 
@@ -1986,7 +1997,7 @@ function renderLeft(){
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   const isDD=!!city().dd;
   if(isDD){ h('Ort aus Dark Dawn'); L.lastChild.insertAdjacentHTML('beforeend',betaTag());
-    L.insertAdjacentHTML('beforeend','<p class="hint">Die Karte bleibt, wie sie ist. Du kannst neue Figuren hinstellen und den Bewohnern sagen, wie sie sich bewegen. Ihre Texte änderst du über Missionen.</p>'); }
+    L.insertAdjacentHTML('beforeend','<p class="hint">Boden und Höhen bleiben, wie sie sind. Du kannst Gebäude und Gegenstände setzen, neue Figuren hinstellen und den Bewohnern sagen, wie sie sich bewegen. Ihre Texte änderst du über Missionen.</p>'); }
   h('Werkzeug');
   const pick=t=>()=>{ if(lineDraft) finishLine(); tool=t; if(t!=='select') sel=null; renderLeft(); renderRight(); draw(); };
   const sb=btn('↖ Auswählen und verschieben',tool==='select',pick('select'),'Dinge anklicken, verschieben und rechts bearbeiten'); sb.className+=' toolsel'; L.appendChild(sb);
@@ -1994,7 +2005,7 @@ function renderLeft(){
    ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
    ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen']]],
    ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
-   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].filter(g=>!isDD||g[0]==='Leben').forEach(([gn,ts])=>{
+   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
     L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
     const g=document.createElement('div'); g.className='grid'; ts.forEach(([t,n,tt])=>g.appendChild(btn(n,tool===t,pick(t),tt))); L.appendChild(g); });
   if(tool==='ground'||tool==='level'){
@@ -2082,8 +2093,8 @@ function renderRight(){
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
   const c=city();
-  if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+'</div>');
-    if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur, um sie zu bearbeiten.'))+'</p>'); return; }
+  if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
+    if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>'); return; }
     if(sel.kind==='ddp'){ const p=(c.map.people||[])[sel.i]; if(!p){ sel=null; return renderRight(); }
       const pp=PERSON[p.char]||{}; const cur=ddMoveOf(c.e.ort,p.char);
       R.insertAdjacentHTML('beforeend',`<h3>${esc(T('Bewohner'))}</h3><div class="mfig"><img src="${pp.icon||''}"><span>${esc(pp.model||'?')}<br><small>#${p.char} · ${esc(T('im Spiel'))}: ${esc(T(p.move==='umher'?'läuft umher':p.move==='weg'?'läuft einen Weg':'steht'))}</small></span></div><h3>${esc(T('Bewegung'))}</h3>`);

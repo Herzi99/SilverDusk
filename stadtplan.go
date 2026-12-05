@@ -886,9 +886,13 @@ var kWallTex = map[string]bool{"hrp_wall01": true, "hrp_wall02": true, "hrp_wall
 var kRoofTex = map[string]bool{"hrp_dansa01": true, "hrp_jimen05": true, "hrp_tile01": true,
 	"hrp_tile02": true, "hrp_tento01": true, "hrp_uranai_tento": true}
 
-func (t *planTerr) planProps() []propSpec {
+func (t *planTerr) planProps() []propSpec { return objProps(t.p.Objekte, t.hcell) }
+
+// objProps: catalogue objects as pieces to paste into a map; hcell gives
+// the ground height at a point.
+func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 	var ps []propSpec
-	for _, o := range t.p.Objekte {
+	for _, o := range objs {
 		if o.Typ == "brunnen" {
 			continue
 		}
@@ -897,7 +901,7 @@ func (t *planTerr) planProps() []propSpec {
 		if b.ax != 0 || b.az != 0 {
 			cx, cz = b.ax, b.az
 		}
-		y := t.hcell(o.X, o.Z)
+		y := hcell(o.X, o.Z)
 		if b.src == "urgo_town" && y < -3 {
 			y = 0 // piers and boats: at the quay level over the water
 		}

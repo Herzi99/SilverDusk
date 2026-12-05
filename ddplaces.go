@@ -878,4 +878,51 @@ func ddMapData(r *ROM, area int) (*ddMapInfo, error) {
 type DDOrt struct {
 	Ort     string      `json:"ort"` // "dd:69"
 	Figuren []PlanFigur `json:"figuren,omitempty"`
+	Objekte []PlanObj   `json:"objekte,omitempty"`
+}
+
+// buildDDObjects pastes the project's catalogue objects into the maps of
+// Dark Dawn's own places (model and collision, like in own towns).
+func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
+	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
+	done := map[string]bool{}
+	for _, o := range r.ddOrte {
+		var objs []PlanObj
+		for _, ob := range o.Objekte {
+			if ob.Typ != "brunnen" {
+				objs = append(objs, ob)
+			}
+		}
+		if len(objs) == 0 {
+			continue
+		}
+		area, err := strconv.Atoi(strings.TrimPrefix(o.Ort, ddPrefix))
+		if err != nil {
+			return fmt.Errorf("unbekannter Ort %q", o.Ort)
+		}
+		folder, err := r.ddAreaFolder(area)
+		if err != nil {
+			return err
+		}
+		if done[folder] {
+			return fmt.Errorf("%s: zwei Orte teilen sich diese Karte; setze die Gebäude nur in einem davon", folder)
+		}
+		done[folder] = true
+		col, err := r.LoadCol(folder)
+		if err != nil {
+			return err
+		}
+		floor := func(x, z float64) float64 {
+			y, _, _ := floorAt(col, x, math.NaN(), z)
+			return y
+		}
+		if err := a.pasteProps(folder, objProps(objs, floor)); err != nil {
+			return fmt.Errorf("%s: %w", folder, err)
+		}
+		if err := a.fitModelBox(folder); err != nil {
+			return err
+		}
+		logf("  %s: %d Gebäude und Gegenstände", folder, len(objs))
+	}
+	return nil
 }

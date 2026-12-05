@@ -61,7 +61,9 @@ Features marked **Beta** in the builder (bridges, town slots 7–12, missions an
 Dark Dawn's own places) work in emulator tests but are not yet checked in every place and version.
 
 ## New people in Dark Dawn's own places (`ddOrte`)
-`[{"ort":"dd:69","figuren":[ …PlanFigur… ]}]` – the same fields as people in own towns (text,
+`[{"ort":"dd:69","figuren":[ …PlanFigur… ],"objekte":[ …PlanObj… ]}]` – the same fields as people in own towns (text,
 variants, walking, path, own designs). The build adds them to the people tables that lie on the
 area's map; their talk rows use the character number, so a character that already stands there
 would share their lines. In the builder: town tab → place list → "Places from Dark Dawn".
+Objects (`objekte`, the town catalogue) are pasted into the place's map with collision, standing
+on the floor found in the map's collision. Places that share one map can't both get objects.
