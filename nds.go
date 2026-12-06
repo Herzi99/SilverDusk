@@ -34,6 +34,7 @@ type ROM struct {
 	townTexts     []string // what people in Baukasten towns say (one shared text file)
 	missions      []Mission
 	ddOrte        []DDOrt             // additions to Dark Dawn's own places
+	townDoors     []townDoor          // doors of built towns (tueren.go)
 	areaTexts     map[string][]string // texts added to Dark Dawn's own text files (by first file name)
 	items         []gameItem
 }

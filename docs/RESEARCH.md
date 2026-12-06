@@ -250,3 +250,24 @@ walls hold.
   OLDFOUNTAIN=1). The spout object ayty_fountain imports without its look (a white block), so it
   is left out. Kolima's draw well (crma_vlg_1, textures well*, rope) is the catalogue piece
   `ziehbrunnen`.
+
+## Doors of built towns (tueren.go)
+- A Dark Dawn town's exit cells are not in its overlay (the cell getter, vtable slot 0, returns
+  nothing) nor in the collision attributes; the engine writes the touched cell's id into the
+  field object (+0x12dc, +0x12de = -1) and looks up the type 9 row (ovl0 0x2147e84 EU). A warp
+  request is the same pair with +0x12de = entrance.
+- Current area and entrance: u16 pair at EU 0x207de04 / US 0x207dd44 (= the struct returned at
+  save()+0x20, +0xf8); after loading a save it holds the saved place.
+- Door data of the catalogue houses were measured with tools/doorsurvey.py (warp to the
+  entrance in front of a door, walk into it, record the interior; walk out, record the way
+  back). Harapa (hrpr_town_1a): hausA 75/1, hausB 76/2, hausC 75/4, hausD 76/3, hausF 76/1,
+  hausG 77/1; the interiors lead back to Harapa 69/70/71 (story state) at the same entrance.
+- Built town: the door gets exit cells (template cells, kind 0x901) leading to interior
+  entrance 0x100+id, and an entrance 200+k in front of it; the floor from the door to the
+  entrance is kept (terrain cells are centred on whole numbers, exit cells on halves).
+- Interior overlay: entrance getter (slot 5) returns tables with rows 0x100+id (copies of the
+  door's entrance row); events getter (slot 7): entrance >= 0x100 stores id in the flag byte
+  0x1df8–0x1dff, an original town entrance clears it; while it is set, copies of the event
+  tables with the way out pointing at the built town are returned. The built town's start
+  routine clears the byte. Tested EU (all seven doors of the Kalay test, a real Harapa house
+  afterwards still leads to Harapa) and US (also during the eclipse: Harapa 71).

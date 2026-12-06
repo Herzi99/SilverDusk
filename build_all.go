@@ -868,6 +868,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 				return nil, err
 			}
 		}
+		if err := step("Häuser gebauter Orte: Türen", func() error { return r.applyDoorInteriors(logf) }); err != nil {
+			return nil, err
+		}
 		if err := step("Gebäude in Orten von Dark Dawn", func() error { return r.buildDDObjects(logf) }); err != nil {
 			return nil, err
 		}
@@ -943,6 +946,8 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if err := a.setPosScale(F, 8); err != nil {
 		return err
 	}
+	doors := planDoors(pl)
+	pl.doorCells = doorFree(doors)
 	spec, pt := planSpec(r, pl)
 	if _, err := a.buildTerrain(F, spec); err != nil {
 		return err
@@ -967,6 +972,20 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		return err
 	}
 	ents = append(ents, mp.ents...)
+	for k := range doors {
+		d := &doors[k]
+		if len(r.townDoors) >= 255 {
+			break
+		}
+		d.ID = len(r.townDoors) + 1
+		d.Town, d.TownEnt = s.Area, townDoorEnt+k
+		for i := range d.Cells {
+			d.Cells[i][1] = pt.hcell(d.Cells[i][0], d.Cells[i][2])
+		}
+		exits = append(exits, areaExit{ID: townDoorExit + k, Area: d.In, Ent: doorEntBase + d.ID, Cells: d.Cells})
+		ents = append(ents, areaEntrance{d.TownEnt, d.EX, pt.hcell(d.EX, d.EZ), d.EZ, d.Dir})
+		r.townDoors = append(r.townDoors, *d)
+	}
 	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk)
 	mus := seqVillage // the template plays a cave piece; towns default to the village one
 	if pl.Musik != nil {
@@ -984,6 +1003,19 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 			return err
 		}
 		if ov, err = appendCode(ov, e, cbs, mp.start); err != nil {
+			return err
+		}
+	}
+	if len(doors) > 0 {
+		e, err := r.engine()
+		if err != nil {
+			return err
+		}
+		db, _, err := r.stateAddrs(e)
+		if err != nil {
+			return err
+		}
+		if ov, err = townDoorClear(ov, e, db); err != nil {
 			return err
 		}
 	}

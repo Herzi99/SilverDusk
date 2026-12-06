@@ -34,6 +34,8 @@ type Plan struct {
 	// Musik: background music, number of the piece in the sound archive
 	// (none: the town template's own); musik.go
 	Musik *int `json:"musik,omitempty"`
+	// doorCells: cells in front of house doors that keep their floor (tueren.go)
+	doorCells map[[2]int]bool
 }
 
 // PlanFigur: a person standing in the town. Char is the game's character
@@ -470,6 +472,9 @@ type planTerr struct {
 // blocked: under a wall drawn as a line or a building (no floor there, so
 // the floor's border is the wall the game checks).
 func (t *planTerr) blocked(x, z float64) bool {
+	if t.p.doorCells[[2]int{int(math.Round(x)), int(math.Round(z))}] {
+		return false
+	}
 	for k, q := range t.walls {
 		hw := t.wallW[k] / 2
 		for i := 0; i+1 < len(q); i++ {
@@ -493,8 +498,13 @@ func (t *planTerr) blocked(x, z float64) bool {
 		if b.ax != 0 || b.az != 0 {
 			ax, az = b.ax, b.az
 		}
-		// point in the object's frame (same turn as pasteProps)
-		sn, cs := math.Sincos(o.Rot * math.Pi / 180)
+		// point in the object's frame (same turn as pasteProps: buildings
+		// that may not turn keep facing south)
+		rot := o.Rot
+		if !b.turn {
+			rot = 0
+		}
+		sn, cs := math.Sincos(rot * math.Pi / 180)
 		dx, dz := x-o.X, z-o.Z
 		lx, lz := dx*cs-dz*sn, dx*sn+dz*cs
 		lx += ax - cx

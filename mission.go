@@ -93,7 +93,7 @@ func missionFlag(m, step int) int { return missionFlagBase + 32*m + step }
 
 // missionFlagOK: a flag missions may use.
 func missionFlagOK(f int) bool {
-	return (f >= 0x1000 && f < 0x1400) || (f >= 0x1c00 && f < 0x1e00)
+	return (f >= 0x1000 && f < 0x1400) || (f >= 0x1c00 && f < doorFlagFirst)
 }
 
 // stepFlags: the step's flag and its reward flag.
