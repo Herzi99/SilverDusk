@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -190,7 +191,10 @@ func addBridges(r *ROM, bs []WeltBruecke, logf func(string, ...any)) error {
 			return fmt.Errorf("%s: die Ufer sind zu verschieden hoch (%.1f)", name, math.Abs(hA-hB))
 		}
 		g := bridgeGeo{b.AX, b.AZ, dx / L, dz / L, L, hA, hB}
-		n, err := g.apply(cols, changed)
+		n, err := g.applyDeck(cols, changed)
+		if err == errNoIndex { // a tile with an index we can't rewrite: old way
+			n, err = g.apply(cols, changed)
+		}
 		if err != nil {
 			return fmt.Errorf("%s: %v", name, err)
 		}
@@ -378,6 +382,150 @@ func (g bridgeGeo) apply(cols []*wmCol, changed map[*wmCol]bool) (int, error) {
 	}
 	if len(samples) > 0 && miss*20 > len(samples) {
 		return 0, fmt.Errorf("das Deck hätte Lücken (%d%%); setze die Brücke etwas anders", miss*100/len(samples))
+	}
+	return total, nil
+}
+
+var errNoIndex = errors.New("tile index not supported")
+
+// applyDeck gives the bridge its own deck: new triangles (type 8) along the
+// whole deck, entered into the tiles' spatial index (wmindex.go), with walls
+// along both sides; the banks' walls across the deck are cut out. What lay
+// under the deck stays as it was.
+func (g bridgeGeo) applyDeck(cols []*wmCol, changed map[*wmCol]bool) (int, error) {
+	type tile struct {
+		c   *wmCol
+		idx *wmIndex
+		new [][3]Vec
+	}
+	var tiles []*tile
+	for _, c := range cols {
+		d := c.data
+		n := int(le.Uint32(d))
+		e := 4 + 52*n + 24
+		ne := int(le.Uint32(d[e:]))
+		x, err := parseWMIndex(d[e+4+44*ne:])
+		if err != nil {
+			// does the deck touch this tile at all?
+			for k := 0; k < n; k++ {
+				P, _ := c.tri(k)
+				for _, p := range P {
+					u, v := g.local(p.X, p.Z)
+					if u >= -1 && u <= g.L+1 && math.Abs(v) <= bridgeHalfW+1 {
+						return 0, errNoIndex
+					}
+				}
+			}
+			continue
+		}
+		tiles = append(tiles, &tile{c: c, idx: x})
+	}
+	// deck pieces: strips of at most 1.5 along the bridge, each in the tile
+	// whose index covers its middle
+	steps := int(math.Ceil(g.L / 1.5))
+	corner := func(u, v float64) Vec { x, z := g.world(u, v); return Vec{x, g.deckY(u), z} }
+	for i := 0; i < steps; i++ {
+		u0, u1 := g.L*float64(i)/float64(steps), g.L*float64(i+1)/float64(steps)
+		mx, mz := g.world((u0+u1)/2, 0)
+		var t *tile
+		for _, tl := range tiles {
+			r := tl.idx.root
+			if mx >= r.min.X && mx <= r.max.X && mz >= r.min.Z && mz <= r.max.Z {
+				t = tl
+				break
+			}
+		}
+		if t == nil {
+			return 0, errors.New("die Brücke liegt nicht ganz auf der Weltkarte")
+		}
+		a, b, c, d := corner(u0, -bridgeHalfW), corner(u1, -bridgeHalfW), corner(u1, bridgeHalfW), corner(u0, bridgeHalfW)
+		t.new = append(t.new, [3]Vec{a, b, c}, [3]Vec{a, c, d})
+	}
+	total := 0
+	for _, t := range tiles {
+		d := t.c.data
+		n := int(le.Uint32(d))
+		e := 4 + 52*n + 24
+		ne := int(le.Uint32(d[e:]))
+		// walls of the banks across the deck
+		var recs [][]byte
+		cut := false
+		for k := 0; k < ne; k++ {
+			r := d[e+4+44*k : e+4+44*k+44]
+			s := Vec{fx32(r, 8), fx32(r, 12), fx32(r, 16)}
+			v := Vec{fx32(r, 20), fx32(r, 24), fx32(r, 28)}
+			t0, t1, in := g.clipSeg(s.X, s.Z, s.X+v.X, s.Z+v.Z)
+			if !in || math.Abs(s.Y-g.deckY(0)) > 3 && math.Abs(s.Y-g.deckY(g.L)) > 3 {
+				recs = append(recs, append([]byte(nil), r...))
+				continue
+			}
+			cut = true
+			piece := func(a, b float64) {
+				if b-a < 0.02 {
+					return
+				}
+				q := append([]byte(nil), r...)
+				ps := Vec{s.X + v.X*a, s.Y + v.Y*a, s.Z + v.Z*a}
+				for i, x := range []float64{ps.X, ps.Y, ps.Z, v.X * (b - a), v.Y * (b - a), v.Z * (b - a)} {
+					le.PutUint32(q[8+4*i:], uint32(int32(math.Round(x*4096))))
+				}
+				recs = append(recs, q)
+			}
+			piece(0, t0)
+			piece(t1, 1)
+		}
+		if len(t.new) == 0 && !cut {
+			continue
+		}
+		// the new triangles
+		tris := append([]byte(nil), d[4:4+52*n]...)
+		wall := func(tri uint32, side float64) []byte {
+			b := make([]byte, 44)
+			le.PutUint32(b, tri)
+			x0, z0 := g.world(0, side*bridgeHalfW)
+			x1, z1 := g.world(g.L, side*bridgeHalfW)
+			nx, nz := -g.dz*(-side), g.dx*(-side) // towards the deck middle
+			for i, x := range []float64{x0, g.hA, z0, x1 - x0, g.hB - g.hA, z1 - z0, nx, 0, nz} {
+				le.PutUint32(b[8+4*i:], uint32(int32(math.Round(x*4096))))
+			}
+			return b
+		}
+		for j, Q := range t.new {
+			nv := Q[1].Sub(Q[0]).Cross(Q[2].Sub(Q[0]))
+			if nv.Y < 0 {
+				Q[1], Q[2] = Q[2], Q[1]
+				nv = Vec{-nv.X, -nv.Y, -nv.Z}
+			}
+			nv = nv.Norm()
+			rec := make([]byte, 52)
+			for i, x := range []float64{Q[0].X, Q[0].Y, Q[0].Z, Q[1].X, Q[1].Y, Q[1].Z, Q[2].X, Q[2].Y, Q[2].Z, nv.X, nv.Y, nv.Z} {
+				le.PutUint32(rec[4*i:], uint32(int32(math.Round(x*4096))))
+			}
+			le.PutUint16(rec[48:], 8)
+			tris = append(tris, rec...)
+			id := uint32(n + j)
+			t.idx.add(id, Q)
+			recs = append(recs, wall(id, -1), wall(id, 1))
+		}
+		sort.SliceStable(recs, func(i, j int) bool { return le.Uint32(recs[i]) < le.Uint32(recs[j]) })
+		var nd []byte
+		var w [4]byte
+		le.PutUint32(w[:], uint32(n+len(t.new)))
+		nd = append(nd, w[:]...)
+		nd = append(nd, tris...)
+		nd = append(nd, d[4+52*n:e]...) // bounding box
+		le.PutUint32(w[:], uint32(len(recs)))
+		nd = append(nd, w[:]...)
+		for _, r := range recs {
+			nd = append(nd, r...)
+		}
+		nd = append(nd, t.idx.bytes()...)
+		t.c.data = nd
+		changed[t.c] = true
+		total += len(t.new)
+	}
+	if total == 0 {
+		return 0, errors.New("die Brücke liegt nicht auf der Weltkarte")
 	}
 	return total, nil
 }

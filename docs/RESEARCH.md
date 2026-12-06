@@ -170,3 +170,14 @@ Addresses EU / US.
   Characters from other places load fine. Tested in Harapa, EU and US.
 - Test harness note: a save state keeps the overlay table of the ROM it was made with; an overlay
   that grew then gets overwritten by the heap. Boot the patched ROM with the save instead.
+
+## World map collision: spatial index (wmindex.go)
+After the edges of a world tile's collision: u32 0, u32 np, np points (3 x fx32), u32 size, then a
+tree of size bytes. Node: u32 count, box (min xyz, max xyz, fx32), u32 a, u32 b; a=b=1: inner node,
+its two children follow; a=b=0: leaf, count triangle numbers follow. Leaves are cells of the tile
+(6 x 6 and so on); a triangle is listed in every cell it touches; an inner node's count is the
+number of different triangles below it. More data follows the tree. 189 of 199 tiles (EU and US)
+read and rewrite byte for byte; 10 tiles start with another header (word 0 is 1) and keep the old
+way of squeezing triangles. With the index, bridges get their own deck triangles (type 8), so the
+deck has no gaps whatever lies under it. Tested: a river bridge, Matthew walks across, the side
+walls hold.
