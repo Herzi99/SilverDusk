@@ -17,7 +17,10 @@ import (
 )
 
 type Plan struct {
-	Name    string      `json:"name"`
+	Name string `json:"name"`
+	// Platz: the town's map slot (1 = townSlots[0]); fixed once given, so
+	// saved games stay in the same town when others are added or deleted
+	Platz   int         `json:"platz,omitempty"`
 	X0      int         `json:"x0"`
 	Z0      int         `json:"z0"`
 	W       int         `json:"w"`
@@ -197,7 +200,7 @@ type Projekt struct {
 	DDOrte []DDOrt `json:"ddOrte,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
-	Welt   struct {
+	Welt             struct {
 		Orte     map[string]*WeltOrt `json:"orte"`
 		Neu      []*WeltOrt          `json:"neu"`
 		Bruecken []WeltBruecke       `json:"bruecken,omitempty"`
@@ -212,6 +215,9 @@ type WeltOrt struct {
 	Modell string    `json:"modell,omitempty"`
 	Ziel   *PlanZiel `json:"ziel,omitempty"`
 	Hafen  bool      `json:"hafen,omitempty"`
+	// Geloescht: a deleted place keeps its number (saved games remember
+	// world map places by number); it is built as an invisible stand-in
+	Geloescht bool `json:"geloescht,omitempty"`
 }
 
 // town slots: area, overlay, map number, map folder
@@ -242,15 +248,41 @@ var townSlots = []townSlot{
 // adds 80–83 before them).
 const firstNewPlace = 84
 
+// slotOf gives every town its map slot (index into townSlots, -1 when none
+// is left): the slot stored in the project, else the lowest free one.
+func (pr *Projekt) slotOf() []int {
+	out := make([]int, len(pr.Staedte))
+	used := map[int]bool{}
+	for i, c := range pr.Staedte {
+		out[i] = -1
+		if s := c.Platz - 1; s >= 0 && s < len(townSlots) && !used[s] {
+			out[i], used[s] = s, true
+		}
+	}
+	for i := range pr.Staedte {
+		if out[i] >= 0 {
+			continue
+		}
+		for s := range townSlots {
+			if !used[s] {
+				out[i], used[s] = s, true
+				break
+			}
+		}
+	}
+	return out
+}
+
 // resolve fills area/entrance of every exit and returns the world changes.
 func (pr *Projekt) resolve() error {
 	areaOf := map[string]int{}
+	slots := pr.slotOf()
 	for i := range pr.Staedte {
-		if i >= len(townSlots) {
+		if slots[i] < 0 {
 			fmt.Printf("HINWEIS Stadt %q wird noch nicht gebaut: es gibt erst %d freien Kartenplatz\n", pr.Staedte[i].Name, len(townSlots))
 			continue
 		}
-		areaOf[pr.Staedte[i].Name] = townSlots[i].Area
+		areaOf[pr.Staedte[i].Name] = townSlots[slots[i]].Area
 	}
 	worldOf := func(city string) int {
 		for k, o := range pr.Welt.Orte {
@@ -261,15 +293,15 @@ func (pr *Projekt) resolve() error {
 			}
 		}
 		for k, o := range pr.Welt.Neu {
-			if o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == city {
+			if !o.Geloescht && o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == city {
 				return firstNewPlace + k
 			}
 		}
 		return -1
 	}
 	for ci := range pr.Staedte {
-		if ci >= len(townSlots) {
-			break
+		if slots[ci] < 0 {
+			continue
 		}
 		c := &pr.Staedte[ci]
 		for mi := range c.Marken {
@@ -1110,12 +1142,17 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 	// every place that can be entered (to keep arrivals out of their boxes)
 	others := worldPlacePositions(r)
 	for _, o := range pr.Welt.Neu {
-		if o.X != nil && o.Z != nil {
+		if o.X != nil && o.Z != nil && !o.Geloescht {
 			others = append(others, [2]float64{*o.X, *o.Z})
 		}
 	}
 	var places []*WorldPlace
 	for k, o := range pr.Welt.Neu {
+		if o.Geloescht { // keeps its number: a tiny decoration far below the map
+			places = append(places, &WorldPlace{Name: "bridge", Share: true, Decor: true, X: 0, Y: -200, Z: 0, ScaleX: 0.01})
+			logf("  Ort %d: gelöscht (Platzhalter)", firstNewPlace+k)
+			continue
+		}
 		name := o.Label
 		if name == "" {
 			name = fmt.Sprintf("Neuer Ort %d", k+1)

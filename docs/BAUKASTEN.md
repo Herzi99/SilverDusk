@@ -76,3 +76,11 @@ on the floor found in the map's collision. Places that share one map can't both 
   project; building uses the ROM it came from. The browser keeps those base ROMs in IndexedDB
   (at most three), DawnLab remembers their paths (`baseRoms` in its config). The project then is
   part of the patch as well.
+
+## Saved games stay valid between builds
+A saved game remembers area numbers, world map places by number and story flags. So:
+- every town keeps its map slot (`platz`, 1–12) once it has one; a deleted town frees it,
+- a deleted new world map place stays in the list as `{"geloescht":true}` and is built as an
+  invisible stand-in, so the places after it keep their numbers,
+- mission flags are handed out once and never reused (`merkerNext`).
+Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) again.

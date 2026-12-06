@@ -843,13 +843,14 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		}
 		r.missions = pr.Missionen
 		r.ddOrte = pr.DDOrte
+		slots := pr.slotOf()
 		for i := range pr.Staedte {
-			if i >= len(townSlots) {
+			if slots[i] < 0 {
 				logf("Stadt %q: noch kein Kartenplatz frei, übersprungen", pr.Staedte[i].Name)
 				continue
 			}
 			c := &pr.Staedte[i]
-			if err := step("Stadt "+c.Name, func() error { return buildTown(r, clean, c, townSlots[i]) }); err != nil {
+			if err := step("Stadt "+c.Name, func() error { return buildTown(r, clean, c, townSlots[slots[i]]) }); err != nil {
 				return nil, err
 			}
 		}
