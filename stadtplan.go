@@ -212,9 +212,11 @@ type Projekt struct {
 	// GruppeLaeuftMit: the party walks behind Matthew in field areas
 	// ("nachEnde": only after the end of the game, "immer": always; followers.go)
 	GruppeLaeuftMit string `json:"gruppeLaeuftMit,omitempty"`
-	// HauptfigurNachEnde: after the end the first of the party order (set in
-	// the game's menu) walks the field instead of Matthew (followers.go)
-	HauptfigurNachEnde bool `json:"hauptfigurNachEnde,omitempty"`
+	// Hauptfigur: the first of the party order (set in the game's menu)
+	// walks the field instead of Matthew ("nachEnde": after the end, "immer":
+	// always; followers.go). HauptfigurNachEnde: older projects (= "nachEnde")
+	Hauptfigur         string `json:"hauptfigur,omitempty"`
+	HauptfigurNachEnde bool   `json:"hauptfigurNachEnde,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {

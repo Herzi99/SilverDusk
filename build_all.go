@@ -871,9 +871,12 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Häuser gebauter Orte: Türen", func() error { return r.applyDoorInteriors(logf) }); err != nil {
 			return nil, err
 		}
-		if pr.GruppeLaeuftMit != "" || pr.HauptfigurNachEnde {
+		if pr.HauptfigurNachEnde && pr.Hauptfigur == "" {
+			pr.Hauptfigur = "nachEnde"
+		}
+		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {
 			if err := step("Gruppe läuft mit, Hauptfigur", func() error {
-				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, pr.HauptfigurNachEnde, logf)
+				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, pr.Hauptfigur, logf)
 			}); err != nil {
 				return nil, err
 			}
