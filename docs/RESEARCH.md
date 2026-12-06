@@ -203,3 +203,8 @@ walls hold.
   overlay's start routine (function 2) clears it when 0x711 is set: Harapa shows variant 1b
   (light, flowers), Ayuthay its residents instead of the wounded, the world map's top screen
   loses the eclipse shadow. The residents then say their lines from before the eclipse.
+- Flag 0xb0a (the eclipse has begun) lays the purple veil (fog/light setting in the area code)
+  over the Ei-Jei region, picks the damaged gate in Kaocho and keeps its people in the palace.
+  After the end the area code of overlays 48 and 58–92 reads it as clear (flagwrap.go wraps every
+  flag-getter call whose argument is 0xb0a, ARM and Thumb). Belinsk and the world map keep it
+  (the risen tower stays). Tested EU and US: Kaocho light, repaired, people in the streets.

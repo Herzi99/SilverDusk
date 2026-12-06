@@ -223,6 +223,19 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	if err != nil {
 		return err
 	}
+	// 0xb0a (the eclipse has begun) also lays the purple veil over the
+	// Ei-Jei region and keeps Kaocho's people in the palace. It stays as it
+	// is elsewhere (Belinsk keeps its risen tower), so only the area code of
+	// Konpa Ruins, Harapa, Passaj, Kaocho and Ayuthay reads it as clear.
+	var eiJei []int
+	for o := 58; o <= 92; o++ {
+		if o != 71 && o != 72 && o != 76 { // not area overlays of that region
+			eiJei = append(eiJei, o)
+		}
+	}
+	if err := r.wrapFlagsIn(append([]int{48}, eiJei...), []uint32{0xb0a}, logf); err != nil {
+		return err
+	}
 	ov, err := r.overlay(3)
 	if err != nil {
 		return err
