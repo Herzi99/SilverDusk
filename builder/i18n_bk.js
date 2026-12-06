@@ -70,6 +70,7 @@ const EN = {
 ". Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch.":". Best unchanged; one changed with DawnLab or one already built with the builder works too.",
 "Projekt in die ROM legen":"Put the project into the ROM",
 "Musik":"Music",
+"Gebäude aus den Orten von Dark Dawn sind nur von vorn gebaut (die Kamera schaut immer von Süden). Sie zeigen deshalb immer nach Süden und lassen sich nicht drehen.":"Buildings from Dark Dawn's places are only built from the front (the camera always looks from the south). So they always face south and cannot be turned.",
 "Dorf (Standard)":"Village (default)",
 "Musik im Register ansehen":"See the music in the register",
 "Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.":"The list of music pieces appears once a ROM is loaded.",

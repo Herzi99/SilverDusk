@@ -372,7 +372,7 @@ const PALETTE = [
 let KAT = {}, ICONS = {}, REGION = '', PERSON = {}, PICONS = {};
 function setGameData(d){
   KATDATA=d.katalog; KATALOG=KATDATA.items; TEXSIZE=KATDATA.texsize; WELT=d.welt; BG=d.bg; REGION=d.region||'';
-  KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={};
+  KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={}; if(typeof P!=='undefined'&&P) straightenFest();
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
   LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
@@ -809,7 +809,7 @@ cv.addEventListener('mousedown',e=>{
     draw(); return;
   }
   if(tool==='place'){
-    snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:placeRot};
+    snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:isFest(objType)?0:placeRot};
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
   }
   if(tool==='brunnen'){
@@ -860,7 +860,7 @@ window.addEventListener('mouseup',e=>{
 cv.addEventListener('wheel',e=>{
   e.preventDefault(); const {px,py}=evPos(e);
   if(mode==='welt'){ const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(0.4,Math.min(8,wview.s*f)); const k=s/wview.s; wview.x=px-(px-wview.x)*k; wview.y=py-(py-wview.y)*k; wview.s=s; draw(); return; }
-  if(tool==='place'&&!e.ctrlKey){ placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; draw(); return; }
+  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)) placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; draw(); return; }
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
 },{passive:false});
@@ -880,8 +880,8 @@ window.addEventListener('keydown',e=>{
   }
   if((e.key==='Delete'||e.key==='Backspace')&&sel){ deleteSel(); }
   if(e.key.toLowerCase()==='r'){
-    if(tool==='place'){ placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; draw(); }
-    else if(sel&&sel.kind!=='line'){ snapshot(); const o=selArr(sel.kind)[sel.i]; if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
+    if(tool==='place'){ if(isFest(objType)) toast(T(FEST_HINT)); else placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; draw(); }
+    else if(sel&&sel.kind!=='line'){ snapshot(); const o=selArr(sel.kind)[sel.i]; if(sel.kind==='obj'&&isFest(o.typ)){ toast(T(FEST_HINT)); } else if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
   }
   if(e.key==='Escape'){ sel=null; tool='select'; renderLeft(); renderRight(); draw(); }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){ e.preventDefault(); dupSel(); }
@@ -1219,9 +1219,12 @@ function renderRight(){
     const k=KAT[o.typ];
     R.insertAdjacentHTML('beforeend',`<h3>${o.typ==='brunnen'?'Brunnen':esc(k?k.name:o.typ)}</h3>`);
     if(k) R.insertAdjacentHTML('beforeend',`<img src="${k.icon}" style="width:120px;display:block;margin:0 auto 6px">`);
-    if(o.typ!=='brunnen'){
+    if(o.typ!=='brunnen'&&isFest(o.typ)) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(FEST_HINT))+'</p>');
+    if(o.typ!=='brunnen'&&!isFest(o.typ)){
       const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${o.rot||0}" style="flex:1"><span>${o.rot||0}°</span>`;
       const rg=r.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{o.rot=+rg.value; r.querySelector('span').textContent=o.rot+'°'; changed();}; R.appendChild(r);
+    }
+    if(o.typ!=='brunnen'){
       if(k&&k.farbe){ R.appendChild(colorRow(o,'wand','Wandfarbe')); R.appendChild(colorRow(o,'dach','Dach / Terrasse / Stoff'));
         R.insertAdjacentHTML('beforeend','<p class="hint">Die Farbe wird mit dem Stein gemischt: helle Töne wirken natürlich, kräftige Töne färben stark.</p>'); }
       else R.insertAdjacentHTML('beforeend','<p class="hint">Dieses Teil lässt sich nicht umfärben.</p>');
@@ -1994,12 +1997,15 @@ function missions(){ if(!P.missionen) P.missionen=[]; return P.missionen; }
 // Story flags: each step gets numbers of its own once and keeps them (save
 // games stay right when the project changes); free: 0x1000–0x13ff, 0x1c00–0x1dff.
 // map slots of the towns stay fixed once given (saved games keep their town)
+const FEST_HINT='Gebäude aus den Orten von Dark Dawn sind nur von vorn gebaut (die Kamera schaut immer von Süden). Sie zeigen deshalb immer nach Süden und lassen sich nicht drehen.';
+function isFest(typ){ const k=KAT[typ]; return !!(k&&k.fest); }
+function straightenFest(){ (P.staedte||[]).forEach(c=>(c.objekte||[]).forEach(o=>{ if(isFest(o.typ)&&o.rot) o.rot=0; })); }
 function ensurePlaetze(){ const used=new Set(); P.staedte.forEach(c=>{ if(c.platz>=1&&c.platz<=TOWN_SLOTS&&!used.has(c.platz)) used.add(c.platz); else delete c.platz; });
   P.staedte.forEach(c=>{ if(!c.platz){ for(let k=1;k<=TOWN_SLOTS;k++) if(!used.has(k)){ c.platz=k; used.add(k); break; } } }); }
 function allocFlag(){ let n=P.merkerNext||0x1000; if(n>=0x1400&&n<0x1c00) n=0x1c00; if(n>=0x1e00) return 0; P.merkerNext=n+1; return n; }
 function flagsLeft(){ const n=P.merkerNext||0x1000; return n<0x1400?(0x1400-n)+0x200:Math.max(0,0x1e00-Math.max(n,0x1c00)); }
 function ensureFlags(){
-  if(P.staedte) ensurePlaetze();
+  if(P.staedte){ ensurePlaetze(); straightenFest(); }
   if(!P.missionen) return;
   // projects from before: the numbers the build used then (32 per mission)
   if(P.merkerNext===undefined){ let mx=0x0fff; P.missionen.forEach((m,mi)=>m.schritte.forEach((st,si)=>{ if(!st.merker&&mi<32&&si<16){ st.merker=0x1000+32*mi+si; if(st.art==='kampf'&&(st.muenzen||st.gegenstand)) st.merkerB=0x1000+32*mi+16+si; } mx=Math.max(mx,st.merker||0,st.merkerB||0); })); P.merkerNext=mx+1; }

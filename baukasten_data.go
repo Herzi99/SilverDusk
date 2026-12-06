@@ -34,6 +34,7 @@ type katItem struct {
 	Icon  string     `json:"icon"`
 	Box   [4]float64 `json:"box"` // icon extent relative to the anchor: x0, z0, x1, z1
 	Farbe bool       `json:"farbe"`
+	Fest  bool       `json:"fest,omitempty"` // keeps facing south (not turned)
 	Src   string     `json:"src"`
 	Texs  []string   `json:"texs"`
 }
@@ -129,7 +130,7 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 		items = append(items, katItem{ID: id, Name: b.name, W: b.x1 - b.x0, D: b.z1 - b.z0,
 			OX: ax - (b.x0+b.x1)/2, OZ: az - (b.z0+b.z1)/2, Tris: len(tris),
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
-			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Src: b.src, Texs: texList})
+			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList})
 	}
 	return items, texSizes
 }

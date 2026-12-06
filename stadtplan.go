@@ -956,6 +956,12 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 		if b.src == "hrpr_town_1a" {
 			ps2.RoofY = b.gy + 2
 		}
+		ps2.Close = b.close
+		if !b.turn {
+			// cut out of a town made for a camera from the south: only the
+			// front is built, so it keeps facing south
+			ps2.RotDeg = 0
+		}
 
 		if c, ok := parseHex(o.Wand); ok {
 			ps2.Tint = append(ps2.Tint, texTint{kWallTex, c})

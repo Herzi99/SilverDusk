@@ -226,3 +226,14 @@ walls hold.
 - The town template (ovl 20) plays 0x11 (flag 0x827 set) or 0x10 (SEQ_AYAKASHI1, the cave piece of
   Yamata's caves) unless flag 0x17 is set. Built towns replace both (file offsets 0x190, 0x1a4) with
   the plan's `musik`, default 22. Tested EU: the chosen piece starts when the town loads.
+
+## Buildings cut out of towns
+- Dark Dawn's towns are built for a fixed camera from the south: a house has its front, but back
+  walls are left out and side walls are missing where a neighbour stood. Turned, the open sides
+  face the camera (walls hanging in the air). Catalogue pieces cut from a town therefore keep
+  facing south (kBuild.turn false; only palms and torches turn); the builder shows a hint instead
+  of the turn slider and straightens old projects.
+- houseclose.go (off; HOUSEWALLS=1 / Close) tried to close houses: footprint = convex hull of the
+  main wall's ground points, wall pieces of that material outside it dropped, missing sides given
+  a wall with the main wall's material. Results were uneven (diagonal parapets of Harapa's terraces
+  stay, some roofs get cut), so it is not used.

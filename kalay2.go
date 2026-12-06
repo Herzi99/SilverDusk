@@ -26,6 +26,8 @@ type kBuild struct {
 	block          float64
 	ax, az         float64  // anchor (0,0: centre of the rectangle)
 	texs           []string // only these textures (empty: all but ground)
+	close          bool     // a house: close its walls (houseclose.go, off)
+	turn           bool     // may be turned: only pieces that look alike from all sides
 }
 
 var kB = map[string]kBuild{
@@ -43,8 +45,8 @@ var kB = map[string]kBuild{
 	"stand":   {name: "Marktstand", src: "hrpr_town_1a", x0: -7, z0: -5.2, x1: -2.8, z1: -2.4, gy: 1, block: 0.6},
 	"zelt":    {name: "Zelt", src: "hrpr_town_1a", x0: 20.5, z0: -2, x1: 25.5, z1: 3, gy: 0, block: 0.5},
 	"palme": {name: "Palme", src: "cmpa_1", x0: -17.8, z0: -14.8, x1: -14.2, z1: -10.8, gy: 0, block: 0.15, ax: -16.5, az: -13,
-		texs: []string{"yashi_16c", "yasi_leaf_16c"}},
-	"fackel": {name: "Fackel", src: "hrpr_town_1a", x0: 10.5, z0: 9.9, x1: 12.5, z1: 11.5, gy: 0},
+		texs: []string{"yashi_16c", "yasi_leaf_16c"}, turn: true},
+	"fackel": {name: "Fackel", src: "hrpr_town_1a", x0: 10.5, z0: 9.9, x1: 12.5, z1: 11.5, gy: 0, turn: true},
 	"hafen": {name: "Stege mit Booten", src: "urgo_town", x0: -18, z0: -1, x1: 8, z1: 11, gy: 3, ax: -5, az: 5,
 		texs: []string{"urgo_sanbasi01", "urgo_s_ship", "urgo_s_ship02", "taru", "taru02", "urgo_tubo"}},
 }
@@ -238,7 +240,7 @@ func kalay2Props() []propSpec {
 		}
 		ps = append(ps, propSpec{
 			Src: b.src, Sel: pieceSel{b.x0, b.z0, b.x1, b.z1},
-			Anchor: Vec{cx, b.gy, cz}, At: Vec{p.x, y, p.z}, RotDeg: p.rot,
+			Anchor: Vec{cx, b.gy, cz}, At: Vec{p.x, y, p.z}, RotDeg: turnDeg(b, p.rot),
 			MinY: b.gy - 0.4, UseMin: true, Skip: kGroundTex,
 		})
 	}
@@ -286,4 +288,12 @@ func (k kalay2) warp(x, z float64, p Vec) Vec {
 		}
 	}
 	return p
+}
+
+// turnDeg: the turn a catalogue piece gets (cut-out buildings keep facing south).
+func turnDeg(b kBuild, deg float64) float64 {
+	if !b.turn {
+		return 0
+	}
+	return deg
 }

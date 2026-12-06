@@ -28,6 +28,9 @@ type propSpec struct {
 	Tint           []texTint // multiply vertex colours of these textures
 	// RoofY > 0: trim roof parts above this source height to the walls
 	RoofY float64
+	// Close: a house cut out of a town (houseclose.go): wall pieces of the
+	// neighbours go, missing back and side walls are mirrored from the front
+	Close bool
 }
 
 func (a *App) pasteProps(folder string, props []propSpec) error {
@@ -75,6 +78,7 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		}
 		byMat := map[int]*meshPart{}
 		var mats []int
+		var picked []pickedTri
 		for _, t := range src.Tris {
 			if t.mat == nil || (len(ok) > 0 && !ok[t.mat.texName]) || skip[t.mat.texName] {
 				continue
@@ -87,6 +91,13 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 			if w, keep = trim.apply(t.mat.texName, w); !keep {
 				continue
 			}
+			picked = append(picked, pickedTri{t: t, w: w})
+		}
+		if p.Close {
+			picked = closeHouse(picked, p.Sel)
+		}
+		for _, pt := range picked {
+			t, w := pt.t, pt.w
 			mp := byMat[t.matID]
 			if mp == nil {
 				mp = &meshPart{MatID: t.matID, Tex: t.mat.texName, Pal: t.mat.palName}
@@ -102,6 +113,9 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 					}
 				}
 				mt[k] = meshVert{P: xf(w[k]), S: v.s, T: v.t, C: to555(vc)}
+			}
+			if pt.flip { // mirrored: the other winding keeps it facing outwards
+				mt[1], mt[2] = mt[2], mt[1]
 			}
 			mp.Tris = append(mp.Tris, mt)
 		}
