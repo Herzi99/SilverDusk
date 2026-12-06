@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# Builds the Silver Dusk builder pages from template.html, i18n_bk.js and the
+# engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
+# them; the parts are read from the player's ROM when the page starts.
+#   web/baukasten.html                 page served by the app
+#   docs/baukasten/index.html + sd.wasm.gz   for GitHub Pages
+#   build/SilverDusk_Baukasten.html    single file with the engine inside
+#   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
+#                                       (only when builder/zugang.json exists)
+import json, base64, os, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+OUT = os.path.join(REPO, 'build')
+os.makedirs(OUT, exist_ok=True)
+wasm_gz = os.path.join(OUT, 'sd.wasm.gz')
+goroot = subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip()
+wasm_exec = next(p for p in (os.path.join(goroot, 'lib', 'wasm', 'wasm_exec.js'),
+                             os.path.join(goroot, 'misc', 'wasm', 'wasm_exec.js')) if os.path.exists(p))
+
+t = open(os.path.join(HERE, 'template.html')).read()
+plan = json.load(open(os.path.join(HERE, 'kalay_vorlage.json')))['staedte'][0]
+for m in plan['marken']:
+    m.pop('ziel', None); m.pop('schiff', None)
+t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
+      .replace('/*WASMEXEC*/', open(wasm_exec).read())
+      .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
+assert '/*KATALOG*/' not in t and '/*BG*/' not in t
+
+page = t.replace('"/*WASM*/"', '""')
+open(os.path.join(REPO, 'web', 'baukasten.html'), 'w').write(page)
+os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
+open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(page)
+shutil.copy(wasm_gz, os.path.join(REPO, 'docs', 'baukasten', 'sd.wasm.gz'))
+engine = open(wasm_gz, 'rb').read()
+single = t.replace('/*WASM*/', base64.b64encode(engine).decode())
+open(os.path.join(OUT, 'SilverDusk_Baukasten.html'), 'w').write(single)
+print('pages', len(page), len(single))
+
+# Test version: the engine encrypted (AES-GCM); every access code in
+# zugang.json unlocks its key (PBKDF2-SHA256). The codes are not in the page.
+Z = os.path.join(HERE, 'zugang.json')
+if os.path.exists(Z):
+    import hashlib
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    codes = [c['code'].strip().upper() for c in json.load(open(Z))['codes']]
+    key = os.urandom(32); iv = os.urandom(12)
+    ct = AESGCM(key).encrypt(iv, engine, None)
+    it = 150000; wraps = []
+    for c in codes:
+        salt = os.urandom(16); kek = hashlib.pbkdf2_hmac('sha256', c.encode(), salt, it, 32); wiv = os.urandom(12)
+        wraps.append({'s': base64.b64encode(salt).decode(), 'i': base64.b64encode(wiv).decode(),
+                      'c': base64.b64encode(AESGCM(kek).encrypt(wiv, key, None)).decode()})
+    lock = {'iter': it, 'iv': base64.b64encode(iv).decode(), 'wraps': wraps}
+    locked = t.replace('/*WASM*/', base64.b64encode(ct).decode()).replace('/*LOCK*/null', json.dumps(lock, separators=(',', ':')))
+    open(os.path.join(OUT, 'SilverDusk_Baukasten_Test.html'), 'w').write(locked)
+    print('test version', len(locked), len(codes), 'codes')

@@ -1,0 +1,18 @@
+# built programs and pages
+/build/
+/dawnlab
+/silverdusk
+/SilverDusk*
+*.exe
+*.AppImage
+AppDir/usr/
+builder/out/
+# never commit ROMs, saves or game data
+*.nds
+*.sav
+*.dst
+*.duc
+# access codes of test versions stay private
+builder/zugang.json
+# local experiments
+zz_*_test.go

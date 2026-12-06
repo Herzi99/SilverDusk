@@ -56,8 +56,11 @@ func (a *App) loadConfig() {
 	if dir == "" {
 		dir = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	a.cfgPath = filepath.Join(dir, "dawnlab", "config.json")
+	a.cfgPath = filepath.Join(dir, "silverdusk", "config.json")
 	b, err := os.ReadFile(a.cfgPath)
+	if err != nil { // settings of an earlier DawnLab-based version
+		b, err = os.ReadFile(filepath.Join(dir, "dawnlab", "config.json"))
+	}
 	if err == nil {
 		json.Unmarshal(b, &a.cfg)
 	}
@@ -178,7 +181,7 @@ func winPick(save bool, start string) (string, error) {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $d = New-Object System.Windows.Forms.` + kind + `
-$d.Title = 'DawnLab'
+$d.Title = 'Silver Dusk'
 $d.Filter = 'Nintendo DS ROM (*.nds)|*.nds|All files (*.*)|*.*'
 $s = $env:DAWNLAB_START
 if ($s) { try { $d.InitialDirectory = [IO.Path]::GetDirectoryName($s); $d.FileName = [IO.Path]::GetFileName($s) } catch {} }
@@ -216,7 +219,7 @@ func pickFile(save bool, start string) (string, error) {
 	if runtime.GOOS == "windows" {
 		return winPick(save, start)
 	}
-	args := []string{"--file-selection", "--title=DawnLab"}
+	args := []string{"--file-selection", "--title=Silver Dusk"}
 	if save {
 		args = append(args, "--save", "--confirm-overwrite")
 	}
@@ -255,7 +258,15 @@ func (a *App) routes() *http.ServeMux {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Write(b)
 	})
+	// "/" is the Silver Dusk builder (baukasten_app.go); the editors live
+	// under /editor
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			b, _ := bkFS.ReadFile("web/baukasten.html")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write(b)
+			return
+		}
 		b, _ := webFS.ReadFile("web/index.html")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(b)
@@ -699,6 +710,6 @@ func main() {
 		}
 	}()
 	openWindow(url)
-	fmt.Println("DawnLab running at", url)
+	fmt.Println("Silver Dusk running at", url)
 	http.Serve(ln, a.routes())
 }

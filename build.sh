@@ -1,8 +1,16 @@
 #!/bin/sh
+# Builds Silver Dusk: the builder engine (WebAssembly), the builder pages and
+# the app for Linux (plus AppImage when appimagetool is there) and Windows.
 set -e
 cd "$(dirname "$0")"
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/dawnlab .
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/DawnLab.exe .
-mkdir -p AppDir/usr/bin
-cp build/dawnlab AppDir/usr/bin/dawnlab
-appimagetool AppDir build/DawnLab-x86_64.AppImage
+mkdir -p build
+GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o build/sd.wasm .
+gzip -9 -c build/sd.wasm > build/sd.wasm.gz
+python3 builder/build.py
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/silverdusk .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/SilverDusk.exe .
+if command -v appimagetool >/dev/null; then
+  mkdir -p AppDir/usr/bin
+  cp build/silverdusk AppDir/usr/bin/silverdusk
+  appimagetool AppDir build/SilverDusk-x86_64.AppImage
+fi

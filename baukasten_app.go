@@ -1,6 +1,6 @@
 package main
 
-// The Baukasten (town builder) inside the DawnLab app: /baukasten serves the
+// The Baukasten (town builder) inside the Silver Dusk app: / serves the
 // editor, /api/bk/data gives it the parts from the opened ROM and
 // /api/bk/build builds the game next to the opened ROM file.
 
@@ -52,7 +52,7 @@ func (a *App) cleanROMFile() (string, []byte, error) {
 	}
 	a.mu.Unlock()
 	if path == "" {
-		return "", nil, errors.New("Öffne in DawnLab zuerst die ROM von Golden Sun: Dark Dawn")
+		return "", nil, errors.New("Öffne zuerst die ROM von Golden Sun: Dark Dawn")
 	}
 	d, err := os.ReadFile(path)
 	if err != nil {
@@ -67,7 +67,7 @@ func (a *App) cleanROMFile() (string, []byte, error) {
 				return bp, bd, nil
 			}
 		}
-		return "", nil, errors.New("Diese ROM wurde mit dem Baukasten gebaut. Öffne in DawnLab einmal die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung). DawnLab merkt sie sich, danach kannst du wieder die gebaute ROM öffnen")
+		return "", nil, errors.New("Diese ROM wurde mit dem Baukasten gebaut. Öffne einmal die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung). Silver Dusk merkt sie sich, danach kannst du wieder die gebaute ROM öffnen")
 	}
 	if _, _, err := romBase(d); err != nil {
 		return "", nil, err

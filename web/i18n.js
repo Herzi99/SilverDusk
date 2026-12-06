@@ -9,6 +9,8 @@
 // <option> in the Settings tab.
 
 const I18N = {de: {
+"Back to the Silver Dusk builder": "Zurück zum Silver-Dusk-Baukasten",
+"← ✦ Silver Dusk": "← ✦ Silver Dusk",
 "Opening the file dialog … (if you don't see it, look in the taskbar)": "Dateiauswahl wird geöffnet … (falls du sie nicht siehst, schau in der Taskleiste nach)",
 "cancelled": "abgebrochen",
 "Everything the Silver Dusk extension adds to DawnLab": "Alles, was die Silver-Dusk-Erweiterung zu DawnLab hinzufügt",

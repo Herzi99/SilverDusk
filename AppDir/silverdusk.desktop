@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Silver Dusk
+Comment=Golden Sun Dark Dawn mod builder and editor
+Exec=silverdusk %f
+Icon=silverdusk
+Categories=Game;Utility;
+Terminal=false
