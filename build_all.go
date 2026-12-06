@@ -884,6 +884,11 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		}); err != nil {
 			return nil, err
 		}
+		if pr.NachEndeOffen { // last: the world map overlay must not be rebuilt after it
+			if err := step("Nach dem Ende: Grabfinsternis vorbei", func() error { return r.eclipseOverAfterEnd(logf) }); err != nil {
+				return nil, err
+			}
+		}
 	}
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {

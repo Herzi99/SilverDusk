@@ -209,3 +209,58 @@ func (r *ROM) applyPnrGate(e engineFns, g pnrGate) (int, error) {
 	}
 	return n, r.setOverlay(ovl, ov)
 }
+
+// eclipseFlags: story flags that keep places in their Grave Eclipse state.
+// 0x33: Harapa, Passaj, Kaocho, Ayuthay and their surroundings (area code and
+// the world map's entrance rows check it).
+var eclipseFlags = []uint32{0x33}
+
+// eclipseOverAfterEnd: when the world map loads after the end of the game,
+// the eclipse flags are cleared, so the towns show their state without the
+// eclipse. Hooked into the world map overlay's start routine (function 2).
+func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
+	e, err := r.engine()
+	if err != nil {
+		return err
+	}
+	ov, err := r.overlay(3)
+	if err != nil {
+		return err
+	}
+	vt := findFuncTable(ov)
+	if vt < 0 {
+		return fmt.Errorf("Weltkarte: Funktionstabelle nicht gefunden")
+	}
+	orig := le.Uint32(ov[vt+8:])
+	for len(ov)%4 != 0 {
+		ov = append(ov, 0)
+	}
+	at := ML.FieldBase + uint32(len(ov))
+	a := &armAsm{base: at}
+	a.w(0xE92D401F) // push {r0-r4, lr}
+	a.ldr(0, flagAfterDD)
+	a.bl(e.FlagGet)
+	a.w(0xE3500000) // cmp r0, #0
+	skip := a.branch(condEQ)
+	for _, f := range eclipseFlags {
+		a.ldr(0, f)
+		a.bl(e.FlagClear)
+	}
+	a.here(skip)
+	a.w(0xE8BD401F) // pop {r0-r4, lr}
+	a.ldr(12, orig)
+	a.w(0xE12FFF1C) // bx r12
+	code, err := a.bytes()
+	if err != nil {
+		return err
+	}
+	ov = append(ov, code...)
+	if len(ov) > ov3Space {
+		return fmt.Errorf("Weltkarte: kein Platz mehr im Overlay")
+	}
+	le.PutUint32(ov[vt+8:], at)
+	r.SetFile(r.OvlFid[3], lz40Encode(ov))
+	r.fixOvl(3, uint32(len(ov)), 0, -1)
+	logf("Grabfinsternis nach dem Ende vorbei (%d Merker)", len(eclipseFlags))
+	return nil
+}

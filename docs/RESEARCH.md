@@ -197,3 +197,9 @@ walls hold.
   Gate) has no coast; Konpa Cave is its only way in from the rest of the world.
 - World map entrance rows: 20 bytes (u16 zone, u16 flag, u16 facing, …, u16 area, u16 entrance),
   zone = worldInst index + 40.
+- Grave Eclipse state of the Ei-Jei region: flag 0x33 (set from the eclipse on, also after the
+  end). Area code of Harapa (ovl 58–61), Passaj, Kaocho (77–80), Ayuthay (81–93) and the world
+  map's entrance rows (Harapa 1c = eclipse variant) check it. After the end the world map
+  overlay's start routine (function 2) clears it when 0x711 is set: Harapa shows variant 1b
+  (light, flowers), Ayuthay its residents instead of the wounded, the world map's top screen
+  loses the eclipse shadow. The residents then say their lines from before the eclipse.
