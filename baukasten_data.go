@@ -989,7 +989,8 @@ func enemyData(r *ROM) (map[string]any, error) {
 		}
 		items = append(items, ii)
 	}
-	return map[string]any{"gruppen": out, "typen": typList, "bilder": pics, "items": items}, nil
+	mus, _ := musicList(r)
+	return map[string]any{"gruppen": out, "typen": typList, "bilder": pics, "items": items, "musik": mus}, nil
 }
 
 // cropPicture cuts a rendered model picture to the drawn part (square) and

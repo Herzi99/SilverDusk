@@ -217,3 +217,12 @@ walls hold.
   (door row needs flag 0x233 clear; the guards keep their spears crossed); the guards say why.
 - Area overlays with Thumb code: their function table holds odd pointers; findFuncTable now also
   takes those and skips runs of data pointers (needs ≥30 of 40 entries pointing at code).
+
+## Music
+- The area code starts background music with arm9 "play music" (EU 0x2003598: r0 = sequence number
+  in data/sound/test_data.sdat, r1 = 0x80, r2 = r3 = 0, [sp] = 0). The sequence names come from the
+  archive's SYMB block (85 pieces, SEQ_MURA1 = 22 village, SEQ_KAOCHO = 21 …). Kaocho's palace plays
+  21, or 26 (cursed town) while flag 0xb0a is set.
+- The town template (ovl 20) plays 0x11 (flag 0x827 set) or 0x10 (SEQ_AYAKASHI1, the cave piece of
+  Yamata's caves) unless flag 0x17 is set. Built towns replace both (file offsets 0x190, 0x1a4) with
+  the plan's `musik`, default 22. Tested EU: the chosen piece starts when the town loads.

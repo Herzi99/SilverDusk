@@ -31,6 +31,9 @@ type Plan struct {
 	Linien  []PlanLine  `json:"linien,omitempty"`
 	Marken  []PlanMark  `json:"marken"`
 	Figuren []PlanFigur `json:"figuren,omitempty"`
+	// Musik: background music, number of the piece in the sound archive
+	// (none: the town template's own); musik.go
+	Musik *int `json:"musik,omitempty"`
 }
 
 // PlanFigur: a person standing in the town. Char is the game's character

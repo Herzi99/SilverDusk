@@ -1139,6 +1139,13 @@ function renderRight(){
   const nm=document.createElement('div'); nm.className='row';
   nm.innerHTML=`<label>Name</label><input id="cityName" value="${esc(c.name)}" style="flex:1">`; R.appendChild(nm);
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
+  const mu=document.createElement('div'); mu.className='row';
+  const ml=musList(); mu.innerHTML=`<label>${T('Musik')}</label>`;
+  const ms=document.createElement('select'); ms.style.flex='1';
+  ms.innerHTML=`<option value="">${T('Dorf (Standard)')}</option>`+ml.map(m=>`<option value="${m.nr}">${esc(musLabel(m))}</option>`).join('');
+  ms.value=c.musik==null?'':String(c.musik); ms.onchange=()=>{ snapshot(); if(ms.value==='') delete c.musik; else c.musik=+ms.value; changed(); };
+  mu.appendChild(ms); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
+  if(!ml.length) R.insertAdjacentHTML('beforeend','<div class="hint">'+T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.')+'</div>');
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
   if(P.staedte.length>1){ const db=btn('Diese Stadt löschen',false,()=>{ if(!db.dataset.sure){ db.dataset.sure=1; db.textContent='Wirklich löschen? Nochmal klicken'; return; } snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); }); R.appendChild(db); }
   }
@@ -1599,6 +1606,11 @@ const HELP_EN=[
  ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
 <li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
 <li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
+// ---- music: the sound archive's pieces (names from the ROM) ----
+const MUS_DE={SEQ_THEME1:'Hauptthema',SEQ_MAP1:'Weltkarte',SEQ_MURA1:'Dorf',SEQ_KAOCHO:'Kaocho',SEQ_KANA_MACHI:'Traurige Stadt',SEQ_KNASHII_MACHI:'Bedrückte Stadt',SEQ_KAPPATSU_MACHI:'Lebhafte Stadt',SEQ_NOROI_MACHI:'Verfluchte Stadt',SEQ_AYAKASHI1:'Spuk 1',SEQ_AYAKASHI2:'Spuk 2',SEQ_CRID1:'Passaj 1',SEQ_CRID2:'Passaj 2',SEQ_CRMA1:'Kolima 1',SEQ_CRMA2:'Kolima 2',SEQ_MORGOL:'Morgal',SEQ_OPERA:'Oper',SEQ_AYATAYU:'Ayuthay',SEQ_ASIA:'Östlich',SEQ_TOYO:'Fernost',SEQ_SEIYOU:'Westlich',SEQ_UMI:'Meer',SEQ_MORI:'Wald',SEQ_YUKIYAMA:'Schneeberg',SEQ_ISEKI:'Ruinen',SEQ_HONOBONO:'Gemütlich',SEQ_KANASHII:'Traurig',SEQ_IKARI:'Zorn',SEQ_KAIWA:'Gespräch',SEQ_KINPAKU1:'Spannung 1',SEQ_KINPAKU2:'Spannung 2',SEQ_KINPAKU3:'Spannung 3',SEQ_ECLIPSE:'Finsternis',SEQ_YMATAI:'Yamata',SEQ_YADO:'Gasthaus',SEQ_SHORI:'Sieg',SEQ_YUUHI:'Abendrot',SEQ_EHON:'Bilderbuch',SEQ_HART:'Herz',SEQ_BANRI:'Endloser Wall',SEQ_APOLO:'Apollo',SEQ_TOAPOLO:'Zum Apollo'};
+function musLabel(m){ if(!m) return ''; const n=(m.name||'').replace(/^SEQ_/,''); const de=MUS_DE[m.name]; return '#'+m.nr+' '+(de?T(de)+' ('+n+')':n); }
+function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const pre=f.split('_')[0]; const g=LEUTE.find(g=>g.code===pre); const n=g&&g.orte&&g.orte.length?kulturName(g):pre; if(!seen.includes(n)) seen.push(n); } return seen; }
+function musList(){ return (GEGNER.musik||[]).filter(m=>m.name); }
 // ---- register: every enemy type and every person of the game ----
 let regTab='gegner', regSel=null;
 const REG={q:'',el:-1,boss:false,lv:[0,99],sort:'lv',kultur:'',ort:''};
@@ -1607,7 +1619,7 @@ function enemyName(t){ return LANG==='de'&&t.de?t.de:t.en; }
 function placesOf(ch){ return DDORTE.filter(o=>o.chars.includes(ch)); }
 function openRegister(tab,selId){ if(tab) regTab=tab; regSel=selId===undefined?regSel:selId;
   const tb=document.getElementById('regTabs'); tb.innerHTML='';
-  [['gegner','⚔ '+T('Gegner')],['leute','👤 '+T('Bewohner')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
+  [['gegner','⚔ '+T('Gegner')],['leute','👤 '+T('Bewohner')],['musik','🎵 '+T('Musik')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
   const bar=document.getElementById('regBar'); bar.innerHTML='';
   const q=document.createElement('input'); q.type='search'; q.placeholder=T('Suchen …'); q.value=REG.q; q.oninput=()=>{ REG.q=q.value; regFill(); }; bar.appendChild(q);
   if(regTab==='gegner'){
@@ -1616,7 +1628,7 @@ function openRegister(tab,selId){ if(tab) regTab=tab; regSel=selId===undefined?r
     lv.querySelectorAll('input').forEach((x,i)=>x.oninput=()=>{ REG.lv[i]=+x.value||0; regFill(); });
     const bo=document.createElement('label'); bo.style.cssText='display:flex;gap:4px;align-items:center;width:auto'; bo.innerHTML=`<input type="checkbox" ${REG.boss?'checked':''}> ${T('nur Bosse')}`; bo.querySelector('input').onchange=e=>{ REG.boss=e.target.checked; regFill(); }; bar.appendChild(bo);
     const so=document.createElement('select'); so.innerHTML=[['lv','Stufe'],['name','Name'],['hp','KP'],['id','Nummer']].map(([v,n])=>`<option value="${v}">${T('Sortieren')}: ${T(n)}</option>`).join(''); so.value=REG.sort; so.onchange=()=>{ REG.sort=so.value; regFill(); }; bar.appendChild(so);
-  } else {
+  } else if(regTab==='leute') {
     const ks=document.createElement('select'); ks.innerHTML='<option value="">'+T('Alle Völker und Orte')+'</option>'+LEUTE.map(g=>`<option value="${g.code}">${esc(kulturName(g))}</option>`).join(''); ks.value=REG.kultur; ks.onchange=()=>{ REG.kultur=ks.value; regFill(); }; bar.appendChild(ks);
   }
   bar.insertAdjacentHTML('beforeend','<span class="cnt" id="regCnt"></span>');
@@ -1630,6 +1642,11 @@ function regFill(){
     list.forEach(x=>{ const c=document.createElement('div'); c.className='regcard'+(regSel===x.id?' on':'');
       c.innerHTML=`${x.bild>=0?`<img src="${GEGNER.bilder[x.bild]}">`:'<span style="height:64px"></span>'}<b>${x.boss?'<span class="boss">BOSS</span> ':''}${esc(enemyName(x))}</b><small><span class="el el${x.el}"></span>${T('Stufe')} ${x.lv} · ${x.hp} ${T('KP')}</small>`;
       c.onclick=()=>{ regSel=x.id; regFill(); }; grid.appendChild(c); });
+  } else if(regTab==='musik') {
+    list=musList().filter(m=>!t||(musLabel(m)+' '+musPlaces(m).join(' ')).toLowerCase().includes(t));
+    list.forEach(m=>{ const c=document.createElement('div'); c.className='regcard'+(regSel===m.nr?' on':'');
+      const pl=musPlaces(m); c.innerHTML=`<span style="font-size:34px;line-height:64px">🎵</span><b>${esc(musLabel(m))}</b><small>${pl.length?esc(pl.slice(0,3).join(', '))+(pl.length>3?' …':''):T('nicht in Orten')}</small>`;
+      c.onclick=()=>{ regSel=m.nr; regFill(); }; grid.appendChild(c); });
   } else {
     for(const g of LEUTE){ if(REG.kultur&&g.code!==REG.kultur) continue; for(const p of g.leute){
       const pl=placesOf(p.char), hay=(p.model+' '+kulturName(g)+' '+pl.map(o=>ddLabel(o)).join(' ')+' #'+p.char).toLowerCase();
@@ -1644,6 +1661,7 @@ function regFill(){
 }
 function regSide(){
   const S2=document.getElementById('regSide'); S2.innerHTML='';
+  if(regSel==null&&regTab==='musik'){ S2.innerHTML='<p class="hint">'+T('Alle Musikstücke aus deiner ROM. Klicke auf ein Stück, um zu sehen, wo es im Spiel läuft, und um es als Hintergrundmusik der geöffneten Stadt zu wählen.')+'</p>'; return; }
   if(regSel==null){ S2.innerHTML='<p class="hint">'+T(regTab==='gegner'?'Klicke auf einen Gegner, um Werte und Gruppen zu sehen. Eine Gruppe kannst du direkt als Kampf in die geöffnete Mission übernehmen.':'Klicke auf einen Bewohner, um zu sehen, wo er wohnt. Du kannst ihn direkt in deine Stadt setzen oder seinen Ort öffnen.')+'</p>'; return; }
   if(regTab==='gegner'){
     const x=(GEGNER.typen||[]).find(e=>e.id===regSel); if(!x) return;
@@ -1655,6 +1673,10 @@ function regSide(){
     x.gruppen.forEach(gid=>{ const g=GEGNER_BY[gid]; if(!g) return; const row=document.createElement('div'); row.className='row'; row.style.alignItems='flex-start';
       row.innerHTML=`<span style="flex:1;font-size:12.5px">${esc(foeName(g))}<br><small class="hint">#${g.id} · ${T('Stufe')} ${g.lv[0]===g.lv[1]?g.lv[0]:g.lv[0]+'–'+g.lv[1]} · ${g.hp} ${T('KP')}</small></span>`;
       row.appendChild(btn('⚔ '+T('In Mission'),false,()=>regUseGroup(g.id),T('Als Kampf-Schritt in die geöffnete Mission übernehmen'))); S2.appendChild(row); });
+  } else if(regTab==='musik') {
+    const m=musList().find(x=>x.nr===regSel); if(!m) return; const pl=musPlaces(m); const c=city();
+    S2.innerHTML=`<h3 style="margin-top:0">🎵 ${esc(musLabel(m))}</h3><table><tr><td>${T('Nummer')}</td><td>#${m.nr}</td></tr><tr><td>${T('Name im Spiel')}</td><td>${esc(m.name)}</td></tr></table><h3>${T('Läuft in')} (${pl.length})</h3>`+(pl.length?'<p style="font-size:12.5px">'+esc(pl.join(', '))+'</p>':'<p class="hint">'+T('Läuft in keinem Ort direkt (Kämpfe, Zwischensequenzen, Weltkarte …).')+'</p>');
+    if(c&&!ddOrt){ const b1=btn('🏘 '+T('Als Musik für')+' „'+c.name+'“',c.musik===m.nr,()=>{ snapshot(); c.musik=m.nr; changed(); regSide(); renderRight&&renderRight(); toast(T('Musik gewählt')); }); b1.style.width='100%'; S2.appendChild(b1); }
   } else {
     const p=PERSON[regSel]; if(!p) return; const g=LEUTE.find(x=>x.code===p.kultur); const pl=placesOf(p.char);
     S2.innerHTML=`<img class="big" src="${p.icon}"><h3 style="margin-top:0">${esc(p.model)}</h3><table><tr><td>${T('Figur')}</td><td>#${p.char}</td></tr><tr><td>${T('Volk / Ort')}</td><td>${esc(g?kulturName(g):'')}</td></tr></table>`;

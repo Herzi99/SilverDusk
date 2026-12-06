@@ -968,6 +968,13 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	}
 	ents = append(ents, mp.ents...)
 	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk)
+	mus := seqVillage // the template plays a cave piece; towns default to the village one
+	if pl.Musik != nil {
+		mus = *pl.Musik
+	}
+	if err := setTownMusic(ov, mus); err != nil {
+		return err
+	}
 	if len(people) > 0 {
 		ov = appendActors(ov, people, scripts)
 	}
