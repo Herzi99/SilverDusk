@@ -291,3 +291,13 @@ walls hold.
   five points apart) with WALK while moving and STAND after stopping. Built with clang for
   ARMv5TE (no data outside its context). Tested EU and US: Harapa, Kaocho palace, Konpa cave,
   Ayuthay, a built town, opening the menu. Not on the world map yet.
+
+## Main character after the end (followers.go, mode bit 1)
+- The field character is a saved value: save+0x2bec (u16, EU 0x207ddf0 / US 0x207dd30, right
+  before the party order); "the player" is lookup(that) (EU 0x21462e8 reads it; flag 0x2f makes
+  it 5 for a story part). With 1 Karis walks the field, with 2 Tyrell; the new character is
+  made when the next area loads (also on the world map). Its own animations (WALK, STAND …)
+  are used.
+- With the option the area routine sets it to the first of the party order while flag 0x711 is
+  set, so the order in the game's menu picks the main character. The value stays in the save:
+  put Matthew first again before turning the option off. Tested EU and US.

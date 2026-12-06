@@ -12,30 +12,31 @@ import (
 	"sort"
 )
 
-const followCtxSize = 972 // sizeof(struct ctx) in tools/follow/follow.c
+const followCtxSize = 980 // sizeof(struct ctx) in tools/follow/follow.c
 
 type followAddrs struct {
 	Player, Lookup, Spawn, FieldPtr, Party, SetAnim uint32
 	FlagGet, Flag                                   uint32 // Flag: only while set (0: always)
+	Mode                                            uint32 // bit 0 follow, bit 1 the first of the party leads after the end
 }
 
 func (r *ROM) followAddrs() (followAddrs, error) {
 	switch ML.Code {
 	case "BO5P":
-		return followAddrs{0x21462c8, 0x2146468, 0x214c5c9, 0x20792fc, 0x207ddf2, 0x210f600, 0x200793c, 0}, nil
+		return followAddrs{0x21462c8, 0x2146468, 0x214c5c9, 0x20792fc, 0x207ddf2, 0x210f600, 0x200793c, 0, 0}, nil
 	case "BO5E":
-		return followAddrs{0x21461fc, 0x214639c, 0x214c4fd, 0x207923c, 0x207dd32, 0x210f540, 0x2007900, 0}, nil
+		return followAddrs{0x21461fc, 0x214639c, 0x214c4fd, 0x207923c, 0x207dd32, 0x210f540, 0x2007900, 0, 0}, nil
 	}
 	return followAddrs{}, errors.New("unknown game version")
 }
 
 func followCtx(fa followAddrs) []byte {
 	c := make([]byte, followCtxSize)
-	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, 0x40, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag} {
+	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, 0x40, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag, fa.Mode, flagAfterDD} {
 		le.PutUint32(c[4*i:], v)
 	}
-	copy(c[44:], "WALK")
-	copy(c[52:], "STAND")
+	copy(c[52:], "WALK")
+	copy(c[60:], "STAND")
 	return c
 }
 
@@ -87,14 +88,22 @@ func (r *ROM) allAreas() []int {
 }
 
 // applyFollowers: the area overlays of the given areas (all of them: Dark
-// Dawn's own and the built towns). mode "nachEnde": only after the end.
-func (r *ROM) applyFollowers(areas []int, mode string, logf func(string, ...any)) error {
+// Dawn's own and the built towns). mode "nachEnde": the party follows only
+// after the end, "immer": always, "": not at all; lead: after the end the
+// first of the party order walks the field.
+func (r *ROM) applyFollowers(areas []int, mode string, lead bool, logf func(string, ...any)) error {
 	fa, err := r.followAddrs()
 	if err != nil {
 		return err
 	}
-	if mode == "nachEnde" {
-		fa.Flag = flagAfterDD
+	switch mode {
+	case "nachEnde":
+		fa.Flag, fa.Mode = flagAfterDD, 1
+	case "immer":
+		fa.Mode = 1
+	}
+	if lead {
+		fa.Mode |= 2
 	}
 	seen := map[int]bool{}
 	var ovls []int
@@ -122,6 +131,6 @@ func (r *ROM) applyFollowers(areas []int, mode string, logf func(string, ...any)
 		}
 		n++
 	}
-	logf("  Gruppe läuft mit: %d Gebiets-Overlays", n)
+	logf("  Gruppe/Hauptfigur: %d Gebiets-Overlays", n)
 	return nil
 }

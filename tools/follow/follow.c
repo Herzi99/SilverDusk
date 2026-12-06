@@ -8,6 +8,7 @@
 typedef unsigned int u32;
 typedef int s32;
 typedef unsigned short u16;
+typedef short s16;
 typedef unsigned char u8;
 
 #define TRAIL 64      // trail points (power of two)
@@ -35,6 +36,8 @@ struct ctx {
 	u32 setanim;      // (actor + 0x164, index, 1, 1): play the actor's animation number index
 	u32 flagget;      // (flag) -> set?
 	u32 flag;         // only while this story flag is set (0: always)
+	u32 mode;         // bit 0: the party follows, bit 1: the first of the party leads
+	u32 leadflag;     // the leader rule only while this flag is set (after the end)
 	char walk[8];     // animation names
 	char wait[8];
 	// state (zero when the overlay is loaded)
@@ -87,17 +90,22 @@ static void anim(struct ctx *c, u32 a, char *name) {
 }
 
 void follow_frame(struct ctx *c) {
-	if (c->state == 2) return;
+	u8 *party = (u8 *)c->party;
+	s16 *leader = (s16 *)(c->party - 2); // the saved field character (save+0x2bec)
+	if ((c->mode & 2) && ((fn1)c->flagget)(c->leadflag)) {
+		// the first of the party walks the field from the next area on
+		if (party[0] < 8 && *leader != party[0]) *leader = party[0];
+	}
+	if (!(c->mode & 1) || c->state == 2) return;
 	if (c->flag && !((fn1)c->flagget)(c->flag)) return;
-	u32 pl = ((fn1)c->lookup)(0); // Matthew (the party leader may be someone else)
+	u32 pl = ((fn0)c->player)(); // the character walking the field
 	if (!pl) return;
 	s32 *pp = (s32 *)(pl + c->posoff);
 	if (c->state == 0) {
 		c->state = 2;
-		u8 *party = (u8 *)c->party;
 		u32 n = 0;
 		for (u32 i = 0; i < 4 && party[i] != 0xff && n < MAXF; i++) {
-			if (party[i] == 0 || party[i] > 7) continue;
+			if (party[i] > 7 || (s32)party[i] == *leader) continue;
 			if (((fn1)c->lookup)(party[i])) continue; // already here (a scene)
 			struct row *r = &c->rows[n++];
 			r->chr = party[i];

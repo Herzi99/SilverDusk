@@ -116,6 +116,8 @@ const EN = {
 ". Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.":". Best unchanged; one changed with DawnLab or one already built with the builder works too. The builder makes the game with all towns and world map places of this project from it. Everything happens here on your computer, the ROM is not sent anywhere.",
 "Nach dem Ende wieder alles erreichbar":"Everything reachable again after the end",
 "Gruppe läuft hinter Matthew":"Party walks behind Matthew",
+"Hauptfigur nach dem Ende wählbar":"Choose the main character after the end",
+"Nach dem Abspann läuft die Figur, die in der Gruppenreihenfolge vorne steht, durch die Welt statt Matthew. Die Reihenfolge stellst du im Spielmenü um; die neue Figur erscheint ab dem nächsten Gebiet.":"After the credits the character at the front of the party order walks the world instead of Matthew. Change the order in the game's menu; the new character appears from the next area on.",
 "nach dem Ende":"after the end",
 "immer":"always",
 "aus":"off",
