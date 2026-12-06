@@ -839,6 +839,24 @@ type enemyGroupInfo struct {
 	Bild  int      `json:"bild"`
 }
 
+// enemyTypeInfo: one kind of enemy for the builder's register.
+type enemyTypeInfo struct {
+	ID      int    `json:"id"`
+	EN      string `json:"en"`
+	DE      string `json:"de,omitempty"`
+	Lv      int    `json:"lv"`
+	HP      int    `json:"hp"`
+	Atk     int    `json:"atk"`
+	Def     int    `json:"def"`
+	Agi     int    `json:"agi"`
+	Element int    `json:"el"`
+	Exp     int    `json:"exp"`
+	Coins   int    `json:"coins"`
+	Boss    bool   `json:"boss,omitempty"`
+	Bild    int    `json:"bild"`
+	Gruppen []int  `json:"gruppen"`
+}
+
 func enemyData(r *ROM) (map[string]any, error) {
 	g, err := LoadGame(r, 1)
 	if err != nil {
@@ -867,6 +885,25 @@ func enemyData(r *ROM) (map[string]any, error) {
 		}
 		return s != ""
 	}
+	picFor := func(id int) int {
+		f := models[id]
+		if f == "" {
+			return -1
+		}
+		if k, seen := picOf[f]; seen {
+			return k
+		}
+		png, err := RenderEnemyModel(r, r.modelPath(f), 160)
+		if err != nil {
+			picOf[f] = -1
+			return -1
+		}
+		png = cropPicture(png, 56)
+		picOf[f] = len(pics)
+		pics = append(pics, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(png))
+		return len(pics) - 1
+	}
+	types := map[int]*enemyTypeInfo{}
 	var out []enemyGroupInfo
 	for _, gr := range g.Groups {
 		var gi enemyGroupInfo
@@ -903,22 +940,33 @@ func enemyData(r *ROM) (map[string]any, error) {
 				gi.Boss = true
 			}
 			if gi.Bild < 0 {
-				if f := models[sl.Enemy]; f != "" {
-					if k, seen := picOf[f]; seen {
-						gi.Bild = k
-					} else if png, err := RenderEnemyModel(r, r.modelPath(f), 160); err == nil {
-						png = cropPicture(png, 56)
-						picOf[f] = len(pics)
-						gi.Bild = len(pics)
-						pics = append(pics, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(png))
-					}
-				}
+				gi.Bild = picFor(sl.Enemy)
 			}
 		}
 		if ok && len(gi.Namen) > 0 {
 			out = append(out, gi)
+			for _, sl := range gr.Slots {
+				e, has := en[sl.Enemy]
+				if sl.Enemy == 0 || !has || sl.Max <= 0 {
+					continue
+				}
+				t := types[e.ID]
+				if t == nil {
+					t = &enemyTypeInfo{ID: e.ID, EN: e.Name, DE: de[e.ID], Lv: e.Level, HP: e.HP, Atk: e.Atk, Def: e.Def, Agi: e.Agi,
+						Element: e.Element, Exp: e.Exp, Coins: e.Coins, Boss: e.HP >= 1500, Bild: picFor(e.ID)}
+					types[e.ID] = t
+				}
+				if n := len(t.Gruppen); n == 0 || t.Gruppen[n-1] != gr.ID {
+					t.Gruppen = append(t.Gruppen, gr.ID)
+				}
+			}
 		}
 	}
+	var typList []enemyTypeInfo
+	for _, t := range types {
+		typList = append(typList, *t)
+	}
+	sort.Slice(typList, func(i, j int) bool { return typList[i].ID < typList[j].ID })
 	// items for rewards: id, English and (EU) German name
 	type itemInfo struct {
 		ID int    `json:"id"`
@@ -941,7 +989,7 @@ func enemyData(r *ROM) (map[string]any, error) {
 		}
 		items = append(items, ii)
 	}
-	return map[string]any{"gruppen": out, "bilder": pics, "items": items}, nil
+	return map[string]any{"gruppen": out, "typen": typList, "bilder": pics, "items": items}, nil
 }
 
 // cropPicture cuts a rendered model picture to the drawn part (square) and
