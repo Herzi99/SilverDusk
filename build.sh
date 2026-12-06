@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p build
 GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o build/sd.wasm .
-gzip -9 -c build/sd.wasm > build/sd.wasm.gz
+gzip -9 -n -c build/sd.wasm > build/sd.wasm.gz
 python3 builder/build.py
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/silverdusk .
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o build/SilverDusk.exe .
