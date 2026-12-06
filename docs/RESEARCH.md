@@ -271,3 +271,17 @@ walls hold.
   tables with the way out pointing at the built town are returned. The built town's start
   routine clears the byte. Tested EU (all seven doors of the Kalay test, a real Harapa house
   afterwards still leads to Harapa) and US (also during the eclipse: Harapa 71).
+
+## Party following Matthew (research, nothing built yet)
+- Party members are ordinary characters 0..7 (Matthew 0); a people row with such a char shows
+  them in a field map like any townsperson (tested: Harapa, ovl 58).
+- A field actor has two positions: one for drawing (EU: actor+0x5c of the row's actor, e.g.
+  0x2362184 in Harapa) and one for collision (+0x78 from there, read by the engine every
+  frame). Writing only the drawing position each frame moves the figure smoothly along
+  Matthew's trail (12 samples behind looks right) and Matthew walks through it; the
+  collision position then stays where the person was placed (an invisible obstacle), so a
+  follower must have it moved out of the way too.
+- Still open: making the party appear in every area (a hook on the people getters, the way
+  applyPnrMoves does, or a call to the actor spawn routine), knowing who is in the party, a
+  per-frame hook, the walking animation and facing (moved figures glide in their standing
+  pose), and the world map.
