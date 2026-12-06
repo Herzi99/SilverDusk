@@ -272,16 +272,22 @@ walls hold.
   routine clears the byte. Tested EU (all seven doors of the Kalay test, a real Harapa house
   afterwards still leads to Harapa) and US (also during the eclipse: Harapa 71).
 
-## Party following Matthew (research, nothing built yet)
-- Party members are ordinary characters 0..7 (Matthew 0); a people row with such a char shows
-  them in a field map like any townsperson (tested: Harapa, ovl 58).
-- A field actor has two positions: one for drawing (EU: actor+0x5c of the row's actor, e.g.
-  0x2362184 in Harapa) and one for collision (+0x78 from there, read by the engine every
-  frame). Writing only the drawing position each frame moves the figure smoothly along
-  Matthew's trail (12 samples behind looks right) and Matthew walks through it; the
-  collision position then stays where the person was placed (an invisible obstacle), so a
-  follower must have it moved out of the way too.
-- Still open: making the party appear in every area (a hook on the people getters, the way
-  applyPnrMoves does, or a call to the actor spawn routine), knowing who is in the party, a
-  per-frame hook, the walking animation and facing (moved figures glide in their standing
-  pose), and the world map.
+## Party following Matthew (followers.go, tools/follow/follow.c)
+- Party order: bytes at EU 0x207ddf2 / US 0x207dd32 (current area/entrance − 0x12), 0xff ends;
+  the first four are the front row (the leader may be someone other than Matthew).
+- Actor lookup (EU 0x2146468 / US 0x214639c): 0..7 party slots (table at the function's
+  literal +0x78), 8..31 townspeople slots (literal +0x7c). "The player" (EU 0x21462c8) is the
+  leader's slot, falling back to Matthew, so a companion must not stay in a party slot: the
+  follower code moves the new actors into free townspeople slots.
+- People routine (Thumb, EU 0x214c5c9 / US 0x214c4fd): (field, rows, 0) puts the people of a
+  24-byte row table into the area; a party character (0..7) lands in its party slot.
+- Actor: +0x5c position (collision, shadow), +0x40 drawn position, +0x112 facing, +0x164
+  animation player, +0x1e8 / +0x1f8 animation list and count (12-byte entries; the first
+  word points at u16 length, +4 name). EU 0x210f600 / US 0x210f540 (anim player, index, 1, 1)
+  plays one; the player's own update picks STAND / WALK / RUN by name the same way.
+- Area overlay function 3 runs every (logic) frame; the follower code wraps it in every area
+  overlay: first frame (and whenever an actor slot no longer holds a follower) the front row
+  without Matthew is put in, then every frame they walk Matthew's trail (a point every 0.375,
+  five points apart) with WALK while moving and STAND after stopping. Built with clang for
+  ARMv5TE (no data outside its context). Tested EU and US: Harapa, Kaocho palace, Konpa cave,
+  Ayuthay, a built town, opening the menu. Not on the world map yet.

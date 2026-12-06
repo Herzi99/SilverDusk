@@ -871,6 +871,13 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Häuser gebauter Orte: Türen", func() error { return r.applyDoorInteriors(logf) }); err != nil {
 			return nil, err
 		}
+		if pr.GruppeLaeuftMit != "" {
+			if err := step("Gruppe läuft hinter Matthew", func() error {
+				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, logf)
+			}); err != nil {
+				return nil, err
+			}
+		}
 		if err := step("Gebäude in Orten von Dark Dawn", func() error { return r.buildDDObjects(logf) }); err != nil {
 			return nil, err
 		}
