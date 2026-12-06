@@ -106,5 +106,12 @@ func romBase(b []byte) (region string, clean bool, err error) {
 	if _, _, ok := sdMarkRead(b); ok {
 		return region, false, errors.New("Diese ROM wurde schon mit dem Baukasten gebaut. Zum Bauen brauchst du die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung)")
 	}
+	// built by a version of the builder before the mark existed: Kalay's
+	// world map model is in it. Building on it again doubles every base
+	// change (the world map's place table no longer fits and new places
+	// cannot be entered).
+	if bytes.Contains(b, []byte("kalay")) {
+		return region, false, errors.New("Diese ROM wurde schon mit einer älteren Version des Baukastens gebaut. Darauf noch einmal zu bauen macht das Spiel kaputt (zum Beispiel kommt man nicht mehr in neue Städte). Nimm die unveränderte Sicherung deiner Spielkarte")
+	}
 	return region, false, nil
 }
