@@ -1,0 +1,211 @@
+package main
+
+// afterend.go: after the end of Dark Dawn (flag 0x711, set in a save made
+// after the credits) the places cut off by the story's points of no return
+// can be reached again. Before the end nothing changes.
+//
+// Each gate is a story flag the area code checks; in the post-game the check
+// answers "not yet" so the area shows its earlier, open state.
+
+import (
+	"fmt"
+)
+
+// pnrGate: in the area overlay of Folder, every flag check inside the code
+// that loads Flag as a literal is wrapped (post-game: "clear").
+type pnrGate struct {
+	Name   string
+	Folder string
+	Flag   uint32
+}
+
+var pnrGates = []pnrGate{
+	// Konpa Cave, the room south of the pillar puzzle: the rock Blados's men
+	// drop (0x8a4 cave-in started, 0x8a5 rock down) closes the way north to
+	// Konpa Ruins, the Goma Range and Patcher's Place.
+	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5},
+}
+
+// pnrExit: in the area of Folder, the exit cell Cell leads elsewhere after the
+// end (a row with flag 0x711|0x4000 before the original ones).
+type pnrExit struct {
+	Name      string
+	Folder    string
+	Cell      uint16
+	Area, Ent int
+}
+
+var pnrExits = []pnrExit{
+	// Konpa Cave: the rooms north of the cave-in (pillar pit, vine ledges)
+	// can only be passed going south; coming back from Harapa the way north
+	// leads out at Konpa Ruins on the Goma side (where the world map enters).
+	{"Konpa-Höhle: Weg nach Norden", "gnp_cave_b1f7", 100, 45, 1},
+}
+
+// openAfterEnd applies the gates.
+func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
+	e, err := r.engine()
+	if err != nil {
+		return err
+	}
+	for _, g := range pnrGates {
+		n, err := r.applyPnrGate(e, g)
+		if err != nil {
+			return fmt.Errorf("%s: %v", g.Name, err)
+		}
+		logf("%s: nach dem Ende offen (%d Abfragen)", g.Name, n)
+	}
+	for _, x := range pnrExits {
+		if err := r.applyPnrExit(x); err != nil {
+			return fmt.Errorf("%s: %v", x.Name, err)
+		}
+		logf("%s: nach dem Ende umgeleitet", x.Name)
+	}
+	return nil
+}
+
+func (r *ROM) applyPnrExit(x pnrExit) error {
+	area, err := r.areaOfFolder(x.Folder)
+	if err != nil {
+		return err
+	}
+	ovl, _, err := r.ddAreaRow(area)
+	if err != nil {
+		return err
+	}
+	d, err := r.loadDDOverlay(ovl)
+	if err != nil {
+		return err
+	}
+	ov := append([]byte(nil), d.ov...)
+	for len(ov) < d.ram {
+		ov = append(ov, 0)
+	}
+	for len(ov)%4 != 0 {
+		ov = append(ov, 0)
+	}
+	done := 0
+	for _, t := range d.events {
+		rows := d.eventRows(t)
+		has := false
+		for _, o := range rows {
+			if le.Uint32(d.ov[o:])&0xff == 9 && le.Uint16(d.ov[o+4:]) == x.Cell {
+				has = true
+			}
+		}
+		if !has {
+			continue
+		}
+		nt := ML.FieldBase + uint32(len(ov))
+		row := make([]byte, 16)
+		le.PutUint32(row[0:], 9)
+		le.PutUint16(row[4:], x.Cell)
+		le.PutUint16(row[6:], uint16(flagAfterDD)|flagSet)
+		le.PutUint16(row[8:], 0xffff)
+		le.PutUint16(row[10:], 9)
+		le.PutUint32(row[12:], uint32(x.Area)|uint32(x.Ent)<<16)
+		ov = append(ov, row...)
+		for _, o := range rows {
+			ov = append(ov, d.ov[o:o+16]...)
+		}
+		ov = append(ov, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+		// the getter's literal pool points at the new table
+		g := int(d.getters[0] - ML.FieldBase)
+		for o := g; o+4 <= len(d.ov) && o < g+0x200; o += 4 {
+			if le.Uint32(ov[o:]) == t {
+				le.PutUint32(ov[o:], nt)
+				done++
+			}
+		}
+	}
+	if done == 0 {
+		return fmt.Errorf("Ausgang %d nicht gefunden", x.Cell)
+	}
+	return r.setOverlay(ovl, ov)
+}
+
+func (r *ROM) areaOfFolder(folder string) (int, error) {
+	for a := 0; a < 470; a++ {
+		if f, err := r.ddAreaFolder(a); err == nil && f == folder {
+			return a, nil
+		}
+	}
+	return 0, fmt.Errorf("Karte %s nicht gefunden", folder)
+}
+
+func (r *ROM) applyPnrGate(e engineFns, g pnrGate) (int, error) {
+	area, err := r.areaOfFolder(g.Folder)
+	if err != nil {
+		return 0, err
+	}
+	ovl, _, err := r.ddAreaRow(area)
+	if err != nil {
+		return 0, err
+	}
+	d, err := r.loadDDOverlay(ovl)
+	if err != nil {
+		return 0, err
+	}
+	ov := append([]byte(nil), d.ov...)
+	// code ranges: from an "ldr rX, [pc, #n]" that loads the flag to its literal
+	type span struct{ a, b int }
+	var spans []span
+	for o := 0; o+4 <= len(d.ov); o += 4 {
+		w := le.Uint32(d.ov[o:])
+		if w&0x0FFF0000 != 0x059F0000 { // ldr rX, [pc, #+imm]
+			continue
+		}
+		lit := o + 8 + int(w&0xFFF)
+		if lit+4 <= len(d.ov) && le.Uint32(d.ov[lit:]) == g.Flag {
+			spans = append(spans, span{o, lit})
+		}
+	}
+	if len(spans) == 0 {
+		return 0, fmt.Errorf("Abfrage von Merker %#x nicht gefunden", g.Flag)
+	}
+	for len(ov) < d.ram {
+		ov = append(ov, 0)
+	}
+	for len(ov)%4 != 0 {
+		ov = append(ov, 0)
+	}
+	// helper: r0 = flag -> get(flag) && !get(0x711)
+	at := ML.FieldBase + uint32(len(ov))
+	a := &armAsm{base: at}
+	a.w(0xE92D4010) // push {r4, lr}
+	a.bl(e.FlagGet)
+	a.w(0xE3500000) // cmp r0, #0
+	a.w(0x08BD8010) // popeq {r4, pc}
+	a.ldr(0, flagAfterDD)
+	a.bl(e.FlagGet)
+	a.w(0xE3500000) // cmp r0, #0
+	a.w(0x03A00001) // moveq r0, #1
+	a.w(0x13A00000) // movne r0, #0
+	a.w(0xE8BD8010) // pop {r4, pc}
+	code, err := a.bytes()
+	if err != nil {
+		return 0, err
+	}
+	ov = append(ov, code...)
+	n := 0
+	for _, s := range spans {
+		for o := s.a; o < s.b; o += 4 {
+			w := le.Uint32(ov[o:])
+			if w&0x0F000000 != 0x0B000000 || w>>28 == 0xF {
+				continue
+			}
+			pc := ML.FieldBase + uint32(o)
+			off := int32(w<<8) >> 6
+			if uint32(int32(pc)+8+off) != e.FlagGet {
+				continue
+			}
+			no := (int32(at) - int32(pc+8)) >> 2
+			le.PutUint32(ov[o:], w&0xFF000000|uint32(no)&0xFFFFFF)
+			n++
+		}
+	}
+	if n == 0 {
+		return 0, fmt.Errorf("keine Abfrage von Merker %#x im Code", g.Flag)
+	}
+	return n, r.setOverlay(ovl, ov)
+}

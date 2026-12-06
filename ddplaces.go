@@ -132,6 +132,9 @@ func (r *ROM) loadDDOverlay(id int) (*ddOverlay, error) {
 	ovt := le.Uint32(r.Data[0x50:])
 	e := r.Data[ovt+uint32(32*id):]
 	d.ram = int(le.Uint32(e[8:]) + le.Uint32(e[12:]))
+	if f, ok := r.ovlFixes[id]; ok { // changed earlier in this build
+		d.ram = int(f.ram + f.bss)
+	}
 	for k, idx := range []int{7, 6, 5} {
 		d.getters[k] = le.Uint32(ov[d.vt+4*idx:])
 	}
@@ -772,7 +775,10 @@ func (r *ROM) applyDDMoves(ms []DDBewegung, logf func(string, ...any)) error {
 // setOverlay stores a changed overlay of the same size.
 func (r *ROM) setOverlay(id int, ov []byte) error {
 	r.SetFile(r.OvlFid[id], lz40Encode(ov))
-	if _, ok := r.ovlFixes[id]; !ok {
+	if f, ok := r.ovlFixes[id]; ok {
+		f.ram = uint32(len(ov)) // a second change of the same overlay: keep bss and source
+		r.ovlFixes[id] = f
+	} else {
 		ovt := le.Uint32(r.Data[0x50:])
 		e := r.Data[ovt+uint32(32*id):]
 		r.fixOvl(id, uint32(len(ov)), le.Uint32(e[12:]), -1)

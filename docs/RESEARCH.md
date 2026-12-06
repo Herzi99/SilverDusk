@@ -183,3 +183,17 @@ bridges get their own deck triangles (type 8), so the deck has no gaps whatever 
 cliff and slope triangles reaching up to within 1 of the deck still block, so they are laid onto
 the deck. Tested on two rivers (one on an odd tile): Matthew walks from bank to bank, the side
 walls hold.
+
+## Points of no return after the end (afterend.go)
+- Konpa Cave, room gnp_cave_b1f7 (area 67, ovl 56): the object `gnp_fall_rock` is dropped by the
+  area code when flag 0x8a5 is set (0x8a4: the cave-in has started). Wrapping those flag checks
+  as "get(f) && !get(0x711)" shows the room as before the cave-in after the end; the rock hangs
+  and the north exit (cell 100) can be reached. Tested EU and US with a save after the end.
+- North of it the cave can only be passed going south (pillar pit in b1f6 = area 66, vine ledges
+  in b1f5), so after the end cell 100 leads to Konpa Ruins on the Goma side (area 45, entrance 1)
+  through a row with flag 0x4711 in front of the original one (the first active row wins).
+- Checked with a save after the end, no change needed: Te Rya (zone 0x62), Belinsk Castle and
+  the Belinsk Opera House can be entered. The Goma Range (Patcher's Place, Carver's Camp, Konpa
+  Gate) has no coast; Konpa Cave is its only way in from the rest of the world.
+- World map entrance rows: 20 bytes (u16 zone, u16 flag, u16 facing, …, u16 area, u16 entrance),
+  zone = worldInst index + 40.

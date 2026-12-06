@@ -854,6 +854,11 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 				return nil, err
 			}
 		}
+		if pr.NachEndeOffen {
+			if err := step("Nach dem Ende: Wege wieder offen", func() error { return r.openAfterEnd(logf) }); err != nil {
+				return nil, err
+			}
+		}
 		if err := step("Gebäude in Orten von Dark Dawn", func() error { return r.buildDDObjects(logf) }); err != nil {
 			return nil, err
 		}

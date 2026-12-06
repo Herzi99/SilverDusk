@@ -84,3 +84,8 @@ A saved game remembers area numbers, world map places by number and story flags.
   invisible stand-in, so the places after it keep their numbers,
 - mission flags are handed out once and never reused (`merkerNext`).
 Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) again.
+
+## Nach dem Ende (`nachEndeOffen`)
+`"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
+Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende
+bleibt alles wie im Original. Im Baukasten: Häkchen im Dialog „Spiel bauen“ (Beta).

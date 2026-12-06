@@ -198,6 +198,9 @@ type Projekt struct {
 	DDBewegungen []DDBewegung `json:"ddBewegungen,omitempty"`
 	// DDOrte: new people (and later objects) in Dark Dawn's own places
 	DDOrte []DDOrt `json:"ddOrte,omitempty"`
+	// NachEndeOffen: after the end of the game the places cut off by the
+	// story's points of no return can be reached again (afterend.go)
+	NachEndeOffen bool `json:"nachEndeOffen,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {
