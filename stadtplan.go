@@ -201,6 +201,9 @@ type Projekt struct {
 	// NachEndeOffen: after the end of the game the places cut off by the
 	// story's points of no return can be reached again (afterend.go)
 	NachEndeOffen bool `json:"nachEndeOffen,omitempty"`
+	// NachEndeTexte: changes to what people say after the end (map folder ->
+	// character -> text; empty text: the game's own words), afterend.go
+	NachEndeTexte map[string]map[string]string `json:"nachEndeTexte,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {

@@ -8,7 +8,11 @@ package main
 // answers "not yet" so the area shows its earlier, open state.
 
 import (
+	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
 )
 
 // pnrGate: in the area overlay of Folder, every flag check inside the code
@@ -33,13 +37,15 @@ type pnrExit struct {
 	Folder    string
 	Cell      uint16
 	Area, Ent int
+	Typ       uint32 // row type: 9 exit cell (0 = 9), 5 door
+	Face      uint16 // facing Matthew needs (0 = any)
 }
 
 var pnrExits = []pnrExit{
 	// Konpa Cave: the rooms north of the cave-in (pillar pit, vine ledges)
 	// can only be passed going south; coming back from Harapa the way north
 	// leads out at Konpa Ruins on the Goma side (where the world map enters).
-	{"Konpa-Höhle: Weg nach Norden", "gnp_cave_b1f7", 100, 45, 1},
+	{"Konpa-Höhle: Weg nach Norden", "gnp_cave_b1f7", 100, 45, 1, 0, 0},
 }
 
 // openAfterEnd applies the gates.
@@ -84,12 +90,20 @@ func (r *ROM) applyPnrExit(x pnrExit) error {
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
 	}
+	typ := x.Typ
+	if typ == 0 {
+		typ = 9
+	}
+	face := x.Face
+	if face == 0 {
+		face = 0xffff
+	}
 	done := 0
 	for _, t := range d.events {
 		rows := d.eventRows(t)
 		has := false
 		for _, o := range rows {
-			if le.Uint32(d.ov[o:])&0xff == 9 && le.Uint16(d.ov[o+4:]) == x.Cell {
+			if le.Uint32(d.ov[o:])&0xff == typ && le.Uint16(d.ov[o+4:]) == x.Cell {
 				has = true
 			}
 		}
@@ -98,10 +112,10 @@ func (r *ROM) applyPnrExit(x pnrExit) error {
 		}
 		nt := ML.FieldBase + uint32(len(ov))
 		row := make([]byte, 16)
-		le.PutUint32(row[0:], 9)
+		le.PutUint32(row[0:], typ)
 		le.PutUint16(row[4:], x.Cell)
 		le.PutUint16(row[6:], uint16(flagAfterDD)|flagSet)
-		le.PutUint16(row[8:], 0xffff)
+		le.PutUint16(row[8:], face)
 		le.PutUint16(row[10:], 9)
 		le.PutUint32(row[12:], uint32(x.Area)|uint32(x.Ent)<<16)
 		ov = append(ov, row...)
@@ -110,8 +124,8 @@ func (r *ROM) applyPnrExit(x pnrExit) error {
 		}
 		ov = append(ov, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 		// the getter's literal pool points at the new table
-		g := int(d.getters[0] - ML.FieldBase)
-		for o := g; o+4 <= len(d.ov) && o < g+0x200; o += 4 {
+		g := int(d.getters[0]&^1 - ML.FieldBase)
+		for o := g &^ 3; o+4 <= len(d.ov) && o < g+0x240; o += 4 {
 			if le.Uint32(ov[o:]) == t {
 				le.PutUint32(ov[o:], nt)
 				done++
@@ -275,5 +289,133 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	r.SetFile(r.OvlFid[3], lz40Encode(ov))
 	r.fixOvl(3, uint32(len(ov)), 0, -1)
 	logf("Grabfinsternis nach dem Ende vorbei (%d Merker)", len(eclipseFlags))
+	return nil
+}
+
+// afterEndTalks: what the people of the places freed from the eclipse say
+// after the end. Map folder (the first area of an area overlay) -> character
+// -> text. The defaults are drafts; a project can change them (nachEndeTexte).
+func afterEndTalks(override map[string]map[string]string) (map[string]map[string]string, error) {
+	raw, err := modData.ReadFile("moddata/nachende_texte.json")
+	if err != nil {
+		return nil, err
+	}
+	t := map[string]map[string]string{}
+	if err := json.Unmarshal(raw, &t); err != nil {
+		return nil, err
+	}
+	for f, m := range override {
+		if t[f] == nil {
+			t[f] = map[string]string{}
+		}
+		for c, s := range m {
+			if strings.TrimSpace(s) == "" {
+				delete(t[f], c) // empty: the person keeps the game's own words
+			} else {
+				t[f][c] = s
+			}
+		}
+	}
+	return t, nil
+}
+
+// applyAfterEndTalks puts a talk row with flag 0x711 in front of each plain
+// talk row (action 1) of these people, so after the end they say the new text.
+func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(string, ...any)) error {
+	var folders []string
+	for f := range talks {
+		folders = append(folders, f)
+	}
+	sort.Strings(folders)
+	total := 0
+	for _, folder := range folders {
+		area, err := r.areaOfFolder(folder)
+		if err != nil {
+			return err
+		}
+		ovl, msgNr, err := r.ddAreaRow(area)
+		if err != nil {
+			return err
+		}
+		d, err := r.loadDDOverlay(ovl)
+		if err != nil {
+			return fmt.Errorf("%s: %v", folder, err)
+		}
+		if len(d.events) == 0 {
+			return fmt.Errorf("%s: Gespräche nicht gefunden", folder)
+		}
+		first := r.Names[msgNr+mapFileFidBase]
+		base, err := r.textBase(first)
+		if err != nil {
+			return err
+		}
+		if r.areaTexts == nil {
+			r.areaTexts = map[string][]string{}
+		}
+		msgOf := map[uint16]uint32{}
+		front := map[uint16]bool{} // "!id": before every talk row, also scripted ones
+		for cs, text := range talks[folder] {
+			prio := strings.HasPrefix(cs, "!")
+			c, err := strconv.Atoi(strings.TrimPrefix(cs, "!"))
+			if prio {
+				front[uint16(c)] = true
+			}
+			if err != nil {
+				return fmt.Errorf("%s: Figur %q", folder, cs)
+			}
+			msgOf[uint16(c)] = uint32(base + len(r.areaTexts[first]))
+			r.areaTexts[first] = append(r.areaTexts[first], wrapMsg(text))
+		}
+		ov := append([]byte(nil), d.ov...)
+		for len(ov) < d.ram {
+			ov = append(ov, 0)
+		}
+		for len(ov)%4 != 0 {
+			ov = append(ov, 0)
+		}
+		g := int(d.getters[0]&^1 - ML.FieldBase)
+		n := 0
+		for _, t := range d.events {
+			var rows []byte
+			added := 0
+			done := map[uint16]bool{}
+			for _, o := range d.eventRows(t) {
+				e := d.ov[o : o+16]
+				if le.Uint32(e)&0xff == 4 && (le.Uint16(e[10:]) == 1 || front[le.Uint16(e[4:])] && !done[le.Uint16(e[4:])]) {
+					if m, ok := msgOf[le.Uint16(e[4:])]; ok {
+						row := append([]byte(nil), e...)
+						le.PutUint16(row[6:], uint16(flagAfterDD)|flagSet)
+						le.PutUint16(row[10:], 1) // message
+						le.PutUint32(row[12:], 0x2000000|m)
+						rows = append(rows, row...)
+						added++
+						if front[le.Uint16(e[4:])] {
+							done[le.Uint16(e[4:])] = true // once, at the first row
+						}
+					}
+				}
+				rows = append(rows, e...)
+			}
+			if added == 0 {
+				continue
+			}
+			nt := ML.FieldBase + uint32(len(ov))
+			ov = append(ov, rows...)
+			ov = append(ov, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+			for o := g &^ 3; o+4 <= len(d.ov) && o < g+0x240; o += 4 {
+				if le.Uint32(ov[o:]) == t {
+					le.PutUint32(ov[o:], nt)
+				}
+			}
+			n += added
+		}
+		if n > 0 {
+			if err := r.setOverlay(ovl, ov); err != nil {
+				return err
+			}
+		}
+		total += n
+	}
+	logf("  %d neue Sätze der Bewohner nach dem Ende", total)
 	return nil
 }

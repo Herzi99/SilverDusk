@@ -170,6 +170,12 @@ func thumbArgOf(ov []byte, o int, base uint32) (uint32, bool) {
 
 // wrapFlagGets changes the overlay ovl; returns the number of calls changed.
 func (r *ROM) wrapFlagGets(e engineFns, ovl int, flags []uint32) (int, error) {
+	return r.wrapFlagGetsMode(e, ovl, flags, false)
+}
+
+// wrapFlagGetsMode: setAfter false reads the flags as clear after the end,
+// true reads them as set after the end.
+func (r *ROM) wrapFlagGetsMode(e engineFns, ovl int, flags []uint32, setAfter bool) (int, error) {
 	ov, err := r.overlay(ovl)
 	if err != nil {
 		return 0, err
@@ -210,7 +216,7 @@ func (r *ROM) wrapFlagGets(e engineFns, ovl int, flags []uint32) (int, error) {
 		}
 		off := int32(uint32(h1&0x7FF)<<21) >> 9
 		off |= int32(h2&0x7FF) << 1
-		t := (uint32(int32(base)+int32(o)+4+off)) &^ 3
+		t := (uint32(int32(base) + int32(o) + 4 + off)) &^ 3
 		if t != e.FlagGet {
 			continue
 		}
@@ -232,13 +238,20 @@ func (r *ROM) wrapFlagGets(e engineFns, ovl int, flags []uint32) (int, error) {
 	a.w(0xE92D4010) // push {r4, lr}
 	a.bl(e.FlagGet)
 	a.w(0xE3500000) // cmp r0, #0
-	a.w(0x08BD8010) // popeq {r4, pc}
-	a.ldr(0, flagAfterDD)
-	a.bl(e.FlagGet)
-	a.w(0xE3500000) // cmp r0, #0
-	a.w(0x03A00001) // moveq r0, #1
-	a.w(0x13A00000) // movne r0, #0
-	a.w(0xE8BD8010) // pop {r4, pc} (returns to Thumb callers too)
+	if setAfter {
+		a.w(0x18BD8010) // popne {r4, pc}: set anyway
+		a.ldr(0, flagAfterDD)
+		a.bl(e.FlagGet) // else: set after the end
+		a.w(0xE8BD8010) // pop {r4, pc}
+	} else {
+		a.w(0x08BD8010) // popeq {r4, pc}
+		a.ldr(0, flagAfterDD)
+		a.bl(e.FlagGet)
+		a.w(0xE3500000) // cmp r0, #0
+		a.w(0x03A00001) // moveq r0, #1
+		a.w(0x13A00000) // movne r0, #0
+		a.w(0xE8BD8010) // pop {r4, pc} (returns to Thumb callers too)
+	}
 	code, err := a.bytes()
 	if err != nil {
 		return 0, err

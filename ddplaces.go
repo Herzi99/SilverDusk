@@ -50,13 +50,32 @@ type ddOverlay struct {
 
 // findFuncTable finds the 40-function table of an area overlay.
 func findFuncTable(ov []byte) int {
-	in := func(v uint32) bool { return v >= ML.FieldBase && v < ML.FieldBase+uint32(len(ov)) && v&3 == 0 }
+	// ARM functions are word aligned, Thumb ones have bit 0 set
+	in := func(v uint32) bool {
+		return v >= ML.FieldBase && v < ML.FieldBase+uint32(len(ov)) && (v&3 == 0 || v&1 == 1)
+	}
+	// code-like: an ARM instruction with condition "always" or a Thumb entry
+	code := func(v uint32) bool {
+		if v&1 == 1 {
+			return true
+		}
+		return le.Uint32(ov[v-ML.FieldBase:])>>28 == 0xE
+	}
 	for o := 4; o+160 <= len(ov); o += 4 {
 		ok := true
 		for k := 0; k < 40 && ok; k++ {
 			ok = in(le.Uint32(ov[o+4*k:]))
 		}
-		if ok && !in(le.Uint32(ov[o-4:])) {
+		if !ok || in(le.Uint32(ov[o-4:])) {
+			continue
+		}
+		n := 0
+		for k := 0; k < 40; k++ {
+			if code(le.Uint32(ov[o+4*k:])) {
+				n++
+			}
+		}
+		if n >= 30 { // not a table of data pointers
 			return o
 		}
 	}
@@ -68,6 +87,28 @@ func findFuncTable(ov []byte) int {
 func getterTables(ov []byte, fn uint32) []uint32 {
 	var out []uint32
 	seen := map[uint32]bool{}
+	if fn&1 != 0 { // Thumb: ldr rX, [pc, #imm8*4]
+		start := int(fn&^1 - ML.FieldBase)
+		limit := start + 0x200
+		for o := start; o+2 <= len(ov) && o < limit; o += 2 {
+			h := le.Uint16(ov[o:])
+			if h&0xF800 != 0x4800 {
+				continue
+			}
+			lit := int((ML.FieldBase+uint32(o)+4)&^3-ML.FieldBase) + int(h&0xFF)*4
+			if lit < limit {
+				limit = lit
+			}
+			if lit+4 <= len(ov) {
+				v := le.Uint32(ov[lit:])
+				if v >= ML.FieldBase && v < ML.FieldBase+uint32(len(ov)) && !seen[v] {
+					seen[v] = true
+					out = append(out, v)
+				}
+			}
+		}
+		return out
+	}
 	start := int(fn - ML.FieldBase)
 	limit := start + 0x200
 	for o := start; o+4 <= len(ov) && o < limit; o += 4 {
