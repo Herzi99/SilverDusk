@@ -176,8 +176,10 @@ After the edges of a world tile's collision: u32 0, u32 np, np points (3 x fx32)
 tree of size bytes. Node: u32 count, box (min xyz, max xyz, fx32), u32 a, u32 b; a=b=1: inner node,
 its two children follow; a=b=0: leaf, count triangle numbers follow. Leaves are cells of the tile
 (6 x 6 and so on); a triangle is listed in every cell it touches; an inner node's count is the
-number of different triangles below it. More data follows the tree. 189 of 199 tiles (EU and US)
-read and rewrite byte for byte; 10 tiles start with another header (word 0 is 1) and keep the old
-way of squeezing triangles. With the index, bridges get their own deck triangles (type 8), so the
-deck has no gaps whatever lies under it. Tested: a river bridge, Matthew walks across, the side
+number of different triangles below it. More data follows the tree. Ten tiles have other data
+before the tree (word 0 is 1 or 2, byte data of odd length, so the tree is unaligned); the tree is
+found by its size word. All 199 tiles (EU and US) read and rewrite byte for byte. With the index,
+bridges get their own deck triangles (type 8), so the deck has no gaps whatever lies under it;
+cliff and slope triangles reaching up to within 1 of the deck still block, so they are laid onto
+the deck. Tested on two rivers (one on an odd tile): Matthew walks from bank to bank, the side
 walls hold.

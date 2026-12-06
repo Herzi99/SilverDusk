@@ -22,7 +22,7 @@ type wmNode struct {
 }
 
 type wmIndex struct {
-	head []byte // u32 0, u32 np, points
+	head []byte // what comes before the size word (u32 0, u32 np, points; more in some tiles)
 	root *wmNode
 	tail []byte // what follows the tree, kept as it is
 }
@@ -31,19 +31,36 @@ func parseWMIndex(b []byte) (*wmIndex, error) {
 	if len(b) < 8 {
 		return nil, errors.New("index too short")
 	}
-	np := int(le.Uint32(b[4:]))
-	h := 8 + 12*np
-	if h+4 > len(b) {
-		return nil, errors.New("index head too short")
+	if le.Uint32(b) == 0 { // u32 0, u32 np, points, u32 size, tree
+		h := 8 + 12*int(le.Uint32(b[4:]))
+		if h+4 <= len(b) {
+			if x, err := parseWMTree(b, h+4); err == nil {
+				return x, nil
+			}
+		}
 	}
-	size := int(le.Uint32(b[h:]))
-	if h+4+size > len(b) {
-		return nil, errors.New("index size too big")
+	// some tiles have more before the tree (word 0 is 1 or 2, byte data of
+	// odd length): the tree is where a size word is followed by exactly
+	// that many bytes of nodes
+	for o := 4; o+36 <= len(b); o++ {
+		if x, err := parseWMTree(b, o); err == nil {
+			return x, nil
+		}
 	}
-	o := h + 4
-	var node func() (*wmNode, error)
-	node = func() (*wmNode, error) {
-		if o+36 > len(b) {
+	return nil, errors.New("no index tree found")
+}
+
+// parseWMTree reads the tree starting at o (its size word is at o-4).
+func parseWMTree(b []byte, o int) (*wmIndex, error) {
+	size := int(le.Uint32(b[o-4:]))
+	end := o + size
+	if size < 36 || end > len(b) {
+		return nil, errors.New("index size does not fit")
+	}
+	start := o
+	var node func(depth int) (*wmNode, error)
+	node = func(depth int) (*wmNode, error) {
+		if depth > 64 || o+36 > end {
 			return nil, errors.New("index node cut off")
 		}
 		n := &wmNode{count: le.Uint32(b[o:])}
@@ -54,14 +71,14 @@ func parseWMIndex(b []byte) (*wmIndex, error) {
 		switch {
 		case a == 1 && c == 1:
 			for i := range n.kids {
-				k, err := node()
+				k, err := node(depth + 1)
 				if err != nil {
 					return nil, err
 				}
 				n.kids[i] = k
 			}
 		case a == 0 && c == 0:
-			if o+4*int(n.count) > len(b) {
+			if int(n.count) > (end-o)/4 {
 				return nil, errors.New("index leaf cut off")
 			}
 			for i := 0; i < int(n.count); i++ {
@@ -73,14 +90,14 @@ func parseWMIndex(b []byte) (*wmIndex, error) {
 		}
 		return n, nil
 	}
-	root, err := node()
+	root, err := node(0)
 	if err != nil {
 		return nil, err
 	}
-	if o != h+4+size {
+	if o != end {
 		return nil, errors.New("index size does not match its tree")
 	}
-	return &wmIndex{head: append([]byte(nil), b[:h]...), root: root, tail: append([]byte(nil), b[o:]...)}, nil
+	return &wmIndex{head: append([]byte(nil), b[:start-4]...), root: root, tail: append([]byte(nil), b[end:]...)}, nil
 }
 
 func (x *wmIndex) bytes() []byte {

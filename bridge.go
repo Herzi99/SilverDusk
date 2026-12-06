@@ -479,6 +479,50 @@ func (g bridgeGeo) applyDeck(cols []*wmCol, changed map[*wmCol]bool) (int, error
 		}
 		// the new triangles
 		tris := append([]byte(nil), d[4:4+52*n]...)
+		// cliffs and slopes reaching up to the deck would block it: they are
+		// laid onto the deck (as the old way did with everything under it)
+		for k := 0; k < n; k++ {
+			P, typ := t.c.tri(k)
+			if !bridgeSqueeze[typ] {
+				continue
+			}
+			high := false
+			for u := 0.0; u <= g.L && !high; u += 0.25 {
+				for v := -bridgeHalfW; v <= bridgeHalfW+1e-9; v += 0.3 {
+					x, z := g.world(u, v)
+					if y, in := triHeight(P, x, z); in && y > g.deckY(u)-1.0 {
+						high = true
+						break
+					}
+				}
+			}
+			if !high {
+				continue
+			}
+			var Q [3]Vec
+			for i, p := range P {
+				u, v := g.local(p.X, p.Z)
+				u = math.Min(math.Max(u, 0), g.L)
+				v = math.Min(math.Max(v, -bridgeHalfW), bridgeHalfW)
+				Q[i] = corner(u, v)
+			}
+			nv := Q[1].Sub(Q[0]).Cross(Q[2].Sub(Q[0]))
+			if nv.Len() < 1e-6 {
+				Q[0].Y, Q[1].Y, Q[2].Y = Q[0].Y-3, Q[1].Y-3, Q[2].Y-3 // a sliver: out of the way
+				nv = Vec{0, 1, 0}
+			}
+			if nv.Y < 0 {
+				Q[1], Q[2] = Q[2], Q[1]
+				nv = Vec{-nv.X, -nv.Y, -nv.Z}
+			}
+			nv = nv.Norm()
+			o := 52 * k
+			for i, x := range []float64{Q[0].X, Q[0].Y, Q[0].Z, Q[1].X, Q[1].Y, Q[1].Z, Q[2].X, Q[2].Y, Q[2].Z, nv.X, nv.Y, nv.Z} {
+				le.PutUint32(tris[o+4*i:], uint32(int32(math.Round(x*4096))))
+			}
+			le.PutUint16(tris[o+48:], 8)
+			le.PutUint16(tris[o+50:], 0)
+		}
 		wall := func(tri uint32, side float64) []byte {
 			b := make([]byte, 44)
 			le.PutUint32(b, tri)
