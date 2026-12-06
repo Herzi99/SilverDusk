@@ -28,6 +28,8 @@ type Config struct {
 	Lang    int            `json:"lang,omitempty"`
 	UILang  string         `json:"uiLang,omitempty"`
 	Models  map[int]string `json:"models"`
+	// BaseROMs: ROMs the builder can build from, by SHA-1 (sdmark.go)
+	BaseROMs map[string]string `json:"baseRoms,omitempty"`
 }
 
 type App struct {
@@ -160,6 +162,7 @@ func (a *App) open(path string) error {
 	a.maxBudget = nil
 	a.objSrc = nil
 	a.cfg.LastROM = path
+	a.rememberBase(path, r.Data)
 	a.saveConfig()
 	return nil
 }

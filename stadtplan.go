@@ -195,6 +195,8 @@ type Projekt struct {
 	DDBewegungen []DDBewegung `json:"ddBewegungen,omitempty"`
 	// DDOrte: new people (and later objects) in Dark Dawn's own places
 	DDOrte []DDOrt `json:"ddOrte,omitempty"`
+	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
+	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt   struct {
 		Orte     map[string]*WeltOrt `json:"orte"`
 		Neu      []*WeltOrt          `json:"neu"`

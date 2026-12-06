@@ -208,7 +208,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 <div id="startDlg">
   <div class="dlg">
     <h2>Silver Dusk · Stadtbaukasten</h2>
-    <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.</p>
+    <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.</p>
     <div id="startPick">
       <label id="startDrop" for="startFile"><span id="startDropText">ROM hierher ziehen oder klicken, um sie auszuwählen</span><small id="startDropInfo">eine Datei, .nds</small></label>
       <input type="file" id="startFile" accept=".nds" class="hide">
@@ -292,8 +292,9 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   <div class="dlg">
     <h2>Spiel bauen</h2>
     <div class="steps"><div class="now" id="st1"><b>1 · ROM wählen</b>deine eigene, unveränderte Sicherung</div><div id="st2"><b>2 · Bauen</b>dauert etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch zum Weitergeben, ROM zum Spielen</div></div>
-    <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>, unverändert. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
+    <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>. Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
+    <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romKeepProj" checked> Projekt in die ROM legen</label><span class="hint">Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.</span></div>
     <div class="row"><button id="romGo" class="primary" disabled>Bauen</button><button id="romClose">Schließen</button></div>
     <pre id="romLog"></pre>
     <div class="row hide" id="romOut">
@@ -885,6 +886,22 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Projekt geladen":"Project loaded",
+"Das ist keine ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien).":"This is not a ROM of Golden Sun: Dark Dawn (Europe or USA/Australia).",
+"Diese ROM wurde mit dem Baukasten gebaut.":"This ROM was built with the builder.",
+"Das Projekt darin kann geladen werden.":"Its project can be loaded.",
+"Die ROM, aus der sie entstanden ist, ist hier gespeichert und wird zum Bauen benutzt.":"The ROM it was built from is stored here and is used for building.",
+"Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab). Der Baukasten baut darauf auf; der Patch passt dann nur zu genau dieser ROM.":"Note: this ROM is already changed (for example with DawnLab). The builder builds on it; the patch then only fits exactly this ROM.",
+"In dieser ROM steckt ein Baukasten-Projekt. Laden? Dein jetziges Projekt wird ersetzt – speichere es vorher, wenn du es noch brauchst.":"This ROM contains a builder project. Load it? Your current project will be replaced – save it first if you still need it.",
+"Diese ROM wurde mit dem Baukasten gebaut. Wähle die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung).":"This ROM was built with the builder. Pick the ROM it was built from (usually the unchanged dump).",
+"Das ist nicht die ROM, aus der die gebaute ROM entstanden ist. Nimm die Sicherung, mit der du gebaut hast.":"This is not the ROM the built ROM came from. Use the dump you built with.",
+"Diese ROM wurde mit dem Baukasten gebaut. Lege jetzt einmal zusätzlich die ROM ab, aus der sie entstanden ist (meist deine unveränderte Sicherung). Danach merkt sich der Baukasten sie.":"This ROM was built with the builder. Now drop the ROM it was built from once as well (usually your unchanged dump). The builder remembers it afterwards.",
+"Unveränderte ROM hier ablegen":"Drop the unchanged ROM here",
+"Es fehlt noch die ROM, aus der sie entstanden ist.":"The ROM it was built from is still missing.",
+"DawnLab baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt DawnLab die ROM, aus der sie entstanden ist.":"DawnLab builds the game from the opened ROM and puts ROM and patch next to it. If the opened ROM was already built with the builder, DawnLab uses the ROM it came from.",
+". Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch.":". Best unchanged; one changed with DawnLab or one already built with the builder works too.",
+"Projekt in die ROM legen":"Put the project into the ROM",
+"Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.":"Then you can open a built ROM in the builder again later and keep building. The project is then also inside the patch.",
 "Zugangscode":"Access code",
 "Diese Testfassung braucht einen persönlichen Zugangscode.":"This test version needs a personal access code.",
 "Zugangscode fehlt":"Access code missing",
@@ -1083,6 +1100,7 @@ const EN = {
 '📂 Laden':'📂 Open',
 'Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von':'The town builder shows houses, palm trees and the world map from your own game. Pick your unchanged ROM of',
 '(Europa oder USA/Australien). Sie bleibt auf deinem Rechner.':'(Europe or USA/Australia). It stays on your computer.',
+'(Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.':'(Europe or USA/Australia). It stays on your computer. A ROM already built with the builder works too: its project is then loaded.',
 'Spiel bauen':'Build the game','Wähle die Sicherung deiner eigenen Spielkarte:':'Pick the backup of your own game card:',
 'Golden Sun – Die dunkle Dämmerung (Europa)':'Golden Sun: Dark Dawn (Europe)','Golden Sun: Dark Dawn (USA/Australien)':'Golden Sun: Dark Dawn (USA/Australia)',
 ', unverändert. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.':', unchanged. The town builder makes the game with all towns and world map places of this project. Everything happens here on your computer, the ROM is not sent anywhere.',
@@ -1190,6 +1208,8 @@ const EN = {
 'Weltkarte: Orte …':'World map: places …',
 };
 const ENP = [
+ [/^Hinweis: Projekt nicht in der ROM gespeichert \((.*)\)$/,'Note: project not stored in the ROM ($1)'],
+ [/^ROM erkannt: Golden Sun – Die dunkle Dämmerung \(Europa\)$/,'ROM recognised: Golden Sun – Dark Dawn (Europe)'],
  [/^Tüftlers Laden: Westausgang …$/,"Tinker's house: west exit …"],
  [/^Eigene Figuren …$/,'Own characters …'],
  [/^(\s*)(.*) → Figur (\d+)$/,'$1$2 → character $3'],
@@ -2595,9 +2615,58 @@ document.getElementById('copy').onclick=async()=>{ try{ await navigator.clipboar
 document.getElementById('load').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
-  rd.onload=()=>{ try{ const q=JSON.parse(rd.result); if(!q.staedte) throw 0; snapshot(); P=migrateProject(q); P.welt=P.welt||{orte:{},neu:[]}; cityIdx=0; sel=null; wsel=null; groundDirty=true; fitCity(); refreshAll(); changed(); toast('Projekt geladen'); }catch(err){ toast('Diese Datei ist kein Baukasten-Projekt'); } };
+  rd.onload=()=>{ if(!useProjectText(rd.result)) toast('Diese Datei ist kein Baukasten-Projekt'); };
   rd.readAsText(f); e.target.value='';
 };
+
+function useProjectText(txt){ try{ const q=JSON.parse(txt); if(!q.staedte) throw 0; snapshot(); P=migrateProject(q); P.welt=P.welt||{orte:{},neu:[]}; cityIdx=0; ddOrt=null; ddView=null; sel=null; wsel=null; groundDirty=true; fitCity(); refreshAll(); changed(); toast(T('Projekt geladen')); return true; }catch(err){ return false; } }
+
+// ---------- ROMs: clean, changed by another tool, or built here ----------
+// A built ROM carries a block at its end (sdmark.go): the SHA-1 of the ROM it
+// was built from and the project. The ROMs to build from are kept in the
+// browser (IndexedDB), so a built ROM can be opened again without asking.
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function inspectROM(bytes){
+  const out={sha:hex(await crypto.subtle.digest('SHA-1',bytes)), code:String.fromCharCode(...bytes.subarray(12,16)), built:false};
+  const n=bytes.length, ft=bytes.subarray(n-32), td=new TextDecoder();
+  if(td.decode(ft.subarray(0,8))==='SDFOOT01'){
+    const dv=new DataView(ft.buffer,ft.byteOffset,32), off=dv.getUint32(8,true), len=dv.getUint32(12,true);
+    if(off+len<=n-32&&len>=60){ const b=bytes.subarray(off,off+len);
+      if(td.decode(b.subarray(0,16))==='SILVERDUSK-BLOCK'){ out.built=true; out.base=td.decode(b.subarray(16,56)).replace(/\0+$/,'');
+        const gl=new DataView(b.buffer,b.byteOffset+56,4).getUint32(0,true);
+        if(gl>0){ try{ out.project=await new Response(new Blob([b.subarray(60,60+gl)]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }catch(e){} } } } }
+  out.game=out.code==='BO5P'||out.code==='BO5E';
+  out.clean=out.sha==='0b60543279fcd04c437ee22906e10887475a48ea'||out.sha==='298541e857fff37c29f45c043e50d3ae7da00015';
+  return out;
+}
+function idb(){ return new Promise((res,rej)=>{ const q=indexedDB.open('silverdusk',1); q.onupgradeneeded=()=>q.result.createObjectStore('roms'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function baseGet(sha){ try{ const db=await idb(); const b=await new Promise((res,rej)=>{ const r=db.transaction('roms').objectStore('roms').get(sha); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); return b?new Uint8Array(await b.arrayBuffer()):null; }catch(e){ return null; } }
+async function basePut(sha,bytes){ try{ const db=await idb(); const st=db.transaction('roms','readwrite').objectStore('roms');
+  const keys=await new Promise(res=>{ const r=st.getAllKeys(); r.onsuccess=()=>res(r.result); r.onerror=()=>res([]); });
+  if(keys.includes(sha)) return; const t=db.transaction('roms','readwrite'); const s2=t.objectStore('roms');
+  keys.slice(0,Math.max(0,keys.length-2)).forEach(k=>s2.delete(k)); s2.put(new Blob([bytes]),sha); }catch(e){} }
+// resolveROM: the ROM to build from for a chosen file; throws {needBase} when
+// a built ROM's base is not known yet.
+async function resolveROM(bytes,log){
+  const info=await inspectROM(bytes);
+  if(!info.game) throw T('Das ist keine ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien).');
+  if(info.built){
+    log(T('Diese ROM wurde mit dem Baukasten gebaut.')+(info.project?' '+T('Das Projekt darin kann geladen werden.'):''));
+    const base=await baseGet(info.base);
+    if(!base) throw {needBase:info};
+    log(T('Die ROM, aus der sie entstanden ist, ist hier gespeichert und wird zum Bauen benutzt.'));
+    return {data:base, info};
+  }
+  if(!info.clean) log(T('Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab). Der Baukasten baut darauf auf; der Patch passt dann nur zu genau dieser ROM.'));
+  basePut(info.sha,bytes);
+  return {data:bytes, info};
+}
+let pendingBuilt=null;   // a built ROM waiting for the ROM it came from
+function offerProject(info){
+  if(!info||!info.project) return;
+  const empty=!P.staedte.some(c=>(c.objekte||[]).length||(c.figuren||[]).length)&&!(P.missionen||[]).length;
+  if(empty||confirm(T('In dieser ROM steckt ein Baukasten-Projekt. Laden? Dein jetziges Projekt wird ersetzt – speichere es vorher, wenn du es noch brauchst.'))) useProjectText(info.project);
+}
 
 // ---------- build the game in the browser (Go → WebAssembly) ----------
 let romData=null, built=null, worker=null;
@@ -2703,16 +2772,19 @@ document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
   document.getElementById('romPick').classList.toggle('hide', APP||!!romData);
   if(romData) document.getElementById('romGo').disabled=false;
-  romStep(romData||APP?2:1);
-  if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent='DawnLab baut das Spiel aus der geöffneten ROM (sie muss unverändert sein) und legt ROM und Patch daneben ab.'; }
+  romStep(romData||APP?2:1); document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
+  if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent=T('DawnLab baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt DawnLab die ROM, aus der sie entstanden ist.'); }
 };
 document.getElementById('romClose').onclick=()=>document.getElementById('romDlg').classList.add('hide');
 document.getElementById('romFile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   document.getElementById('romInfo').textContent=`${f.name} · ${(f.size/1048576).toFixed(0)} MB`;
-  romData=new Uint8Array(await f.arrayBuffer());
-  document.getElementById('romGo').disabled=false; romStep(2);
+  const raw=new Uint8Array(await f.arrayBuffer());
+  try{ const r=await resolveROM(raw,romLog); romData=r.data; document.getElementById('romGo').disabled=false; romStep(2); }
+  catch(err){ romData=null; document.getElementById('romGo').disabled=true;
+    romLog('⛔ '+(err&&err.needBase?T('Diese ROM wurde mit dem Baukasten gebaut. Wähle die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung).'):err)); }
 };
+document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); };
 document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
@@ -3056,6 +3128,7 @@ async function startApp(){
     const r=await fetch('/api/bk/data'); const d=await r.json();
     if(!r.ok||d.error) throw d.error||('Fehler '+r.status);
     gameDataReady(d);
+    try{ const q=await (await fetch('/api/bk/romproject')).json(); if(q.built) offerProject({project:q.project}); }catch(e){}
   }catch(err){ startLog('⛔ '+err+'\nÖffne in DawnLab zuerst die ROM (Golden Sun: Dark Dawn, Europa oder USA) und lade diese Seite neu.'); }
 }
 let startFileObj=null;
@@ -3084,11 +3157,25 @@ document.getElementById('startGo').onclick=async()=>{
   go.disabled=true; document.getElementById('startFile').disabled=true; document.getElementById('startDrop').style.pointerEvents='none'; busy.classList.remove('hide');
   const t0=Date.now();
   try{
-    romData=new Uint8Array(await f.arrayBuffer());
+    const raw=new Uint8Array(await f.arrayBuffer());
+    let r;
+    if(pendingBuilt){ const info=await inspectROM(raw);
+      if(info.sha!==pendingBuilt.base) throw T('Das ist nicht die ROM, aus der die gebaute ROM entstanden ist. Nimm die Sicherung, mit der du gebaut hast.');
+      basePut(info.sha,raw); r={data:raw, info:pendingBuilt}; pendingBuilt=null; }
+    else{
+      try{ r=await resolveROM(raw,startLog); }
+      catch(err){ if(err&&err.needBase){ pendingBuilt=err.needBase;
+          startLog(T('Diese ROM wurde mit dem Baukasten gebaut. Lege jetzt einmal zusätzlich die ROM ab, aus der sie entstanden ist (meist deine unveränderte Sicherung). Danach merkt sich der Baukasten sie.'));
+          const drop=document.getElementById('startDrop'); drop.classList.remove('ok'); document.getElementById('startDropText').textContent=T('Unveränderte ROM hier ablegen');
+          startFileObj=null; document.getElementById('startFile').value='';
+          throw T('Es fehlt noch die ROM, aus der sie entstanden ist.'); }
+        throw err; } }
+    romData=r.data;
     const res=await runWorker('data', romData, '', startLog);
     gameDataReady(JSON.parse(res.json));
+    offerProject(r.info);
     document.getElementById('romInfo').textContent=f.name;
-  }catch(err){ startLog('⛔ '+err); go.disabled=false; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
+  }catch(err){ startLog('⛔ '+err); go.disabled=!startFileObj; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
   busy.classList.add('hide');
   console.log('start data', (Date.now()-t0)/1000);
 };

@@ -32,17 +32,18 @@ func runWasm() {
 				log := func(f string, a ...any) { logFn.Invoke(fmt.Sprintf(f, a...)) }
 				clean := make([]byte, romJS.Get("length").Int())
 				js.CopyBytesToGo(clean, romJS)
-				region := ""
-				switch sha1Hex(clean) {
-				case cleanEUSHA1:
-					region = "EU"
-					log("ROM erkannt: Golden Sun – Die dunkle Dämmerung (Europa)")
-				case cleanUSSHA1:
-					region = "US"
-					log("ROM erkannt: Golden Sun – Dark Dawn (USA, Australien)")
-				default:
-					reject.Invoke("Das ist keine unveränderte ROM von Golden Sun: Dark Dawn. Unterstützt werden genau diese Sicherungen: Europa (SHA-1 " + cleanEUSHA1 + ") und USA/Australien (SHA-1 " + cleanUSSHA1 + ").")
+				region, isClean, err := romBase(clean)
+				if err != nil {
+					reject.Invoke(err.Error())
 					return
+				}
+				if region == "EU" {
+					log("ROM erkannt: Golden Sun – Die dunkle Dämmerung (Europa)")
+				} else {
+					log("ROM erkannt: Golden Sun – Dark Dawn (USA, Australien)")
+				}
+				if !isClean {
+					log("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab). Der Baukasten baut darauf auf; der Patch passt dann nur zu genau dieser ROM.")
 				}
 				rom, err := BuildAll(clean, []byte(proj), log)
 				if err != nil {
@@ -80,14 +81,18 @@ func runWasm() {
 				}()
 				clean := make([]byte, romJS.Get("length").Int())
 				js.CopyBytesToGo(clean, romJS)
-				switch sha1Hex(clean) {
-				case cleanEUSHA1:
-					logFn.Invoke("ROM erkannt: Europa")
-				case cleanUSSHA1:
-					logFn.Invoke("ROM erkannt: USA/Australien")
-				default:
-					reject.Invoke("Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien).")
+				region, isClean, err := romBase(clean)
+				if err != nil {
+					reject.Invoke(err.Error())
 					return
+				}
+				if region == "EU" {
+					logFn.Invoke("ROM erkannt: Europa")
+				} else {
+					logFn.Invoke("ROM erkannt: USA/Australien")
+				}
+				if !isClean {
+					logFn.Invoke("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab).")
 				}
 				logFn.Invoke("Bauteile und Weltkarte lesen …")
 				r, err := LoadROMBytes(clean)

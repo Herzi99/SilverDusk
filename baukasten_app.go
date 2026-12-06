@@ -27,6 +27,23 @@ var bkCache struct {
 
 // cleanROMFile reads the opened ROM from disk again (the app may hold
 // unsaved changes in memory) and checks that it is an unchanged dump.
+// rememberBase notes a ROM the builder may build from (clean, or changed by
+// another tool), so a ROM built from it later can find it again.
+func (a *App) rememberBase(path string, d []byte) {
+	if _, _, err := romBase(d); err != nil {
+		return
+	}
+	if a.cfg.BaseROMs == nil {
+		a.cfg.BaseROMs = map[string]string{}
+	}
+	if p, err := filepath.Abs(path); err == nil {
+		path = p
+	}
+	a.cfg.BaseROMs[sha1Hex(d)] = path
+}
+
+// cleanROMFile gives the ROM to build from: the opened one, or for a ROM
+// built by the Baukasten the ROM it was built from.
 func (a *App) cleanROMFile() (string, []byte, error) {
 	a.mu.Lock()
 	path := ""
@@ -41,8 +58,19 @@ func (a *App) cleanROMFile() (string, []byte, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	if h := sha1Hex(d); h != cleanEUSHA1 && h != cleanUSSHA1 {
-		return "", nil, errors.New("Die geöffnete ROM ist verändert. Der Baukasten braucht die unveränderte Sicherung (Europa oder USA/Australien)")
+	if base, _, ok := sdMarkRead(d); ok {
+		a.mu.Lock()
+		bp := a.cfg.BaseROMs[base]
+		a.mu.Unlock()
+		if bp != "" {
+			if bd, err := os.ReadFile(bp); err == nil && sha1Hex(bd) == base {
+				return bp, bd, nil
+			}
+		}
+		return "", nil, errors.New("Diese ROM wurde mit dem Baukasten gebaut. Öffne in DawnLab einmal die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung). DawnLab merkt sie sich, danach kannst du wieder die gebaute ROM öffnen")
+	}
+	if _, _, err := romBase(d); err != nil {
+		return "", nil, err
 	}
 	return path, d, nil
 }
@@ -77,6 +105,17 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(bkCache.data)
 	})
+	// the project inside the opened ROM, if it was built by the Baukasten
+	mux.HandleFunc("/api/bk/romproject", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		var d []byte
+		if a.rom != nil {
+			d = a.rom.Data
+		}
+		a.mu.Unlock()
+		base, proj, ok := sdMarkRead(d)
+		writeJSON(w, map[string]any{"built": ok, "base": base, "project": string(proj)})
+	})
 	mux.HandleFunc("/api/bk/build", func(w http.ResponseWriter, r *http.Request) {
 		proj, _ := io.ReadAll(r.Body)
 		path, clean, err := a.cleanROMFile()
@@ -91,10 +130,7 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 			writeJSON(w, map[string]any{"error": err.Error(), "log": lines})
 			return
 		}
-		region := "EU"
-		if sha1Hex(clean) == cleanUSSHA1 {
-			region = "US"
-		}
+		region, _, _ := romBase(clean)
 		base := filepath.Join(filepath.Dir(path), "SilverDusk_"+region)
 		patch := vcdiffEncode(clean, rom)
 		if err := os.WriteFile(base+".nds", rom, 0644); err != nil {

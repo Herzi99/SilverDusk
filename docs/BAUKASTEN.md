@@ -67,3 +67,12 @@ area's map; their talk rows use the character number, so a character that alread
 would share their lines. In the builder: town tab → place list → "Places from Dark Dawn".
 Objects (`objekte`, the town catalogue) are pasted into the place's map with collision, standing
 on the floor found in the map's collision. Places that share one map can't both get objects.
+
+## Opening changed and built ROMs
+- A ROM changed with another tool (for example DawnLab's enemy editor) can be built on; the
+  patch then fits only that exact ROM.
+- A built ROM carries a block in the free space at its end (`sdmark.go`): the SHA-1 of the ROM it
+  was built from and, unless `ohneProjektInRom` is set, the project (gzip). Opening it loads the
+  project; building uses the ROM it came from. The browser keeps those base ROMs in IndexedDB
+  (at most three), DawnLab remembers their paths (`baseRoms` in its config). The project then is
+  part of the patch as well.

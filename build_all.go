@@ -883,7 +883,15 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 	if err := r.writeTownTexts(); err != nil {
 		return nil, err
 	}
-	return r.Build(), nil
+	out := r.Build()
+	var keep []byte
+	if len(projJSON) > 0 && !pr.OhneProjektInRom {
+		keep = projJSON
+	}
+	if err := sdMarkWrite(out, sha1Hex(cleanData), keep); err != nil {
+		logf("Hinweis: Projekt nicht in der ROM gespeichert (%v)", err)
+	}
+	return out, nil
 }
 
 // buildTown builds one town of a project into a slot.
