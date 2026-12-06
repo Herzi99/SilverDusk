@@ -10,6 +10,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,13 +22,18 @@ type pnrGate struct {
 	Name   string
 	Folder string
 	Flag   uint32
+	Nth    int // only the Nth place that loads Flag (1-based, by address); 0 = all
 }
 
 var pnrGates = []pnrGate{
 	// Konpa Cave, the room south of the pillar puzzle: the rock Blados's men
 	// drop (0x8a4 cave-in started, 0x8a5 rock down) closes the way north to
 	// Konpa Ruins, the Goma Range and Patcher's Place.
-	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5},
+	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5, 0},
+	// Kaocho Palace: while 0x939 is set, the start routine puts an invisible
+	// barrier at the foot of the stairs to the throne room (where the guards
+	// stand). Only that check (the 2nd); the 1st belongs to a condition routine.
+	{"Palast von Kaocho: Sperre vor der Treppe", "ccho_cas_1f1", 0x939, 2},
 }
 
 // pnrExit: in the area of Folder, the exit cell Cell leads elsewhere after the
@@ -46,6 +52,9 @@ var pnrExits = []pnrExit{
 	// can only be passed going south; coming back from Harapa the way north
 	// leads out at Konpa Ruins on the Goma side (where the world map enters).
 	{"Konpa-Höhle: Weg nach Norden", "gnp_cave_b1f7", 100, 45, 1, 0, 0},
+	// Kaocho Palace: the throne room door (closed by flag 0x233 since the
+	// story moved on); the guards step aside after the end (pnrMoves)
+	{"Palast von Kaocho: Thronsaal", "ccho_cas_1f1", 40, 117, 1, 5, 0x8000},
 }
 
 // openAfterEnd applies the gates.
@@ -60,6 +69,9 @@ func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
 			return fmt.Errorf("%s: %v", g.Name, err)
 		}
 		logf("%s: nach dem Ende offen (%d Abfragen)", g.Name, n)
+	}
+	if err := r.applyPnrMoves(e, logf); err != nil {
+		return err
 	}
 	for _, x := range pnrExits {
 		if err := r.applyPnrExit(x); err != nil {
@@ -174,6 +186,12 @@ func (r *ROM) applyPnrGate(e engineFns, g pnrGate) (int, error) {
 			spans = append(spans, span{o, lit})
 		}
 	}
+	if g.Nth > 0 {
+		if g.Nth > len(spans) {
+			return 0, fmt.Errorf("Abfrage %d von Merker %#x nicht gefunden", g.Nth, g.Flag)
+		}
+		spans = spans[g.Nth-1 : g.Nth]
+	}
 	if len(spans) == 0 {
 		return 0, fmt.Errorf("Abfrage von Merker %#x nicht gefunden", g.Flag)
 	}
@@ -216,6 +234,9 @@ func (r *ROM) applyPnrGate(e engineFns, g pnrGate) (int, error) {
 			no := (int32(at) - int32(pc+8)) >> 2
 			le.PutUint32(ov[o:], w&0xFF000000|uint32(no)&0xFFFFFF)
 			n++
+			if g.Nth > 0 {
+				break // only the call right after this load
+			}
 		}
 	}
 	if n == 0 {
@@ -354,11 +375,15 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 		}
 		msgOf := map[uint16]uint32{}
 		front := map[uint16]bool{} // "!id": before every talk row, also scripted ones
+		var fresh []uint16          // "+id": a person who has no talk row at all
 		for cs, text := range talks[folder] {
 			prio := strings.HasPrefix(cs, "!")
-			c, err := strconv.Atoi(strings.TrimPrefix(cs, "!"))
+			c, err := strconv.Atoi(strings.TrimLeft(cs, "!+"))
 			if prio {
 				front[uint16(c)] = true
+			}
+			if strings.HasPrefix(cs, "+") {
+				fresh = append(fresh, uint16(c))
 			}
 			if err != nil {
 				return fmt.Errorf("%s: Figur %q", folder, cs)
@@ -379,6 +404,18 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 			var rows []byte
 			added := 0
 			done := map[uint16]bool{}
+			sort.Slice(fresh, func(i, j int) bool { return fresh[i] < fresh[j] })
+			for _, c := range fresh {
+				row := make([]byte, 16)
+				le.PutUint32(row[0:], 4) // talk
+				le.PutUint16(row[4:], c)
+				le.PutUint16(row[6:], uint16(flagAfterDD)|flagSet)
+				le.PutUint16(row[8:], 0xffff)
+				le.PutUint16(row[10:], 1) // message
+				le.PutUint32(row[12:], 0x2000000|msgOf[c])
+				rows = append(rows, row...)
+				added++
+			}
 			for _, o := range d.eventRows(t) {
 				e := d.ov[o : o+16]
 				if le.Uint32(e)&0xff == 4 && (le.Uint16(e[10:]) == 1 || front[le.Uint16(e[4:])] && !done[le.Uint16(e[4:])]) {
@@ -417,5 +454,130 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 		total += n
 	}
 	logf("  %d neue Sätze der Bewohner nach dem Ende", total)
+	return nil
+}
+
+// pnrMove: after the end a person of an area stands elsewhere (shifted by
+// DX, DZ, facing Dir in game units). The rows keep their order: talk rows
+// may name people by their place in the table.
+type pnrMove struct {
+	Folder string
+	Char   int
+	DX, DZ float64
+	Dir    uint32
+	Hide   bool // gone after the end (the row's flag: shown only while 0x711 is clear)
+}
+
+var pnrMoves = []pnrMove{
+	// Kaocho Palace: the two guards before the throne room are gone
+	// (people rows carry a flag in their upper half: 0x093a / 0x4939 here)
+	{"ccho_cas_1f1", 434, 0, 0, 0, true},
+	{"ccho_cas_1f1", 435, 0, 0, 0, true},
+	// the throne room: Lady Chalis (German: Jass) of the Tuaparang no longer stands beside
+	// King Uwon after the end
+	{"ccho_cas_2f1", 109, 0, 0, 0, true},
+}
+
+func (r *ROM) applyPnrMoves(e engineFns, logf func(string, ...any)) error {
+	// grouped by overlay: several areas (floors) can share one overlay and
+	// its people getter, which is hooked only once
+	byOvl := map[int][]pnrMove{}
+	var order []int
+	for _, m := range pnrMoves {
+		area, err := r.areaOfFolder(m.Folder)
+		if err != nil {
+			return err
+		}
+		ovl, _, err := r.ddAreaRow(area)
+		if err != nil {
+			return err
+		}
+		if byOvl[ovl] == nil {
+			order = append(order, ovl)
+		}
+		byOvl[ovl] = append(byOvl[ovl], m)
+	}
+	for _, ovl := range order {
+		folder := byOvl[ovl][0].Folder
+		d, err := r.loadDDOverlay(ovl)
+		if err != nil {
+			return err
+		}
+		ov := append([]byte(nil), d.ov...)
+		for len(ov) < d.ram {
+			ov = append(ov, 0)
+		}
+		for len(ov)%4 != 0 {
+			ov = append(ov, 0)
+		}
+		var from, to []uint32
+		for _, t := range d.people {
+			rows := d.peopleRows(t)
+			hit := false
+			for _, p := range rows {
+				for _, m := range byOvl[ovl] {
+					if p.Char == m.Char {
+						hit = true
+					}
+				}
+			}
+			if !hit {
+				continue
+			}
+			nt := ML.FieldBase + uint32(len(ov))
+			for _, p := range rows {
+				row := append([]byte(nil), d.ov[p.off:p.off+24]...)
+				for _, m := range byOvl[ovl] {
+					if p.Char == m.Char && m.Hide {
+						le.PutUint32(row[0:], uint32(flagAfterDD)<<16|uint32(p.Char))
+					} else if p.Char == m.Char {
+						le.PutUint32(row[8:], uint32(int32(math.Round((p.X+m.DX)*4096))))
+						le.PutUint32(row[16:], uint32(int32(math.Round((p.Z+m.DZ)*4096))))
+						le.PutUint32(row[20:], le.Uint32(row[20:])&^0xffff|m.Dir)
+					}
+				}
+				ov = append(ov, row...)
+			}
+			ov = append(ov, d.ov[d.at(t)+24*len(rows):d.at(t)+24*len(rows)+24]...) // end row
+			from, to = append(from, t), append(to, nt)
+		}
+		if len(from) == 0 {
+			return fmt.Errorf("%s: Figuren nicht gefunden", folder)
+		}
+		// people getter: after the end the moved tables
+		at := ML.FieldBase + uint32(len(ov))
+		a := &armAsm{base: at}
+		a.w(0xE92D4010) // push {r4, lr}
+		a.bl(d.getters[1])
+		a.w(0xE1A04000) // mov r4, r0
+		a.ldr(0, flagAfterDD)
+		a.bl(e.FlagGet)
+		a.w(0xE3500000) // cmp r0, #0
+		a.w(0xE1A00004) // mov r0, r4
+		a.w(0x08BD8010) // popeq {r4, pc}
+		var outs []int
+		for i := range from {
+			a.ldr(1, from[i])
+			a.w(0xE1500001) // cmp r0, r1
+			nx := a.branch(condNE)
+			a.ldr(0, to[i])
+			outs = append(outs, a.branch(condAL))
+			a.here(nx)
+		}
+		for _, o := range outs {
+			a.here(o)
+		}
+		a.w(0xE8BD8010) // pop {r4, pc}
+		code, err := a.bytes()
+		if err != nil {
+			return err
+		}
+		ov = append(ov, code...)
+		le.PutUint32(ov[d.vt+4*6:], at)
+		if err := r.setOverlay(ovl, ov); err != nil {
+			return err
+		}
+		logf("%s: %d Figuren stehen nach dem Ende woanders", folder, len(byOvl[ovl]))
+	}
 	return nil
 }

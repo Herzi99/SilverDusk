@@ -81,8 +81,8 @@
   "397": "Die Soldaten sind heimgekehrt! König Uwon hat sie nach der Finsternis alle nach Hause geschickt.",
   "398": "Wir haben uns im Palast versteckt, Tag für Tag, ohne Sonne. Jetzt fegen wir die Straßen und zünden Laternen an, einfach weil wir es können.",
   "399": "Ich wollte immer zurück nach Sana. Aber nach allem, was wir hier zusammen durchgestanden haben, ist Kaocho jetzt mein Zuhause.",
-  "434": "Kommt ruhig herein. Der Palast steht allen offen, die uns durch die Finsternis geholfen haben. Nur der Thronsaal bleibt zu.",
-  "435": "Seine Majestät ist mit dem Wiederaufbau beschäftigt. Den Palast dürft ihr trotzdem betreten.",
+  "434": "Kommt ruhig herein. Der Palast steht allen offen, die uns durch die Finsternis geholfen haben.",
+  "435": "Seine Majestät empfängt Besucher wieder. Für euch ist das Tor immer offen.",
   "403": "Wochenlang hockten wir alle im Palast, Seite an Seite mit den Dienern. Man lernt sich kennen, sage ich euch!",
   "404": "Mein Vater ist wieder da! Er sagt, er will nie wieder ein Schwert tragen, nur noch einen Pflug."
  },
@@ -107,16 +107,14 @@
   "783": "Das Geheimnis einer glücklichen Ehe? Dass man auch die dunkelsten Tage zusammen übersteht."
  },
  "ccho_cas_1f1": {
-  "414": "Ihr seid es! Seine Majestät spricht oft von euch. Leider empfängt er zurzeit niemanden, nicht einmal Helden.",
+  "414": "Ihr seid es! Seine Majestät spricht oft von euch. Geht nur hinein, er wird sich freuen.",
   "415": "Die Armee ist heimgekehrt. Ich habe immer gesagt, sie besteht aus Bauern. Gut so, die werden jetzt auf den Feldern gebraucht.",
   "416": "Invasionen und Eroberungen wollen gut durchdacht sein, sagte ich einst. Nach der Finsternis sage ich: Frieden auch.",
   "417": "Die Schätze der Altvorderen? Mir genügt es, dass die Sonne wieder aufgeht.",
   "420": "Als König Uwon aus Sana kam, war er ein Eroberer. Die Finsternis hat einen Landesvater aus ihm gemacht.",
   "421": "König Uwon sann lange auf Rache. Jetzt sinnt er darüber nach, wie man Brücken baut. Wörtlich: Er lässt die Straßen nach Harapa ausbessern.",
   "8": "Der Palast steht auf alten Ruinen, und während der Finsternis hat er uns alle beschützt. Vielleicht wussten die Altvorderen, was sie taten.",
-  "9": "Das Labyrinth unter uns schläft. Möge es noch lange schlafen.",
-  "!434": "Der Thronsaal bleibt vorerst geschlossen. König Uwon berät Tag und Nacht über den Wiederaufbau und empfängt niemanden.",
-  "!435": "Während der Finsternis war der Palast voller Menschen. Jetzt braucht Seine Majestät Ruhe. Kommt ein andermal wieder."
+  "9": "Das Labyrinth unter uns schläft. Möge es noch lange schlafen."
  },
  "ayty_ent_a": {
   "434": "Ich bin ein Soldat aus Kaocho, aber heute bin ich nur ein Gast. Nach der Finsternis empfängt Ayuthay uns als Freunde.",
@@ -213,5 +211,10 @@
   "463": "Ich habe lange die Augen vor der Welt da draußen verschlossen. Jetzt mache ich sie wieder auf.",
   "464": "Ich habe frisches Obst von den Bäumen gepflückt! Es war das Beste, was ich je gegessen habe.",
   "465": "Hier unten war es wie ein großer Spielplatz. Aber draußen in der Sonne ist es noch schöner!"
+ },
+ "ccho_cas_2f1": {
+  "+114": "Ihr seid es, Adepten. Wir ließen euch einst in das Labyrinth werfen, und doch habt ihr die Welt aus der Finsternis geführt. Kaocho steht in eurer Schuld. Unser Palast steht euch jederzeit offen.",
+  "+124": "Ich habe Lady Jass nie getraut, das sage ich ganz offen. Nun ist sie fort, und Seine Majestät hört wieder auf seine eigenen Berater.",
+  "+169": "Ich soll den Frieden mit König Paithos zu Papier bringen. Endlich ein Schriftstück, das ich gern schreibe!"
  }
 }
