@@ -237,3 +237,9 @@ walls hold.
   main wall's ground points, wall pieces of that material outside it dropped, missing sides given
   a wall with the main wall's material. Results were uneven (diagonal parapets of Harapa's terraces
   stay, some roofs get cut), so it is not used.
+- Fountains: the plan's `brunnen` is Ayuthay's octagonal basin from ayty_center_a (textures
+  water_ref, ayty_hunsui01, ayty_wall05 around (0.5, 4.0, 4.4), radius 1.6), scaled to the
+  fountain's radius, with a blocking square; the ground stays flat (the old raised disc:
+  OLDFOUNTAIN=1). The spout object ayty_fountain imports without its look (a white block), so it
+  is left out. Kolima's draw well (crma_vlg_1, textures well*, rope) is the catalogue piece
+  `ziehbrunnen`.

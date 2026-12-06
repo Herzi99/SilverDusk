@@ -46,6 +46,8 @@ var kB = map[string]kBuild{
 	"zelt":    {name: "Zelt", src: "hrpr_town_1a", x0: 20.5, z0: -2, x1: 25.5, z1: 3, gy: 0, block: 0.5},
 	"palme": {name: "Palme", src: "cmpa_1", x0: -17.8, z0: -14.8, x1: -14.2, z1: -10.8, gy: 0, block: 0.15, ax: -16.5, az: -13,
 		texs: []string{"yashi_16c", "yasi_leaf_16c"}, turn: true},
+	"ziehbrunnen": {name: "Ziehbrunnen", src: "crma_vlg_1", x0: 23.5, z0: -3, x1: 27.5, z1: 0, gy: -1, block: 0.9, ax: 25.5, az: -1.5,
+		texs: []string{"well", "well_ki", "well_ki02", "rope"}, turn: true},
 	"fackel": {name: "Fackel", src: "hrpr_town_1a", x0: 10.5, z0: 9.9, x1: 12.5, z1: 11.5, gy: 0, turn: true},
 	"hafen": {name: "Stege mit Booten", src: "urgo_town", x0: -18, z0: -1, x1: 8, z1: 11, gy: 3, ax: -5, az: 5,
 		texs: []string{"urgo_sanbasi01", "urgo_s_ship", "urgo_s_ship02", "taru", "taru02", "urgo_tubo"}},

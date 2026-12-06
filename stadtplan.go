@@ -523,6 +523,9 @@ func (t *planTerr) hcell(x, z float64) float64 {
 }
 
 func (t *planTerr) fountain(x, z float64) (PlanObj, float64, bool) {
+	if os.Getenv("OLDFOUNTAIN") == "" {
+		return PlanObj{}, 0, false // fountains are Ayuthay's basin (objProps), not ground
+	}
 	for _, f := range t.fs {
 		if d := math.Hypot(x-f.X, z-f.Z); d < f.R+1.5 {
 			return f, d, true
@@ -937,6 +940,21 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 	var ps []propSpec
 	for _, o := range objs {
 		if o.Typ == "brunnen" {
+			if os.Getenv("OLDFOUNTAIN") != "" {
+				continue
+			}
+			// Ayuthay's octagonal basin, scaled to the fountain's radius
+			r := o.R
+			if r < 1.5 {
+				r = 3.4
+			}
+			sc := r / fountainR
+			ps = append(ps, propSpec{
+				Src: "ayty_center_a", Sel: pieceSel{-1.4, 2.6, 2.4, 6.2},
+				Texs:   []string{"water_ref", "ayty_hunsui01", "ayty_wall05"},
+				Anchor: Vec{fountainX, fountainY, fountainZ}, At: Vec{o.X, hcell(o.X, o.Z), o.Z},
+				Scale: sc, Block: r * 0.85,
+			})
 			continue
 		}
 		b := kB[o.Typ]
@@ -973,6 +991,12 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 	}
 	return ps
 }
+
+// Ayuthay's fountain basin in ayty_center_a: centre, ground height, radius
+const (
+	fountainX, fountainY, fountainZ = 0.5, 4.0, 4.4
+	fountainR                       = 1.6
+)
 
 type texTint struct {
 	texs map[string]bool

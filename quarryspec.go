@@ -188,6 +188,7 @@ type qObj struct {
 	Name    string
 	X, Y, Z float64
 	Rot     float64
+	Scale   float64 // 0 = 1
 }
 
 // setObjects brings the object types into the map and replaces the object
@@ -226,8 +227,12 @@ func (a *App) setObjects(folder string, objs []qObj) error {
 	}
 	f.Recs = nil
 	for i, o := range objs {
+		sc := o.Scale
+		if sc == 0 {
+			sc = 1
+		}
 		f.Recs = append(f.Recs, InstRec{Kind: kindOf[o.Name], Index: int32(i), Flag: 1,
-			X: o.X, Y: o.Y, Z: o.Z, SX: 1, SY: 1, SZ: 1, RotY: o.Rot, Raw: tmpl})
+			X: o.X, Y: o.Y, Z: o.Z, SX: sc, SY: sc, SZ: sc, RotY: o.Rot, Raw: tmpl})
 	}
 	// the inst header says which animation files the map has
 	// (.nsbca .nsbma .nsbta .nsbtp .nsbva; 0xFF: none)
