@@ -24,6 +24,9 @@ type PlanRaetsel struct {
 	X   float64 `json:"x"`
 	Z   float64 `json:"z"`
 	Rot float64 `json:"rot,omitempty"`
+	// idx: its index in the map's object list (set by placePuzzles); the
+	// game addresses it as 40+idx in Psynergy events
+	idx int32
 }
 
 // raetselTypes: the object types offered, with their names in the builder.
@@ -35,6 +38,10 @@ var raetselTypes = []struct {
 	{"crash_pillar", "Säule zum Einschlagen (Pound)", "Pillar to pound (Pound)"},
 	{"tuta_grow_4up", "Ranke zum Wachsen (Growth)", "Vine to grow (Growth)"},
 }
+
+// raetselSources: maps whose object of that type works the way it is used
+// here (the quarry took its pillars from goma_gake_3)
+var raetselSources = map[string]string{"rock_move": "goma_gake_3", "tuta_grow_4up": "tink"}
 
 func raetselOK(id string) bool {
 	for _, t := range raetselTypes {
@@ -55,6 +62,10 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 		a.mapViews = map[string]mapView{}
 	}
 	minY := map[string]float64{}
+	a.objectSource("")
+	for n, m := range raetselSources {
+		a.objSrc[n] = m
+	}
 	for _, r := range pl.Raetsel {
 		if r.Typ == chestModel {
 			if _, done := minY[r.Typ]; !done {
@@ -115,7 +126,9 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 			idx = r.Index + 1
 		}
 	}
-	for _, r := range pl.Raetsel {
+	for i := range pl.Raetsel {
+		r := pl.Raetsel[i]
+		pl.Raetsel[i].idx = idx
 		// the record holds rotations about x, y, z at 0x20, 0x24, 0x28
 		// (65536 = 360°); the turn on the ground is the one about y
 		rr := append([]byte(nil), raw...)
@@ -171,10 +184,64 @@ func (p *Plan) splitRaetsel() {
 	var keep []PlanObj
 	for _, o := range p.Objekte {
 		if strings.HasPrefix(o.Typ, "r:") {
-			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot})
+			r := PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot}
+			if r.Typ == "rock_move" { // on a cell centre, as the Move cells are
+				r.X, r.Z = math.Floor(r.X)+0.5, math.Floor(r.Z)+0.5
+			}
+			p.Raetsel = append(p.Raetsel, r)
 			continue
 		}
 		keep = append(keep, o)
 	}
 	p.Objekte = keep
+}
+
+// moveReach: how far (cells) around a Move rock it may be pushed
+const moveReach = 5
+
+// puzzleEvents: what makes the objects answer Psynergy: for a Move rock a
+// Psynergy row (Move = 1) and a row of type 5 on its object number, as the
+// quarry has them.
+func (pl *Plan) puzzleEvents() []areaEvent {
+	var ev []areaEvent
+	for _, r := range pl.Raetsel {
+		if r.Typ == "rock_move" {
+			id := uint16(40 + r.idx)
+			ev = append(ev, psyRow(1, id, 0, 0), areaEvent{Type: 5, ID: id, Facing: -1, Action: 2})
+		}
+	}
+	return ev
+}
+
+// moveCells: the cells Move rocks may stand on (attr 0x201, id
+// 0x1e000014): every walkable cell at the rock's height within moveReach.
+// A rock's own cell must be one of them, or it cannot be grabbed.
+func (pl *Plan) moveCells(t *planTerr) []areaCell {
+	seen := map[[2]float64]bool{}
+	var cs []areaCell
+	for _, r := range pl.Raetsel {
+		if r.Typ != "rock_move" {
+			continue
+		}
+		h := t.hcell(r.X, r.Z)
+		for dz := -moveReach; dz <= moveReach; dz++ {
+			for dx := -moveReach; dx <= moveReach; dx++ {
+				x, z := r.X+float64(dx), r.Z+float64(dz)
+				k := [2]float64{x, z}
+				if seen[k] {
+					continue
+				}
+				switch t.ground(x, z) {
+				case gMauer, gMeer, gKanal, 0:
+					continue
+				}
+				if (dx != 0 || dz != 0) && (t.blocked(x, z) || math.Abs(t.hcell(x, z)-h) > 0.1) {
+					continue
+				}
+				seen[k] = true
+				cs = append(cs, areaCell{x, h, z, 0x201, 0x1e000014})
+			}
+		}
+	}
+	return cs
 }

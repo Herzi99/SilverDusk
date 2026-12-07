@@ -1064,7 +1064,8 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		ents = append(ents, areaEntrance{d.TownEnt, d.EX, pt.hcell(d.EX, d.EZ), d.EZ, d.Dir})
 		r.townDoors = append(r.townDoors, *d)
 	}
-	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk)
+	talk = append(talk, pl.puzzleEvents()...)
+	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, pl.moveCells(pt)...)
 	mus := seqVillage // the template plays a cave piece; towns default to the village one
 	if pl.Musik != nil {
 		mus = *pl.Musik
