@@ -30,6 +30,7 @@ type kBuild struct {
 	turn           bool     // may be turned: only pieces that look alike from all sides
 	ground         []string // more floor textures of the source to leave out
 	flatGround     bool     // leave out flat triangles at the ground height (bauset.go)
+	art            string   // fits a kind of area: "hoehle", "ruine" ("" towns)
 }
 
 var kB = map[string]kBuild{
@@ -51,6 +52,25 @@ var kB = map[string]kBuild{
 	"ziehbrunnen": {name: "Ziehbrunnen", src: "crma_vlg_1", x0: 23.5, z0: -3, x1: 27.5, z1: 0, gy: -1, block: 0.9, ax: 25.5, az: -1.5,
 		texs: []string{"well", "well_ki", "well_ki02", "rope"}, turn: true},
 	"fackel": {name: "Fackel", src: "hrpr_town_1a", x0: 10.5, z0: 9.9, x1: 12.5, z1: 11.5, gy: 0, turn: true},
+	// caves (goma_cave, kym_cave_1) and ruins (hrpr_ruin_1)
+	"tropfstein1": {name: "Tropfstein, groß", src: "goma_cave", x0: -13.4, z0: -14.3, x1: -10.7, z1: -11.9, gy: 7.0, block: 0.6,
+		texs: []string{"syounyuuseki"}, turn: true, art: "hoehle"},
+	"tropfstein2": {name: "Tropfstein", src: "goma_cave", x0: 2.4, z0: -9.6, x1: 5.1, z1: -7.1, gy: 4.1, block: 0.6,
+		texs: []string{"syounyuuseki"}, turn: true, art: "hoehle"},
+	"tropfstein3": {name: "Tropfstein, klein", src: "goma_cave", x0: 13.8, z0: -7.4, x1: 16.3, z1: -5.3, gy: 4.7, block: 0.5,
+		texs: []string{"syounyuuseki"}, turn: true, art: "hoehle"},
+	"pilze": {name: "Leuchtpilze", src: "goma_cave", x0: -9.8, z0: -18.6, x1: -8.1, z1: -16.9, gy: 8.0,
+		texs: []string{"kinoko_a"}, turn: true, art: "hoehle"},
+	"wurzel": {name: "Baumwurzeln", src: "kym_cave_1", x0: -8.9, z0: -1.3, x1: -4.5, z1: 2.7, gy: 2.0, block: 0.4,
+		texs: []string{"kym_nekko01"}, turn: true, art: "hoehle"},
+	"holztreppe": {name: "Holztreppe", src: "kym_cave_1", x0: -3.5, z0: -4.5, x1: -0.4, z1: -1.5, gy: 0,
+		texs: []string{"wood_kaidan"}, art: "hoehle"},
+	"saeule": {name: "Säule", src: "hrpr_ruin_1", x0: 28.5, z0: 23.5, x1: 30.5, z1: 25.5, gy: 0, block: 0.6,
+		texs: []string{"hr_pilr"}, turn: true, art: "ruine"},
+	"saeule2": {name: "Säule, verziert", src: "hrpr_ruin_1", x0: 23.5, z0: -21.5, x1: 25.5, z1: -19.5, gy: 0, block: 0.6,
+		texs: []string{"hrp_pillar02"}, turn: true, art: "ruine"},
+	"stumpf": {name: "Säulenstumpf", src: "hrpr_ruin_1", x0: 27.5, z0: -21.5, x1: 29.5, z1: -19.5, gy: 0, block: 0.6,
+		texs: []string{"hrp_pillar02"}, turn: true, art: "ruine"},
 	"hafen": {name: "Stege mit Booten", src: "urgo_town", x0: -18, z0: -1, x1: 8, z1: 11, gy: 3, ax: -5, az: 5,
 		texs: []string{"urgo_sanbasi01", "urgo_s_ship", "urgo_s_ship02", "taru", "taru02", "urgo_tubo"}},
 }
