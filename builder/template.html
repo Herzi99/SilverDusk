@@ -1011,6 +1011,15 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(!figPerson(f)&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
     (f.weg||[]).forEach((q,k)=>{ const qq=cell(q[0],q[1]); if(!qq||['m','s','k'].includes(qq.g)) add('warn',`Figur ${i+1}: Wegpunkt ${k+1} liegt nicht auf begehbarem Boden`,q[0],q[1],{kind:'fig',i}); });
   });
+  // chests: on walkable ground, reachable from a side; they count as people
+  const bad=q=>!q||['m','s','k'].includes(q.g);
+  let nChest=0;
+  c.objekte.forEach((o,i)=>{ if(o.typ!=='r:truhe') return; nChest++;
+    if(bad(cell(o.x,o.z))) add('err',`Truhe steht nicht auf begehbarem Boden`,o.x,o.z,{kind:'obj',i});
+    else if([[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]].every(d=>bad(cell(o.x+d[0],o.z+d[1])))) add('err',`Truhe ist von keiner Seite erreichbar`,o.x,o.z,{kind:'obj',i});
+    if(!o.inhalt&&!o.muenzen) add('warn',`Truhe ist leer (Inhalt wählen)`,o.x,o.z,{kind:'obj',i});
+  });
+  if((c.figuren||[]).length+nChest>80) add('err',`${(c.figuren||[]).length} Figuren und ${nChest} Truhen: zusammen höchstens 80 pro Gebiet`,c.x0+c.w/2,c.z0+c.h/2);
   if(!worldPlacesFor(c.name).length) add('warn','Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden',c.x0+c.w/2,c.z0+c.h/2);
   const b=budget(c); if(b.model>300||b.tex>128) add('err','Die Karte ist zu groß (siehe Größenanzeige)',c.x0+c.w/2,c.z0+c.h/2);
   return out;
