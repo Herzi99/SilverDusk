@@ -432,3 +432,10 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 - Mehrere Räume oder Etagen: über Ausgänge zwischen gebauten Gebieten (wie bei Städten).
 - **Objekte für Höhlen und Ruinen** (kalay2.go `kB`, `art`): Tropfsteine (`syounyuuseki`) und Leuchtpilze (`kinoko_a`) aus `goma_cave`, Baumwurzeln (`kym_nekko01`) und Holztreppe (`wood_kaidan`) aus `kym_cave_1`, Säulen (`hr_pilr`, `hrp_pillar02`) aus `hrpr_ruin_1`. Die Trümmer (`hr_fall_rock`) wirken herausgelöst wie eine schwebende Platte und sind nicht dabei.
 - **Karte im oberen Bildschirm:** `data/mapbook/tizu_<Kartenordner>.bin` (lz40, 256×192 Farbindizes, 0 = durchsichtig, Palette `tizupalet.bin`) über dem Pergament. Maßstab und Lage sind je Karte verschieden (Tabelle noch nicht gefunden). Die Stadt-Plätze nutzen Testordner ohne eigene Datei; das Spiel zeigt dann die zuletzt geladene Karte (im Test Tonfon). Neue Dateien im Ordner würden die Dateinummern danach verschieben, die das Spiel fest verwendet.
+
+## Rätsel-Objekte (Stand der Untersuchung)
+
+- Rätsel-Objekte sind Objekttypen der `.inst`-Liste (z. B. `rock_move`, `rock_lift`, `crash_pillar`, `tuta_grow_4up`, Schalter, Truhen). Modell, Texturen und Animationen liegen in der Karte, Verhalten und Kollision in der globalen `mapdata/mdlr/release/<name>.mdlr`.
+- raetsel.go kopiert sie in gebaute Gebiete (objimport.go) und schreibt sie in die Objektliste. Getestet EU: Die Objekte stehen auf dem Boden und blockieren den Weg.
+- Psynergy im Emulator: L/R sind Kurzbefehle (im Testspielstand L = Move, R = Grip). Das Ziel wählt der Stift (`emu.input.touch_set_pos`). Move auf den kopierten `rock_move` greift noch nicht: Das Gebiet muss das Objekt wohl selbst als Ziel anmelden (Ereigniszeilen oder Code im Gebiet). Die Testräume (`move_test` …) haben eigene Overlays mit Code statt der Vorlagentabellen.
+- Truhen und Schalter tragen keinen Inhalt im Objekt; das läuft über Ereigniszeilen mit der Objektnummer.

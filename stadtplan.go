@@ -40,6 +40,8 @@ type Plan struct {
 	// Kampf: random battles in the area: an encounter zone of the game
 	// (the codes in front of the encounter tables), 0 = none; areaenc.go
 	Kampf int `json:"kampf,omitempty"`
+	// Raetsel: puzzle objects (raetsel.go)
+	Raetsel []PlanRaetsel `json:"raetsel,omitempty"`
 	// doorCells: cells in front of house doors that keep their floor (tueren.go)
 	doorCells map[[2]int]bool
 }
