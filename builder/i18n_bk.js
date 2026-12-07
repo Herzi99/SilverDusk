@@ -190,7 +190,7 @@ const EN = {
 "📋 In die Zwischenablage":"📋 Copy to clipboard",
 "Falls das Herunterladen nicht klappt.":"In case downloading does not work.",
 "❓ Hilfe":"❓ Help",
-"Hilfe: erste Schritte, Patch weitergeben, Beta-Funktionen":"Help: getting started, sharing the patch, beta features",
+"Hilfe: erste Schritte, Patch weitergeben, Beta und in Arbeit":"Help: getting started, sharing the patch, beta and in progress",
 "🎮 Spiel bauen":"🎮 Build game",
 "Hilfe":"Help",
 "Schließen":"Close",
@@ -223,7 +223,8 @@ const EN = {
 "Wo Matthew die Stadt verlässt":"Where Matthew leaves the town",
 "Bewohner hinstellen und ihnen Texte geben":"Place people and give them lines",
 "Wie viel Platz die Stadt im Spiel braucht. Wird der Balken rot, passt sie nicht mehr.":"How much room the town takes in the game. When the bar turns red it no longer fits.",
-"Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.":"Still being tested: works in our tests but not checked everywhere yet. Please report problems.",
+"Vorschau":"Preview","Vorschau-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ❓ Hilfe → Beta und in Arbeit.":"Preview version: much already works, some parts are still beta or in progress. More under ❓ Help → Beta and in progress.","In Arbeit":"In progress","In Arbeit: noch nicht fertig, wirkt im Spiel noch nicht oder nur teilweise.":"In progress: not finished yet, has no or only partial effect in the game.","Steht im Spiel und soll sich mit Move schieben lassen; auf einem echten Gerät noch nicht getestet.":"Placed in the game and meant to be pushed with Move; not tested on real hardware yet.","Steht im Spiel, reagiert aber noch nicht auf Psynergy.":"Placed in the game, but does not react to Psynergy yet.","Getestet in einer gebauten Höhle (EU und US). Nicht direkt an den Rand des Gebiets setzen.":"Tested in a built cave (EU and US). Don't put it right at the edge of the area.","Silver Dusk – Stadtbaukasten (Vorschau)":"Silver Dusk – Town builder (Preview)",
+"Vorschau-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.":"Preview version: most things work, some are still beta (tested, but not everywhere) or in progress (not finished yet). They are marked in the builder and explained under ❓ Help → Beta and in progress.","Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.":"Still being tested: works in our tests but not checked everywhere yet. Please report problems.",
 "Figuren gibt es aus deinen Städten und aus den Orten von Dark Dawn, zum Beispiel einen Bewohner von Harapa.":"People can come from your towns or from Dark Dawn's own places, for example someone in Harapa.",
 "Bewohner aus Dark Dawn":"People from Dark Dawn","Bewegung einstellen …":"Set how they move …","Bewohner aus Dark Dawn bewegen":"Move people from Dark Dawn","Ort":"Place","Fertig":"Done","Wie im Spiel":"As in the game","Steht":"Stands","Läuft umher":"Walks around","läuft umher":"walks around","läuft einen Weg":"walks a path","steht":"stands","Klicke auf eine Person und wähle, wie sie sich bewegt. Steht dieselbe Figur mehrmals im Ort, gilt es für alle.":"Click a person and choose how they move. If the same person stands in the place more than once, it applies to all of them.",
 "Deine Städte":"Your towns","Orte aus Dark Dawn":"Places from Dark Dawn","Gebiet":"area","Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.":"People from Dark Dawn: when no mission step is open they keep saying their own text. If the same person stands in the place more than once, all of them give the mission.",
@@ -572,7 +573,7 @@ function setLang(l){
     else for(const a of ['title','placeholder']){ const k='__'+a; if(n[k+'de']!==undefined&&n.getAttribute(a)===n[k+'tr']) n.setAttribute(a,n[k+'de']); n[k+'tr']=undefined; }
   }
   trTree(document.body);
-  document.title=T('Silver Dusk – Stadtbaukasten');
+  document.title=T('Silver Dusk – Stadtbaukasten (Vorschau)');
   if(typeof refreshAll==='function' && typeof KATALOG!=='undefined' && KATALOG.length) refreshAll();
 }
 new MutationObserver(ms=>{ for(const m of ms){

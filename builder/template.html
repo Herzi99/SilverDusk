@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<title>Silver Dusk – Stadtbaukasten</title>
+<title>Silver Dusk – Stadtbaukasten (Vorschau)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -165,6 +165,8 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #toast{border-radius:10px;background:#1d1922f0;border:1px solid var(--gold);box-shadow:0 6px 20px #000a;padding:8px 16px}
 .mstep{border-radius:12px;background:linear-gradient(180deg,#241f29,#1f1b24);box-shadow:0 2px 10px #0006}
 #citySel{max-width:250px}#top button,#top select{white-space:nowrap;flex:none}#cityBar{display:inline-flex;gap:6px;flex:none}
+.beta.preview{background:#e9b95522;color:#ffe1a0;border-color:#e9b95590;font-size:10.5px}
+.wip{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#f08a5d22;color:#ffc3a8;border:1px solid #f08a5d80;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
 .beta{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#b48cff22;color:#d9c8ff;border:1px solid #b48cff70;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
 #regDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:24;backdrop-filter:blur(3px)}
 #regDlg.hide{display:none}
@@ -197,7 +199,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 </head>
 <body>
 <div id="top">
-  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small></h1>
+  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small> <span class="beta preview" id="previewTag" title="Vorschau-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ❓ Hilfe → Beta und in Arbeit.">Vorschau</span></h1>
   <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">🏘 Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">🗺 Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">📜 Missionen</button></span>
   <span id="cityBar">
     <select id="citySel" title="Welche Stadt du gerade baust"></select>
@@ -213,7 +215,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
     </div></span>
   <button id="regBtn" title="Alle Gegner und Bewohner des Spiels nachschlagen">📖 Register</button>
   <button id="edBtn" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten (DawnLab)">🛠 Editoren</button>
-  <button id="helpBtn" title="Hilfe: erste Schritte, Patch weitergeben, Beta-Funktionen">❓ Hilfe</button>
+  <button id="helpBtn" title="Hilfe: erste Schritte, Patch weitergeben, Beta und in Arbeit">❓ Hilfe</button>
   <button id="romBtn" class="primary" title="Aus deiner eigenen ROM das Spiel mit deinen Städten bauen">🎮 Spiel bauen</button>
   <select id="langSel" title="Sprache / Language"><option value="de">DE</option><option value="en">EN</option></select>
   <input type="file" id="file" accept=".json" class="hide">
@@ -226,7 +228,8 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 
 <div id="startDlg">
   <div class="dlg">
-    <h2>Silver Dusk · Stadtbaukasten</h2>
+    <h2>Silver Dusk · Stadtbaukasten <span class="beta preview">Vorschau</span></h2>
+    <p class="hint" id="startPreview">Vorschau-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.</p>
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.</p>
     <div id="startPick">
       <label id="startDrop" for="startFile"><span id="startDropText">ROM hierher ziehen oder klicken, um sie auszuwählen</span><small id="startDropInfo">eine Datei, .nds</small></label>
@@ -1078,7 +1081,7 @@ function renderLeft(){
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
     const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:k.art==='raetsel'?(art?1:3):(!k.art?2:3);
     const kat=[...KATALOG].sort((a,b)=>rank(a)-rank(b));
-    for(const k of kat){ const tag=k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':''; const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
+    for(const k of kat){ const tag=(k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':'')+(WIP_OBJ.includes(k.id)?wipTag():k.art==='raetsel'?betaTag():''); const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
     L.appendChild(cg);
     const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
   }
@@ -1162,15 +1165,15 @@ function renderRight(){
   const nm=document.createElement('div'); nm.className='row';
   nm.innerHTML=`<label>Name</label><input id="cityName" value="${esc(c.name)}" style="flex:1">`; R.appendChild(nm);
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
-  const ar=document.createElement('div'); ar.className='row'; ar.innerHTML=`<label>${T('Gebietsart')}</label>`;
+  const ar=document.createElement('div'); ar.className='row'; ar.innerHTML=`<label>${T('Gebietsart')}${betaTag()}</label>`;
   const as=document.createElement('select'); as.style.flex='1';
   as.innerHTML=[['',T('Stadt')],['hoehle',T('Höhle')],['ruine',T('Ruine')]].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
   as.value=c.art||''; as.title=T('Wie Boden und Wände aussehen: Stadt, Höhle (Felsboden, Felswände, dunkler) oder Ruine (alte Steine)');
   as.onchange=()=>{ snapshot(); if(as.value) c.art=as.value; else delete c.art; changed(); };
   ar.appendChild(as); R.appendChild(ar);
   // random battles in the area: an encounter zone of the game, named by its area and enemies
-  const kb=document.createElement('div'); kb.className='row'; kb.innerHTML=`<label>${T('Zufallskämpfe')}</label>`;
-  const ks=document.createElement('select'); ks.style.flex='1';
+  const kb=document.createElement('div'); kb.className='row'; kb.innerHTML=`<label>${T('Zufallskämpfe')}${betaTag()}</label>`;
+  const ks=document.createElement('select'); ks.style.flex='1'; ks.style.minWidth='0'; ks.style.maxWidth='100%';
   const zl=(GEGNER.zonen||[]).map(z=>{ const o=DDORTE.find(o=>z.areas.includes(o.area)); const where=o?ddLabel(o).split(' (')[0]:(T('Gebiet')+' '+z.areas[0]);
     const names=[]; for(const g of z.gruppen){ const gg=GEGNER_BY[g]; if(gg) for(const n of (LANG==='de'&&gg.de?gg.de:gg.namen)||[]){ const b=n.replace(/ ×\d+$/,''); if(!names.includes(b)) names.push(b); } }
     return {v:z.zone,t:where+' – '+names.slice(0,3).join(', ')+(names.length>3?' …':'')}; });
@@ -1275,6 +1278,8 @@ function renderRight(){
       rs.appendChild(ss); R.appendChild(rs);
       R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Sobald der Schalter umgelegt ist, verschwindet die Sperre – auch später, wenn man wiederkommt.')+'</p>');
     }
+    if(WIP_OBJ.includes(o.typ)) R.insertAdjacentHTML('beforeend','<p class="hint warn">'+wipTag()+' '+T(o.typ==='r:rock_move'?'Steht im Spiel und soll sich mit Move schieben lassen; auf einem echten Gerät noch nicht getestet.':'Steht im Spiel, reagiert aber noch nicht auf Psynergy.')+'</p>');
+    if(o.typ==='r:truhe'||o.typ==='r:schalter'||o.typ.startsWith('r:sperre')) R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Getestet in einer gebauten Höhle (EU und US). Nicht direkt an den Rand des Gebiets setzen.')+'</p>');
     if(o.typ==='r:schalter') R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Mit A umlegen. Wähle bei einer Sperre diesen Schalter, damit sie verschwindet.')+'</p>');
     if(o.typ==='r:truhe'){ // what the chest holds
       const ri=document.createElement('div'); ri.className='row'; ri.innerHTML=`<label>${T('Inhalt')}</label>`;
@@ -1649,7 +1654,7 @@ function renderWorldRight(R){
     const zoneName=z=>{ let best=null,bd=1e18; for(const i of WELT.inst){ const c=catOf(i); if(c==='bruecke'||c==='landschaft') continue; const p=instPos(i), d=(p.x-z.x)**2+(p.z-z.z)**2; if(d<bd){bd=d;best=i;} } return best?T(placeName(best)):'?'; };
     for(const [key,label] of [['land','Kämpfe an Land'],['meer','Kämpfe auf See']]){
       const zs=(WELT.kampf&&WELT.kampf[key])||[]; const f=key==='land'?'kampfLand':'kampfMeer';
-      const row=document.createElement('div'); row.className='row'; row.insertAdjacentHTML('beforeend',`<span>${T(label)}</span>`);
+      const row=document.createElement('div'); row.className='row'; row.insertAdjacentHTML('beforeend',`<span>${T(label)}${betaTag()}</span>`);
       const sel=document.createElement('select'); sel.innerHTML=`<option value="0">${T('keine')}</option>`+zs.map(z=>`<option value="${z.zone}">${T('Gegner wie bei')} ${zoneName(z)} (${z.zone})</option>`).join('');
       sel.value=String(k[f]||0); sel.onchange=()=>{ snapshot(); const v=+sel.value; if(v) k[f]=v; else delete k[f]; changed(); };
       row.appendChild(sel); R.appendChild(row);
@@ -1754,6 +1759,9 @@ projMenu.addEventListener('click',e=>{ if(e.target.closest('button')) projMenu.c
 const BETA_TIP='Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.';
 document.getElementById('romAfterEndBeta').title=BETA_TIP;
 function betaTag(){ return '<span class="beta" title="'+BETA_TIP+'">Beta</span>'; }
+const WIP_TIP='In Arbeit: noch nicht fertig, wirkt im Spiel noch nicht oder nur teilweise.';
+function wipTag(){ return '<span class="wip" title="'+WIP_TIP+'">'+T('In Arbeit')+'</span>'; }
+const WIP_OBJ=['r:rock_move','r:rock_lift','r:crash_pillar','r:tuta_grow_4up'];
 const HELP=[
  ['start','🚀 Erste Schritte',`<h4>So entsteht dein Mod</h4><ol>
 <li><b>Stadt</b>: Lege eine Stadt an und gestalte sie mit den Werkzeugen links (Boden, Höhe, Wege, Gebäude, Figuren). Rechts bearbeitest du, was du angeklickt hast.</li>
@@ -1772,13 +1780,24 @@ const HELP=[
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
 <h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich die Editoren für Gegner, Texte, Karten und mehr.</p>`],
- ['beta','🧪 Beta-Funktionen',`<p>Mit ${'<span class="beta">Beta</span>'} markierte Funktionen laufen in unseren Tests im Emulator, sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich.</p><ul>
-<li><b>Brücken auf der Weltkarte</b>: getestet an einer Stelle.</li>
+ ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Vorschau</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
+<h4>Beta</h4><ul>
+<li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
+<li><b>Größere Weltkarte</b> (Kacheln malen, Übergänge ⛵, Anlegestellen ⚓, Kämpfe an Land und auf See je Kachel): 16 neue Spalten im Westen und 12 neue Reihen im Süden. Getestet mit Inseln, Orten, Brücken und einer Hafenstadt auf einer Insel.</li>
+<li><b>Gebietsart Höhle oder Ruine</b> mit eigenen Objekten im Katalog.</li>
+<li><b>Zufallskämpfe in gebauten Gebieten</b>.</li>
+<li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
+<li><b>Schalter und Sperren</b> (Tor, Felsbrocken): getestet in einer gebauten Höhle. Setze Schalter nicht ganz an den Rand des Gebiets; dort ließ sich einer im Test nicht ansprechen.</li>
 <li><b>Stadtplätze 7 bis 12</b>: in der EU-Fassung geprüft, in der US-Fassung noch nicht alle.</li>
 <li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
-<li><b>Bewohner aus Dark Dawn bewegen</b>: geprüft in Harapa.</li>
-<li><b>Orte aus Dark Dawn bebauen und beleben</b> (Reiter Stadt → Ortsauswahl): geprüft in Harapa. Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li></ul>
-<p>In Arbeit und noch nicht im Baukasten: Gruppengespräche im Menü, Dungeon-Editor, mehr Platz für neue Kacheln der Weltkarte.</p>`],
+<li><b>Bewohner aus Dark Dawn bewegen</b> und <b>Orte aus Dark Dawn bebauen</b>: geprüft in Harapa. Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li>
+<li><b>Hauptfigur wechseln</b>, <b>Gruppe läuft hinter Matthew</b>, <b>Nach dem Ende wieder alles erreichbar</b> (Reiter 🎮 Spiel bauen).</li></ul>
+<h4>In Arbeit</h4><ul>
+<li><b>Rätsel mit Psynergy</b>: Fels zum Schieben, Fels zum Heben, Säule zum Einschlagen und Ranke stehen im Spiel. Move ist angebunden, aber noch nicht auf einem echten Gerät getestet. Lift, Pound und Growth wirken noch nicht.</li>
+<li><b>Obere Karte (oberer Bildschirm)</b> in gebauten Gebieten: zeigt noch die zuletzt besuchte Karte des Spiels.</li>
+<li><b>Truhen auf der Weltkarte</b>: noch nicht möglich.</li>
+<li>Noch nicht im Baukasten: Gruppengespräche im Menü, ein eigener Dungeon-Editor.</li></ul>
+<p>Fehler gefunden? Schreib auf, in welcher Fassung (EU/US), an welchem Ort und was du getan hast, und häng wenn möglich dein Projekt (.json) an.</p>`],
  ['keys','⌨ Tasten',`<ul><li><b>Strg+Z / Strg+Y</b>: rückgängig / wiederholen</li><li><b>Entf</b>: Ausgewähltes löschen · <b>Strg+D</b>: kopieren · <b>R</b> oder Mausrad beim Bauen: drehen</li>
 <li><b>Umschalt + Ziehen</b> beim Malen: Rechteck füllen</li><li>Wege und Mauern: <b>Doppelklick</b> oder <b>Enter</b> = fertig, <b>Rücktaste</b> = letzter Punkt weg, <b>Esc</b> = abbrechen</li>
 <li><b>Rechte Maustaste ziehen</b>: Ansicht verschieben · <b>Mausrad</b>: zoomen</li></ul>`]];
@@ -1800,13 +1819,24 @@ const HELP_EN=[
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
 <h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the editors for enemies, texts, maps and more.</p>`],
- ['beta','🧪 Beta features',`<p>Features marked <span class="beta">Beta</span> work in our emulator tests but have not been checked in every place and version yet. Try them and test your game well afterwards.</p><ul>
-<li><b>Bridges on the world map</b>: tested in one spot.</li>
+ ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Preview</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
+<h4>Beta</h4><ul>
+<li><b>Bridges on the world map</b>: tested in a few spots.</li>
+<li><b>Larger world map</b> (painting tiles, passages ⛵, landings ⚓, battles on land and at sea per tile): 16 new columns in the west and 12 new rows in the south. Tested with islands, places, bridges and a harbour town on an island.</li>
+<li><b>Area kind cave or ruin</b>, with its own objects in the catalogue.</li>
+<li><b>Random battles in built areas</b>.</li>
+<li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area.</li>
+<li><b>Switches and barriers</b> (gate, boulder): tested in a built cave. Don't put switches right at the edge of the area; in a test one could not be talked to there.</li>
 <li><b>Town slots 7 to 12</b>: checked in the EU version, not all of them in the US version yet.</li>
 <li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
-<li><b>Moving people from Dark Dawn</b>: checked in Harapa.</li>
-<li><b>Building in and adding people to Dark Dawn's places</b> (town tab → place list): checked in Harapa. Big buildings can overfill a map; test the place in the game afterwards.</li></ul>
-<p>In progress, not in the builder yet: party talks from the menu, a dungeon editor, more room for new world map tiles.</p>`],
+<li><b>Moving people from Dark Dawn</b> and <b>building in Dark Dawn's places</b>: checked in Harapa. Big buildings can overfill a map; test the place in the game afterwards.</li>
+<li><b>Change the lead character</b>, <b>party walks behind Matthew</b>, <b>everything reachable again after the ending</b> (🎮 Build game tab).</li></ul>
+<h4>In progress</h4><ul>
+<li><b>Psynergy puzzles</b>: the rock to push, rock to lift, pillar to pound and vine are placed in the game. Move is wired up but not tested on real hardware yet. Lift, Pound and Growth have no effect yet.</li>
+<li><b>Top-screen map</b> in built areas: still shows the game's last visited map.</li>
+<li><b>Chests on the world map</b>: not possible yet.</li>
+<li>Not in the builder yet: party talks from the menu, a dedicated dungeon editor.</li></ul>
+<p>Found a problem? Note the version (EU/US), the place and what you did, and attach your project (.json) if you can.</p>`],
  ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
 <li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
 <li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
