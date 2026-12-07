@@ -1001,7 +1001,39 @@ func enemyData(r *ROM) (map[string]any, error) {
 		items = append(items, ii)
 	}
 	mus, _ := musicList(r)
-	return map[string]any{"gruppen": out, "typen": typList, "bilder": pics, "items": items, "musik": mus}, nil
+	// encounter zones of the game's areas (for built caves and ruins):
+	// the areas of each zone and the groups of its first table with a rate
+	type zoneInfo struct {
+		Zone    int   `json:"zone"`
+		Areas   []int `json:"areas"`
+		Gruppen []int `json:"gruppen"`
+		Rate    int   `json:"rate"`
+	}
+	var zonen []zoneInfo
+	seenZ := map[int]bool{}
+	for _, ar := range g.Areas {
+		if ar.Code == 0 || seenZ[ar.Code] {
+			continue
+		}
+		seenZ[ar.Code] = true
+		z := zoneInfo{Zone: ar.Code, Areas: ar.Maps}
+		for _, t := range g.Tables {
+			if t.Area != ar.Code || t.Rate == 0 {
+				continue
+			}
+			z.Rate = t.Rate
+			for k, gr := range t.Groups {
+				if t.Weights[k] > 0 {
+					z.Gruppen = append(z.Gruppen, gr)
+				}
+			}
+			break
+		}
+		if len(z.Gruppen) > 0 {
+			zonen = append(zonen, z)
+		}
+	}
+	return map[string]any{"gruppen": out, "typen": typList, "bilder": pics, "items": items, "musik": mus, "zonen": zonen}, nil
 }
 
 // cropPicture cuts a rendered model picture to the drawn part (square) and

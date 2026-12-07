@@ -34,6 +34,12 @@ type Plan struct {
 	// Musik: background music, number of the piece in the sound archive
 	// (none: the town template's own); musik.go
 	Musik *int `json:"musik,omitempty"`
+	// Art: what the area looks like: "" or "stadt" (town), "hoehle" (cave:
+	// rock floors and walls, darker), "ruine" (ruin stones); artstyle.go
+	Art string `json:"art,omitempty"`
+	// Kampf: random battles in the area: an encounter zone of the game
+	// (the codes in front of the encounter tables), 0 = none; areaenc.go
+	Kampf int `json:"kampf,omitempty"`
 	// doorCells: cells in front of house doors that keep their floor (tueren.go)
 	doorCells map[[2]int]bool
 }

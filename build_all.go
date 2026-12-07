@@ -1014,6 +1014,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	doors := planDoors(pl)
 	pl.doorCells = doorFree(doors)
 	spec, pt := planSpec(r, pl)
+	if err := applyArt(r, pl, &spec); err != nil {
+		return err
+	}
 	if _, err := a.buildTerrain(F, spec); err != nil {
 		return err
 	}
@@ -1037,6 +1040,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		return err
 	}
 	ents = append(ents, mp.ents...)
+	if pl.Kampf > 0 { // where random battles come back to (set to Matthew's place before each)
+		ents = append(ents, areaEntrance{Nr: encReturnEnt, X: float64(pl.X0 + pl.W/2), Y: 0, Z: float64(pl.Z0 + pl.H/2)})
+	}
 	for k := range doors {
 		d := &doors[k]
 		if len(r.townDoors) >= 255 {
@@ -1071,6 +1077,15 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 			return err
 		}
 		if ov, err = appendCode(ov, e, cbs, mp.start); err != nil {
+			return err
+		}
+	}
+	if pl.Kampf > 0 {
+		e, err := r.engine()
+		if err != nil {
+			return err
+		}
+		if ov, err = appendEncounterZone(r, ov, e, pl.Kampf, s.Area); err != nil {
 			return err
 		}
 	}

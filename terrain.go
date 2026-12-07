@@ -46,6 +46,8 @@ type terrSpec struct {
 	Jitter float64 // horizontal roughness of steep parts
 	Attr   uint32
 	Light  Vec
+	// Dim darkens every vertex colour (caves); 0 = as lit
+	Dim float64
 	// Hole, if set, leaves out triangles (by centroid) where pasted pieces go.
 	Hole func(x, z float64) bool
 	// PreciseCol: collision follows warped cells exactly (climbing puzzles
@@ -164,6 +166,11 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		rgb := [3]float64{sh, sh, sh}
 		if s.Tint != nil {
 			rgb = s.Tint(pos[j][i], sh)
+		}
+		if s.Dim > 0 {
+			for q := range rgb {
+				rgb[q] *= s.Dim
+			}
 		}
 		c := func(v float64) uint32 { return uint32(math.Max(0, math.Min(31, math.Round(v*31)))) }
 		return c(rgb[0]) | c(rgb[1])<<5 | c(rgb[2])<<10

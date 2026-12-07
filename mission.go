@@ -120,6 +120,7 @@ type engineFns struct {
 	Save                        uint32 // returns the save block (+0x2be8 coins, +0xda Matthew's 15 item slots)
 	Dispatch                    uint32 // runs one event row: (field, row)
 	Player                      uint32 // returns Matthew's actor (+0x5c position, +0x112 facing)
+	Encounter                   uint32 // Thumb: random battle request (field, 10, group, -1, [sp] 0)
 	// EntRows: addresses of the area's entrance rows by number (filled in
 	// by the build before the callbacks are made)
 	EntRows  map[int][]uint32
@@ -129,9 +130,9 @@ type engineFns struct {
 func (r *ROM) engine() (engineFns, error) {
 	switch ML.Code {
 	case "BO5P":
-		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, Dispatch: 0x2147900, Player: 0x21462c8, AreaInit: 0x21ee2f0}, nil
+		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, Dispatch: 0x2147900, Player: 0x21462c8, Encounter: 0x21673b9, AreaInit: 0x21ee2f0}, nil
 	case "BO5E":
-		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, Dispatch: 0x2147834, Player: 0x21461fc, AreaInit: 0x21ee150}, nil
+		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, Dispatch: 0x2147834, Player: 0x21461fc, Encounter: 0x21672ed, AreaInit: 0x21ee150}, nil
 	}
 	return engineFns{}, errors.New("unknown game version")
 }
@@ -232,6 +233,8 @@ func (a *armAsm) bytes() ([]byte, error) {
 
 const (
 	condEQ = 0x0
+	condLO = 0x3
+	condHI = 0x8
 	condNE = 0x1
 	condGE = 0xA
 	condLT = 0xB

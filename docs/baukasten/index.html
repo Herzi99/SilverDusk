@@ -1043,7 +1043,7 @@ const EN = {
 "Anlegestelle: klicke auf den Strand einer Insel (Esc = Abbruch)":"Landing: click on the beach of an island (Esc = cancel)",
 "Hier ist keine freie Kachel – die gelb umrandeten sind frei":"No free tile here – the ones with a yellow outline are free",
 "Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.":"Islands are reached by ship through a passage (⛵) from the old sea, or directly when the tile borders the navigable sea. To set foot on an island it needs a landing (⚓) or a place (★) leading into a town with a harbour.",
-"Ein Übergang muss auf dem Meer liegen – hier ist kein befahrbares Wasser":"A passage must lie on the sea – there is no navigable water here","Eine Anlegestelle gehört auf begehbares Land direkt am Meer":"A landing belongs on walkable land right by the sea","Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie":"This tile lies outside the grid (the east columns are gone) and will not be built – delete it","Kämpfe an Land":"Battles on land","Kämpfe auf See":"Battles at sea","keine":"none","Gegner wie bei":"Enemies as near","Insel vorschlagen":"Suggest an island","Links der alten Karte gibt es 16 neue Spalten und darunter 12 neue Reihen mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.":"West of the old map there are 16 new columns and below it 12 new rows of free tiles; the game grows its map accordingly.","Alles Meer":"All sea","Kachel löschen":"Delete tile",
+"Ein Übergang muss auf dem Meer liegen – hier ist kein befahrbares Wasser":"A passage must lie on the sea – there is no navigable water here","Eine Anlegestelle gehört auf begehbares Land direkt am Meer":"A landing belongs on walkable land right by the sea","Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie":"This tile lies outside the grid (the east columns are gone) and will not be built – delete it","Kämpfe an Land":"Battles on land","Kämpfe auf See":"Battles at sea","keine":"none","Gegner wie bei":"Enemies as near","Gebietsart":"Kind of area","Stadt":"Town","Höhle":"Cave","Ruine":"Ruin","Wie Boden und Wände aussehen: Stadt, Höhle (Felsboden, Felswände, dunkler) oder Ruine (alte Steine)":"How floors and walls look: town, cave (rock floor and walls, darker) or ruin (old stones)","Zufallskämpfe":"Random battles","Gegner wie in einem Gebiet des Spiels; die Kämpfe kommen beim Herumlaufen, wie in Höhlen":"Enemies as in an area of the game; battles come while walking around, as in caves","Insel vorschlagen":"Suggest an island","Links der alten Karte gibt es 16 neue Spalten und darunter 12 neue Reihen mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.":"West of the old map there are 16 new columns and below it 12 new rows of free tiles; the game grows its map accordingly.","Alles Meer":"All sea","Kachel löschen":"Delete tile",
 "Fährt das Schiff in eines der beiden Enden, wird abgeblendet und es kommt am anderen Ende heraus, mit dem Bug zum offenen Meer. Beide Enden müssen auf befahrbarem Meer liegen, mit freiem Wasser daneben; ziehe sie mit der Maus an die richtige Stelle.":"When the ship sails into one end, the screen fades and it comes out at the other end, bow to the open sea. Both ends must lie on navigable sea with open water next to them; drag them to the right spot with the mouse.",
 "Setze sie auf begehbares Land direkt am Wasser. Das Schiff legt davor an, und die Gruppe geht hier an Land. Wer zum Wasser zurückläuft, ist wieder an Bord.":"Put it on walkable land right at the water. The ship lands in front of it and the party goes ashore here. Walking back to the water brings them aboard again.",
 
@@ -2299,6 +2299,22 @@ function renderRight(){
   const nm=document.createElement('div'); nm.className='row';
   nm.innerHTML=`<label>Name</label><input id="cityName" value="${esc(c.name)}" style="flex:1">`; R.appendChild(nm);
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
+  const ar=document.createElement('div'); ar.className='row'; ar.innerHTML=`<label>${T('Gebietsart')}</label>`;
+  const as=document.createElement('select'); as.style.flex='1';
+  as.innerHTML=[['',T('Stadt')],['hoehle',T('Höhle')],['ruine',T('Ruine')]].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+  as.value=c.art||''; as.title=T('Wie Boden und Wände aussehen: Stadt, Höhle (Felsboden, Felswände, dunkler) oder Ruine (alte Steine)');
+  as.onchange=()=>{ snapshot(); if(as.value) c.art=as.value; else delete c.art; changed(); };
+  ar.appendChild(as); R.appendChild(ar);
+  // random battles in the area: an encounter zone of the game, named by its area and enemies
+  const kb=document.createElement('div'); kb.className='row'; kb.innerHTML=`<label>${T('Zufallskämpfe')}</label>`;
+  const ks=document.createElement('select'); ks.style.flex='1';
+  const zl=(GEGNER.zonen||[]).map(z=>{ const o=DDORTE.find(o=>z.areas.includes(o.area)); const where=o?ddLabel(o).split(' (')[0]:(T('Gebiet')+' '+z.areas[0]);
+    const names=[]; for(const g of z.gruppen){ const gg=GEGNER_BY[g]; if(gg) for(const n of (LANG==='de'&&gg.de?gg.de:gg.namen)||[]){ const b=n.replace(/ ×\d+$/,''); if(!names.includes(b)) names.push(b); } }
+    return {v:z.zone,t:where+' – '+names.slice(0,3).join(', ')+(names.length>3?' …':'')}; });
+  ks.innerHTML=`<option value="0">${T('keine')}</option>`+zl.map(z=>`<option value="${z.v}">${esc(z.t)}</option>`).join('');
+  ks.value=String(c.kampf||0); ks.title=T('Gegner wie in einem Gebiet des Spiels; die Kämpfe kommen beim Herumlaufen, wie in Höhlen');
+  ks.onchange=()=>{ snapshot(); const v=+ks.value; if(v) c.kampf=v; else delete c.kampf; changed(); };
+  kb.appendChild(ks); R.appendChild(kb);
   const mu=document.createElement('div'); mu.className='row';
   const ml=musList(); mu.innerHTML=`<label>${T('Musik')}</label>`;
   const ms=document.createElement('select'); ms.style.flex='1';
