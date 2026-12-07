@@ -123,9 +123,9 @@ func (k *WeltKachel) cellHeight(i, j int) float64 {
 	case '.':
 		return 0.35
 	case 'b':
-		return 1 + k.level(i, j)*1.4 + 2.5
+		return 0.8 + k.level(i, j)*0.9 + 2.5
 	default:
-		return 1 + k.level(i, j)*1.4
+		return 0.8 + k.level(i, j)*0.9
 	}
 }
 
@@ -153,8 +153,7 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 	a := &App{rom: r, tileModel: m, tileCol: &ColFile{triSize: 52}}
 	// heights at the vertices (cell corners): mean of the four cells around,
 	// a land corner next to the sea stays at the beach
-	H := func(x, z float64) float64 {
-		i, j := int(math.Round((x+24)/kachelCell)), int(math.Round((z+24)/kachelCell))
+	Hc := func(i, j int) float64 { // height at the corner (i, j)
 		sum, n := 0.0, 0.0
 		land, sea := false, false
 		for _, d := range [][2]int{{-1, -1}, {0, -1}, {-1, 0}, {0, 0}} {
@@ -172,6 +171,16 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 			h = math.Min(h, 0.15) // the coast line
 		}
 		return h
+	}
+	// between the corners the ground runs smoothly (no terraces), so slopes
+	// stay walkable
+	H := func(x, z float64) float64 {
+		fx, fz := (x+24)/kachelCell, (z+24)/kachelCell
+		i, j := int(math.Floor(fx)), int(math.Floor(fz))
+		u, v := fx-float64(i), fz-float64(j)
+		a := Hc(i, j)*(1-u) + Hc(i+1, j)*u
+		b := Hc(i, j+1)*(1-u) + Hc(i+1, j+1)*u
+		return a*(1-v) + b*v
 	}
 	shoal := 5
 	var extra []extraTri

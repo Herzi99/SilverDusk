@@ -31,7 +31,7 @@ const (
 	wmEast  = 0  // new columns east of it
 	wmSouth = 12 // new rows south of it
 	wmRows  = wmGridZ + wmSouth
-	wmWidth  = wmGridX + wmWest + wmEast
+	wmWidth = wmGridX + wmWest + wmEast
 )
 
 // wmColumnOK: the columns of the grid in old numbering, -wmWest .. 16+wmEast-1.
@@ -136,6 +136,8 @@ var wmSites = []wmSite{
 	{"origin", "0cc6a0e142e94ce25ac945e2", 8},                  // sub ip, r5, #0x168000
 	{"index", "400686e0660080e2", 4},                           // add r0, r0, #0x66
 	{"rows", "0c00a0e30610a0e1920006e0", 0},                    // mov r0, #0xc (x*12 in the index)
+	{"irows", "0c00a0e391000be0", 0},                           // mov r0, #0xc (x*12: places to tiles)
+	{"ioff", "900303e0a00083e0", 0},                            // mul r3, r0, r3; add r0, r3, r0, lsr #1 (w/2*h + h/2)
 	{"bound", "019090e00801004ac00059e3", 8},                   // cmp sb, #0xc0
 	{"load1", "0c00a0e3986025e0", 0},                           // mov r0, #0xc; mla r5, r8, r0, r6
 	{"load2", "0c00a0e3974025e0", 0},                           // mov r0, #0xc; mla r5, r7, r0, r4
@@ -157,7 +159,13 @@ func (r *ROM) widenWMCode() error {
 		}
 		at[s.name] = i + s.at
 	}
-	put := func(name string, w uint32) { le.PutUint32(ov0[at[name]:], w) }
+	put := func(name string, w uint32) {
+		i, ok := at[name]
+		if !ok {
+			panic("wmgrid: no site " + name)
+		}
+		le.PutUint32(ov0[i:], w)
+	}
 	imm := func(v uint32) uint32 {
 		e, ok := armImm(v)
 		if !ok {
@@ -214,6 +222,15 @@ func (r *ROM) widenWMCode() error {
 	put("height", 0xE3A02000|imm(H))
 	put("col6", 0xE3510000|imm(6+W))
 	put("rows", 0xE3A00000|imm(H))
+	// places to tiles: tile = x/48*H + z/48 + centre, the centre counted
+	// as if the grid grew evenly (w/2*h + h/2); set it in two instructions
+	put("irows", 0xE3A00000|imm(H))
+	{
+		c := (8+W)*H + 6
+		lo := c & 0xFF
+		put("ioff", 0xE3A00000|imm(c-lo))                    // mov r0, #c-lo
+		le.PutUint32(ov0[at["ioff"]+4:], 0xE2800000|imm(lo)) // add r0, r0, #lo
+	}
 	big("origin", 0xE245C000, (360+48*W)<<12) // sub ip, r5, #...
 	big("index", 0xE2800000, (8+W)*H+6)       // add r0, r0, #...
 	big("bound", 0xE3590000, width*H)         // cmp sb, #...
