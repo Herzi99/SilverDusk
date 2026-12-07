@@ -27,13 +27,15 @@ import (
 )
 
 const (
-	wmExtra = 4 // new columns on each side
-	wmSouth = 4 // new rows south of the old map
+	wmWest  = 16 // new columns west of the old map
+	wmEast  = 0  // new columns east of it
+	wmSouth = 12 // new rows south of it
 	wmRows  = wmGridZ + wmSouth
+	wmWidth  = wmGridX + wmWest + wmEast
 )
 
-// wmColumnOK: the columns of the grid in old numbering, -wmExtra .. 16+wmExtra-1.
-func wmColumnOK(x int) bool { return x >= -wmExtra && x < wmGridX+wmExtra }
+// wmColumnOK: the columns of the grid in old numbering, -wmWest .. 16+wmEast-1.
+func wmColumnOK(x int) bool { return x >= -wmWest && x < wmGridX+wmEast }
 
 // wmTileOK: is (x, z) on the grown grid (rows 0 .. 12+wmSouth-1)?
 func wmTileOK(x, z int) bool { return wmColumnOK(x) && z >= 0 && z < wmRows }
@@ -56,18 +58,18 @@ const (
 func wmMember(x, z int) int {
 	switch {
 	case x < 0:
-		return wmNewFirst + (x+wmExtra)*wmRows + z
+		return wmNewFirst + (x+wmWest)*wmRows + z
 	case x >= wmGridX:
-		return wmNewFirst + (wmExtra+x-wmGridX)*wmRows + z
+		return wmNewFirst + (wmWest+x-wmGridX)*wmRows + z
 	case z >= wmGridZ:
-		return wmNewFirst + 2*wmExtra*wmRows + x*wmSouth + z - wmGridZ
+		return wmNewFirst + (wmWest+wmEast)*wmRows + x*wmSouth + z - wmGridZ
 	}
 	return x*wmGridZ + z
 }
 
 // wmNewTiles: the tiles the grown grid adds, in member order.
 func wmNewTiles() (t [][2]int) {
-	for x := -wmExtra; x < wmGridX+wmExtra; x++ {
+	for x := -wmWest; x < wmGridX+wmEast; x++ {
 		if x >= 0 && x < wmGridX {
 			continue
 		}
@@ -114,11 +116,8 @@ func (r *ROM) widenWMArchive() error {
 	names = append(append(append([]string{}, names[:wmNewFirst]...), nn...), names[wmNewFirst:]...)
 	files = append(append(append([][]byte{}, files[:wmNewFirst]...), ff...), files[wmNewFirst:]...)
 	r.SetFile(wfid, narcBuildNamed(names, files))
-	for _, t := range wmNewTiles() {
-		if err := copyWMTile(r, 15, 0, t[0], t[1]); err != nil {
-			return err
-		}
-	}
+	// the new tiles all share the one ice tile (the archive stores it once);
+	// tiles the project paints get their own files later
 	return nil
 }
 
@@ -166,26 +165,62 @@ func (r *ROM) widenWMCode() error {
 		}
 		return e
 	}
-	W := uint32(wmExtra)
-	width := uint32(wmGridX) + 2*W
-	H := uint32(wmRows)
-	put("width", 0xE3A01000|imm(width))
-	put("height", 0xE3A02000|imm(H))
-	put("col6", 0xE3510000|imm(6+W))
-	put("origin", 0xE245C000|imm((360+48*W)<<12))
-	put("rows", 0xE3A00000|imm(H))
-	put("index", 0xE2800000|imm((8+W)*H+6))
-	put("bound", 0xE3590000|imm(width*H))
-	// member routines in overlay 3: (x, z) -> r5 member, x back to old numbering
+	W, E, H := uint32(wmWest), uint32(wmEast), uint32(wmRows)
+	width := uint32(wmWidth)
 	ov3, err := r.overlay(worldMapOvl)
 	if err != nil {
 		return err
 	}
 	ov3 = append([]byte(nil), ov3...)
+	for len(ov3)%4 != 0 {
+		ov3 = append(ov3, 0)
+	}
+	// big: "op rd, rn, #v" at a site; when v does not fit one instruction,
+	// the site jumps (b, so lr and the flags stay) to a stub in overlay 3
+	// that does it in parts and jumps back.
+	big := func(name string, op uint32, v uint32) {
+		if e, ok := armImm(v); ok {
+			put(name, op|e)
+			return
+		}
+		rd := op >> 12 & 0xF
+		a := &armAsm{base: ML.FieldBase + uint32(len(ov3))}
+		first := true
+		for v > 0 {
+			sh := uint32(0)
+			for v>>sh&3 == 0 {
+				sh += 2
+			}
+			p := v & (0xFF << sh)
+			if first {
+				a.w(op | imm(p))
+				first = false
+			} else {
+				a.w(op&^0xF0000 | rd<<16 | imm(p))
+			}
+			v -= p
+		}
+		back := ML.Ov0Base + uint32(at[name]) + 4
+		a.w(0xEA000000 | ((back-a.pc()-8)>>2)&0xFFFFFF)
+		c, err := a.bytes()
+		if err != nil {
+			panic(err)
+		}
+		from := ML.Ov0Base + uint32(at[name])
+		put(name, 0xEA000000|((a.base-from-8)>>2)&0xFFFFFF)
+		ov3 = append(ov3, c...)
+	}
+	put("width", 0xE3A01000|imm(width))
+	put("height", 0xE3A02000|imm(H))
+	put("col6", 0xE3510000|imm(6+W))
+	put("rows", 0xE3A00000|imm(H))
+	big("origin", 0xE245C000, (360+48*W)<<12) // sub ip, r5, #...
+	big("index", 0xE2800000, (8+W)*H+6)       // add r0, r0, #...
+	big("bound", 0xE3590000, width*H)         // cmp sb, #...
 	// the camera's box on the world map: x -360..360 (centres of the outer
 	// columns), y -40..40, z -288..288; set up as
 	//   mov r2, #0x28000; ...; mov r1, #0x168000; stm r0, {r1, r2}; ...
-	//   sub r0, r2, #0x190000 (40-400 = -360)
+	//   sub r0, r2, #0x190000 (40-400 = -360); ...; mov r0, #0x120000
 	{
 		p1, _ := hex.DecodeString("5a19a0e3") // mov r1, #0x168000
 		p2, _ := hex.DecodeString("190842e2") // sub r0, r2, #0x190000
@@ -193,9 +228,8 @@ func (r *ROM) widenWMCode() error {
 		if i1 < 0 || i2 < 0 || i2 < i1 || i2-i1 > 0x30 {
 			return errors.New("Weltkarte: Kamerabereich im Spiel nicht gefunden")
 		}
-		le.PutUint32(ov3[i1:], 0xE3A01000|imm((360+48*W)<<12))
+		le.PutUint32(ov3[i1:], 0xE3A01000|imm((360+48*E)<<12))
 		le.PutUint32(ov3[i2:], 0xE2420000|imm((400+48*W)<<12))
-		// z max: mov r0, #0x120000 a few words on
 		p3, _ := hex.DecodeString("1208a0e3")
 		i3 := bytes.Index(ov3[i2:i2+0x20], p3)
 		if i3 < 0 {
@@ -203,9 +237,8 @@ func (r *ROM) widenWMCode() error {
 		}
 		le.PutUint32(ov3[i2+i3:], 0xE3A00000|imm(uint32(288+48*wmSouth)<<12))
 	}
-	for len(ov3)%4 != 0 {
-		ov3 = append(ov3, 0)
-	}
+	// member routines: (grid column rx, row rz) -> r5 member, rx back to the
+	// old numbering
 	routine := func(rx, rz uint32) uint32 {
 		a := &armAsm{base: ML.FieldBase + uint32(len(ov3))}
 		addR5 := func(v uint32) { // add r5, r5, #v (in encodable parts)
@@ -236,16 +269,16 @@ func (r *ROM) widenWMCode() error {
 		addR5(wmNewFirst)
 		a.w(0xE12FFF1E)
 		a.here(east)
-		a.w(0xE2400000 | rx<<16 | imm(wmGridX-W)) // sub r0, rx, #16-W
+		a.w(0xE2400000 | rx<<16 | wmGridX) // sub r0, rx, #16
 		a.w(0xE3A0C000 | H)
 		a.w(0xE0250C90 | rz<<12)
-		addR5(wmNewFirst)
+		addR5(wmNewFirst + W*H)
 		a.w(0xE12FFF1E)
 		a.here(south)
 		a.w(0xE240000C | rz<<16)  // sub r0, rz, #12
 		a.w(0xE3A0C000 | wmSouth) // mov ip, #S
 		a.w(0xE0250C90 | rx)      // mla r5, rx, ip, r0
-		addR5(uint32(wmNewFirst + 2*wmExtra*wmRows))
+		addR5(uint32(wmNewFirst + (wmWest+wmEast)*wmRows))
 		a.w(0xE12FFF1E)
 		c, err := a.bytes()
 		if err != nil {

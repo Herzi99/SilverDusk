@@ -410,16 +410,13 @@ walls hold.
   without it the world map docks again forever. A small zone at the water line leads back
   to a ship arrival. Tested EU: dock, ashore, back aboard, sail.
 
-## Weltkarte: breiteres Raster (West- und Ostöffnung)
+## Weltkarte: größeres Raster (West- und Südöffnung)
 
-Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). Silver Dusk erweitert es auf 24×16: je 4 neue Spalten im Westen (x −4..−1) und im Osten (x 16..19) sowie 4 neue Reihen im Süden (z 12..15).
+Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). Silver Dusk erweitert es auf 32×24: 16 neue Spalten im Westen (x −16..−1) und 12 neue Reihen im Süden (z 12..23). Die Karte ist damit doppelt so breit und doppelt so hoch; der Osten und Norden bleiben, wie sie sind. (`wmWest`, `wmEast`, `wmSouth` in wmgrid.go; das Raster darf auch unsymmetrisch wachsen.)
 
-- **Höhe:** `mov r2,#0xc` direkt nach der Breite im Kartenaufbau → 16, ebenso `mov r0,#0xc` in der Kachel-unter-Position-Rechnung. Der Index wird (8+W)·H+6; die Nachbarprüfung endet bei Breite·H. Die Nachbartabelle (0x21dcb0c) prüft nur z±1 und hängt nicht von der Höhe ab.
-- **Kamera Süd:** `mov r0,#0x120000` (z max) in derselben ovl3-Routine → 288+48·4. Der Nordrand bleibt.
-- **Glieder:** erst die West- und Ostspalten mit allen 16 Reihen, dann die Südreihen unter den alten Spalten (`wmMember`). Die Laderoutinen prüfen zusätzlich z ≥ 12.
-
-- **Archiv:** alle neuen Glieder (Kopie von Kachel 15,0, Eis) werden *vor* den letzten drei Dateien (worldInst, worldobject, worldtex) eingefügt, weil das Spiel diese vom Ende her zählt. Neue Glieder beginnen ab 199; `wmMember(x,z)` rechnet Rasterposition → Glied.
-- **ovl0:** Breite `mov r1,#0x10` → 24, Kachelursprung `sub ip,r5,#0x168000` um 4×48 nach Westen, Spaltenprüfung `cmp r1,#6`, Index `add #0x66`, Grenze `cmp sb,#0xc0` → 288. Die zwei Ladestellen (`mov r0,#0xc` + `mla`) springen in zwei kleine Routinen in ovl3, die x um 4 verschieben und alte Spalten auf die Originalglieder, neue auf 199+ abbilden.
-- **ovl3 Kamera:** Die Kamerabox (`mov r1,#0x168000`, `sub r0,r2,#0x190000`) wird auf ±(360+48·4) geweitet, sonst klemmt die Kamera bei x −360.
-- Das Kachel-Struct-Array (0xb4 je Kachel) wird dynamisch nach w*h angelegt, braucht also keinen Patch. Die 192×144-Gebietskarte (0x213cbdc) bleibt unverändert; neue Kacheln erscheinen nicht auf der Karte im oberen Bildschirm.
-- Getestet EU und US: alte Karte unverändert; Schiff erreicht West- und Südkacheln über Übergänge, Anlegen und Laufen auf neuen Inseln funktioniert.
+- **Archiv:** alle neuen Glieder (erst die neuen Spalten mit allen Reihen, dann die Südreihen unter den alten Spalten, `wmMember`) werden *vor* den letzten drei Dateien (worldInst, worldobject, worldtex) eingefügt, weil das Spiel diese vom Ende her zählt. Neue Glieder beginnen ab 199. Unbemalte Kacheln sind alle dieselbe Eiskachel (15,0); `narcBuildNamed` speichert gleiche Dateien nur einmal. Ihre Kollision liegt bei (15,0), also nicht unter ihnen: das Schiff kommt auf unbemalte Kacheln nicht hinauf (getestet), sie bilden den Rand der Welt.
+- **ovl0:** Breite `mov r1,#0x10` → 32, Höhe `mov r2,#0xc` → 24, Kachelursprung `sub ip,r5,#0x168000` → (360+48·16)<<12, Spaltenprüfung für Kachel (6,8) `cmp r1,#6` → 22, in der Kachel-unter-Position-Rechnung `mov r0,#0xc` → 24 und `add r0,r0,#0x66` → (8+16)·24+6, Nachbargrenze `cmp sb,#0xc0` → 768. Werte, die nicht in einen Befehl passen (Ursprung, Index), springen mit `b` (nicht `bl`: lr ist in der Ursprungsfunktion belegt) in eine kleine Routine in ovl3 und mit `b` zurück. Die Nachbartabelle (0x21dcb0c) prüft nur z±1 und hängt nicht vom Raster ab.
+- **Lader:** Die zwei Ladestellen (`mov r0,#0xc` + `mla`) springen in Routinen in ovl3, die x auf die alte Zählung zurückrechnen (damit die Kachelwechsel bei Flag 0x8c0 weiter passen) und für neue Spalten und Südreihen die neuen Glieder liefern.
+- **ovl3 Kamera:** Die Kamerabox (`mov r1,#0x168000` x max, `sub r0,r2,#0x190000` x min, `mov r0,#0x120000` z max) wird auf x −(360+48·16)..360 und z bis 288+48·12 geweitet.
+- Das Kachel-Struct-Array (0xb4 je Kachel) wird dynamisch nach w*h angelegt (768 Kacheln laufen). Die 192×144-Gebietskarte (0x213cbdc) bleibt unverändert; neue Kacheln erscheinen nicht auf der Karte im oberen Bildschirm.
+- Getestet EU und US: alte Karte unverändert; Anlegen und Laufen auf Inseln am äußersten Westrand (−14,6) und im tiefen Süden (5,21).

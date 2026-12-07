@@ -7,12 +7,21 @@ func narcBuildNamed(names []string, files [][]byte) []byte {
 	var fat, fnt, img bytes.Buffer
 	u16 := func(b *bytes.Buffer, v int) { b.Write([]byte{byte(v), byte(v >> 8)}) }
 	u32 := func(b *bytes.Buffer, v int) { b.Write([]byte{byte(v), byte(v >> 8), byte(v >> 16), byte(v >> 24)}) }
+	// identical files share their data (the grown world map has many)
+	seen := map[string][2]int{}
 	for _, f := range files {
+		if at, ok := seen[string(f)]; ok && len(f) > 0 {
+			u32(&fat, at[0])
+			u32(&fat, at[1])
+			continue
+		}
 		for img.Len()%4 != 0 {
 			img.WriteByte(0xFF)
 		}
-		u32(&fat, img.Len())
+		st := img.Len()
 		img.Write(f)
+		seen[string(f)] = [2]int{st, img.Len()}
+		u32(&fat, st)
 		u32(&fat, img.Len())
 	}
 	for img.Len()%4 != 0 {
