@@ -490,6 +490,10 @@ function migrateProject(q){
     const tpl=GBA_FIGUREN(); q.figurDesigns=(q.figurDesigns||[]).map(d=>tpl.find(t=>t.id===d.id)||Object.assign(d,{farben:{}}));
     for(const t of tpl) if(!q.figurDesigns.some(d=>d.id===t.id)) q.figurDesigns.push(t);
     q.version=3; }
+  if(q.version<4){ // Kalay: the three canal basins south of the fountain become paving
+    for(const c of q.staedte||[]) if(c.name==='Kalay') c.boden=c.boden.map((r,j)=>{ const z=c.z0+j+0.5; if(z<=-2.5||z>13.5) return r;
+      return [...r].map((g,i)=>{ const x=c.x0+i+0.5; return g==='k'&&Math.abs(x)<1.6?'p':g; }).join(''); });
+    q.version=4; }
   if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
   for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(!f.id) f.id=newFigId();
   if(!q.missionen) q.missionen=[];
@@ -502,7 +506,7 @@ function defaultProject(){
     if (m.typ==='ausgang') m.ziel = {typ:'welt', ort:80};
     delete m.area; delete m.ent;
   }
-  return {version:3, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
+  return {version:4, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
     orte:{80:{label:'Kalay', ziel:{typ:'stadt', stadt:'Kalay', eingang:1}}, 81:{label:'Kalay (Hafen)', ziel:{typ:'stadt', stadt:'Kalay', eingang:2}}},
     neu:[]
   }};

@@ -1160,8 +1160,8 @@ func kalay2Plan() *Plan {
 				c = gMeer
 			case d >= 0 && d < 1.4 && !k.gate(x, z):
 				c = gMauer
-			case k.canal(x, z) && !k.bridge(x, z):
-				c = gKanal
+			case k.canal(x, z): // paved, no basins south of the fountain
+				c = gPflast
 			case d < 0 && road(x, z):
 				c = gPflast
 			case d < 0 || k.gate(x, z):
