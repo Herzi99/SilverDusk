@@ -168,6 +168,11 @@ func (r *ROM) applyPnrGate(e engineFns, g pnrGate) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	return r.wrapGateOvl(e, ovl, g)
+}
+
+// wrapGateOvl: applyPnrGate on an overlay given by number.
+func (r *ROM) wrapGateOvl(e engineFns, ovl int, g pnrGate) (int, error) {
 	d, err := r.loadDDOverlay(ovl)
 	if err != nil {
 		return 0, err
@@ -261,7 +266,8 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	// 0xb0a (the eclipse has begun) also lays the purple veil over the
 	// Ei-Jei region and keeps Kaocho's people in the palace. It stays as it
 	// is elsewhere (Belinsk keeps its risen tower), so only the area code of
-	// Konpa Ruins, Harapa, Passaj, Kaocho and Ayuthay reads it as clear.
+	// Konpa Ruins, Harapa, Passaj, Kaocho and Ayuthay reads it as clear,
+	// and on the world map the checks that make the veil.
 	var eiJei []int
 	for o := 58; o <= 92; o++ {
 		if o != 71 && o != 72 && o != 76 { // not area overlays of that region
@@ -271,6 +277,16 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	if err := r.wrapFlagsIn(append([]int{48}, eiJei...), []uint32{0xb0a}, logf); err != nil {
 		return err
 	}
+	// the world map: the purple veil around the risen Luna Tower goes, the
+	// rest stays. 0xb0a is read four times there; the 3rd hides six objects
+	// (0x42-0x47: drift_ice_a..f, the frozen sea) while it is clear, the
+	// others make the veil.
+	for _, nth := range []int{1, 2, 4} {
+		if _, err := r.wrapGateOvl(e, 3, pnrGate{"Weltkarte: Schleier", "", 0xb0a, nth}); err != nil {
+			return fmt.Errorf("Weltkarte: Schleier: %v", err)
+		}
+	}
+	logf("Weltkarte: der lila Schleier ist nach dem Ende weg")
 	ov, err := r.overlay(3)
 	if err != nil {
 		return err

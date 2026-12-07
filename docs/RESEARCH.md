@@ -311,3 +311,9 @@ walls hold.
   (camera of the table's first entrance). So the order in the game's menu picks the main
   character at once, with a short fade; the companions line up behind it. Companions stay in
   their party slots (the game's "player" is the leader's slot). Tested EU and US.
+
+## World map veil after the end
+- ovl 3 reads 0xb0a four times: the 1st, 2nd and 4th make the purple veil (light and fog over
+  the eclipse region, e.g. the snow around Te Rya looks lavender), the 3rd hides world objects
+  0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end the veil checks read as
+  clear (get && !0x711), the drift ice stays as it is. Tested EU: Te Rya region white again.
