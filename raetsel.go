@@ -7,8 +7,15 @@ package main
 // global .mdlr; the area lists them in its .inst file.
 
 import (
+	"bytes"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
+	"strings"
 )
 
 // PlanRaetsel: a puzzle object of a built area.
@@ -106,4 +113,54 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 	}
 	a.rom.storePlain(fid, f.Build(), comp)
 	return nil
+}
+
+// raetselIcon: a plain round marker for the builder (the objects' models
+// are not part of a map's ground, so the catalogue cannot draw them).
+func raetselIcon(c color.RGBA) []byte {
+	const n = 48
+	im := image.NewRGBA(image.Rect(0, 0, n, n))
+	for y := 0; y < n; y++ {
+		for x := 0; x < n; x++ {
+			d := math.Hypot(float64(x)-n/2+0.5, float64(y)-n/2+0.5)
+			switch {
+			case d < n/2-5:
+				im.Set(x, y, c)
+			case d < n/2-1:
+				im.Set(x, y, color.RGBA{30, 20, 10, 255})
+			}
+		}
+	}
+	var b bytes.Buffer
+	png.Encode(&b, im)
+	return b.Bytes()
+}
+
+// raetselKat: catalogue entries "r:<type>" for the builder.
+func raetselKat() []katItem {
+	cols := map[string]color.RGBA{
+		"rock_move": {230, 150, 40, 255}, "rock_lift": {215, 205, 185, 255},
+		"crash_pillar": {120, 90, 50, 255}, "tuta_grow_4up": {70, 160, 60, 255},
+	}
+	var out []katItem
+	for _, t := range raetselTypes {
+		png := raetselIcon(cols[t.ID])
+		out = append(out, katItem{ID: "r:" + t.ID, Name: t.DE, W: 1.6, D: 1.6,
+			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
+			Box:  [4]float64{-0.8, -0.8, 0.8, 0.8}, Art: "raetsel"})
+	}
+	return out
+}
+
+// splitRaetsel moves the plan's "r:<type>" objects into its puzzle list.
+func (p *Plan) splitRaetsel() {
+	var keep []PlanObj
+	for _, o := range p.Objekte {
+		if strings.HasPrefix(o.Typ, "r:") {
+			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot})
+			continue
+		}
+		keep = append(keep, o)
+	}
+	p.Objekte = keep
 }

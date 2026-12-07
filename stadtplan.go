@@ -413,7 +413,7 @@ func LoadPlan(path string) (*Plan, error) {
 		return nil, errors.New("plan: grid size does not match")
 	}
 	for _, o := range p.Objekte {
-		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" {
+		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && raetselOK(o.Typ[2:])) {
 			return nil, fmt.Errorf("plan: unknown object %q", o.Typ)
 		}
 	}

@@ -1063,9 +1063,9 @@ function renderLeft(){
     h('Katalog');
     const cg=document.createElement('div'); cg.className='cat';
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
-    const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:(k.art?2:1);
+    const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:k.art==='raetsel'?(art?1:3):(!k.art?2:3);
     const kat=[...KATALOG].sort((a,b)=>rank(a)-rank(b));
-    for(const k of kat){ const tag=k.art?' <small>('+T(k.art==='hoehle'?'Höhle':'Ruine')+')</small>':''; const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
+    for(const k of kat){ const tag=k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':''; const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
     L.appendChild(cg);
     const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
   }

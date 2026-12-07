@@ -139,6 +139,7 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
 			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList, Art: b.art})
 	}
+	items = append(items, raetselKat()...)
 	return items, texSizes
 }
 

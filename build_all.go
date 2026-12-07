@@ -984,6 +984,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 
 // buildTown builds one town of a project into a slot.
 func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
+	pl.splitRaetsel()
 	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
 	F := s.Folder
 	// the clean sudo_test files as base (its model draws in any area)
