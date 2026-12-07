@@ -937,7 +937,9 @@ function updateBudget(){
 function ddChecks(c){ const out=[]; const orig=new Set(((c.map||{}).people||[]).map(p=>p.char));
   (c.figuren||[]).forEach((f,i)=>{ if(!f.design&&orig.has(f.char)) out.push({lvl:'warn',t:T('Diese Figur steht hier schon. Beide sagen dann denselben Text – nimm besser eine andere.'),x:f.x,z:f.z,sel:{kind:'fig',i}});
     if(!(f.text||'').trim()&&!figMissions(c.name,f).length) out.push({lvl:'warn',t:T('Eine neue Figur sagt nichts'),x:f.x,z:f.z,sel:{kind:'fig',i}}); });
-  if((c.figuren||[]).length+((c.map||{}).people||[]).length>60) out.push({lvl:'err',t:T('Zu viele Figuren an diesem Ort (höchstens etwa 60)')});
+  const nChest=(c.objekte||[]).filter(o=>o.typ==='r:truhe').length;
+  (c.objekte||[]).forEach((o,i)=>{ if(o.typ==='r:truhe'&&!o.inhalt&&!o.muenzen) out.push({lvl:'warn',t:T('Truhe ist leer (Inhalt wählen)'),x:o.x,z:o.z,sel:{kind:'obj',i}}); });
+  if((c.figuren||[]).length+nChest+((c.map||{}).people||[]).length>60) out.push({lvl:'err',t:T('Zu viele Figuren an diesem Ort (höchstens etwa 60)')+(nChest?' – '+T('Truhen zählen als Figuren'):'')});
   return out; }
 function runChecks(c){ if(c.dd) return ddChecks(c);
   const out=[]; const add=(lvl,t,x,z,sel)=>out.push({lvl,t,x,z,sel});
