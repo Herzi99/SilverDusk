@@ -376,3 +376,14 @@ walls hold.
   context (1064 bytes) goes into the game's old entrance table (1500 bytes at 0x5f64 EU),
   free once the table moved behind the overlay; harbors rebuild moved tables in place.
   Tested EU and US: walking, turning, ship. Not tested: a battle on the world map.
+
+## World map tiles (wmtiles.go)
+- worldmap.narc: members 0..191 = tiles wmXXx_ZZz (index x*12+z, 16 x 12), 192..198 =
+  alternative versions of seven middle tiles (wm50x_5Nz, states after events), then
+  worldInst.bin, worldobject.narc, worldtex.narc. The game reads tiles by member index from
+  the card as the camera moves (no names in the code).
+- Tile x covers world X x*48-384 .. x*48-336, tile z world Z z*48-288 .. z*48-240. The model
+  is in tile coordinates, the collision (inner file 0) in world coordinates.
+- Free tiles: the ice in the north-east (x 12..15, z 0..2, 2 triangles of type 13 each) and the
+  deep sea in the south-east. A copy of an open sea tile (11,6) moved to (14,1) is sailable in
+  the game (EU), the ice around it stops the ship like a coast.
