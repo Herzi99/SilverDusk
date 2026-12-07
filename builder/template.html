@@ -1593,6 +1593,15 @@ function renderWorldRight(R){
     const cnt={}; for(const r of k.felder) for(const c of r) cnt[c]=(cnt[c]||0)+1;
     R.insertAdjacentHTML('beforeend',`<h3>🧩 ${T('Kachel')} ${k.x},${k.z}</h3><div class="hint">${T('Welt')} x ${k.x*48-384} … ${k.x*48-336}, z ${k.z*48-288} … ${k.z*48-240}</div>${(k.x<WM_X0||k.x>=16||k.z<0||k.z>=WM_Z1)?'<p class="hint warn">⚠️ '+T('Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie')+'</p>':''}<div class="hint">${Object.keys(TILENAME).filter(c=>cnt[c]).map(c=>T(TILENAME[c])+' '+cnt[c]).join(' · ')}</div>`);
     R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.')+'</p>');
+    // random battles: an encounter zone of the old map, named by a place nearby
+    const zoneName=z=>{ let best=null,bd=1e18; for(const i of WELT.inst){ const c=catOf(i); if(c==='bruecke'||c==='landschaft') continue; const p=instPos(i), d=(p.x-z.x)**2+(p.z-z.z)**2; if(d<bd){bd=d;best=i;} } return best?T(placeName(best)):'?'; };
+    for(const [key,label] of [['land','Kämpfe an Land'],['meer','Kämpfe auf See']]){
+      const zs=(WELT.kampf&&WELT.kampf[key])||[]; const f=key==='land'?'kampfLand':'kampfMeer';
+      const row=document.createElement('div'); row.className='row'; row.insertAdjacentHTML('beforeend',`<span>${T(label)}</span>`);
+      const sel=document.createElement('select'); sel.innerHTML=`<option value="0">${T('keine')}</option>`+zs.map(z=>`<option value="${z.zone}">${T('Gegner wie bei')} ${zoneName(z)} (${z.zone})</option>`).join('');
+      sel.value=String(k[f]||0); sel.onchange=()=>{ snapshot(); const v=+sel.value; if(v) k[f]=v; else delete k[f]; changed(); };
+      row.appendChild(sel); R.appendChild(row);
+    }
     const r=document.createElement('div'); r.className='row'; r.style.flexWrap='wrap';
     r.appendChild(btn(T('Insel vorschlagen'),false,()=>{ snapshot(); islandSuggest(k); rerender(); }));
     r.appendChild(btn(T('Alles Meer'),false,()=>{ snapshot(); k.felder=Array(KN).fill('~'.repeat(KN)); k.hoehe=Array(KN).fill('1'.repeat(KN)); rerender(); }));

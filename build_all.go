@@ -944,6 +944,14 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			if err := step("Weltkarte: größeres Raster im Spiel", r.widenWMCode); err != nil {
 				return nil, err
 			}
+			if err := step("Weltkarte: Kampfgebiete", func() error {
+				if err := pr.widenEncMaps(r, logf); err != nil {
+					return err
+				}
+				return r.widenEncCode()
+			}); err != nil {
+				return nil, err
+			}
 		}
 		// after everything that rebuilds area overlays or the world map
 		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {

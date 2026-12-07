@@ -74,6 +74,10 @@ type WeltKachel struct {
 	Z      int      `json:"z"`
 	Felder []string `json:"felder"`
 	Hoehe  []string `json:"hoehe,omitempty"`
+	// KampfLand, KampfMeer: encounter zones (encdata.bin / encdataSea.bin)
+	// for the tile's land and sea; 0 = no battles
+	KampfLand int `json:"kampfLand,omitempty"`
+	KampfMeer int `json:"kampfMeer,omitempty"`
 }
 
 const (

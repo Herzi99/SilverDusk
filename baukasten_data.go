@@ -502,7 +502,7 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"region":   code,
 		"katalog":  map[string]any{"items": items, "texsize": ts},
-		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf},
+		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
 		"leute":    people,
 		"paletten": pals.list,
 		"gegner":   foes,
