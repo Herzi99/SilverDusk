@@ -31,6 +31,24 @@ type propSpec struct {
 	// Close: a house cut out of a town (houseclose.go): wall pieces of the
 	// neighbours go, missing back and side walls are mirrored from the front
 	Close bool
+	// FlatGround: leave out flat triangles at GroundY (source height): the
+	// town's floor around a house
+	FlatGround bool
+	GroundY    float64
+}
+
+// flatAt: a flat, upward triangle lying at height y (the floor of a town)
+func flatAt(w [3]Vec, y float64) bool {
+	n := triNormal(w)
+	if n.Y < 0.95 {
+		return false
+	}
+	for _, v := range w {
+		if math.Abs(v.Y-y) > 0.15 {
+			return false
+		}
+	}
+	return true
 }
 
 func (a *App) pasteProps(folder string, props []propSpec) error {
@@ -85,6 +103,9 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 			}
 			w := triWorld(t)
 			if cc := centroid(w); !p.Sel.has(cc.X, cc.Z) || (p.UseMin && cc.Y < p.MinY) {
+				continue
+			}
+			if p.FlatGround && flatAt(w, p.GroundY) {
 				continue
 			}
 			var keep bool

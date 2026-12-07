@@ -28,6 +28,8 @@ type kBuild struct {
 	texs           []string // only these textures (empty: all but ground)
 	close          bool     // a house: close its walls (houseclose.go, off)
 	turn           bool     // may be turned: only pieces that look alike from all sides
+	ground         []string // more floor textures of the source to leave out
+	flatGround     bool     // leave out flat triangles at the ground height (bauset.go)
 }
 
 var kB = map[string]kBuild{

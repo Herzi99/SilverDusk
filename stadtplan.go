@@ -987,7 +987,8 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 		ps2 := propSpec{
 			Src: b.src, Sel: pieceSel{b.x0, b.z0, b.x1, b.z1},
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
-			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append([]string(nil), kGroundTex...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
+			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
+			FlatGround: b.flatGround, GroundY: b.gy,
 		}
 		if b.src == "hrpr_town_1a" {
 			ps2.RoofY = b.gy + 2

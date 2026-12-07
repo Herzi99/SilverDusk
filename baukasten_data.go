@@ -85,6 +85,9 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 		for _, x := range kGroundTex {
 			skip[x] = true
 		}
+		for _, x := range b.ground {
+			skip[x] = true
+		}
 		sel := pieceSel{b.x0, b.z0, b.x1, b.z1}
 		sel.norm()
 		var tris []tri
@@ -102,6 +105,9 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 			w := triWorld(tr)
 			cc := centroid(w)
 			if !sel.has(cc.X, cc.Z) || (b.src != "urgo_town" && cc.Y < b.gy-0.4) {
+				continue
+			}
+			if b.flatGround && flatAt(w, b.gy) {
 				continue
 			}
 			var keep bool

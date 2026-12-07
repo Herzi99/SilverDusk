@@ -317,3 +317,19 @@ walls hold.
   the eclipse region, e.g. the snow around Te Rya looks lavender), the 3rd hides world objects
   0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end the veil checks read as
   clear (get && !0x711), the drift ice stays as it is. Tested EU: Te Rya region white again.
+
+## Houses of all towns (bauset.go, moddata/bauset.json)
+- tools/doorsurvey.py walked every entrance of 30 town maps (263; EU, save after the end):
+  warp in, walk away from the facing into the door, record the interior; walk out again,
+  record the way back. A house door: the way back leads to the same town (any story variant
+  of its map) at the same entrance.
+- The house around a door (bauset_gen_test.go): the town model's top height on a 0.5 grid;
+  the house is the connected area behind the door where the model reaches 1.8 above the
+  entrance's floor (the collision does not work: canals and terraces join everything).
+  Towns built as one block (Ayuthay's palace complex, Belinsk's ring of houses) give few or
+  no single houses; cut pieces would have open sides, so they are left out. Several doors of
+  one building: the first is kept.
+- Cutting: flat triangles at the ground height are left out (the town's floor).
+- Checked by eye (TestBausetSheet), 7 pieces marked off; 33 houses from 13 towns. Tested in
+  a built town: five houses (Belinsk, Yamata, Tonfon, Kolima, Harun), all doors lead into
+  their interiors and back to the same door.

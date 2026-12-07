@@ -49,7 +49,14 @@ def walk_out(maxf=120):
         last = pos()
     return last, -1
 
-FACE = int(os.environ.get("FACEADDR", "0x21e6982"), 16)
+SLOT0 = int(os.environ.get("SLOT0", "0x21ed664"), 16)
+def face():
+    a = u32(SLOT0)
+    return u16(a + 0x112) if a else 0
+def ppos():
+    a = u32(SLOT0)
+    return tuple(round(s32(a + 0x5c + 4*i)/4096, 2) for i in range(3)) if a else (0, 0, 0)
+pos = ppos
 for item in todo.split(","):
     area, ent = [int(v) for v in item.split(":")]
     emu.savestate.load_file(state)
@@ -57,14 +64,16 @@ for item in todo.split(","):
     for k, b in enumerate(struct.pack("<HH", area, ent)): M[fp + 0x12dc + k] = b
     frames(400)
     rec = {"area": area, "ent": ent, "at": pos(), "cur": cur()}
-    ks = os.environ.get("OUTKEYS", "up").split("+")
+    rec["face"] = face()
+    ks = keys_away(rec["face"])
     door, f = walk_out()
     rec["door"] = door; rec["steps"] = f
     if f < 0:
         print(json.dumps(rec), flush=True); continue
     frames(700)
     rec["inside"] = cur(); rec["inside_at"] = pos()
-    ks = os.environ.get("INKEYS", "down").split("+")
+    rec["inside_face"] = face()
+    ks = keys_away(rec["inside_face"])
     out, f2 = walk_out(150)
     if f2 >= 0:
         frames(700)
