@@ -116,6 +116,9 @@ const EN = {
 ". Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.":". Best unchanged; one changed with DawnLab or one already built with the builder works too. The builder makes the game with all towns and world map places of this project from it. Everything happens here on your computer, the ROM is not sent anywhere.",
 "Nach dem Ende wieder alles erreichbar":"Everything reachable again after the end",
 "Gruppe läuft hinter Matthew":"Party walks behind Matthew",
+"Händler":"Merchant","kein Laden":"no shop","Laden":"Shop","Waffen":"Weapons","Rüstung":"Armour","Gegenstände":"Items","Gemischtwaren":"General goods","Waffen und Rüstung":"Weapons and armour","Speisen":"Food","Besondere Waren":"Special goods",
+"Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.":"Talking to this person opens this shop of the game, with its goods and the merchant's greeting.",
+
 "Hauptfigur wechseln":"Change the main character",
 "Wer im Spielmenü in der Gruppenreihenfolge vorne steht, läuft durch die Welt statt Matthew. Nach dem Umstellen wird das Gebiet an derselben Stelle kurz neu geladen; die anderen reihen sich dahinter ein, wenn „Gruppe läuft hinter Matthew“ an ist. „Immer“ gilt auch während der Geschichte; Szenen sind für Matthew gemacht und können dann seltsam aussehen.":"Whoever is at the front of the party order in the game's menu walks the world instead of Matthew. After changing the order the area reloads briefly at the same spot; the others line up behind if “Party walks behind Matthew” is on. “Always” also applies during the story; scenes are made for Matthew and may look odd then.",
 "nach dem Ende":"after the end",

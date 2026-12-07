@@ -59,6 +59,9 @@ type PlanFigur struct {
 	// Varianten: other texts that replace Text while a story flag is set
 	// (or clear); the first matching one is shown
 	Varianten []FigVariante `json:"varianten,omitempty"`
+	// Laden: the person runs one of the game's shops (0..35); Text is the
+	// greeting before the shop opens
+	Laden *int `json:"laden,omitempty"`
 }
 
 // FigVariante is a text shown while Flag is set (Gesetzt) or clear.

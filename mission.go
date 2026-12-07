@@ -500,6 +500,7 @@ type missionPlan struct {
 	cases map[int][]mCase // person index -> talk cases before their own texts
 	ents  []areaEntrance  // battle return entrances
 	start []mCase         // start routine: win entrance -> step flag
+	shops []townShop      // shop scripts (talk rows with action 3)
 }
 
 // rewardText says what the player gets (EU ROM: German, US: English).

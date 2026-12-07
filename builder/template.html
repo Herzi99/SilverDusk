@@ -347,6 +347,7 @@ const WASM_URL = "sd.wasm.gz";
 const LOCK = /*LOCK*/null;           // test version: engine encrypted, unlocked by an access code
 const APP = location.protocol==='http:' && (location.hostname==='127.0.0.1'||location.hostname==='localhost');  // inside the Silver Dusk app
 let KATDATA = {items:[],texsize:{}}, KATALOG = [], TEXSIZE = {}, WELT = {inst:[],rows:[]}, BG = "", LEUTE = [];
+const LAEDEN=[[0,"Patcher's Place",'Waffen'],[1,"Patcher's Place",'Rüstung'],[2,"Patcher's Place",'Gegenstände'],[3,"Carver's Camp",'Gemischtwaren'],[4,'Harapa','Waffen'],[5,'Harapa','Rüstung'],[6,'Harapa','Gegenstände'],[7,'Kaocho','Waffen und Rüstung'],[8,'Kaocho','Gegenstände'],[9,'Kaocho','Speisen'],[10,'Ayuthay','Waffen'],[11,'Ayuthay','Rüstung'],[13,'Passaj','Waffen'],[14,'Passaj','Rüstung'],[15,'Passaj','Gegenstände'],[16,'Te Rya','Waffen und Rüstung'],[17,'Te Rya','Gegenstände'],[18,'Belinsk','Waffen'],[19,'Belinsk','Rüstung'],[20,'Belinsk','Gegenstände'],[22,'Border Town','Waffen und Rüstung'],[23,'Border Town','Gegenstände'],[24,'Port Rago','Waffen und Rüstung'],[26,'Saha','Waffen und Rüstung'],[27,'Saha','Gegenstände'],[28,'Kolima','Besondere Waren'],[29,'Harun','Gemischtwaren'],[30,'Yamata','Waffen und Rüstung'],[31,'Yamata','Gegenstände'],[32,'Tonfon','Waffen und Rüstung'],[33,'Tonfon','Gegenstände'],[34,'Champa (Lager)','Waffen'],[35,'Champa (Lager)','Rüstung']];
 const KALAY = /*PLAN*/null;
 
 // ---------- constants ----------
@@ -1197,6 +1198,15 @@ function renderRight(){
     const fm=figMissions(c.name,f);
     if(fm.length){ const ms=sec('In Missionen'); fm.forEach(([m,k])=>{ const d=document.createElement('div'); d.className='row'; d.appendChild(btn((m.haupt?'★ ':'')+esc(m.name)+' · '+T('Schritt')+' '+(k+1),false,()=>{ missIdx=P.missionen.indexOf(m); setMode('miss'); })); ms.appendChild(d); });
       ms.insertAdjacentHTML('beforeend','<p class="hint">'+T('Solange ein Missionsschritt dran ist, sagt die Figur dessen Text statt ihres eigenen.')+'</p>'); }
+    // shop
+    if(!c.dd){ const h=sec('Händler',f.laden!=null); const hr=document.createElement('div'); hr.className='row';
+      const hs=document.createElement('select'); hs.style.flex='1';
+      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(o)}: ${esc(T(k))}</option>`).join('');
+      hs.value=f.laden==null?'':String(f.laden); hs.onchange=()=>{ snapshot(); if(hs.value==='') delete f.laden; else f.laden=+hs.value; changed(); renderRight(); };
+      hr.innerHTML=`<label>${T('Laden')}</label>`; hr.appendChild(hs); h.appendChild(hr);
+      h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
+    if(f.laden!=null&&!c.dd){ const row=document.createElement('div'); row.className='row';
+      row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
     // text
     const t=sec('Was sagt die Figur?');
     const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';

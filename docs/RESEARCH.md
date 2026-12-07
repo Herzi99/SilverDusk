@@ -351,3 +351,14 @@ walls hold.
   2*8+4 out on the sea side, and the town an exit one cell behind the ship entrance (not on
   the arrival cell, or it sails off at once). Tested EU: sail to Kalay's pier, into the town
   at the pier, back onto the pier, on the ship again, dock again.
+
+## Shops in built towns (shops.go)
+- A shopkeeper's talk row has action 3: param = script number, which the area overlay's
+  function table slot 11 turns into a script address (Harapa: cmp r1,#n / ldreq r0,=script).
+- Scripts are 32-byte commands (u32 opcode, seven u32 args), end 0xffffffff. 0x52 (0, shop,
+  character, 0, 1) opens shop 0..35 with that merchant; the shop brings its own greeting.
+  Harapa's scripts start with 0x49 (0, 0, 0xb), which is not a message.
+- Stock: overlay 332, one 66-byte record per shop from 0x35e8 (EU): u16 kind, the goods, and
+  further back the rare goods that appear after selling (artifacts).
+- A built town's merchant gets script number 0xa0+k; the new getter answers those and calls the
+  template's own one for everything else. Tested EU and US (Harapa's weapon shop in Kalay).

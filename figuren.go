@@ -211,6 +211,11 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 		// talk to the k-th person: people take the actor slots from 8 on in
 		// list order, and an event id below 100 means a slot
 		id := uint16(8 + k)
+		if f.Laden != nil { // a merchant: the shop greets and opens (own texts are not used)
+			talk = append(talk, areaEvent{Type: 4, ID: id, Facing: -1, Action: 3, Param: uint32(shopScriptFirst + len(mp.shops))})
+			mp.shops = append(mp.shops, townShop{Shop: *f.Laden, Char: f.Char})
+			continue
+		}
 		cases := mp.cases[k]
 		code := len(cases) > 0
 		for _, v := range f.Varianten {

@@ -1012,6 +1012,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if len(people) > 0 {
 		ov = appendActors(ov, people, scripts)
 	}
+	if ov, err = appendShops(ov, mp.shops); err != nil {
+		return err
+	}
 	if len(cbs) > 0 || len(mp.start) > 0 {
 		e, err := r.engine()
 		if err != nil {
