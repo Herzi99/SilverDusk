@@ -491,6 +491,10 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	surf, err := wmSurface(r)
+	if err != nil {
+		return nil, err
+	}
 	code := "EU"
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
@@ -498,7 +502,7 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"region":   code,
 		"katalog":  map[string]any{"items": items, "texsize": ts},
-		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r)},
+		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf},
 		"leute":    people,
 		"paletten": pals.list,
 		"gegner":   foes,

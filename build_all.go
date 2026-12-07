@@ -855,6 +855,10 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if len(pr.Welt.Kacheln) > 0 {
 			if err := step("Weltkarte: neue Kacheln", func() error {
 				for _, k := range pr.Welt.Kacheln {
+					if !wmTileOK(k.X, k.Z) {
+						logf("  Kachel %d,%d liegt außerhalb des Rasters: übersprungen", k.X, k.Z)
+						continue
+					}
 					if err := r.buildWMTile(k); err != nil {
 						return err
 					}

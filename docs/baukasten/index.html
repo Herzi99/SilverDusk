@@ -1043,7 +1043,7 @@ const EN = {
 "Anlegestelle: klicke auf den Strand einer Insel (Esc = Abbruch)":"Landing: click on the beach of an island (Esc = cancel)",
 "Hier ist keine freie Kachel – die gelb umrandeten sind frei":"No free tile here – the ones with a yellow outline are free",
 "Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.":"Islands are reached by ship through a passage (⛵) from the old sea, or directly when the tile borders the navigable sea. To set foot on an island it needs a landing (⚓) or a place (★) leading into a town with a harbour.",
-"Insel vorschlagen":"Suggest an island","Links der alten Karte gibt es 16 neue Spalten und darunter 12 neue Reihen mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.":"West of the old map there are 16 new columns and below it 12 new rows of free tiles; the game grows its map accordingly.","Alles Meer":"All sea","Kachel löschen":"Delete tile",
+"Ein Übergang muss auf dem Meer liegen – hier ist kein befahrbares Wasser":"A passage must lie on the sea – there is no navigable water here","Eine Anlegestelle gehört auf begehbares Land direkt am Meer":"A landing belongs on walkable land right by the sea","Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie":"This tile lies outside the grid (the east columns are gone) and will not be built – delete it","Insel vorschlagen":"Suggest an island","Links der alten Karte gibt es 16 neue Spalten und darunter 12 neue Reihen mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.":"West of the old map there are 16 new columns and below it 12 new rows of free tiles; the game grows its map accordingly.","Alles Meer":"All sea","Kachel löschen":"Delete tile",
 "Fährt das Schiff in eines der beiden Enden, wird abgeblendet und es kommt am anderen Ende heraus, mit dem Bug zum offenen Meer. Beide Enden müssen auf befahrbarem Meer liegen, mit freiem Wasser daneben; ziehe sie mit der Maus an die richtige Stelle.":"When the ship sails into one end, the screen fades and it comes out at the other end, bow to the open sea. Both ends must lie on navigable sea with open water next to them; drag them to the right spot with the mouse.",
 "Setze sie auf begehbares Land direkt am Wasser. Das Schiff legt davor an, und die Gruppe geht hier an Land. Wer zum Wasser zurückläuft, ist wieder an Bord.":"Put it on walkable land right at the water. The ship lands in front of it and the party goes ashore here. Walking back to the water brings them aboard again.",
 
@@ -2532,6 +2532,16 @@ function worldUsers(cityName,ent){
   return r;
 }
 const WM_X0=-16, WM_Z1=24; // the grown world map grid: columns WM_X0..15, rows 0..WM_Z1-1
+// what lies at world (x, z): 's' sea, 'l' land, 'c' cliff/rock, '.' nothing (edge of the world)
+function surfAt(x,z){
+  const tx=Math.floor((x+384)/48), tz=Math.floor((z+288)/48);
+  const k=kacheln().find(k=>k.x===tx&&k.z===tz);
+  if(k){ const i=Math.floor((x-(tx*48-384))/2), j=Math.floor((z-(tz*48-288))/2); const c=((k.felder||[])[j]||'')[i]||'~'; return c==='~'||c===','?'s':c==='b'?'c':'l'; }
+  if(tx>=0&&tx<16&&tz>=0&&tz<12&&WELT.boden){ const i=Math.floor((x+384)/2), j=Math.floor((z+288)/2); return WELT.boden[j*384+i]||'.'; }
+  return '.';
+}
+function nearSea(x,z,r){ for(let dx=-r;dx<=r;dx+=1) for(let dz=-r;dz<=r;dz+=1) if(surfAt(x+dx,z+dz)==='s') return true; return false; }
+function fitWorldWide(){ const W=viewEl.clientWidth,H=viewEl.clientHeight, w=(16-WM_X0)*48*1.5, h=WM_Z1*48*1.5; wview.s=Math.min(W/w,H/h)*0.95; wview.x=(W-w*wview.s)/2-(WM_X0*48*1.5)*wview.s; wview.y=(H-h*wview.s)/2; }
 function fitWorld(){ const W=viewEl.clientWidth,H=viewEl.clientHeight; wview.s=Math.min(W/1152,H/864)*1.0; wview.x=(W-1152*wview.s)/2; wview.y=(H-864*wview.s)/2; }
 function drawWorld(){
   const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -2608,9 +2618,11 @@ function worldDown(e,px,py){
     tilePaint={ki}; paintCell(k,Math.floor((x-(tx*48-384))/KC),Math.floor((z-(tz*48-288))/KC)); changed();
     renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
   if(linkMode){ const x=+UX(px).toFixed(1), z=+UZ(py).toFixed(1);
+    if(surfAt(x,z)!=='s'){ toast(T('Ein Übergang muss auf dem Meer liegen – hier ist kein befahrbares Wasser')); return; }
     if(linkMode===1){ linkA={x,z}; linkMode=2; draw(); return; }
     snapshot(); uebergaenge().push({ax:linkA.x,az:linkA.z,bx:x,bz:z}); wsel={ub:uebergaenge().length-1}; linkMode=0; linkA=null; changed();
     renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
+  if(landMode&&(surfAt(UX(px),UZ(py))!=='l'||!nearSea(UX(px),UZ(py),3))){ toast(T('Eine Anlegestelle gehört auf begehbares Land direkt am Meer')); return; }
   if(landMode){ snapshot(); landestellen().push({x:+UX(px).toFixed(1),z:+UZ(py).toFixed(1)}); wsel={ls:landestellen().length-1}; landMode=false; changed();
     renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
   if(brMode){ const x=+UX(px).toFixed(1), z=+UZ(py).toFixed(1);
@@ -2644,7 +2656,7 @@ function renderWorldLeft(L){
   const nb=btn('★ Neuen Ort setzen',addMode,()=>{addMode=!addMode; brMode=0; renderWorldLeft(L); draw();},'Einen neuen Ort auf die Karte setzen, der in eine deiner Städte führt'); nb.className+=' toolsel'; L.appendChild(nb);
   const bb=btn('🌉 Brücke bauen'+betaTag(),brMode>0,()=>{ brMode=brMode?0:1; brA=null; addMode=false; renderWorldLeft(L); draw(); },'Eine Brücke über einen Fluss legen: Anfang und Ende anklicken'); bb.className+=' toolsel'; L.appendChild(bb);
   const off=()=>{ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; };
-  const tb=btn('🧩 '+T('Kacheln malen')+betaTag(),tileMode,()=>{ const was=tileMode; off(); tileMode=!was; renderWorldLeft(L); draw(); },T('Neue Kacheln der Weltkarte anlegen und mit Meer, Strand, Gras, Wald und Fels bemalen')); tb.className+=' toolsel'; L.appendChild(tb);
+  const tb=btn('🧩 '+T('Kacheln malen')+betaTag(),tileMode,()=>{ const was=tileMode; off(); tileMode=!was; if(tileMode&&!was) fitWorldWide(); renderWorldLeft(L); draw(); },T('Neue Kacheln der Weltkarte anlegen und mit Meer, Strand, Gras, Wald und Fels bemalen')); tb.className+=' toolsel'; L.appendChild(tb);
   const ub=btn('⛵ '+T('Übergang setzen')+betaTag(),linkMode>0,()=>{ const was=linkMode; off(); linkMode=was?0:1; renderWorldLeft(L); draw(); },T('Zwei Stellen auf dem Meer verbinden: das Schiff fährt hinein, es wird abgeblendet, und es kommt an der anderen Stelle heraus')); ub.className+=' toolsel'; L.appendChild(ub);
   const lb=btn('⚓ '+T('Anlegestelle setzen')+betaTag(),landMode,()=>{ const was=landMode; off(); landMode=!was; renderWorldLeft(L); draw(); },T('Am Strand einer Insel: das Schiff legt dort an, und die Gruppe geht an Land')); lb.className+=' toolsel'; L.appendChild(lb);
   if(tileMode){
@@ -2659,7 +2671,7 @@ function renderWorldLeft(L){
   }
   if(kacheln().length||uebergaenge().length||landestellen().length){ L.insertAdjacentHTML('beforeend','<h3>'+T('Neue Weltkarte')+'</h3>'); const kl=document.createElement('div'); kl.className='list';
     const go=(x,z)=>{ wview.x+=viewEl.clientWidth/2-WX(x); wview.y+=viewEl.clientHeight/2-WY(z); };
-    kacheln().forEach((k,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.kachel===i) d.className='on'; d.textContent=`🧩 ${T('Kachel')} ${k.x},${k.z}`; d.onclick=()=>{ wsel={kachel:i}; go(k.x*48-360,k.z*48-264); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
+    kacheln().forEach((k,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.kachel===i) d.className='on'; const out=k.x<WM_X0||k.x>=16||k.z<0||k.z>=WM_Z1; d.textContent=`${out?'⚠️':'🧩'} ${T('Kachel')} ${k.x},${k.z}`; if(out) d.title=T('Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie'); d.onclick=()=>{ wsel={kachel:i}; go(k.x*48-360,k.z*48-264); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
     uebergaenge().forEach((u,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.ub===i) d.className='on'; d.textContent=`⛵ ${T('Übergang')} ${i+1}`; d.onclick=()=>{ wsel={ub:i}; go(u.ax,u.az); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
     landestellen().forEach((l,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.ls===i) d.className='on'; d.textContent=`⚓ ${T('Anlegestelle')} ${i+1}`; d.onclick=()=>{ wsel={ls:i}; go(l.x,l.z); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
     L.appendChild(kl); }
@@ -2732,7 +2744,7 @@ function renderWorldRight(R){
   if(wsel.kachel!==undefined){
     const k=kacheln()[wsel.kachel]; if(!k){wsel=null; return renderWorldRight(R);}
     const cnt={}; for(const r of k.felder) for(const c of r) cnt[c]=(cnt[c]||0)+1;
-    R.insertAdjacentHTML('beforeend',`<h3>🧩 ${T('Kachel')} ${k.x},${k.z}</h3><div class="hint">${T('Welt')} x ${k.x*48-384} … ${k.x*48-336}, z ${k.z*48-288} … ${k.z*48-240}</div><div class="hint">${Object.keys(TILENAME).filter(c=>cnt[c]).map(c=>T(TILENAME[c])+' '+cnt[c]).join(' · ')}</div>`);
+    R.insertAdjacentHTML('beforeend',`<h3>🧩 ${T('Kachel')} ${k.x},${k.z}</h3><div class="hint">${T('Welt')} x ${k.x*48-384} … ${k.x*48-336}, z ${k.z*48-288} … ${k.z*48-240}</div>${(k.x<WM_X0||k.x>=16||k.z<0||k.z>=WM_Z1)?'<p class="hint warn">⚠️ '+T('Diese Kachel liegt außerhalb des Rasters (die Ostspalten gibt es nicht mehr) und wird nicht gebaut – lösche sie')+'</p>':''}<div class="hint">${Object.keys(TILENAME).filter(c=>cnt[c]).map(c=>T(TILENAME[c])+' '+cnt[c]).join(' · ')}</div>`);
     R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.')+'</p>');
     const r=document.createElement('div'); r.className='row'; r.style.flexWrap='wrap';
     r.appendChild(btn(T('Insel vorschlagen'),false,()=>{ snapshot(); islandSuggest(k); rerender(); }));

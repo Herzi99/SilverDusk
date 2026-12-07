@@ -89,7 +89,7 @@ func wmNewTiles() (t [][2]int) {
 // needWideGrid: does the project put tiles outside the old grid?
 func (pr *Projekt) needWideGrid() bool {
 	for _, k := range pr.Welt.Kacheln {
-		if wmNewTile(k.X, k.Z) {
+		if wmNewTile(k.X, k.Z) && wmTileOK(k.X, k.Z) {
 			return true
 		}
 	}
