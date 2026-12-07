@@ -172,14 +172,9 @@ func freeTilesWide(r *ROM) [][2]int {
 	for _, t := range out {
 		seen[t] = true
 	}
-	for x := -wmExtra; x < wmGridX+wmExtra; x++ {
-		if x >= 0 && x < wmGridX {
-			continue
-		}
-		for z := 0; z < wmGridZ; z++ {
-			if !seen[[2]int{x, z}] {
-				out = append(out, [2]int{x, z})
-			}
+	for _, t := range wmNewTiles() {
+		if !seen[t] {
+			out = append(out, t)
 		}
 	}
 	return out
