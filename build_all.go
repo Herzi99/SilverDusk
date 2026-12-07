@@ -871,16 +871,6 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Häuser gebauter Orte: Türen", func() error { return r.applyDoorInteriors(logf) }); err != nil {
 			return nil, err
 		}
-		if pr.HauptfigurNachEnde && pr.Hauptfigur == "" {
-			pr.Hauptfigur = "nachEnde"
-		}
-		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {
-			if err := step("Gruppe läuft mit, Hauptfigur", func() error {
-				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, pr.Hauptfigur, logf)
-			}); err != nil {
-				return nil, err
-			}
-		}
 		if err := step("Gebäude in Orten von Dark Dawn", func() error { return r.buildDDObjects(logf) }); err != nil {
 			return nil, err
 		}
@@ -905,6 +895,17 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			return err
 		}); err != nil {
 			return nil, err
+		}
+		if pr.HauptfigurNachEnde && pr.Hauptfigur == "" {
+			pr.Hauptfigur = "nachEnde"
+		}
+		// after everything that rebuilds area overlays or the world map
+		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {
+			if err := step("Gruppe läuft mit, Hauptfigur", func() error {
+				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, pr.Hauptfigur, logf)
+			}); err != nil {
+				return nil, err
+			}
 		}
 		if pr.NachEndeOffen { // last: the world map overlay must not be rebuilt after it
 			if err := step("Nach dem Ende: Grabfinsternis vorbei", func() error { return r.eclipseOverAfterEnd(logf) }); err != nil {

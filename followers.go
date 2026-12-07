@@ -12,6 +12,9 @@ import (
 	"sort"
 )
 
+// worldMapOvl: the world map's overlay (area 3)
+const worldMapOvl = 3
+
 const followCtxSize = 1048 // sizeof(struct ctx) in tools/follow/follow.c
 
 // followHereFlag: story flags 0x1d80-0x1df7 keep where the field character
@@ -37,7 +40,8 @@ func (r *ROM) followAddrs() (followAddrs, error) {
 
 func followCtx(fa followAddrs) []byte {
 	c := make([]byte, followCtxSize)
-	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, 0x40, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag, fa.Mode, fa.LeadFlag, fa.Here} {
+	draw := uint32(0x40)
+	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, draw, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag, fa.Mode, fa.LeadFlag, fa.Here} {
 		le.PutUint32(c[4*i:], v)
 	}
 	copy(c[56:], "WALK")
@@ -142,6 +146,8 @@ func (r *ROM) applyFollowers(areas []int, mode, lead string, logf func(string, .
 	var ovls []int
 	for _, a := range areas {
 		ovl, _, err := r.ddAreaRow(a)
+		// the world map draws only the leader: companions there would be
+		// shadows without bodies (+0x184/+0x18c of the actor stay empty)
 		if err != nil || seen[ovl] || ovl < 8 {
 			continue
 		}
@@ -155,7 +161,11 @@ func (r *ROM) applyFollowers(areas []int, mode, lead string, logf func(string, .
 		if err != nil || d.vt <= 0 {
 			continue
 		}
-		ov, err := addFollowers(append([]byte(nil), d.ov...), d.ram, d.vt, fa)
+		f := fa
+		if ovl == worldMapOvl {
+			f.Mode |= 4 // no reload on the world map
+		}
+		ov, err := addFollowers(append([]byte(nil), d.ov...), d.ram, d.vt, f)
 		if err != nil {
 			return err
 		}

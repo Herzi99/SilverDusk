@@ -290,7 +290,13 @@ walls hold.
   without Matthew is put in, then every frame they walk Matthew's trail (a point every 0.375,
   five points apart) with WALK while moving and STAND after stopping. Built with clang for
   ARMv5TE (no data outside its context). Tested EU and US: Harapa, Kaocho palace, Konpa cave,
-  Ayuthay, a built town, opening the menu. Not on the world map yet.
+  Ayuthay, a built town, opening the menu.
+- World map (ovl 3, same function table): companions spawn but only their shadows are drawn
+  (their actors lack what the world map gives the leader, e.g. +0x184/+0x18c stay empty;
+  copying +0x110, +0x70, +0x1dc, +0x200.. from the leader does not help). Changing the leader
+  there hands control to a companion (the game's player is the leader's slot), so the world
+  map is left out; the new leader comes with the next area. The trail now starts behind the
+  character (companions spawned on top of it held it in place on the world map).
 
 ## Main character by the party order (followers.go, mode bit 1)
 - The field character is a saved value: save+0x2bec (u16, EU 0x207ddf0 / US 0x207dd30, right

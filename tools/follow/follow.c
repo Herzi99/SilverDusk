@@ -47,7 +47,9 @@ struct ctx {
 	u32 setanim;      // (actor + 0x164, index, 1, 1): play the actor's animation number index
 	u32 flagget;      // (flag) -> set?
 	u32 flag;         // the party follows only while this flag is set (0: always)
-	u32 mode;         // bit 0: the party follows, bit 1: the first of the party leads
+	u32 mode;         // bit 0: the party follows, bit 1: the first of the party leads,
+	                  // bit 2: world map (the leader changes only in areas: the game's
+	                  // player is the leader's slot, changing it here hands control to a companion)
 	u32 leadflag;     // the leader rule only while this flag is set (0: always)
 	u32 here;         // address of struct here
 	char walk[8];     // animation names
@@ -129,7 +131,7 @@ void follow_frame(struct ctx *c) {
 	u32 pl = ((fn0)c->player)();
 	if (!pl) return;
 	s32 *pp = (s32 *)(pl + c->posoff);
-	if ((c->mode & 2) && flagok(c, c->leadflag) && party[0] < 8 && *leader != party[0]) {
+	if ((c->mode & 6) == 2 && flagok(c, c->leadflag) && party[0] < 8 && *leader != party[0]) {
 		// the first of the party walks the field: reload the area where the
 		// character stands
 		*leader = party[0];
@@ -169,8 +171,23 @@ void follow_frame(struct ctx *c) {
 		}
 		if (!got) return;
 		c->n = got;
+		// the trail starts behind the character (companions spawned on top of
+		// it would hold it in place on the world map)
+		u16 f = *(u16 *)(pl + c->faceoff);
+		s32 bx = 0, bz = 0;
+		if (f < 0x2000 || f >= 0xe000) bz = -STEP;       // facing south: behind is north
+		else if (f < 0x6000) bx = -STEP;                 // east
+		else if (f < 0xa000) bz = STEP;                  // north
+		else bx = STEP;                                  // west
 		for (u32 i = 0; i < TRAIL; i++) {
-			c->tx[i] = pp[0]; c->ty[i] = pp[1]; c->tz[i] = pp[2];
+			u32 k = (TRAIL - i) & (TRAIL - 1);           // i points behind head 0
+			c->tx[k] = pp[0] + bx * (s32)i; c->ty[k] = pp[1]; c->tz[k] = pp[2] + bz * (s32)i;
+		}
+		for (u32 i = 0; i < c->n; i++) {
+			u32 k = (TRAIL - (i + 1) * GAP) & (TRAIL - 1);
+			s32 *ap = (s32 *)(c->act[i] + c->posoff);
+			s32 *dp = (s32 *)(c->act[i] + c->drawoff);
+			ap[0] = dp[0] = c->tx[k]; ap[1] = dp[1] = c->ty[k]; ap[2] = dp[2] = c->tz[k];
 		}
 		c->state = 1;
 	}
@@ -202,6 +219,12 @@ void follow_frame(struct ctx *c) {
 		ap[0] = dp[0] = c->tx[k];
 		ap[1] = dp[1] = c->ty[k];
 		ap[2] = dp[2] = c->tz[k];
+		if (c->mode & 4) {
+			// world map: companions come with scale 0 (only the leader is
+			// drawn there); take the leader's
+			*(u32 *)(a + 0x110) = *(u32 *)(pl + 0x110);
+			*(u32 *)(a + 0x114) = *(u32 *)(pl + 0x114);
+		}
 		if (mv && c->moving[i] == 0) anim(c, a, c->walk);
 		if (mv) c->moving[i] = 8;
 		else if (c->moving[i] && --c->moving[i] == 0) anim(c, a, c->wait);
