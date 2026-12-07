@@ -226,6 +226,10 @@ type Projekt struct {
 		Orte     map[string]*WeltOrt `json:"orte"`
 		Neu      []*WeltOrt          `json:"neu"`
 		Bruecken []WeltBruecke       `json:"bruecken,omitempty"`
+		// new tiles of the grid and the ways to them (wmgen.go, sealinks.go)
+		Kacheln      []WeltKachel      `json:"kacheln,omitempty"`
+		Uebergaenge  []WeltUebergang   `json:"uebergaenge,omitempty"`
+		Landestellen []WeltLandestelle `json:"landestellen,omitempty"`
 	} `json:"welt"`
 }
 

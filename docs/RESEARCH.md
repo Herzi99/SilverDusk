@@ -387,3 +387,25 @@ walls hold.
 - Free tiles: the ice in the north-east (x 12..15, z 0..2, 2 triangles of type 13 each) and the
   deep sea in the south-east. A copy of an open sea tile (11,6) moved to (14,1) is sailable in
   the game (EU), the ice around it stops the ship like a coast.
+
+## Generated tiles and sea links (wmgen.go, sealinks.go)
+- A tile narc holds: collision, (BMA0), BMD0, BTA0. The model has no textures of its own:
+  materials bind by name to worldtex.narc (shared by all tiles). Generated tiles start from
+  the open sea tile (11,6) (water, its animations) and get terrain from terrain.go in tile
+  mode (MapModel.tileTex): materials copied from Dark Dawn's tiles (tuti01 sand,
+  jimen_grass, jukan_tink forest, yama01 rock, clif, shoal01a shallows).
+- Collision: u32 n, 52-byte triangles (verts world, normal, u16 type), bbox in TILE
+  coordinates, list 1 of 44-byte edges (walls for walkers; Dark Dawn hangs them on the
+  steep triangles, edges on the walkable ones work too), the index tree, and behind it
+  list 2: walls for the ship on the sea triangles (type 7). Edges on the tile border are left
+  out (the neighbour goes on). Types: 2 ground, 5 steep, 6 bank, 7 sea, 13 sea floor (ice
+  plains), 15 cliff, 18 deep.
+- Arrivals and the camera take the height of the zone's place: invisible places (a
+  sliver of the bridge model) lie 1 under the surface, not deep.
+- Transitions: places A and B on the sea with ship rows (heading away from the open sea)
+  to area 3 and the other end's ship arrival (511..). Sailing into one fades and comes out
+  at the other. Tested EU both ways.
+- Landing places: a ship zone off the beach leads to an arrival on foot (600..); docking
+  there must end the ship mode (save+0x2c42 = 0), which a town's arrival does for harbors;
+  without it the world map docks again forever. A small zone at the water line leads back
+  to a ship arrival. Tested EU: dock, ashore, back aboard, sail.

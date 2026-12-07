@@ -38,9 +38,7 @@ func moveWMCol(src []byte, dx, dz float64) ([]byte, error) {
 		}
 		o += 52
 	}
-	pt(o)      // bbox min
-	pt(o + 12) // bbox max
-	o += 24
+	o += 24 // bounding box: tile coordinates
 	ne := int(le.Uint32(b[o:]))
 	o += 4
 	for k := 0; k < ne; k++ {
@@ -79,6 +77,17 @@ func moveWMCol(src []byte, dx, dz float64) ([]byte, error) {
 		walk(nd.kids[1])
 	}
 	walk(x.root)
+	// the ship's walls (behind the tree): u32 n, n x 44-byte edges
+	if len(x.tail) >= 4 {
+		ne2 := int(le.Uint32(x.tail))
+		for k := 0; k < ne2 && 4+44*k+44 <= len(x.tail); k++ {
+			e := x.tail[4+44*k:]
+			for j, d := range []float64{dx, 0, dz} {
+				w := int32(le.Uint32(e[8+4*j:])) + int32(math.Round(d*4096))
+				le.PutUint32(e[8+4*j:], uint32(w))
+			}
+		}
+	}
 	return append(b[:o], x.bytes()...), nil
 }
 

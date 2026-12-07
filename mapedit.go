@@ -34,6 +34,9 @@ type MapModel struct {
 	posScale float64
 	pending  map[int][]byte // shape -> extra display-list bytes
 	grow     map[int][]Vec  // node -> points its culling box must contain
+	// tileTex: a world map tile (wmtiles.go): textures come from these
+	// shared files, the model lives only in memory (file)
+	tileTex [][]byte
 }
 
 func (r *ROM) mapModelPath(folder string) string {
@@ -67,6 +70,18 @@ func (r *ROM) LoadMapModel(folder string) (*MapModel, error) {
 func (m *MapModel) bmd() []byte { return m.file[m.bmdOff:] }
 
 func (m *MapModel) decode() error {
+	if m.tileTex != nil {
+		tris, draws, err := buildModelDraws(m.bmd(), m.tileTex...)
+		if err != nil {
+			return err
+		}
+		m.Tris, m.draws = tris, draws
+		b := m.bmd()
+		mdl := int(le.Uint32(b[0x10:]))
+		M := mdl + int(le.Uint32(readDict(b, mdl+8)[0].data))
+		m.posScale = fx32(b, M+0x1C)
+		return nil
+	}
 	var ext []byte
 	if fid, ok := m.rom.ByName["mapdata/flmap/"+m.Folder+"/"+m.Folder+".nsbtx"]; ok {
 		ext = m.rom.File(fid)
@@ -314,6 +329,10 @@ func (m *MapModel) Save() error {
 	d, err := m.Build()
 	if err != nil {
 		return err
+	}
+	if m.tileTex != nil {
+		m.file, m.pending, m.grow = d, map[int][]byte{}, map[int][]Vec{}
+		return m.decode()
 	}
 	if m.comp {
 		m.rom.SetFile(m.fid, lz40Encode(d))
@@ -608,13 +627,17 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 	if err != nil {
 		return err
 	}
-	tfid, tfile, tcomp, tat, dt, err := m.texFile()
-	if err != nil {
-		return err
-	}
-	_, _, _, _, srcT, err := src.texFile()
-	if err != nil {
-		return err
+	var tfid, tat int
+	var tfile []byte
+	var tcomp bool
+	var dt, srcT *tex0
+	if m.tileTex == nil { // world tiles share their textures: nothing to copy
+		if tfid, tfile, tcomp, tat, dt, err = m.texFile(); err != nil {
+			return err
+		}
+		if _, _, _, _, srcT, err = src.texFile(); err != nil {
+			return err
+		}
 	}
 	p, err := modelPartsOf(m.file)
 	if err != nil {
@@ -660,6 +683,11 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 		mat, ok := newMats[part.MatID]
 		if !ok {
 			names, ok := texDone[part.Tex+"/"+part.Pal]
+			if !ok && part.Tex != "" && dt == nil {
+				names = [2]string{part.Tex, part.Pal}
+				texDone[part.Tex+"/"+part.Pal] = names
+				ok = true
+			}
 			if !ok && part.Tex != "" {
 				tn, pn, err := dt.importTexture(srcT, part.Tex, part.Pal)
 				if err != nil {
@@ -829,6 +857,9 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 		return errors.New("anchor shape not found in the render commands")
 	}
 	m.file = p.replace(out, mb.build(), buildShapes(shapes))
+	if dt == nil {
+		return m.decode()
+	}
 	nt := dt.build()
 	nf := append(append([]byte(nil), tfile[:tat]...), nt...)
 	le.PutUint32(nf[8:], uint32(len(nf))) // BTX0 file size

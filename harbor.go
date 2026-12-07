@@ -29,7 +29,7 @@ import (
 
 const (
 	shipArrFirst = 505
-	shipArrLast  = 510
+	shipArrLast  = 560 // 505..510 harbors, 511.. sea links (sealinks.go)
 	harborBox    = 8.0
 )
 
@@ -120,8 +120,8 @@ func (pr *Projekt) harbors(r *ROM) []harbor {
 			keep = append(keep, h)
 		}
 	}
-	if len(keep) > shipArrLast-shipArrFirst+1 {
-		keep = keep[:shipArrLast-shipArrFirst+1]
+	if len(keep) > 6 {
+		keep = keep[:6]
 	}
 	for i := range keep {
 		keep[i].arrival = shipArrFirst + i
@@ -256,7 +256,10 @@ func worldShipRange(r *ROM) (int, error) {
 // applyHarbors: world map side of the harbors (after the places are built).
 func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 	hs := pr.harbors(r)
-	if len(hs) == 0 {
+	if len(hs) > 6 {
+		hs = hs[:6]
+	}
+	if len(hs) == 0 && len(r.seaRows) == 0 {
 		return nil
 	}
 	n, err := worldShipRange(r)
@@ -333,7 +336,46 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 		at = append(at, a...)
 		logf("  Hafen %s: das Schiff legt an Ort %d an (Richtung %#x, Ankunft %d)", h.city, h.place, face, h.arrival)
 	}
-	if err := harborDockZones(&ov, hs); err != nil {
+	zones := []int{0x74}
+	for _, h := range hs {
+		zones = append(zones, h.place+40)
+	}
+	// sea links: transitions and landing places (sealinks.go)
+	for _, sr := range r.seaRows {
+		row := make([]byte, 20)
+		le.PutUint16(row[0:], uint16(sr.zone))
+		le.PutUint16(row[4:], sr.face)
+		fxw(row[8:], sr.box)
+		fxw(row[12:], sr.box)
+		le.PutUint16(row[16:], 3)
+		le.PutUint16(row[18:], uint16(sr.ent))
+		at0 := len(tb)
+		for i, e := range tb {
+			if int(le.Uint16(e)) == sr.zone {
+				at0 = i
+				break
+			}
+		}
+		tb = append(tb[:at0], append([][]byte{row}, tb[at0:]...)...)
+		if sr.ent < footArrFirst {
+			zones = append(zones, sr.zone)
+		}
+	}
+	for _, sa := range r.seaArrs {
+		a := make([]byte, 12)
+		le.PutUint16(a[0:], uint16(sa.id))
+		le.PutUint16(a[2:], uint16(sa.zone))
+		fxw(a[4:], sa.dx)
+		fxw(a[8:], sa.dz)
+		at = append(at, a...)
+	}
+	var foot []int
+	for _, sr := range r.seaRows {
+		if sr.ent >= footArrFirst {
+			foot = append(foot, sr.zone)
+		}
+	}
+	if err := harborDockZones(&ov, zones, foot); err != nil {
 		return err
 	}
 	for len(ov)%4 != 0 {
@@ -369,7 +411,12 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 // (0x65, 0x67 Tonfon, 0x74): "cmp r7, #0x65; cmpne r7, #0x67; beq dock;
 // cmp r7, #0x74; bne next". The last test jumps to added code that also
 // accepts the harbor zones.
-func harborDockZones(ovp *[]byte, hs []harbor) error {
+func harborDockZones(ovp *[]byte, zones []int, footZones []int) error {
+	fa, err := (*ROM)(nil).followAddrs()
+	if err != nil {
+		return err
+	}
+	shipMode := fa.Party + 0x54 // save+0x2c42: 4 on the ship
 	ov := *ovp
 	at := -1
 	for o := 0; o+20 <= len(ov); o += 4 {
@@ -393,15 +440,24 @@ func harborDockZones(ovp *[]byte, hs []harbor) error {
 	}
 	code := ML.FieldBase + uint32(len(ov))
 	a := &armAsm{base: code}
-	zones := []int{0x74}
-	for _, h := range hs {
-		zones = append(zones, h.place+40)
-	}
 	for _, z := range zones {
 		a.ldr(0, uint32(z))
 		a.w(0xE1570000) // cmp r7, r0
 		a.ldr(0, dock)
 		a.w(0x012FFF10) // bxeq r0
+	}
+	// landing places: the party goes ashore on the world map itself, where
+	// nothing ends the ship mode (a town's arrival does): end it here
+	for _, z := range footZones {
+		a.ldr(0, uint32(z))
+		a.w(0xE1570000) // cmp r7, r0
+		skip := a.branch(condNE)
+		a.ldr(1, shipMode)
+		a.w(0xE3A00000) // mov r0, #0
+		a.w(0xE1C100B0) // strh r0, [r1]
+		a.ldr(0, dock)
+		a.w(0xE12FFF10) // bx r0
+		a.here(skip)
 	}
 	a.ldr(0, next)
 	a.w(0xE12FFF10) // bx r0

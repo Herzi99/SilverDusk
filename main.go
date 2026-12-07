@@ -45,10 +45,13 @@ type App struct {
 	mapViews   map[string]mapView
 	allKinds   []InstKind
 	buildUndo  map[string][]buildSnapshot
-	texIndex   []TexEntry
-	texPNG     map[string][]byte
-	maxBudget  *budget
-	objSrc     map[string]string
+	// world map tile being built (wmgen.go): buildTerrain writes into these
+	tileModel *MapModel
+	tileCol   *ColFile
+	texIndex  []TexEntry
+	texPNG    map[string][]byte
+	maxBudget *budget
+	objSrc    map[string]string
 }
 
 func (a *App) loadConfig() {

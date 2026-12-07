@@ -180,7 +180,7 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		src := srcs[t.Map]
 		if src == nil {
 			var err error
-			if src, err = a.rom.LoadMapModel(t.Map); err != nil {
+			if src, err = a.loadModelSrc(t.Map); err != nil {
 				return 0, err
 			}
 			srcs[t.Map] = src
@@ -207,9 +207,12 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 			w: float64(st.mat.tex.w), h: float64(st.mat.tex.h),
 			part: meshPart{MatID: st.matID, Tex: st.mat.texName, Pal: st.mat.palName}}
 	}
-	c, err := a.rom.LoadCol(folder)
-	if err != nil {
-		return 0, err
+	c := a.tileCol
+	if c == nil {
+		var err error
+		if c, err = a.rom.LoadCol(folder); err != nil {
+			return 0, err
+		}
 	}
 	walk := map[int]bool{}
 	ntri := 0
@@ -568,9 +571,12 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 	}
 	c.MergeSeams(first)
 	c.RecalcBounds()
-	m, err := a.rom.LoadMapModel(folder)
-	if err != nil {
-		return 0, err
+	m := a.tileModel
+	if m == nil {
+		var err error
+		if m, err = a.rom.LoadMapModel(folder); err != nil {
+			return 0, err
+		}
 	}
 	// parts grouped by source map (one call each, so materials are shared);
 	// big parts split in tiles so each sits in a node near it
@@ -607,7 +613,9 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 	if err := m.Save(); err != nil {
 		return 0, err
 	}
-	a.rom.SaveCol(folder, c)
+	if a.tileCol == nil {
+		a.rom.SaveCol(folder, c)
+	}
 	return ntri, nil
 }
 

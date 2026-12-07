@@ -847,7 +847,23 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := pr.resolve(); err != nil {
 			return nil, err
 		}
+		if len(pr.Welt.Kacheln) > 0 {
+			if err := step("Weltkarte: neue Kacheln", func() error {
+				for _, k := range pr.Welt.Kacheln {
+					if err := r.buildWMTile(k); err != nil {
+						return err
+					}
+					logf("  Kachel %d,%d gebaut", k.X, k.Z)
+				}
+				return nil
+			}); err != nil {
+				return nil, err
+			}
+		}
 		if err := step("Weltkarte: neue Orte", func() error { return pr.addNewPlaces(r, logf) }); err != nil {
+			return nil, err
+		}
+		if err := step("Weltkarte: Übergänge und Anlegestellen", func() error { return pr.addSeaLinks(r, logf) }); err != nil {
 			return nil, err
 		}
 		pr.harborExits(r) // before the towns are built: their way back onto the ship
