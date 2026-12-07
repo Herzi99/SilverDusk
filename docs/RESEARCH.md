@@ -362,3 +362,17 @@ walls hold.
   further back the rare goods that appear after selling (artifacts).
 - A built town's merchant gets script number 0xa0+k; the new getter answers those and calls the
   template's own one for everything else. Tested EU and US (Harapa's weapon shop in Kalay).
+
+## The party on the world map (followers.go, tools/follow)
+- Spawned people do exist on the world map, but only the leader is drawn: the actor's draw
+  routine (vtable slot 5, EU 0x211722c) queues the body (slot 6) only while byte +0x220 is set,
+  and the people's models come without textures (material texImageParam unbound).
+- EU 0x210fca0 / US 0x210fbe0 (holder = actor + 0x164) loads a model's textures into VRAM and
+  binds them (holder +0xbc = loaded; returns 0 when there is no room). On the world map the game
+  calls it for the leader only; follow.c calls it for each companion and sets +0x220.
+- On the ship (save+0x2c42 = party order + 0x54 == 4) the companions are not spawned, or are
+  hidden under the ship (+0x220 = 0); there VRAM is too short for them anyway.
+- Overlay 3 has room up to FieldBase+0x9720 (the shop overlay loads there). The follower
+  context (1064 bytes) goes into the game's old entrance table (1500 bytes at 0x5f64 EU),
+  free once the table moved behind the overlay; harbors rebuild moved tables in place.
+  Tested EU and US: walking, turning, ship. Not tested: a battle on the world map.

@@ -15,7 +15,7 @@ import (
 // worldMapOvl: the world map's overlay (area 3)
 const worldMapOvl = 3
 
-const followCtxSize = 1048 // sizeof(struct ctx) in tools/follow/follow.c
+const followCtxSize = 1064 // sizeof(struct ctx) in tools/follow/follow.c
 
 // followHereFlag: story flags 0x1d80-0x1df7 keep where the field character
 // stood when the area is reloaded for a new one (struct here, 15 bytes).
@@ -23,6 +23,7 @@ const followHereFlag = 0x1d80 // word aligned: flags start at a word, 0x1d80/8 =
 
 type followAddrs struct {
 	Player, Lookup, Spawn, FieldPtr, Party, SetAnim uint32
+	TexLoad                                         uint32 // (actor+0x164): load the model's textures
 	FlagGet, Flag                                   uint32 // Flag: only while set (0: always)
 	Mode                                            uint32 // bit 0 follow, bit 1 the first of the party leads
 	LeadFlag, Here                                  uint32
@@ -31,9 +32,9 @@ type followAddrs struct {
 func (r *ROM) followAddrs() (followAddrs, error) {
 	switch ML.Code {
 	case "BO5P":
-		return followAddrs{0x21462c8, 0x2146468, 0x214c5c9, 0x20792fc, 0x207ddf2, 0x210f600, 0x200793c, 0, 0, 0, 0}, nil
+		return followAddrs{0x21462c8, 0x2146468, 0x214c5c9, 0x20792fc, 0x207ddf2, 0x210f600, 0x210fca0, 0x200793c, 0, 0, 0, 0}, nil
 	case "BO5E":
-		return followAddrs{0x21461fc, 0x214639c, 0x214c4fd, 0x207923c, 0x207dd32, 0x210f540, 0x2007900, 0, 0, 0, 0}, nil
+		return followAddrs{0x21461fc, 0x214639c, 0x214c4fd, 0x207923c, 0x207dd32, 0x210f540, 0x210fbe0, 0x2007900, 0, 0, 0, 0}, nil
 	}
 	return followAddrs{}, errors.New("unknown game version")
 }
@@ -41,29 +42,40 @@ func (r *ROM) followAddrs() (followAddrs, error) {
 func followCtx(fa followAddrs) []byte {
 	c := make([]byte, followCtxSize)
 	draw := uint32(0x40)
-	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, draw, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag, fa.Mode, fa.LeadFlag, fa.Here} {
+	for i, v := range []uint32{fa.Player, fa.Lookup, fa.Spawn, fa.FieldPtr, fa.Party, 0x5c, draw, 0x112, fa.SetAnim, fa.FlagGet, fa.Flag, fa.Mode, fa.LeadFlag, fa.Here, fa.TexLoad} {
 		le.PutUint32(c[4*i:], v)
 	}
-	copy(c[56:], "WALK")
-	copy(c[64:], "STAND")
+	copy(c[60:], "WALK")
+	copy(c[68:], "STAND")
 	return c
 }
 
 // addFollowers appends the follower code to one overlay whose function table
 // starts at file offset vt; ram: where appended data may start.
-func addFollowers(ov []byte, ram, vt int, fa followAddrs) ([]byte, error) {
+// ctxAt: file offset of free space for the context (-1: behind the code).
+// On the world map (mode bit 2) the entrance getter is left alone.
+func addFollowers(ov []byte, ram, vt int, fa followAddrs, ctxAt int) ([]byte, error) {
 	for len(ov) < ram {
 		ov = append(ov, 0)
 	}
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
 	}
-	ctx := ML.FieldBase + uint32(len(ov))
-	ov = append(ov, followCtx(fa)...)
+	var ctx uint32
+	if ctxAt >= 0 {
+		ctx = ML.FieldBase + uint32(ctxAt)
+		copy(ov[ctxAt:], followCtx(fa))
+	} else {
+		ctx = ML.FieldBase + uint32(len(ov))
+		ov = append(ov, followCtx(fa)...)
+	}
 	code := ML.FieldBase + uint32(len(ov))
 	ov = append(ov, followCode...)
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
+	}
+	if fa.Mode&4 != 0 {
+		return addFrameHook(ov, vt, ctx, code)
 	}
 	// entrance getter: (ctx, table) -> table
 	origE := le.Uint32(ov[vt+4*5:])
@@ -81,6 +93,11 @@ func addFollowers(ov []byte, ram, vt int, fa followAddrs) ([]byte, error) {
 	}
 	ov = append(ov, be...)
 	le.PutUint32(ov[vt+4*5:], atE)
+	return addFrameHook(ov, vt, ctx, code)
+}
+
+// addFrameHook: the overlay's frame function (slot 3) also runs follow_frame.
+func addFrameHook(ov []byte, vt int, ctx, code uint32) ([]byte, error) {
 	orig := le.Uint32(ov[vt+4*3:])
 	at := ML.FieldBase + uint32(len(ov))
 	a := &armAsm{base: at}
@@ -148,7 +165,7 @@ func (r *ROM) applyFollowers(areas []int, mode, lead string, logf func(string, .
 		ovl, _, err := r.ddAreaRow(a)
 		// the world map draws only the leader: companions there would be
 		// shadows without bodies (+0x184/+0x18c of the actor stay empty)
-		if err != nil || seen[ovl] || ovl < 8 {
+		if err != nil || seen[ovl] || (ovl < 8 && ovl != worldMapOvl) {
 			continue
 		}
 		seen[ovl] = true
@@ -161,13 +178,25 @@ func (r *ROM) applyFollowers(areas []int, mode, lead string, logf func(string, .
 		if err != nil || d.vt <= 0 {
 			continue
 		}
-		f := fa
+		f, at := fa, -1
 		if ovl == worldMapOvl {
+			if f.Mode&1 == 0 {
+				continue // the leader rule is for areas only
+			}
 			f.Mode |= 4 // no reload on the world map
+			// the overlay is nearly full: the context goes where the game's
+			// entrance table was, once that table has moved (new places)
+			if r.ovl3DeadOff > 0 && r.ovl3DeadLen >= followCtxSize {
+				at = r.ovl3DeadOff
+			}
 		}
-		ov, err := addFollowers(append([]byte(nil), d.ov...), d.ram, d.vt, f)
+		ov, err := addFollowers(append([]byte(nil), d.ov...), d.ram, d.vt, f, at)
 		if err != nil {
 			return err
+		}
+		if ovl == worldMapOvl && len(ov) > ov3Space {
+			logf("  Weltkarte: kein Platz für die mitlaufende Gruppe (%d Bytes zu viel), dort läuft sie nicht mit", len(ov)-ov3Space)
+			continue
 		}
 		if err := r.setOverlay(ovl, ov); err != nil {
 			return err

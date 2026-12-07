@@ -293,6 +293,11 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 		}
 		tb = append(tb, append([]byte(nil), ov[q:q+20]...))
 	}
+	r.noteOvl3Table(ov, len(tb))
+	// tables moved behind the overlay before (new places) are rebuilt in place
+	if tab != r.ovl3DeadOff && tab < arr && arr+len(at)+12 == len(ov) {
+		ov = ov[:tab]
+	}
 	for _, h := range hs {
 		zone := h.place + 40
 		at0 := -1

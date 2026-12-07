@@ -24,6 +24,17 @@ func LoadROMBytes(d []byte) (*ROM, error) {
 	return loadROMData(d, "")
 }
 
+// noteOvl3Table remembers where the game's entrance table of overlay 3 lies
+// (rows: its rows without the end row) when it is about to be moved: that
+// space is free afterwards.
+func (r *ROM) noteOvl3Table(ov []byte, rows int) {
+	if r.ovl3DeadOff != 0 {
+		return
+	}
+	r.ovl3DeadOff = int(le.Uint32(ov[0x38e4:])) - int(ML.FieldBase)
+	r.ovl3DeadLen = (rows + 1) * 20
+}
+
 // arm9Dec returns the decompressed arm9 the build works on (kept in newArm9).
 func (r *ROM) arm9Dec() ([]byte, int, error) {
 	raw, pp, err := r.arm9Params()
@@ -392,6 +403,7 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 		return t
 	}
 	tb := readRows(int(le.Uint32(ov[0x38e4:])), 20, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
+	r.noteOvl3Table(ov, len(tb))
 	at := readRows(int(le.Uint32(ov[0x29a4:])), 12, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
 	for _, pl := range places {
 		if pl.Decor {

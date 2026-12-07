@@ -30,6 +30,8 @@ type ROM struct {
 	relocDirs     []relocDir
 	ovlFixes      map[int]ovlFix
 	ovl3Base      int
+	ovl3DeadOff   int // overlay 3: the game's entrance table, unused once the table moved (0: not moved)
+	ovl3DeadLen   int
 	newOvls       []newOvl
 	townTexts     []string // what people in Baukasten towns say (one shared text file)
 	missions      []Mission

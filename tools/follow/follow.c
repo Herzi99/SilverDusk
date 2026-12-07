@@ -52,6 +52,7 @@ struct ctx {
 	                  // player is the leader's slot, changing it here hands control to a companion)
 	u32 leadflag;     // the leader rule only while this flag is set (0: always)
 	u32 here;         // address of struct here
+	u32 texload;      // (actor + 0x164) -> loads the model's textures into VRAM
 	char walk[8];     // animation names
 	char wait[8];
 	// state (zero when the overlay is loaded)
@@ -60,6 +61,7 @@ struct ctx {
 	u32 act[MAXF];
 	u32 chr[MAXF];
 	u32 moving[MAXF];
+	u32 body[MAXF];   // world map: 1 when the textures could be loaded
 	u32 head;
 	s32 tx[TRAIL], ty[TRAIL], tz[TRAIL];
 	struct row rows[MAXF + 1];
@@ -146,7 +148,10 @@ void follow_frame(struct ctx *c) {
 	}
 	if (!(c->mode & 1) || c->state == 2) return;
 	if (!flagok(c, c->flag)) return;
+	// world map on the ship (save+0x2c42 == 4): the party is aboard
+	u32 ship = (c->mode & 4) && *(u16 *)(c->party + 0x54) == 4;
 	if (c->state == 0) {
+		if (ship) return;
 		c->state = 2;
 		u32 n = 0;
 		for (u32 i = 0; i < 4 && party[i] != 0xff && n < MAXF; i++) {
@@ -171,6 +176,15 @@ void follow_frame(struct ctx *c) {
 		}
 		if (!got) return;
 		c->n = got;
+		if (c->mode & 4) {
+			// world map: people come without textures and without body
+			// (byte +0x220); the game does both only for the leader
+			// (no room for the textures: no body rather than a white one)
+			for (u32 i = 0; i < got; i++) {
+				c->body[i] = ((fn1)c->texload)(c->act[i] + 0x164) != 0;
+				*(u8 *)(c->act[i] + 0x220) = c->body[i];
+			}
+		}
 		// the trail starts behind the character (companions spawned on top of
 		// it would hold it in place on the world map)
 		u16 f = *(u16 *)(pl + c->faceoff);
@@ -213,6 +227,13 @@ void follow_frame(struct ctx *c) {
 		u32 k = (hd - (i + 1) * GAP) & (TRAIL - 1);
 		s32 *ap = (s32 *)(a + c->posoff);
 		s32 *dp = (s32 *)(a + c->drawoff);
+		if (ship) { // aboard: no body, under the ship
+			*(u8 *)(a + 0x220) = 0;
+			ap[0] = dp[0] = pp[0]; ap[1] = dp[1] = pp[1]; ap[2] = dp[2] = pp[2];
+			c->tx[k] = pp[0]; c->ty[k] = pp[1]; c->tz[k] = pp[2];
+			continue;
+		}
+		if (c->mode & 4) *(u8 *)(a + 0x220) = c->body[i];
 		s32 mx = c->tx[k] - ap[0], mz = c->tz[k] - ap[2];
 		u32 mv = (mx | mz) != 0;
 		if (mv) *(u16 *)(a + c->faceoff) = facing(mx, mz);

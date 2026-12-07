@@ -320,7 +320,7 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	}
 	ov = append(ov, code...)
 	if len(ov) > ov3Space {
-		return fmt.Errorf("Weltkarte: kein Platz mehr im Overlay")
+		return fmt.Errorf("Weltkarte: kein Platz mehr im Overlay (%#x von %#x)", len(ov), ov3Space)
 	}
 	le.PutUint32(ov[vt+8:], at)
 	r.SetFile(r.OvlFid[3], lz40Encode(ov))
