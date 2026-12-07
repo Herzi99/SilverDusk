@@ -36,8 +36,8 @@ const (
 type harbor struct {
 	place   int // world place (instance index)
 	city    string
-	ent     int // town entrance (Schiff)
-	arrival int // ship arrival id
+	ent     int     // town entrance (Schiff)
+	arrival int     // ship arrival id
 	wx, wz  float64 // towards the sea
 }
 

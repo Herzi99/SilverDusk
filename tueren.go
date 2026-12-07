@@ -321,9 +321,9 @@ func (r *ROM) applyDoorInteriors(logf func(string, ...any)) error {
 		a.w(0xE1D120B0) // ldrh r2, [r1]       area
 		a.w(0xE1D130B2) // ldrh r3, [r1, #2]   entrance
 		a.ldr(4, doorByte)
-		a.w(0xE3530C01) // cmp r3, #0x100
-		a.w(0xA2435C01) // subge r5, r3, #0x100
-		a.w(0xA5C45000) // strbge r5, [r4]
+		a.w(0xE3530C01)      // cmp r3, #0x100
+		a.w(0xA2435C01)      // subge r5, r3, #0x100
+		a.w(0xA5C45000)      // strbge r5, [r4]
 		set := a.branch(0xA) // bge
 		seen := map[[2]int]bool{}
 		for _, td := range ds {

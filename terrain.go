@@ -37,7 +37,7 @@ type terrSpec struct {
 	// (cell centres) instead: lets the caller keep texture borders on the
 	// cell borders (overlays in Extra) instead of zigzags across cells
 	TexAt func(g [3]Vec, c Vec, n Vec) int
-	Texs []terrTex
+	Texs  []terrTex
 	// Walk tells walkable triangles; they become the collision floor.
 	Walk   func(c Vec, n Vec) bool
 	Jitter float64 // horizontal roughness of steep parts

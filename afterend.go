@@ -391,7 +391,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 		}
 		msgOf := map[uint16]uint32{}
 		front := map[uint16]bool{} // "!id": before every talk row, also scripted ones
-		var fresh []uint16          // "+id": a person who has no talk row at all
+		var fresh []uint16         // "+id": a person who has no talk row at all
 		for cs, text := range talks[folder] {
 			prio := strings.HasPrefix(cs, "!")
 			c, err := strconv.Atoi(strings.TrimLeft(cs, "!+"))
