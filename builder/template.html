@@ -817,7 +817,8 @@ cv.addEventListener('mousedown',e=>{
   }
   if(tool==='place'){
     snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:isFest(objType)?0:placeRot};
-    if(objType==='r:truhe'){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
+    if(objType==='r:truhe'||objType==='r:schalter'){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
+    if(objType.startsWith('r:sperre')){ const sw=city().objekte.filter(x=>x.typ==='r:schalter'); if(sw.length) o.schalter=sw[sw.length-1].merker; }
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
   }
   if(tool==='brunnen'){
@@ -1266,6 +1267,15 @@ function renderRight(){
     const k=KAT[o.typ];
     R.insertAdjacentHTML('beforeend',`<h3>${o.typ==='brunnen'?'Brunnen':esc(k?k.name:o.typ)}</h3>`);
     if(k) R.insertAdjacentHTML('beforeend',`<img src="${k.icon}" style="width:120px;display:block;margin:0 auto 6px">`);
+    if(o.typ.startsWith('r:sperre')){ // which switch opens it
+      const sw=c.objekte.map((x,i)=>({x,i})).filter(e=>e.x.typ==='r:schalter');
+      const rs=document.createElement('div'); rs.className='row'; rs.innerHTML=`<label>${T('Schalter')}</label>`;
+      const ss=document.createElement('select'); ss.style.flex='1'; ss.innerHTML=`<option value="0">${T('keiner (bleibt stehen)')}</option>`+sw.map((e,k)=>`<option value="${e.x.merker}">${T('Schalter')} ${k+1} (${Math.round(e.x.x)}, ${Math.round(e.x.z)})</option>`).join('');
+      ss.value=String(o.schalter||0); ss.onchange=()=>{ snapshot(); const v=+ss.value; if(v) o.schalter=v; else delete o.schalter; changed(); draw(); };
+      rs.appendChild(ss); R.appendChild(rs);
+      R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Sobald der Schalter umgelegt ist, verschwindet die Sperre – auch später, wenn man wiederkommt.')+'</p>');
+    }
+    if(o.typ==='r:schalter') R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Mit A umlegen. Wähle bei einer Sperre diesen Schalter, damit sie verschwindet.')+'</p>');
     if(o.typ==='r:truhe'){ // what the chest holds
       const ri=document.createElement('div'); ri.className='row'; ri.innerHTML=`<label>${T('Inhalt')}</label>`;
       const is=document.createElement('select'); is.style.flex='1'; is.innerHTML=`<option value="0">${T('kein Gegenstand')}</option>`;

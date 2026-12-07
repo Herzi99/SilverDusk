@@ -183,6 +183,8 @@ type PlanObj struct {
 	Inhalt  int `json:"inhalt,omitempty"` // item number
 	Muenzen int `json:"muenzen,omitempty"`
 	Merker  int `json:"merker,omitempty"`
+	// a barrier (r:sperre_…): the switch flag that makes it go away
+	Schalter int `json:"schalter,omitempty"`
 }
 
 type PlanMark struct {
@@ -418,7 +420,7 @@ func LoadPlan(path string) (*Plan, error) {
 		return nil, errors.New("plan: grid size does not match")
 	}
 	for _, o := range p.Objekte {
-		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && (raetselOK(o.Typ[2:]) || o.Typ == "r:truhe")) {
+		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && (raetselOK(o.Typ[2:]) || o.Typ == "r:truhe" || o.Typ == "r:schalter" || sperreModels[o.Typ] != "")) {
 			return nil, fmt.Errorf("plan: unknown object %q", o.Typ)
 		}
 	}

@@ -987,6 +987,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if err := r.chestFigures(pl); err != nil {
 		return err
 	}
+	if err := r.switchObjects(pl); err != nil {
+		return err
+	}
 	pl.splitRaetsel()
 	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
 	F := s.Folder
@@ -1085,6 +1088,15 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 			return err
 		}
 		if ov, err = appendCode(ov, e, cbs, mp.start); err != nil {
+			return err
+		}
+	}
+	{
+		e, err := r.engine()
+		if err != nil {
+			return err
+		}
+		if ov, err = appendBarriers(ov, e, pl, pt.hcell); err != nil {
 			return err
 		}
 	}

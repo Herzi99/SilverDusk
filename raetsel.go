@@ -27,6 +27,8 @@ type PlanRaetsel struct {
 	// idx: its index in the map's object list (set by placePuzzles); the
 	// game addresses it as 40+idx in Psynergy events
 	idx int32
+	// gone: a barrier, moved away once this flag is set (schalter.go)
+	gone int
 }
 
 // raetselTypes: the object types offered, with their names in the builder.
@@ -41,9 +43,13 @@ var raetselTypes = []struct {
 
 // raetselSources: maps whose object of that type works the way it is used
 // here (the quarry took its pillars from goma_gake_3)
-var raetselSources = map[string]string{"rock_move": "goma_gake_3", "tuta_grow_4up": "tink"}
+var raetselSources = map[string]string{"rock_move": "goma_gake_3", "tuta_grow_4up": "tink",
+	"hr_ruin_swith": "hrpr_ruin_2", "hr_ruin_door": "hrpr_ruin_2"}
 
 func raetselOK(id string) bool {
+	if id == "hr_ruin_swith" || id == "hr_ruin_door" {
+		return true
+	}
 	for _, t := range raetselTypes {
 		if t.ID == id {
 			return true
@@ -167,10 +173,13 @@ func raetselKat() []katItem {
 	cols := map[string]color.RGBA{
 		"rock_move": {230, 150, 40, 255}, "rock_lift": {215, 205, 185, 255},
 		"crash_pillar": {120, 90, 50, 255}, "tuta_grow_4up": {70, 160, 60, 255},
-		"truhe": {200, 60, 40, 255},
+		"truhe": {200, 60, 40, 255}, "schalter": {60, 120, 220, 255},
+		"sperre_tor": {110, 110, 120, 255}, "sperre_fels": {150, 140, 120, 255},
 	}
 	var out []katItem
-	for _, t := range append(raetselTypes, struct{ ID, DE, EN string }{"truhe", "Truhe", "Chest"}) {
+	extra := []struct{ ID, DE, EN string }{{"truhe", "Truhe", "Chest"}, {"schalter", "Schalter", "Switch"},
+		{"sperre_tor", "Sperre: Tor", "Barrier: gate"}, {"sperre_fels", "Sperre: Felsbrocken", "Barrier: boulder"}}
+	for _, t := range append(append([]struct{ ID, DE, EN string }{}, raetselTypes...), extra...) {
 		png := raetselIcon(cols[t.ID])
 		out = append(out, katItem{ID: "r:" + t.ID, Name: t.DE, W: 1.6, D: 1.6,
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),

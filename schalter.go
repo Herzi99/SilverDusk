@@ -1,0 +1,121 @@
+package main
+
+// Switches and barriers in built areas. A switch (r:schalter) is the
+// Harapa ruins' switch object and an unseen person on it: talking to it
+// sets its flag once. A barrier (r:sperre_tor, r:sperre_fels) is an object
+// with collision; the area's per-frame routine moves it deep under the
+// ground while its switch's flag is set, the way Ayuthay's forest puts its
+// rocks back (object lookup 40+index, then the position setter).
+
+import (
+	"errors"
+	"fmt"
+	"math"
+)
+
+var sperreModels = map[string]string{"r:sperre_tor": "hr_ruin_door", "r:sperre_fels": "rock_lift"}
+
+const switchModel = "hr_ruin_swith"
+
+// switchObjects turns the plan's switches into a model and an unseen
+// person, and its barriers into models that go away with their flag.
+func (r *ROM) switchObjects(p *Plan) error {
+	var keep []PlanObj
+	for _, o := range p.Objekte {
+		switch {
+		case o.Typ == "r:schalter":
+			if o.Merker <= 0 || !missionFlagOK(o.Merker) {
+				return errors.New("Schalter ohne Merker (im Baukasten neu setzen)")
+			}
+			ch, err := r.chestChar() // its model draws only a shadow: unseen
+			if err != nil {
+				return err
+			}
+			done, click := "The switch has already been thrown.", "Click! Something moved somewhere."
+			if ML.Code == "BO5P" {
+				done, click = "Der Schalter ist schon umgelegt.", "Klick! Irgendwo hat sich etwas bewegt."
+			}
+			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: switchModel, X: o.X, Z: o.Z, Rot: o.Rot})
+			// the unseen person stands just in front of the switch 
+			rad := o.Rot * math.Pi / 180
+			fx, fz := o.X+1.9*math.Sin(rad), o.Z-1.9*math.Cos(rad)
+			p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: fx, Z: fz, Dir: o.Rot,
+				Varianten: []FigVariante{
+					{Flag: o.Merker, Gesetzt: true, Text: done},
+					{Flag: o.Merker, Gesetzt: false, Text: click, Danach: []mOp{{Kind: "flag", A: o.Merker}}},
+				}})
+		case sperreModels[o.Typ] != "":
+			if o.Schalter > 0 && !missionFlagOK(o.Schalter) {
+				return fmt.Errorf("Sperre: unbekannter Schalter %#x", o.Schalter)
+			}
+			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: sperreModels[o.Typ], X: o.X, Z: o.Z, Rot: o.Rot, gone: o.Schalter})
+		default:
+			keep = append(keep, o)
+		}
+	}
+	p.Objekte = keep
+	return nil
+}
+
+// barrierAddrs: object lookup (40+index -> object) and position setter
+// ((object+0x5c, x, y, z) in fx32).
+func barrierAddrs() (lookup, setPos uint32) {
+	if ML.Code == "BO5E" {
+		return 0x214639c, 0x2111428
+	}
+	return 0x2146468, 0x21114e8
+}
+
+// appendBarriers wraps the area's per-frame routine: every barrier whose
+// switch flag is set goes 40 units under the ground.
+func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
+	var bs []PlanRaetsel
+	for _, r := range pl.Raetsel {
+		if r.gone > 0 {
+			bs = append(bs, r)
+		}
+	}
+	if len(bs) == 0 {
+		return ov, nil
+	}
+	for len(ov)%4 != 0 {
+		ov = append(ov, 0)
+	}
+	orig := le.Uint32(ov[tmplFrameSlot:])
+	if orig < 0x2000000 || orig >= 0x2400000 {
+		return nil, errors.New("Sperre: Bildroutine des Gebiets nicht gefunden")
+	}
+	lookup, setPos := barrierAddrs()
+	at := ML.FieldBase + uint32(len(ov))
+	a := &armAsm{base: at}
+	a.w(0xE92D401F) // push {r0-r4, lr}
+	a.bl(orig)
+	a.w(0xE1A04000) // mov r4, r0
+	for _, b := range bs {
+		a.ldr(0, uint32(b.gone))
+		a.bl(e.FlagGet)
+		a.w(0xE3500000) // cmp r0, #0
+		skip := a.branch(condEQ)
+		a.w(0xE3A00028 + uint32(b.idx)) // mov r0, #40+idx
+		a.bl(lookup)
+		a.w(0xE3500000) // cmp r0, #0
+		skip2 := a.branch(condEQ)
+		a.w(0xE280005C) // add r0, r0, #0x5c
+		a.ldr(1, uint32(int32(b.X*4096)))
+		a.ldr(2, uint32(int32((ground(b.X, b.Z)-40)*4096)))
+		a.ldr(3, uint32(int32(b.Z*4096)))
+		a.bl(setPos)
+		a.here(skip)
+		a.here(skip2)
+	}
+	a.w(0xE1A00004) // mov r0, r4
+	a.w(0xE28DD010) // add sp, sp, #16
+	a.w(0xE8BD8010) // pop {r4, pc}
+	c, err := a.bytes()
+	if err != nil {
+		return nil, err
+	}
+	ov = append(ov, c...)
+	le.PutUint32(ov[tmplFrameSlot:], at)
+	return ov, nil
+}
