@@ -139,16 +139,36 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 	if !wmTileOK(k.X, k.Z) {
 		return fmt.Errorf("Kachel %d,%d liegt nicht im Raster", k.X, k.Z)
 	}
+	ox, oz := wmTileOrigin(k.X, k.Z)
+	f, err := r.wmTileFile(k, ox, oz)
+	if err != nil {
+		return err
+	}
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	files := narcFiles(raw)
+	ti := wmMember(k.X, k.Z)
+	if ti >= len(files) {
+		return fmt.Errorf("Kachel %d,%d liegt außerhalb der alten Karte, aber das Raster ist nicht erweitert", k.X, k.Z)
+	}
+	files[ti] = f
+	r.SetFile(wfid, narcBuild(raw, files))
+	return nil
+}
+
+// wmTileFile builds the archive file of a painted tile, its collision moved
+// to (ox, oz).
+func (r *ROM) wmTileFile(k WeltKachel, ox, oz float64) ([]byte, error) {
 	if len(k.Felder) != kachelN {
-		return fmt.Errorf("Kachel %d,%d: %d Zeilen statt %d", k.X, k.Z, len(k.Felder), kachelN)
+		return nil, fmt.Errorf("Kachel %d,%d: %d Zeilen statt %d", k.X, k.Z, len(k.Felder), kachelN)
 	}
 	inner, err := wmTileFiles(r, wmSeaTile)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	m, err := wmTileModel(r, wmSeaTile)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	a := &App{rom: r, tileModel: m, tileCol: &ColFile{triSize: 52}}
 	// heights at the vertices (cell corners): mean of the four cells around,
@@ -182,20 +202,9 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 		b := Hc(i, j+1)*(1-u) + Hc(i+1, j+1)*u
 		return a*(1-v) + b*v
 	}
-	shoal := 5
+	// shallows (',') are only a shallower sea floor: the borrowed shoal
+	// texture came out grey and opaque over the sea (no overlay any more)
 	var extra []extraTri
-	for j := 0; j < kachelN; j++ {
-		for i := 0; i < kachelN; i++ {
-			if k.cell(i, j) != ',' {
-				continue
-			}
-			x0, z0 := -24+float64(i)*kachelCell, -24+float64(j)*kachelCell
-			x1, z1 := x0+kachelCell, z0+kachelCell
-			y := 0.04
-			A, B, C, D := Vec{x0, y, z0}, Vec{x1, y, z0}, Vec{x1, y, z1}, Vec{x0, y, z1}
-			extra = append(extra, extraTri{V: [3]Vec{A, B, C}, Tex: shoal, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: shoal, Up: true})
-		}
-	}
 	spec := terrSpec{
 		X0: -24, Z0: -24, X1: 24, Z1: 24, Step: 1,
 		H:     H,
@@ -230,15 +239,14 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 		},
 	}
 	if _, err := a.buildTerrain("", spec); err != nil {
-		return err
+		return nil, err
 	}
 	col, err := k.collision(a.tileCol)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	ox, oz := wmTileOrigin(k.X, k.Z)
 	if col, err = moveWMCol(col, ox, oz); err != nil {
-		return err
+		return nil, err
 	}
 	for i, f := range inner {
 		switch {
@@ -248,20 +256,12 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 			inner[i] = m.file
 		}
 	}
-	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
-	raw := r.File(wfid)
-	files := narcFiles(raw)
-	tmpl := files[wmSeaTile]
+	raw := r.File(r.ByName["mapdata/wldmap/worldmap.narc"])
+	tmpl := narcFiles(raw)[wmSeaTile]
 	if len(tmpl) > 0 && tmpl[0] == 0x40 {
 		tmpl, _ = lz40Decode(tmpl)
 	}
-	ti := wmMember(k.X, k.Z)
-	if ti >= len(files) {
-		return fmt.Errorf("Kachel %d,%d liegt außerhalb der alten Karte, aber das Raster ist nicht erweitert", k.X, k.Z)
-	}
-	files[ti] = lz40Encode(narcBuild(tmpl, inner))
-	r.SetFile(wfid, narcBuild(raw, files))
-	return nil
+	return lz40Encode(narcBuild(tmpl, inner)), nil
 }
 
 // collision: walkable land from the terrain (type 2), the sea as type 7 at

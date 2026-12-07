@@ -17,13 +17,14 @@ package main
 // the origin). The loaders call a routine in overlay 3 that turns the new
 // column back into the old one (so the swaps still match) and gives the new
 // columns members behind all of the archive's files. Each new tile starts
-// as ice (a copy of tile (15, 0)).
+// as open sea (one shared tile, the edge of the world).
 
 import (
 	"bytes"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 const (
@@ -95,7 +96,7 @@ func (pr *Projekt) needWideGrid() bool {
 	return false
 }
 
-// widenWMArchive appends the new columns to worldmap.narc (ice tiles).
+// widenWMArchive appends the new columns to worldmap.narc (open sea).
 func (r *ROM) widenWMArchive() error {
 	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
 	raw := r.File(wfid)
@@ -103,7 +104,16 @@ func (r *ROM) widenWMArchive() error {
 	if len(files) != wmBaseMembers || len(names) != len(files) {
 		return fmt.Errorf("worldmap.narc hat %d Dateien statt %d", len(files), wmBaseMembers)
 	}
-	ice := files[15*wmGridZ]
+	// the new tiles all share one tile of open sea; its collision lies far
+	// outside the world, so they are the world's edge (the ship stops there)
+	var sea WeltKachel
+	for j := 0; j < kachelN; j++ {
+		sea.Felder = append(sea.Felder, strings.Repeat("~", kachelN))
+	}
+	filler, err := r.wmTileFile(sea, -20000, -20000)
+	if err != nil {
+		return err
+	}
 	var nn []string
 	var ff [][]byte
 	for i, t := range wmNewTiles() {
@@ -111,13 +121,13 @@ func (r *ROM) widenWMArchive() error {
 			return errors.New("Weltkarte: Kachelreihenfolge stimmt nicht")
 		}
 		nn = append(nn, fmt.Sprintf("wm%02dx_%02dz.bin", t[0], t[1]))
-		ff = append(ff, ice)
+		ff = append(ff, filler)
 	}
 	names = append(append(append([]string{}, names[:wmNewFirst]...), nn...), names[wmNewFirst:]...)
 	files = append(append(append([][]byte{}, files[:wmNewFirst]...), ff...), files[wmNewFirst:]...)
 	r.SetFile(wfid, narcBuildNamed(names, files))
-	// the new tiles all share the one ice tile (the archive stores it once);
-	// tiles the project paints get their own files later
+	// (the archive stores the shared tile once); tiles the project paints
+	// get their own files later
 	return nil
 }
 
