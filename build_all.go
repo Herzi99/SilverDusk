@@ -984,6 +984,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 
 // buildTown builds one town of a project into a slot.
 func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
+	if err := r.chestFigures(pl); err != nil {
+		return err
+	}
 	pl.splitRaetsel()
 	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
 	F := s.Folder

@@ -36,6 +36,7 @@ type ROM struct {
 	seaArrs       []seaArr
 	newOvls       []newOvl
 	townTexts     []string // what people in Baukasten towns say (one shared text file)
+	chestCharNr   int      // the character with the chest model (truhe.go), once used
 	missions      []Mission
 	ddOrte        []DDOrt             // additions to Dark Dawn's own places
 	townDoors     []townDoor          // doors of built towns (tueren.go)

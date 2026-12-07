@@ -56,6 +56,15 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 	}
 	minY := map[string]float64{}
 	for _, r := range pl.Raetsel {
+		if r.Typ == chestModel {
+			if _, done := minY[r.Typ]; !done {
+				if _, err := a.importNarcModel(folder, "flmodel/"+chestModel+".narc", chestModel); err != nil {
+					return fmt.Errorf("Truhe: %w", err)
+				}
+				minY[r.Typ] = 0 // its origin is its bottom
+			}
+			continue
+		}
 		if !raetselOK(r.Typ) {
 			return fmt.Errorf("Rätsel: unbekanntes Objekt %q", r.Typ)
 		}
@@ -107,8 +116,12 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 		}
 	}
 	for _, r := range pl.Raetsel {
+		// the record holds rotations about x, y, z at 0x20, 0x24, 0x28
+		// (65536 = 360°); the turn on the ground is the one about y
+		rr := append([]byte(nil), raw...)
+		le.PutUint32(rr[0x24:], uint32(int32(math.Round(r.Rot*65536/360)))&0xFFFF)
 		f.Recs = append(f.Recs, InstRec{Kind: kindOf[r.Typ], Index: idx, Flag: 1,
-			X: r.X, Y: ground(r.X, r.Z) - minY[r.Typ], Z: r.Z, SX: 1, SY: 1, SZ: 1, RotY: r.Rot, Raw: raw})
+			X: r.X, Y: ground(r.X, r.Z) - minY[r.Typ], Z: r.Z, SX: 1, SY: 1, SZ: 1, Raw: rr})
 		idx++
 	}
 	a.rom.storePlain(fid, f.Build(), comp)
@@ -141,9 +154,10 @@ func raetselKat() []katItem {
 	cols := map[string]color.RGBA{
 		"rock_move": {230, 150, 40, 255}, "rock_lift": {215, 205, 185, 255},
 		"crash_pillar": {120, 90, 50, 255}, "tuta_grow_4up": {70, 160, 60, 255},
+		"truhe": {200, 60, 40, 255},
 	}
 	var out []katItem
-	for _, t := range raetselTypes {
+	for _, t := range append(raetselTypes, struct{ ID, DE, EN string }{"truhe", "Truhe", "Chest"}) {
 		png := raetselIcon(cols[t.ID])
 		out = append(out, katItem{ID: "r:" + t.ID, Name: t.DE, W: 1.6, D: 1.6,
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),

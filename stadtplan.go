@@ -178,6 +178,11 @@ type PlanObj struct {
 	Wand string  `json:"wand,omitempty"` // "#rrggbb" or ""
 	Dach string  `json:"dach,omitempty"`
 	R    float64 `json:"r,omitempty"` // fountain radius
+	// a chest (r:truhe): what is in it, and its story flag (given once by
+	// the builder, so save games stay right)
+	Inhalt  int `json:"inhalt,omitempty"` // item number
+	Muenzen int `json:"muenzen,omitempty"`
+	Merker  int `json:"merker,omitempty"`
 }
 
 type PlanMark struct {
@@ -413,7 +418,7 @@ func LoadPlan(path string) (*Plan, error) {
 		return nil, errors.New("plan: grid size does not match")
 	}
 	for _, o := range p.Objekte {
-		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && raetselOK(o.Typ[2:])) {
+		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && (raetselOK(o.Typ[2:]) || o.Typ == "r:truhe")) {
 			return nil, fmt.Errorf("plan: unknown object %q", o.Typ)
 		}
 	}

@@ -817,6 +817,7 @@ cv.addEventListener('mousedown',e=>{
   }
   if(tool==='place'){
     snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:isFest(objType)?0:placeRot};
+    if(objType==='r:truhe'){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
   }
   if(tool==='brunnen'){
@@ -1254,6 +1255,17 @@ function renderRight(){
     const k=KAT[o.typ];
     R.insertAdjacentHTML('beforeend',`<h3>${o.typ==='brunnen'?'Brunnen':esc(k?k.name:o.typ)}</h3>`);
     if(k) R.insertAdjacentHTML('beforeend',`<img src="${k.icon}" style="width:120px;display:block;margin:0 auto 6px">`);
+    if(o.typ==='r:truhe'){ // what the chest holds
+      const ri=document.createElement('div'); ri.className='row'; ri.innerHTML=`<label>${T('Inhalt')}</label>`;
+      const is=document.createElement('select'); is.style.flex='1'; is.innerHTML=`<option value="0">${T('kein Gegenstand')}</option>`;
+      for(const x of (GEGNER.items||[]).slice().sort((a,b)=>itemName(a).localeCompare(itemName(b)))){ const op=document.createElement('option'); op.value=x.id; op.textContent=itemName(x); is.appendChild(op); }
+      is.value=String(o.inhalt||0); is.onchange=()=>{ snapshot(); const v=+is.value; if(v) o.inhalt=v; else delete o.inhalt; changed(); };
+      ri.appendChild(is); R.appendChild(ri);
+      const rm=document.createElement('div'); rm.className='row'; rm.innerHTML=`<label>${T('Münzen')}</label><input type="number" min="0" max="9999" value="${o.muenzen||0}" style="flex:1">`;
+      const mi=rm.querySelector('input'); mi.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(9999,+mi.value||0)); if(v) o.muenzen=v; else delete o.muenzen; changed(); };
+      R.appendChild(rm);
+      R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Mit A öffnen: man bekommt den Inhalt einmal, danach ist die Truhe leer.')+'</p>');
+    }
     if(o.typ!=='brunnen'&&isFest(o.typ)) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(FEST_HINT))+'</p>');
     if(o.typ!=='brunnen'&&!isFest(o.typ)){
       const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${o.rot||0}" style="flex:1"><span>${o.rot||0}°</span>`;
