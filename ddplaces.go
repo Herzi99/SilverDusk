@@ -933,14 +933,24 @@ type DDOrt struct {
 func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 	a := &App{rom: r, buildUndo: map[string][]buildSnapshot{}}
 	done := map[string]bool{}
-	for _, o := range r.ddOrte {
+	for i := range r.ddOrte {
+		o := &r.ddOrte[i]
+		// chests and puzzle objects: into the map's object list (the
+		// chests' figures join the place's people, built with the missions)
+		pp := &Plan{Objekte: o.Objekte}
+		if err := r.chestFigures(pp); err != nil {
+			return fmt.Errorf("%s: %w", o.Ort, err)
+		}
+		pp.splitRaetsel()
+		o.Objekte = pp.Objekte
+		o.Figuren = append(o.Figuren, pp.Figuren...)
 		var objs []PlanObj
 		for _, ob := range o.Objekte {
 			if ob.Typ != "brunnen" {
 				objs = append(objs, ob)
 			}
 		}
-		if len(objs) == 0 {
+		if len(objs) == 0 && len(pp.Raetsel) == 0 {
 			continue
 		}
 		area, err := strconv.Atoi(strings.TrimPrefix(o.Ort, ddPrefix))
@@ -963,13 +973,18 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			y, _, _ := floorAt(col, x, math.NaN(), z)
 			return y
 		}
-		if err := a.pasteProps(folder, objProps(objs, floor)); err != nil {
+		if len(objs) > 0 {
+			if err := a.pasteProps(folder, objProps(objs, floor)); err != nil {
+				return fmt.Errorf("%s: %w", folder, err)
+			}
+		}
+		if err := a.placePuzzles(folder, pp, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
 		}
 		if err := a.fitModelBox(folder); err != nil {
 			return err
 		}
-		logf("  %s: %d Gebäude und Gegenstände", folder, len(objs))
+		logf("  %s: %d Gebäude und Gegenstände, %d Truhen und Rätsel-Objekte", folder, len(objs), len(pp.Raetsel))
 	}
 	return nil
 }
