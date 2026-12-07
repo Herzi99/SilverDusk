@@ -136,7 +136,7 @@ func localCell(x, z float64) (int, int) {
 
 // buildWMTile builds tile (k.X, k.Z) from the plan.
 func (r *ROM) buildWMTile(k WeltKachel) error {
-	if k.X < 0 || k.X >= wmGridX || k.Z < 0 || k.Z >= wmGridZ {
+	if !wmColumnOK(k.X) || k.Z < 0 || k.Z >= wmGridZ {
 		return fmt.Errorf("Kachel %d,%d liegt nicht im Raster", k.X, k.Z)
 	}
 	if len(k.Felder) != kachelN {
@@ -246,7 +246,11 @@ func (r *ROM) buildWMTile(k WeltKachel) error {
 	if len(tmpl) > 0 && tmpl[0] == 0x40 {
 		tmpl, _ = lz40Decode(tmpl)
 	}
-	files[k.X*wmGridZ+k.Z] = lz40Encode(narcBuild(tmpl, inner))
+	ti := wmMember(k.X, k.Z)
+	if ti >= len(files) {
+		return fmt.Errorf("Kachel %d,%d liegt außerhalb der alten Karte, aber das Raster ist nicht erweitert", k.X, k.Z)
+	}
+	files[ti] = lz40Encode(narcBuild(tmpl, inner))
 	r.SetFile(wfid, narcBuild(raw, files))
 	return nil
 }

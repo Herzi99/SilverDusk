@@ -1043,7 +1043,7 @@ const EN = {
 "Anlegestelle: klicke auf den Strand einer Insel (Esc = Abbruch)":"Landing: click on the beach of an island (Esc = cancel)",
 "Hier ist keine freie Kachel – die gelb umrandeten sind frei":"No free tile here – the ones with a yellow outline are free",
 "Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.":"Islands are reached by ship through a passage (⛵) from the old sea, or directly when the tile borders the navigable sea. To set foot on an island it needs a landing (⚓) or a place (★) leading into a town with a harbour.",
-"Insel vorschlagen":"Suggest an island","Alles Meer":"All sea","Kachel löschen":"Delete tile",
+"Insel vorschlagen":"Suggest an island","Links und rechts der alten Karte gibt es je vier neue Spalten mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.":"Left and right of the old map there are four new columns of free tiles each; the game widens its map accordingly.","Alles Meer":"All sea","Kachel löschen":"Delete tile",
 "Fährt das Schiff in eines der beiden Enden, wird abgeblendet und es kommt am anderen Ende heraus, mit dem Bug zum offenen Meer. Beide Enden müssen auf befahrbarem Meer liegen, mit freiem Wasser daneben; ziehe sie mit der Maus an die richtige Stelle.":"When the ship sails into one end, the screen fades and it comes out at the other end, bow to the open sea. Both ends must lie on navigable sea with open water next to them; drag them to the right spot with the mouse.",
 "Setze sie auf begehbares Land direkt am Wasser. Das Schiff legt davor an, und die Gruppe geht hier an Land. Wer zum Wasser zurückläuft, ist wieder an Bord.":"Put it on walkable land right at the water. The ship lands in front of it and the party goes ashore here. Walking back to the water brings them aboard again.",
 
@@ -2557,6 +2557,8 @@ function drawWorld(){
     ctx.strokeStyle=bad?'#e8794c':(ghost?'#d8b07088':'#c8964a'); ctx.lineWidth=Math.max(3,2*BR_HALF*wview.s*0.75); ctx.stroke();
     for(const [x,z] of [[ax,az],[bx,bz]]){ ctx.fillStyle=isSel?'#fff':'#c8964a'; ctx.strokeStyle='#000'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(WX(x),WY(z),isSel?6:4,0,7); ctx.fill(); ctx.stroke(); }
     if(isSel||ghost){ ctx.font='bold 12px system-ui'; ctx.fillStyle='#fff'; ctx.strokeStyle='#000c'; ctx.lineWidth=3; const t=L.toFixed(1)+(bad?' ⚠':''); ctx.strokeText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); ctx.fillText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); } };
+  // the columns a wider grid adds (west and east of the old map)
+  if(tileMode||showGrid||kacheln().some(k=>k.x<0||k.x>=16)){ ctx.fillStyle='#16324f'; for(const x0 of [-576,384]) ctx.fillRect(WX(x0),WY(-288),192*1.5*wview.s,576*1.5*wview.s); }
   // new tiles: their cells over the map
   kacheln().forEach((k,ki)=>{ const x0=k.x*48-384, z0=k.z*48-288;
     for(let j=0;j<KN;j++) for(let i=0;i<KN;i++){ const c=k.felder[j][i]; ctx.fillStyle=TILECOL[c]||'#f0f';
@@ -2565,7 +2567,7 @@ function drawWorld(){
       if(c!=='~'&&c!==','&&wview.s>1.5){ const lv=+k.hoehe[j][i]||0; if(lv>1){ ctx.fillStyle=`rgba(255,255,255,${Math.min(0.45,(lv-1)*0.09)})`; ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5); } } }
     ctx.strokeStyle=wsel&&wsel.kachel===ki?'#fff':'#ffffff66'; ctx.lineWidth=wsel&&wsel.kachel===ki?2:1; ctx.strokeRect(WX(x0),WY(z0),48*1.5*wview.s,48*1.5*wview.s); });
   if(tileMode||showGrid){ ctx.lineWidth=1;
-    for(let tx=0;tx<16;tx++) for(let tz=0;tz<12;tz++){ const free=tileFree(tx,tz); ctx.strokeStyle=free?'#ffd56acc':'#ffffff22'; ctx.setLineDash(free?[4,3]:[]);
+    for(let tx=-4;tx<20;tx++) for(let tz=0;tz<12;tz++){ const free=tileFree(tx,tz); ctx.strokeStyle=free?'#ffd56acc':'#ffffff22'; ctx.setLineDash(free?[4,3]:[]);
       ctx.strokeRect(WX(tx*48-384)+1,WY(tz*48-288)+1,48*1.5*wview.s-2,48*1.5*wview.s-2); }
     ctx.setLineDash([]); }
   // transitions and landing places
@@ -2598,7 +2600,7 @@ function worldDown(e,px,py){
   if(e.button!==0||e.altKey){ wpan={px,py,x:wview.x,y:wview.y}; return; }
   if(tileMode){ const x=UX(px), z=UZ(py); const [tx,tz]=tileAt(x,z);
     let ki=kacheln().findIndex(k=>k.x===tx&&k.z===tz);
-    if(ki<0){ if(tx<0||tz<0||tx>=16||tz>=12||!tileFree(tx,tz)){ toast(T('Hier ist keine freie Kachel – die gelb umrandeten sind frei')); return; }
+    if(ki<0){ if(tx<-4||tz<0||tx>=20||tz>=12||!tileFree(tx,tz)){ toast(T('Hier ist keine freie Kachel – die gelb umrandeten sind frei')); return; }
       snapshot(); kacheln().push(newKachel(tx,tz)); ki=kacheln().length-1; changed(); }
     else snapshot();
     wsel={kachel:ki}; const k=kacheln()[ki];
@@ -2652,7 +2654,7 @@ function renderWorldLeft(L){
     hr.querySelector('input').oninput=e=>{ wBrush.h=+e.target.value; hr.querySelector('span').textContent=wBrush.h; }; L.appendChild(hr);
     const sr=document.createElement('div'); sr.className='row'; sr.innerHTML=`<label>${T('Pinsel')}</label><input type="range" min="1" max="4" step="1" value="${wBrush.size}" style="flex:1"><span>${wBrush.size}</span>`;
     sr.querySelector('input').oninput=e=>{ wBrush.size=+e.target.value; sr.querySelector('span').textContent=wBrush.size; }; L.appendChild(sr);
-    L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Eine Kachel ist 48 × 48 groß, ein Feld 2 × 2. Die Höhe gilt für Gras, Wald und Fels. Fels ist nicht begehbar. Zoome mit dem Mausrad hinein zum Malen.')+'</p>');
+    L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Eine Kachel ist 48 × 48 groß, ein Feld 2 × 2. Die Höhe gilt für Gras, Wald und Fels. Fels ist nicht begehbar. Zoome mit dem Mausrad hinein zum Malen.')+' '+T('Links und rechts der alten Karte gibt es je vier neue Spalten mit freien Kacheln; das Spiel erweitert seine Karte dann entsprechend.')+'</p>');
   }
   if(kacheln().length||uebergaenge().length||landestellen().length){ L.insertAdjacentHTML('beforeend','<h3>'+T('Neue Weltkarte')+'</h3>'); const kl=document.createElement('div'); kl.className='list';
     const go=(x,z)=>{ wview.x+=viewEl.clientWidth/2-WX(x); wview.y+=viewEl.clientHeight/2-WY(z); };

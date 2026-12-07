@@ -233,6 +233,8 @@ func (a *armAsm) bytes() ([]byte, error) {
 const (
 	condEQ = 0x0
 	condNE = 0x1
+	condGE = 0xA
+	condLT = 0xB
 	condAL = 0xE
 )
 

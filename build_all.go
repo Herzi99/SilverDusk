@@ -847,6 +847,11 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := pr.resolve(); err != nil {
 			return nil, err
 		}
+		if pr.needWideGrid() {
+			if err := step("Weltkarte: Raster nach Westen und Osten erweitern", r.widenWMArchive); err != nil {
+				return nil, err
+			}
+		}
 		if len(pr.Welt.Kacheln) > 0 {
 			if err := step("Weltkarte: neue Kacheln", func() error {
 				for _, k := range pr.Welt.Kacheln {
@@ -930,6 +935,11 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		}
 		if pr.HauptfigurNachEnde && pr.Hauptfigur == "" {
 			pr.Hauptfigur = "nachEnde"
+		}
+		if pr.needWideGrid() {
+			if err := step("Weltkarte: größeres Raster im Spiel", r.widenWMCode); err != nil {
+				return nil, err
+			}
 		}
 		// after everything that rebuilds area overlays or the world map
 		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {

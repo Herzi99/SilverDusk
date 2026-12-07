@@ -8,6 +8,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"math"
 )
 
@@ -96,7 +97,10 @@ func copyWMTile(r *ROM, sx, sz, tx, tz int) error {
 	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
 	raw := r.File(wfid)
 	files := narcFiles(raw)
-	si, ti := sx*wmGridZ+sz, tx*wmGridZ+tz
+	si, ti := wmMember(sx, sz), wmMember(tx, tz)
+	if ti >= len(files) {
+		return fmt.Errorf("Kachel %d,%d gibt es nicht (Raster nicht erweitert)", tx, tz)
+	}
 	t := files[si]
 	comp := len(t) > 0 && t[0] == 0x40
 	if comp {
@@ -140,7 +144,8 @@ func freeTiles(r *ROM) [][2]int {
 	}
 	var out [][2]int
 	for _, c := range cols {
-		if c.idx >= wmGridX*wmGridZ {
+		var x, z int
+		if _, err := fmt.Sscanf(c.name, "wm%dx_%dz.bin", &x, &z); err != nil || x >= 50 {
 			continue
 		}
 		n := int(le.Uint32(c.data))
@@ -154,7 +159,27 @@ func freeTiles(r *ROM) [][2]int {
 			}
 		}
 		if (ice == n && n > 0) || (sea == n && n > 0 && n <= 12) {
-			out = append(out, [2]int{c.idx / wmGridZ, c.idx % wmGridZ})
+			out = append(out, [2]int{x, z})
+		}
+	}
+	return out
+}
+
+// freeTilesWide: the free tiles plus the columns a wider grid adds.
+func freeTilesWide(r *ROM) [][2]int {
+	out := freeTiles(r)
+	seen := map[[2]int]bool{}
+	for _, t := range out {
+		seen[t] = true
+	}
+	for x := -wmExtra; x < wmGridX+wmExtra; x++ {
+		if x >= 0 && x < wmGridX {
+			continue
+		}
+		for z := 0; z < wmGridZ; z++ {
+			if !seen[[2]int{x, z}] {
+				out = append(out, [2]int{x, z})
+			}
 		}
 	}
 	return out
