@@ -32,7 +32,11 @@ type terrSpec struct {
 	Warp func(x, z float64, p Vec) Vec
 	H    func(x, z float64) float64
 	// Tex picks the texture (index into Texs) for a triangle.
-	Tex  func(c Vec, n Vec) int
+	Tex func(c Vec, n Vec) int
+	// TexAt, if set, picks it from the triangle's undisturbed grid corners
+	// (cell centres) instead: lets the caller keep texture borders on the
+	// cell borders (overlays in Extra) instead of zigzags across cells
+	TexAt func(g [3]Vec, c Vec, n Vec) int
 	Texs []terrTex
 	// Walk tells walkable triangles; they become the collision floor.
 	Walk   func(c Vec, n Vec) bool
@@ -276,7 +280,12 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 				return
 			}
 		}
-		k := s.Tex(cen, n)
+		k := -1
+		if s.TexAt != nil {
+			k = s.TexAt(g, cen, n)
+		} else {
+			k = s.Tex(cen, n)
+		}
 		put(t, n, k, [3]uint32{col(ids[0][0], ids[0][1]), col(ids[1][0], ids[1][1]), col(ids[2][0], ids[2][1])})
 		ntri++
 		cellBlocked := func(i, j int) bool {
@@ -339,6 +348,19 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		c := Vec{s.X0 + (float64(i)+0.5)*s.Step, hs[j][i], s.Z0 + (float64(j)+0.5)*s.Step}
 		if s.Hole != nil && s.Hole(c.X, c.Z) {
 			return -1
+		}
+		if s.TexAt != nil {
+			// both triangles of the cell must agree
+			p := func(ii, jj int) Vec {
+				return Vec{s.X0 + float64(ii)*s.Step, hs[jj][ii], s.Z0 + float64(jj)*s.Step}
+			}
+			up := Vec{0, 1, 0}
+			a := s.TexAt([3]Vec{p(i, j), p(i+1, j+1), p(i+1, j)}, c, up)
+			b := s.TexAt([3]Vec{p(i, j), p(i, j+1), p(i+1, j+1)}, c, up)
+			if a != b {
+				return -1
+			}
+			return a
 		}
 		return s.Tex(c, Vec{0, 1, 0})
 	}

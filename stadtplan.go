@@ -439,7 +439,8 @@ func (p *Plan) heights() [][]float64 {
 			case gMauer:
 				hs[j][i] = base + 2.5
 			case gKanal:
-				hs[j][i] = base - 0.75
+				// shallow: a canal, not a row of pits between the bridges
+				hs[j][i] = base - 0.3
 			default:
 				hs[j][i] = base
 			}
@@ -767,6 +768,85 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			}
 			return [3]float64{sh, sh, sh}
 		},
+	}
+	// Ground by cells: a triangle between cells of different ground takes
+	// the lowest of them; the cells of a higher ground at such a border get
+	// a flat overlay exactly on the cell (straight borders, no zigzag)
+	prio := map[int]int{tSand: 0, tGround: 1, tEarth: 2, tPlank: 3, tPave: 4}
+	cellTexOf := func(g byte) (int, bool) {
+		switch g {
+		case gPflast:
+			return tPave, true
+		case gBoden:
+			return tGround, true
+		case gErde:
+			return tEarth, true
+		case gSteg:
+			return tPlank, true
+		case gSand:
+			return tSand, true
+		}
+		return 0, false
+	}
+	spec.TexAt = func(g [3]Vec, c, n Vec) int {
+		k := spec.Tex(c, n)
+		if _, ok := prio[k]; !ok || n.Y < 0.7 {
+			return k
+		}
+		best := -1
+		ramp := false
+		for _, v := range g {
+			if t.isRamp(v.X, v.Z) {
+				ramp = true
+			}
+		}
+		for _, v := range g {
+			if _, _, ok := t.fountain(v.X, v.Z); ok {
+				return k
+			}
+			vt, ok := cellTexOf(t.ground(v.X, v.Z))
+			if !ok {
+				return k
+			}
+			// flat: the lowest ground (the higher one is laid on as an
+			// overlay); slopes get no overlay: the highest one (a path
+			// keeps going up a ramp)
+			if best < 0 || (!ramp && prio[vt] < prio[best]) || (ramp && prio[vt] > prio[best]) {
+				best = vt
+			}
+		}
+		if best < 0 {
+			return k
+		}
+		return best
+	}
+	for j := 0; j < p.H; j++ {
+		for i := 0; i < p.W; i++ {
+			x, z := float64(p.X0+i), float64(p.Z0+j)
+			cx, cz := x+0.5, z+0.5
+			ct, ok := cellTexOf(t.ground(cx, cz))
+			if !ok || prio[ct] == 0 || t.isRamp(cx, cz) || t.blocked(cx, cz) {
+				continue
+			}
+			if _, _, f := t.fountain(cx, cz); f {
+				continue
+			}
+			low := false
+			for dj := -1; dj <= 1; dj++ {
+				for di := -1; di <= 1; di++ {
+					nt, ok := cellTexOf(t.ground(cx+float64(di), cz+float64(dj)))
+					if !ok || prio[nt] < prio[ct] || t.isRamp(cx+float64(di), cz+float64(dj)) {
+						low = true
+					}
+				}
+			}
+			if !low {
+				continue
+			}
+			y := t.hcell(cx, cz) + 0.02
+			A, B, C, D := Vec{x, y, z}, Vec{x + 1, y, z}, Vec{x + 1, y, z + 1}, Vec{x, y, z + 1}
+			spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: ct, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: ct, Up: true})
+		}
 	}
 	ground := map[string]int{"p": tPave, "e": tEarth, "g": tGround, "h": tPlank, ".": tSand}
 	// paths and squares leave out water, walls and fountains under them

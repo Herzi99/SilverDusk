@@ -838,6 +838,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Weltkarte: neue Orte", func() error { return pr.addNewPlaces(r, logf) }); err != nil {
 			return nil, err
 		}
+		pr.harborExits(r) // before the towns are built: their way back onto the ship
 		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
 			return nil, err
 		}
@@ -892,7 +893,10 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			for _, s := range l {
 				logf("  %s", s)
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			return pr.applyHarbors(r, logf)
 		}); err != nil {
 			return nil, err
 		}

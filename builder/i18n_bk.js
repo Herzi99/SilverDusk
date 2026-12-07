@@ -463,7 +463,7 @@ const ENP = [
  [/^(.*) steht teilweise im Wasser$/,'$1 stands partly in water'],
  [/^(.*) steht über einer Kante \(Höhenstufe\)$/,'$1 stands over a step (height level)'],
  [/^(.*) und (.*) überlappen$/,'$1 and $2 overlap'],
- [/^Anleger (\d+): noch kein Hafen auf der Weltkarte verknüpft$/,'Landing $1: no harbour on the world map is linked yet'],
+ [/^Anleger (\d+): noch kein Anleger auf der Weltkarte verknüpft und kein Hafen \(Stege\) in der Stadt$/,'Landing $1: no landing stage linked on the world map and no harbor (piers) in the town'],
  [/^Ausgang (\d+) führt zur Weltkarte, aber kein Ort der Weltkarte führt in diese Stadt$/,'Exit $1 leads to the world map, but no world map place leads into this town'],
  [/^Ausgang (\d+) liegt nicht auf begehbarem Boden – man erreicht ihn nicht$/,'Exit $1 is not on walkable ground – it cannot be reached'],
  [/^Eingang (\d+) liegt direkt an Ausgang (\d+) – Matthew würde sofort wieder hinausgehen$/,'Entrance $1 is right next to exit $2 – Matthew would walk straight out again'],

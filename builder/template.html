@@ -990,7 +990,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
       if(!q||['m','s','k'].includes(q.g)) add('err',`Eingang ${m.id} liegt nicht auf begehbarem Boden`,m.x,m.z,{kind:'mark',i});
       for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel') continue; if(Math.hypot(o.x-m.x,o.z-m.z)<Math.min(k.w,k.d)*0.4) add('err',`Eingang ${m.id} liegt in einem Gebäude`,m.x,m.z,{kind:'mark',i}); }
       for(const x of c.marken) if(x.typ==='ausgang'&&Math.abs(x.x-m.x)<(x.w||1)/2+1.5&&Math.abs(x.z-m.z)<(x.d||1)/2+1.5) add('err',`Eingang ${m.id} liegt direkt an Ausgang ${x.id} – Matthew würde sofort wieder hinausgehen`,m.x,m.z,{kind:'mark',i});
-      if(m.schiff&&!worldUsers(c.name,m.id).length) add('warn',`Anleger ${m.id}: noch kein Hafen auf der Weltkarte verknüpft`,m.x,m.z,{kind:'mark',i});
+      if(m.schiff&&!worldUsers(c.name,m.id).length&&!c.objekte.some(o=>o.typ==='hafen')) add('warn',`Anleger ${m.id}: noch kein Anleger auf der Weltkarte verknüpft und kein Hafen (Stege) in der Stadt`,m.x,m.z,{kind:'mark',i});
     } else {
       if(!q||['m','s','k'].includes(q.g)) add('warn',`Ausgang ${m.id} liegt nicht auf begehbarem Boden – man erreicht ihn nicht`,m.x,m.z,{kind:'mark',i});
       if(m.ziel&&m.ziel.typ==='welt'&&m.ziel.ort===undefined&&!worldPlacesFor(c.name).length) add('err',`Ausgang ${m.id} führt zur Weltkarte, aber kein Ort der Weltkarte führt in diese Stadt`,m.x,m.z,{kind:'mark',i});

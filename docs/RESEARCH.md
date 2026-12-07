@@ -333,3 +333,21 @@ walls hold.
 - Checked by eye (TestBausetSheet), 7 pieces marked off; 33 houses from 13 towns. Tested in
   a built town: five houses (Belinsk, Yamata, Tonfon, Kolima, Harun), all doors lead into
   their interiors and back to the same door.
+
+## Harbors of built towns (harbor.go)
+- World map ship mode: an arrival is "on the ship" only for ids 18, 101, 116, 200, 201, 500
+  and the range 501..502 (several copies of the check in ovl 3, as "mvn r0, #0x1f4; add r0,
+  rX, r0; cmp r0, #1" or "sub r0, rY, #0x1f8; ..."); the range is widened to 501..510 (the copy
+  that tells 501 from 502 apart, "cmp r1", stays). Ids 505..510 serve built harbors.
+- Docking: zone rows are checked by box and facing (the facing is the heading, Tonfon 0xc000
+  = sailing west); on the ship (save+0x2c42 = 4) only zones 0x65, 0x67 (Tonfon) and 0x74 may
+  dock ("cmp r7, #0x65; cmpne r7, #0x67; beq; cmp r7, #0x74; bne"); the last test now jumps to
+  added code that also accepts the harbor zones. Docking stores the ship's place in the save
+  and warps to the row's area and entrance. A row facing "any" must come after the ship row.
+- A harbor: a world place leading to a town entrance marked Schiff, or the town's own place
+  when the town has a ship entrance and piers (catalogue "hafen"). The sea side is found in the
+  world collision (types 7, 13, 18 without walkable ground over them, 16 directions). The
+  zone gets a ship row (box 8, heading to the land) before its own rows, a ship arrival lies
+  2*8+4 out on the sea side, and the town an exit one cell behind the ship entrance (not on
+  the arrival cell, or it sails off at once). Tested EU: sail to Kalay's pier, into the town
+  at the pier, back onto the pier, on the ship again, dock again.
