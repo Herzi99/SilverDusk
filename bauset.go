@@ -69,13 +69,16 @@ func init() {
 	if err := json.Unmarshal(raw, &bausetHouses); err != nil {
 		panic("moddata/bauset.json: " + err.Error())
 	}
+	nr := map[string]int{}
 	for _, h := range bausetHouses {
 		if h.Off {
 			continue
 		}
 		id := "b_" + h.ID
+		town := bausetTownName(h.Town)
+		nr[town]++
 		kB[id] = kBuild{
-			name: fmt.Sprintf("%s: Haus %d", bausetTownName(h.Town), h.Nr),
+			name: fmt.Sprintf("%s: Haus %d", town, nr[town]),
 			src:  h.Src, x0: h.X0, z0: h.Z0, x1: h.X1, z1: h.Z1, gy: h.GY, block: 0.8,
 			ground: h.Ground, flatGround: true,
 		}
