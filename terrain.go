@@ -38,6 +38,9 @@ type terrSpec struct {
 	// cell borders (overlays in Extra) instead of zigzags across cells
 	TexAt func(g [3]Vec, c Vec, n Vec) int
 	Texs  []terrTex
+	// Alpha: polygon alpha per texture index (1..31), for borrowed
+	// materials that should be more see-through here
+	Alpha map[int]int
 	// Walk tells walkable triangles; they become the collision floor.
 	Walk   func(c Vec, n Vec) bool
 	Jitter float64 // horizontal roughness of steep parts
@@ -205,7 +208,7 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		}
 		tms[k] = &texMap{src: src, st: st, sa: sa, sb: sb, ta: ta, tb: tb,
 			w: float64(st.mat.tex.w), h: float64(st.mat.tex.h),
-			part: meshPart{MatID: st.matID, Tex: st.mat.texName, Pal: st.mat.palName}}
+			part: meshPart{MatID: st.matID, Tex: st.mat.texName, Pal: st.mat.palName, Alpha: s.Alpha[k]}}
 	}
 	c := a.tileCol
 	if c == nil {

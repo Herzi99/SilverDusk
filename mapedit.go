@@ -602,6 +602,7 @@ type meshVert struct {
 type meshPart struct {
 	MatID    int
 	Tex, Pal string
+	Alpha    int // polygon alpha override (0: keep the source material's)
 	Tris     [][3]meshVert
 }
 
@@ -699,7 +700,7 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 			// an identical material already here (same record, texture and
 			// palette): share it. Every material costs; with too many the
 			// change to the world map hangs.
-			if ex := findSameMat(mb, smb.Records[part.MatID], names); ex >= 0 {
+			if ex := findSameMat(mb, smb.Records[part.MatID], names); ex >= 0 && part.Alpha == 0 {
 				newMats[part.MatID] = ex
 				mat = ex
 				goto haveMat
@@ -710,6 +711,11 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 			mat = len(mb.Records)
 			mb.Names = append(mb.Names, uniqueName("dl_"+smb.Names[part.MatID], hasMat))
 			mb.Records = append(mb.Records, append([]byte(nil), smb.Records[part.MatID]...))
+			if part.Alpha > 0 && len(mb.Records[mat]) >= 16 {
+				rec := mb.Records[mat]
+				pa := le.Uint32(rec[12:])
+				le.PutUint32(rec[12:], pa&^(31<<16)|uint32(part.Alpha&31)<<16)
+			}
 			if names[0] != "" {
 				mb.bind(&mb.TexBinds, names[0], mat)
 			}

@@ -93,7 +93,7 @@ var wmGenTex = []terrTex{
 	{"wm:2", 62},   // 2 forest (jukan_tink)
 	{"wm:3", 91},   // 3 rock (yama01)
 	{"wm:7", 11},   // 4 cliff (clif)
-	{"wm:0", 10},   // 5 shallows (shoal01a)
+	{"wm:0", 10},   // 5 shallows (shoal01a), more see-through than in the game
 	{"wm:37", 346}, // 6 surf (siranami)
 }
 
@@ -206,13 +206,27 @@ func (r *ROM) wmTileFile(k WeltKachel, ox, oz float64) ([]byte, error) {
 		b := Hc(i, j+1)*(1-u) + Hc(i+1, j+1)*u
 		return a*(1-v) + b*v
 	}
-	// shallows (',') are only a shallower sea floor: the borrowed shoal
-	// texture came out grey and opaque over the sea (no overlay any more)
+	// shallows (',') get the game's shoal decal: its material draws only
+	// where the depth equals what is there already, so it has to lie
+	// exactly on the sea surface (height 0), like in the game's own tiles
+	shoal := 5
 	var extra []extraTri
+	for j := 0; j < kachelN; j++ {
+		for i := 0; i < kachelN; i++ {
+			if k.cell(i, j) != ',' {
+				continue
+			}
+			x0, z0 := -24+float64(i)*kachelCell, -24+float64(j)*kachelCell
+			x1, z1 := x0+kachelCell, z0+kachelCell
+			A, B, C, D := Vec{x0, 0, z0}, Vec{x1, 0, z0}, Vec{x1, 0, z1}, Vec{x0, 0, z1}
+			extra = append(extra, extraTri{V: [3]Vec{A, B, C}, Tex: shoal, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: shoal, Up: true})
+		}
+	}
 	spec := terrSpec{
 		X0: -24, Z0: -24, X1: 24, Z1: 24, Step: 1,
 		H:     H,
 		Texs:  wmGenTex,
+		Alpha: map[int]int{5: 10}, // shallows: more see-through than in the game
 		Light: Vec{-0.45, 0.9, 0.55},
 		Attr:  2,
 		Extra: extra,
