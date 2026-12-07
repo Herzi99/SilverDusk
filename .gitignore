@@ -16,3 +16,5 @@ builder/out/
 builder/zugang.json
 # local experiments
 zz_*_test.go
+# built page of the app (open version, stays local)
+/web/baukasten.html

@@ -4,6 +4,8 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build
+# the app embeds the builder page, which builder/build.py writes later
+[ -f web/baukasten.html ] || : > web/baukasten.html
 GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o build/sd.wasm .
 gzip -9 -n -c build/sd.wasm > build/sd.wasm.gz
 python3 builder/build.py

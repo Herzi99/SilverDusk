@@ -2,11 +2,12 @@
 # Builds the Silver Dusk builder pages from template.html, i18n_bk.js and the
 # engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
 # them; the parts are read from the player's ROM when the page starts.
-#   web/baukasten.html                 page served by the app
-#   docs/baukasten/index.html + sd.wasm.gz   for GitHub Pages
+#   web/baukasten.html                 page served by the app (not in git)
 #   build/SilverDusk_Baukasten.html    single file with the engine inside
 #   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
-#                                       (only when builder/zugang.json exists)
+#   docs/baukasten/index.html          the same locked page, for GitHub
+#                                       (both only when builder/zugang.json exists;
+#                                       GitHub gets no open version)
 import json, base64, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,9 +30,9 @@ assert '/*KATALOG*/' not in t and '/*BG*/' not in t
 
 page = t.replace('"/*WASM*/"', '""')
 open(os.path.join(REPO, 'web', 'baukasten.html'), 'w').write(page)
-os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
-open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(page)
-shutil.copy(wasm_gz, os.path.join(REPO, 'docs', 'baukasten', 'sd.wasm.gz'))
+old = os.path.join(REPO, 'docs', 'baukasten', 'sd.wasm.gz')  # the open engine is not published
+if os.path.exists(old):
+    os.remove(old)
 engine = open(wasm_gz, 'rb').read()
 single = t.replace('/*WASM*/', base64.b64encode(engine).decode())
 open(os.path.join(OUT, 'SilverDusk_Baukasten.html'), 'w').write(single)
@@ -54,4 +55,6 @@ if os.path.exists(Z):
     lock = {'iter': it, 'iv': base64.b64encode(iv).decode(), 'wraps': wraps}
     locked = t.replace('/*WASM*/', base64.b64encode(ct).decode()).replace('/*LOCK*/null', json.dumps(lock, separators=(',', ':')))
     open(os.path.join(OUT, 'SilverDusk_Baukasten_Test.html'), 'w').write(locked)
+    os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
+    open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(locked)
     print('test version', len(locked), len(codes), 'codes')

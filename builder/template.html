@@ -165,6 +165,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #toast{border-radius:10px;background:#1d1922f0;border:1px solid var(--gold);box-shadow:0 6px 20px #000a;padding:8px 16px}
 .mstep{border-radius:12px;background:linear-gradient(180deg,#241f29,#1f1b24);box-shadow:0 2px 10px #0006}
 #citySel{max-width:250px}#top button,#top select{white-space:nowrap;flex:none}#cityBar{display:inline-flex;gap:6px;flex:none}
+.startLang{display:flex;justify-content:flex-end;gap:6px;margin:-4px 0 6px}.startLang button{padding:3px 12px;font-size:13px}.startLang button.on{border-color:var(--gold);color:var(--gold)}
 .beta.preview{background:#e9b95522;color:#ffe1a0;border-color:#e9b95590;font-size:10.5px}
 .wip{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#f08a5d22;color:#ffc3a8;border:1px solid #f08a5d80;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
 .beta{display:inline-block;font:700 9.5px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:0 6px;border-radius:999px;background:#b48cff22;color:#d9c8ff;border:1px solid #b48cff70;vertical-align:middle;margin-left:6px;cursor:help;white-space:nowrap}
@@ -228,6 +229,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 
 <div id="startDlg">
   <div class="dlg">
+    <div class="startLang" title="Sprache / Language"><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
     <h2>Silver Dusk · Stadtbaukasten <span class="beta preview">Vorschau</span></h2>
     <p class="hint" id="startPreview">Vorschau-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.</p>
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.</p>
@@ -2533,11 +2535,13 @@ document.getElementById('startGo').onclick=async()=>{
   busy.classList.add('hide');
   console.log('start data', (Date.now()-t0)/1000);
 };
-document.getElementById('langSel').value=LANG; document.getElementById('langSel').onchange=e=>setLang(e.target.value); setLang(LANG);
+function pickLang(l){ document.getElementById('langSel').value=l; for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l); }
+for(const b of document.querySelectorAll('.startLang button')) b.onclick=()=>pickLang(b.dataset.l);
+document.getElementById('langSel').value=LANG; document.getElementById('langSel').onchange=e=>pickLang(e.target.value); pickLang(LANG);
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
 resize();
-if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang&&(j.uiLang==='de'||j.uiLang==='en')&&j.uiLang!==LANG){ document.getElementById('langSel').value=j.uiLang; setLang(j.uiLang); } }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang&&(j.uiLang==='de'||j.uiLang==='en')&&j.uiLang!==LANG){ pickLang(j.uiLang); } }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>
