@@ -1328,6 +1328,30 @@ const UZ = py => ((py-wview.y)/wview.s-432)/1.5;
 let showBridges=false, allowMove=true, wdrag=null, wpan=null, addMode=false;
 // bridges: brMode 0 off, 1 first bank, 2 second bank (brA = first point)
 let brMode=0, brA=null, wmouse=null;
+// new tiles of the world map (wmgen.go): 24 x 24 cells of 2 units; transitions and landing places (sealinks.go)
+let tileMode=false, tilePaint=null, linkMode=0, linkA=null, landMode=false, showGrid=false;
+let wBrush={c:'g',h:1,size:1};
+const KN=24, KC=2;
+const TILECOL={'~':'#1f6fc4',',':'#5fb7e0','.':'#e8d29a','g':'#6cc04a','w':'#2e7d3a','b':'#9a9188'};
+const TILENAME={'~':'Meer',',':'Flachwasser','.':'Strand','g':'Gras','w':'Wald','b':'Fels'};
+function kacheln(){ if(!P.welt.kacheln) P.welt.kacheln=[]; return P.welt.kacheln; }
+function uebergaenge(){ if(!P.welt.uebergaenge) P.welt.uebergaenge=[]; return P.welt.uebergaenge; }
+function landestellen(){ if(!P.welt.landestellen) P.welt.landestellen=[]; return P.welt.landestellen; }
+function tileAt(x,z){ return [Math.floor((x+384)/48), Math.floor((z+288)/48)]; }
+function tileFree(tx,tz){ return (WELT.frei||[]).some(f=>f[0]===tx&&f[1]===tz)||kacheln().some(k=>k.x===tx&&k.z===tz); }
+function newKachel(tx,tz){ return {x:tx,z:tz,felder:Array(KN).fill('~'.repeat(KN)),hoehe:Array(KN).fill('1'.repeat(KN))}; }
+function paintCell(k,i,j){ const n=wBrush.size; let ch=false;
+  for(let jj=j-n+1;jj<=j+n-1;jj++) for(let ii=i-n+1;ii<=i+n-1;ii++){ if(ii<0||jj<0||ii>=KN||jj>=KN) continue;
+    const r=k.felder[jj], h=k.hoehe[jj];
+    if(r[ii]!==wBrush.c||h[ii]!==String(wBrush.h)){ k.felder[jj]=r.slice(0,ii)+wBrush.c+r.slice(ii+1); k.hoehe[jj]=h.slice(0,ii)+wBrush.h+h.slice(ii+1); ch=true; } }
+  return ch; }
+function islandSuggest(k){ // an oval island in the middle
+  const rnd=(i,j)=>{ const v=Math.sin(i*12.9898+j*78.233+k.x*7+k.z*13)*43758.5453; return v-Math.floor(v); };
+  for(let j=0;j<KN;j++){ let r='',h='';
+    for(let i=0;i<KN;i++){ const dx=(i-11.5)/7, dz=(j-11.5)/6; const q=dx*dx+dz*dz+(rnd(i,j)-0.5)*0.25;
+      let c='~',l='1'; if(q<0.16){c='b';l='2';} else if(q<0.38){c='w';l='2';} else if(q<0.72){c='g';l='1';} else if(q<1){c='.';} else if(q<1.35){c=',';}
+      r+=c; h+=l; }
+    k.felder[j]=r; k.hoehe[j]=h; } }
 const BR_HALF=1.2, BR_MAX=16;
 function bridges(){ if(!P.welt.bruecken) P.welt.bruecken=[]; return P.welt.bruecken; }
 function brLen(b){ return Math.hypot(b.bx-b.ax,b.bz-b.az); }
@@ -1380,47 +1404,109 @@ function drawWorld(){
     ctx.strokeStyle=bad?'#e8794c':(ghost?'#d8b07088':'#c8964a'); ctx.lineWidth=Math.max(3,2*BR_HALF*wview.s*0.75); ctx.stroke();
     for(const [x,z] of [[ax,az],[bx,bz]]){ ctx.fillStyle=isSel?'#fff':'#c8964a'; ctx.strokeStyle='#000'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(WX(x),WY(z),isSel?6:4,0,7); ctx.fill(); ctx.stroke(); }
     if(isSel||ghost){ ctx.font='bold 12px system-ui'; ctx.fillStyle='#fff'; ctx.strokeStyle='#000c'; ctx.lineWidth=3; const t=L.toFixed(1)+(bad?' ⚠':''); ctx.strokeText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); ctx.fillText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); } };
+  // new tiles: their cells over the map
+  kacheln().forEach((k,ki)=>{ const x0=k.x*48-384, z0=k.z*48-288;
+    for(let j=0;j<KN;j++) for(let i=0;i<KN;i++){ const c=k.felder[j][i]; ctx.fillStyle=TILECOL[c]||'#f0f';
+      if(c!=='~'&&c!==','){ const lv=+k.hoehe[j][i]||0; ctx.globalAlpha=1; ctx.fillStyle=TILECOL[c]; }
+      ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5);
+      if(c!=='~'&&c!==','&&wview.s>1.5){ const lv=+k.hoehe[j][i]||0; if(lv>1){ ctx.fillStyle=`rgba(255,255,255,${Math.min(0.45,(lv-1)*0.09)})`; ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5); } } }
+    ctx.strokeStyle=wsel&&wsel.kachel===ki?'#fff':'#ffffff66'; ctx.lineWidth=wsel&&wsel.kachel===ki?2:1; ctx.strokeRect(WX(x0),WY(z0),48*1.5*wview.s,48*1.5*wview.s); });
+  if(tileMode||showGrid){ ctx.lineWidth=1;
+    for(let tx=0;tx<16;tx++) for(let tz=0;tz<12;tz++){ const free=tileFree(tx,tz); ctx.strokeStyle=free?'#ffd56acc':'#ffffff22'; ctx.setLineDash(free?[4,3]:[]);
+      ctx.strokeRect(WX(tx*48-384)+1,WY(tz*48-288)+1,48*1.5*wview.s-2,48*1.5*wview.s-2); }
+    ctx.setLineDash([]); }
+  // transitions and landing places
+  const sym=(x,z,t,isSel)=>{ ctx.font=(isSel?'bold 18px':'15px')+' system-ui'; ctx.textAlign='center'; ctx.lineWidth=3; ctx.strokeStyle='#000c'; ctx.strokeText(t,WX(x),WY(z)+6); ctx.fillStyle='#fff'; ctx.fillText(t,WX(x),WY(z)+6); ctx.textAlign='left'; };
+  uebergaenge().forEach((u,k)=>{ const isSel=wsel&&wsel.ub===k; ctx.strokeStyle=isSel?'#fff':'#9ad0ffaa'; ctx.lineWidth=isSel?2:1.5; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.moveTo(WX(u.ax),WY(u.az)); ctx.lineTo(WX(u.bx),WY(u.bz)); ctx.stroke(); ctx.setLineDash([]);
+    sym(u.ax,u.az,'⛵',isSel); sym(u.bx,u.bz,'⛵',isSel); });
+  if(linkMode===2&&linkA&&wmouse){ ctx.strokeStyle='#9ad0ff88'; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.moveTo(WX(linkA.x),WY(linkA.z)); ctx.lineTo(WX(wmouse.x),WY(wmouse.z)); ctx.stroke(); ctx.setLineDash([]); sym(linkA.x,linkA.z,'⛵',true); }
+  landestellen().forEach((l,k)=>sym(l.x,l.z,'⚓',wsel&&wsel.ls===k));
   bridges().forEach((b,k)=>drawBridge(b.ax,b.az,b.bx,b.bz,wsel&&wsel.br===k,false));
   if(brMode===2&&brA&&wmouse) drawBridge(brA.x,brA.z,wmouse.x,wmouse.z,false,true);
   if(brMode){ ctx.fillStyle='#000a'; ctx.fillRect(10,10,430,26); ctx.fillStyle='#fff'; ctx.font='13px system-ui'; ctx.fillText(T(brMode===1?'Brücke: klicke auf das eine Ufer (Esc = Abbruch)':'Brücke: klicke jetzt auf das andere Ufer'),18,28); }
+  const banner=t=>{ ctx.font='13px system-ui'; const w=ctx.measureText(t).width+20; ctx.fillStyle='#000a'; ctx.fillRect(10,10,w,26); ctx.fillStyle='#fff'; ctx.fillText(t,18,28); };
+  if(tileMode) banner(T('Kacheln: in eine gelb umrandete freie Kachel klicken und malen (rechte Maus = Karte verschieben, Esc = fertig)'));
+  if(linkMode) banner(T(linkMode===1?'Übergang: klicke aufs Meer, wo das Schiff hineinfährt (Esc = Abbruch)':'Übergang: klicke jetzt aufs Meer, wo es herauskommt'));
+  if(landMode) banner(T('Anlegestelle: klicke auf den Strand einer Insel (Esc = Abbruch)'));
   if(addMode){ ctx.fillStyle='#000a'; ctx.fillRect(10,10,330,26); ctx.fillStyle='#fff'; ctx.font='13px system-ui'; ctx.fillText(T('Klicke auf die Karte, um den neuen Ort zu setzen (Esc = Abbruch)'),18,28); }
 }
 function worldHit(px,py){
   let best=null, bd=14;
   for(const i of WELT.inst){ const c=catOf(i); if((c==='bruecke'&&!showBridges)||c==='landschaft') continue; const p=instPos(i); const d=Math.hypot(WX(p.x)-px,WY(p.z)-py); if(d<bd){bd=d; best={idx:i.idx};} }
   P.welt.neu.forEach((p,k)=>{ if(p.geloescht) return; const d=Math.hypot(WX(p.x)-px,WY(p.z)-py); if(d<bd){bd=d; best={neu:k};} });
+  uebergaenge().forEach((u,k)=>{ for(const e of ['a','b']){ const d=Math.hypot(WX(u[e+'x'])-px,WY(u[e+'z'])-py); if(d<bd){bd=d; best={ub:k,end:e};} } });
+  landestellen().forEach((l,k)=>{ const d=Math.hypot(WX(l.x)-px,WY(l.z)-py); if(d<bd){bd=d; best={ls:k};} });
   bridges().forEach((b,k)=>{ for(const e of ['a','b']){ const d=Math.hypot(WX(b[e+'x'])-px,WY(b[e+'z'])-py); if(d<bd){bd=d; best={br:k,end:e};} }
     const ax=WX(b.ax),ay=WY(b.az),bx=WX(b.bx),by=WY(b.bz), l2=(bx-ax)**2+(by-ay)**2; if(l2>0){ const t=Math.max(0,Math.min(1,((px-ax)*(bx-ax)+(py-ay)*(by-ay))/l2)); const d=Math.hypot(ax+t*(bx-ax)-px,ay+t*(by-ay)-py); if(d<bd*0.7){ bd=d/0.7; best={br:k}; } } });
+  if(!best){ const [tx,tz]=tileAt(UX(px),UZ(py)); const ki=kacheln().findIndex(k=>k.x===tx&&k.z===tz); if(ki>=0) best={kachel:ki}; }
   return best;
 }
 function worldDown(e,px,py){
   if(e.button!==0||e.altKey){ wpan={px,py,x:wview.x,y:wview.y}; return; }
+  if(tileMode){ const x=UX(px), z=UZ(py); const [tx,tz]=tileAt(x,z);
+    let ki=kacheln().findIndex(k=>k.x===tx&&k.z===tz);
+    if(ki<0){ if(tx<0||tz<0||tx>=16||tz>=12||!tileFree(tx,tz)){ toast(T('Hier ist keine freie Kachel – die gelb umrandeten sind frei')); return; }
+      snapshot(); kacheln().push(newKachel(tx,tz)); ki=kacheln().length-1; changed(); }
+    else snapshot();
+    wsel={kachel:ki}; const k=kacheln()[ki];
+    tilePaint={ki}; paintCell(k,Math.floor((x-(tx*48-384))/KC),Math.floor((z-(tz*48-288))/KC)); changed();
+    renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
+  if(linkMode){ const x=+UX(px).toFixed(1), z=+UZ(py).toFixed(1);
+    if(linkMode===1){ linkA={x,z}; linkMode=2; draw(); return; }
+    snapshot(); uebergaenge().push({ax:linkA.x,az:linkA.z,bx:x,bz:z}); wsel={ub:uebergaenge().length-1}; linkMode=0; linkA=null; changed();
+    renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
+  if(landMode){ snapshot(); landestellen().push({x:+UX(px).toFixed(1),z:+UZ(py).toFixed(1)}); wsel={ls:landestellen().length-1}; landMode=false; changed();
+    renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
   if(brMode){ const x=+UX(px).toFixed(1), z=+UZ(py).toFixed(1);
     if(brMode===1){ brA={x,z}; brMode=2; draw(); return; }
     const b={ax:brA.x,az:brA.z,bx:x,bz:z}; if(Math.hypot(b.bx-b.ax,b.bz-b.az)<2){ toast(T('Die Brücke ist zu kurz')); return; }
     snapshot(); bridges().push(b); wsel={br:bridges().length-1}; brMode=0; brA=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
   if(addMode){ snapshot(); P.welt.neu.push({label:'Neuer Ort',modell:'harappa',x:+UX(px).toFixed(1),z:+UZ(py).toFixed(1),rot:0,ziel:{typ:'stadt',stadt:city().name,eingang:1}}); wsel={neu:P.welt.neu.length-1}; addMode=false; changed(); renderWorldRight(document.getElementById('right')); renderWorldLeft(document.getElementById('left')); return; }
   const h=worldHit(px,py); wsel=h; renderWorldRight(document.getElementById('right'));
-  if(h&&allowMove){ snapshot(); wdrag={moved:false}; } else if(!h){ wpan={px,py,x:wview.x,y:wview.y}; }
+  if(h&&allowMove&&h.kachel===undefined){ snapshot(); wdrag={moved:false}; } else if(!h){ wpan={px,py,x:wview.x,y:wview.y}; }
   draw();
 }
 function worldMove(e,px,py){
   if(wpan){ wview.x=wpan.x+px-wpan.px; wview.y=wpan.y+py-wpan.py; draw(); return; }
   if(px>=0&&py>=0) document.getElementById('status').textContent=`Welt x ${UX(px).toFixed(1)}  z ${UZ(py).toFixed(1)}`;
-  wmouse={x:UX(px),z:UZ(py)}; if(brMode===2) draw();
+  wmouse={x:UX(px),z:UZ(py)}; if(brMode===2||linkMode===2) draw();
+  if(tilePaint){ const k=kacheln()[tilePaint.ki]; if(k){ const x=UX(px), z=UZ(py); const [tx,tz]=tileAt(x,z);
+    if(tx===k.x&&tz===k.z&&paintCell(k,Math.floor((x-(tx*48-384))/KC),Math.floor((z-(tz*48-288))/KC))){ changed(); draw(); } } return; }
   if(wdrag&&wsel){
     const x=+UX(px).toFixed(1), z=+UZ(py).toFixed(1);
-    if(wsel.br!==undefined){ const b=bridges()[wsel.br]; if(wsel.end){ b[wsel.end+'x']=x; b[wsel.end+'z']=z; } else { if(!wdrag.ox){ wdrag.ox=x; wdrag.oz=z; wdrag.b={...b}; } const dx=x-wdrag.ox, dz=z-wdrag.oz; b.ax=+(wdrag.b.ax+dx).toFixed(1); b.az=+(wdrag.b.az+dz).toFixed(1); b.bx=+(wdrag.b.bx+dx).toFixed(1); b.bz=+(wdrag.b.bz+dz).toFixed(1); } draw(); }
+    if(wsel.ub!==undefined){ const u=uebergaenge()[wsel.ub]; if(u&&wsel.end){ u[wsel.end+'x']=x; u[wsel.end+'z']=z; } draw(); }
+    else if(wsel.ls!==undefined){ const l=landestellen()[wsel.ls]; if(l){ l.x=x; l.z=z; } draw(); }
+    else if(wsel.br!==undefined){ const b=bridges()[wsel.br]; if(wsel.end){ b[wsel.end+'x']=x; b[wsel.end+'z']=z; } else { if(!wdrag.ox){ wdrag.ox=x; wdrag.oz=z; wdrag.b={...b}; } const dx=x-wdrag.ox, dz=z-wdrag.oz; b.ax=+(wdrag.b.ax+dx).toFixed(1); b.az=+(wdrag.b.az+dz).toFixed(1); b.bx=+(wdrag.b.bx+dx).toFixed(1); b.bz=+(wdrag.b.bz+dz).toFixed(1); } draw(); }
     else if(wsel.neu!==undefined){ const p=P.welt.neu[wsel.neu]; p.x=x; p.z=z; }
     else { const o=P.welt.orte[wsel.idx]||(P.welt.orte[wsel.idx]={}); o.x=x; o.z=z; }
     wdrag.moved=true; changed();
   }
 }
-function worldUp(){ if(wpan){wpan=null; return;} if(wdrag){ if(!wdrag.moved) undoS.pop(); wdrag=null; renderWorldRight(document.getElementById('right')); } }
+function worldUp(){ if(tilePaint){ tilePaint=null; return; } if(wpan){wpan=null; return;} if(wdrag){ if(!wdrag.moved) undoS.pop(); wdrag=null; renderWorldRight(document.getElementById('right')); } }
 function renderWorldLeft(L){
   L.innerHTML='<h3>Werkzeuge</h3>';
   const nb=btn('★ Neuen Ort setzen',addMode,()=>{addMode=!addMode; brMode=0; renderWorldLeft(L); draw();},'Einen neuen Ort auf die Karte setzen, der in eine deiner Städte führt'); nb.className+=' toolsel'; L.appendChild(nb);
   const bb=btn('🌉 Brücke bauen'+betaTag(),brMode>0,()=>{ brMode=brMode?0:1; brA=null; addMode=false; renderWorldLeft(L); draw(); },'Eine Brücke über einen Fluss legen: Anfang und Ende anklicken'); bb.className+=' toolsel'; L.appendChild(bb);
+  const off=()=>{ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; };
+  const tb=btn('🧩 '+T('Kacheln malen')+betaTag(),tileMode,()=>{ const was=tileMode; off(); tileMode=!was; renderWorldLeft(L); draw(); },T('Neue Kacheln der Weltkarte anlegen und mit Meer, Strand, Gras, Wald und Fels bemalen')); tb.className+=' toolsel'; L.appendChild(tb);
+  const ub=btn('⛵ '+T('Übergang setzen')+betaTag(),linkMode>0,()=>{ const was=linkMode; off(); linkMode=was?0:1; renderWorldLeft(L); draw(); },T('Zwei Stellen auf dem Meer verbinden: das Schiff fährt hinein, es wird abgeblendet, und es kommt an der anderen Stelle heraus')); ub.className+=' toolsel'; L.appendChild(ub);
+  const lb=btn('⚓ '+T('Anlegestelle setzen')+betaTag(),landMode,()=>{ const was=landMode; off(); landMode=!was; renderWorldLeft(L); draw(); },T('Am Strand einer Insel: das Schiff legt dort an, und die Gruppe geht an Land')); lb.className+=' toolsel'; L.appendChild(lb);
+  if(tileMode){
+    const pal=document.createElement('div'); pal.className='row'; pal.style.flexWrap='wrap';
+    for(const c of ['~',',','.','g','w','b']){ const b2=btn(`<span class="sw" style="background:${TILECOL[c]}"></span>${T(TILENAME[c])}`,wBrush.c===c,()=>{ wBrush.c=c; renderWorldLeft(L); }); b2.className+=' tool'; pal.appendChild(b2); }
+    L.appendChild(pal);
+    const hr=document.createElement('div'); hr.className='row'; hr.innerHTML=`<label>${T('Höhe')}</label><input type="range" min="0" max="9" step="1" value="${wBrush.h}" style="flex:1"><span>${wBrush.h}</span>`;
+    hr.querySelector('input').oninput=e=>{ wBrush.h=+e.target.value; hr.querySelector('span').textContent=wBrush.h; }; L.appendChild(hr);
+    const sr=document.createElement('div'); sr.className='row'; sr.innerHTML=`<label>${T('Pinsel')}</label><input type="range" min="1" max="4" step="1" value="${wBrush.size}" style="flex:1"><span>${wBrush.size}</span>`;
+    sr.querySelector('input').oninput=e=>{ wBrush.size=+e.target.value; sr.querySelector('span').textContent=wBrush.size; }; L.appendChild(sr);
+    L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Eine Kachel ist 48 × 48 groß, ein Feld 2 × 2. Die Höhe gilt für Gras, Wald und Fels. Fels ist nicht begehbar. Zoome mit dem Mausrad hinein zum Malen.')+'</p>');
+  }
+  if(kacheln().length||uebergaenge().length||landestellen().length){ L.insertAdjacentHTML('beforeend','<h3>'+T('Neue Weltkarte')+'</h3>'); const kl=document.createElement('div'); kl.className='list';
+    const go=(x,z)=>{ wview.x+=viewEl.clientWidth/2-WX(x); wview.y+=viewEl.clientHeight/2-WY(z); };
+    kacheln().forEach((k,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.kachel===i) d.className='on'; d.textContent=`🧩 ${T('Kachel')} ${k.x},${k.z}`; d.onclick=()=>{ wsel={kachel:i}; go(k.x*48-360,k.z*48-264); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
+    uebergaenge().forEach((u,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.ub===i) d.className='on'; d.textContent=`⛵ ${T('Übergang')} ${i+1}`; d.onclick=()=>{ wsel={ub:i}; go(u.ax,u.az); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
+    landestellen().forEach((l,i)=>{ const d=document.createElement('div'); if(wsel&&wsel.ls===i) d.className='on'; d.textContent=`⚓ ${T('Anlegestelle')} ${i+1}`; d.onclick=()=>{ wsel={ls:i}; go(l.x,l.z); renderWorldLeft(L); renderWorldRight(document.getElementById('right')); draw(); }; kl.appendChild(d); });
+    L.appendChild(kl); }
   L.insertAdjacentHTML('beforeend','<h3>Ansicht</h3>');
   const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label style="min-width:0"><input type="checkbox" ${allowMove?'checked':''}> Orte verschieben erlauben</label>`;
   r.querySelector('input').onchange=e=>{allowMove=e.target.checked;}; L.appendChild(r);
@@ -1486,6 +1572,29 @@ function worldZielEditor(holder){
 function renderWorldRight(R){
   R.innerHTML='';
   if(!wsel){ R.innerHTML='<h3>Weltkarte</h3><p class="hint">Wähle einen Ort, um ihn umzubenennen, zu verschieben oder festzulegen, wohin er führt.<br><br>Grüne Orte führen in eine Stadt aus diesem Baukasten.</p>'; return; }
+  const rerender=()=>{ changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R); draw(); };
+  if(wsel.kachel!==undefined){
+    const k=kacheln()[wsel.kachel]; if(!k){wsel=null; return renderWorldRight(R);}
+    const cnt={}; for(const r of k.felder) for(const c of r) cnt[c]=(cnt[c]||0)+1;
+    R.insertAdjacentHTML('beforeend',`<h3>🧩 ${T('Kachel')} ${k.x},${k.z}</h3><div class="hint">${T('Welt')} x ${k.x*48-384} … ${k.x*48-336}, z ${k.z*48-288} … ${k.z*48-240}</div><div class="hint">${Object.keys(TILENAME).filter(c=>cnt[c]).map(c=>T(TILENAME[c])+' '+cnt[c]).join(' · ')}</div>`);
+    R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Inseln erreicht man mit dem Schiff über einen Übergang (⛵) vom alten Meer aus oder direkt, wenn die Kachel ans befahrbare Meer grenzt. Zum Betreten braucht eine Insel eine Anlegestelle (⚓) oder einen Ort (★), der in eine Stadt mit Hafen führt.')+'</p>');
+    const r=document.createElement('div'); r.className='row'; r.style.flexWrap='wrap';
+    r.appendChild(btn(T('Insel vorschlagen'),false,()=>{ snapshot(); islandSuggest(k); rerender(); }));
+    r.appendChild(btn(T('Alles Meer'),false,()=>{ snapshot(); k.felder=Array(KN).fill('~'.repeat(KN)); k.hoehe=Array(KN).fill('1'.repeat(KN)); rerender(); }));
+    r.appendChild(btn(T('Kachel löschen'),false,()=>{ snapshot(); kacheln().splice(wsel.kachel,1); wsel=null; rerender(); }));
+    R.appendChild(r); return; }
+  if(wsel.ub!==undefined){
+    const u=uebergaenge()[wsel.ub]; if(!u){wsel=null; return renderWorldRight(R);}
+    R.insertAdjacentHTML('beforeend',`<h3>⛵ ${T('Übergang')} ${wsel.ub+1}</h3><div class="hint">A: ${u.ax}, ${u.az}<br>B: ${u.bx}, ${u.bz}</div><p class="hint">`+T('Fährt das Schiff in eines der beiden Enden, wird abgeblendet und es kommt am anderen Ende heraus, mit dem Bug zum offenen Meer. Beide Enden müssen auf befahrbarem Meer liegen, mit freiem Wasser daneben; ziehe sie mit der Maus an die richtige Stelle.')+'</p>');
+    const r=document.createElement('div'); r.className='row';
+    r.appendChild(btn(T('Löschen'),false,()=>{ snapshot(); uebergaenge().splice(wsel.ub,1); wsel=null; rerender(); }));
+    R.appendChild(r); return; }
+  if(wsel.ls!==undefined){
+    const l=landestellen()[wsel.ls]; if(!l){wsel=null; return renderWorldRight(R);}
+    R.insertAdjacentHTML('beforeend',`<h3>⚓ ${T('Anlegestelle')} ${wsel.ls+1}</h3><div class="hint">${l.x}, ${l.z}</div><p class="hint">`+T('Setze sie auf begehbares Land direkt am Wasser. Das Schiff legt davor an, und die Gruppe geht hier an Land. Wer zum Wasser zurückläuft, ist wieder an Bord.')+'</p>');
+    const r=document.createElement('div'); r.className='row';
+    r.appendChild(btn(T('Löschen'),false,()=>{ snapshot(); landestellen().splice(wsel.ls,1); wsel=null; rerender(); }));
+    R.appendChild(r); return; }
   if(wsel.br!==undefined){
     const b=bridges()[wsel.br]; if(!b){wsel=null; return renderWorldRight(R);}
     const L=brLen(b);
@@ -1593,7 +1702,7 @@ const HELP=[
 <li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
 <li><b>Bewohner aus Dark Dawn bewegen</b>: geprüft in Harapa.</li>
 <li><b>Orte aus Dark Dawn bebauen und beleben</b> (Reiter Stadt → Ortsauswahl): geprüft in Harapa. Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li></ul>
-<p>In Arbeit und noch nicht im Baukasten: Gruppengespräche im Menü, Dungeon-Editor, Weltkarten-Editor.</p>`],
+<p>In Arbeit und noch nicht im Baukasten: Gruppengespräche im Menü, Dungeon-Editor, mehr Platz für neue Kacheln der Weltkarte.</p>`],
  ['keys','⌨ Tasten',`<ul><li><b>Strg+Z / Strg+Y</b>: rückgängig / wiederholen</li><li><b>Entf</b>: Ausgewähltes löschen · <b>Strg+D</b>: kopieren · <b>R</b> oder Mausrad beim Bauen: drehen</li>
 <li><b>Umschalt + Ziehen</b> beim Malen: Rechteck füllen</li><li>Wege und Mauern: <b>Doppelklick</b> oder <b>Enter</b> = fertig, <b>Rücktaste</b> = letzter Punkt weg, <b>Esc</b> = abbrechen</li>
 <li><b>Rechte Maustaste ziehen</b>: Ansicht verschieben · <b>Mausrad</b>: zoomen</li></ul>`]];
@@ -1621,7 +1730,7 @@ const HELP_EN=[
 <li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
 <li><b>Moving people from Dark Dawn</b>: checked in Harapa.</li>
 <li><b>Building in and adding people to Dark Dawn's places</b> (town tab → place list): checked in Harapa. Big buildings can overfill a map; test the place in the game afterwards.</li></ul>
-<p>In progress, not in the builder yet: party talks from the menu, a dungeon editor, a world map editor.</p>`],
+<p>In progress, not in the builder yet: party talks from the menu, a dungeon editor, more room for new world map tiles.</p>`],
  ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
 <li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
 <li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
@@ -2242,7 +2351,7 @@ function pickFoe(s){
   document.getElementById('foeClose').onclick=()=>dlg.classList.add('hide');
 }
 function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); groundDirty=true; draw(); updateBudget(); }
-window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; renderWorldLeft(document.getElementById('left')); draw(); } });
+window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function gameDataReady(d){ ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }

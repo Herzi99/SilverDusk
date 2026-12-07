@@ -130,3 +130,32 @@ func copyWMTile(r *ROM, sx, sz, tx, tz int) error {
 	r.SetFile(wfid, narcBuild(raw, files))
 	return nil
 }
+
+// freeTiles: tiles of the grid with nothing on them (ice plains of type 13,
+// or a few triangles of open sea), where new tiles may go.
+func freeTiles(r *ROM) [][2]int {
+	cols, err := worldCols(r)
+	if err != nil {
+		return nil
+	}
+	var out [][2]int
+	for _, c := range cols {
+		if c.idx >= wmGridX*wmGridZ {
+			continue
+		}
+		n := int(le.Uint32(c.data))
+		ice, sea := 0, 0
+		for k := 0; k < n; k++ {
+			switch _, ty := c.tri(k); ty {
+			case 13:
+				ice++
+			case 7:
+				sea++
+			}
+		}
+		if (ice == n && n > 0) || (sea == n && n > 0 && n <= 12) {
+			out = append(out, [2]int{c.idx / wmGridZ, c.idx % wmGridZ})
+		}
+	}
+	return out
+}
