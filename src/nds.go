@@ -155,6 +155,9 @@ func (r *ROM) Build() []byte {
 	}
 	sort.Ints(fids)
 	for _, fid := range fids {
+		if fid >= r.NumFiles {
+			continue // an added file: written with its new contents by buildAdded
+		}
 		b := r.patched[fid]
 		fe := r.FatOff + uint32(fid)*8
 		s := le.Uint32(out[fe:])
