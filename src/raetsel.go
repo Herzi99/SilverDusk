@@ -29,6 +29,9 @@ type PlanRaetsel struct {
 	idx int32
 	// gone: a barrier, moved away once this flag is set (schalter.go)
 	gone int
+	// show: kept under the ground until this flag is set (an opened chest;
+	// schalter.go)
+	show int
 	// Flag: the story flag a vine (Growth) or pillar (Crush) sets when the
 	// Psynergy has worked on it; given by the builder
 	Flag int `json:"merker,omitempty"`
@@ -76,9 +79,9 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 		a.objSrc[n] = m
 	}
 	for _, r := range pl.Raetsel {
-		if r.Typ == chestModel {
+		if r.Typ == chestModel || r.Typ == chestOpen {
 			if _, done := minY[r.Typ]; !done {
-				if _, err := a.importNarcModel(folder, "flmodel/"+chestModel+".narc", chestModel); err != nil {
+				if _, err := a.importNarcModel(folder, "flmodel/"+chestModel+".narc", r.Typ); err != nil {
 					return fmt.Errorf("Truhe: %w", err)
 				}
 				minY[r.Typ] = 0 // its origin is its bottom
@@ -142,8 +145,9 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 		// (65536 = 360°); the turn on the ground is the one about y
 		rr := append([]byte(nil), raw...)
 		le.PutUint32(rr[0x24:], uint32(int32(math.Round(r.Rot*65536/360)))&0xFFFF)
+		y := ground(r.X, r.Z) - minY[r.Typ]
 		f.Recs = append(f.Recs, InstRec{Kind: kindOf[r.Typ], Index: idx, Flag: 1,
-			X: r.X, Y: ground(r.X, r.Z) - minY[r.Typ], Z: r.Z, SX: 1, SY: 1, SZ: 1, Raw: rr})
+			X: r.X, Y: y, Z: r.Z, SX: 1, SY: 1, SZ: 1, Raw: rr})
 		idx++
 	}
 	a.rom.storePlain(fid, f.Build(), comp)

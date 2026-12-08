@@ -3,6 +3,7 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Unveröffentlicht / Unreleased
+- **Truhen** in gebauten Gebieten stehen nach dem Öffnen offen da, auch wenn man wiederkommt (EU und US getestet). In Orten aus Dark Dawn bleiben sie noch geschlossen.
 - Stadtplätze 7 bis 12 jetzt auch in der US-Fassung geprüft (alle zwölf Plätze EU und US).
 - Fehler behoben: Beim Bauen vieler Städte (mit „Gruppe läuft mit“) brach das Zusammensetzen der ROM ab.
 - **Eigene Häuser** (🏡 unter „Bauen“): Breite, Tiefe, 1 bis 3 Stockwerke, Wand (grauer Stein, rote Ziegel, Backstein mit Bögen, Holz, grüner Stein) und Dach (rotes Stroh, Stroh, blaue Schindeln, Blech) selbst wählen, mit Tür, Fenstern und Balken; die Tür kann in einen eigenen Raum führen. (Beta, getestet EU und US)

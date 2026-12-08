@@ -73,16 +73,19 @@ func barrierAddrs() (lookup, setPos uint32) {
 var swOff = 0.0
 
 func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
-	var bs, vines []PlanRaetsel
+	var bs, vines, shows []PlanRaetsel
 	for _, r := range pl.Raetsel {
 		if r.gone > 0 {
 			bs = append(bs, r)
+		}
+		if r.show > 0 {
+			shows = append(shows, r)
 		}
 		if r.Typ == "tuta_grow_4up" && r.Flag > 0 {
 			vines = append(vines, r)
 		}
 	}
-	if len(bs) == 0 && len(vines) == 0 {
+	if len(bs) == 0 && len(vines) == 0 && len(shows) == 0 {
 		return ov, nil
 	}
 	for len(ov)%4 != 0 {
@@ -121,6 +124,26 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 		a.bl(setPos)
 		a.here(skip)
 		a.here(skip2)
+	}
+	for _, b := range shows { // under the ground until its flag is set
+		a.ldr(0, uint32(b.show))
+		a.bl(e.FlagGet)
+		a.w(0xE58D0000)                 // str r0, [sp] (scratch: the saved r0)
+		a.w(0xE3A00028 + uint32(b.idx)) // mov r0, #40+idx
+		a.bl(lookup)
+		a.w(0xE3500000) // cmp r0, #0
+		skip := a.branch(condEQ)
+		a.w(0xE280005C) // add r0, r0, #0x5c
+		a.ldr(1, uint32(int32(b.X*4096)))
+		a.ldr(2, uint32(int32((ground(b.X, b.Z)-40)*4096)))
+		a.w(0xE59D3000) // ldr r3, [sp]
+		a.w(0xE3530000) // cmp r3, #0
+		low := a.branch(condEQ)
+		a.ldr(2, uint32(int32(ground(b.X, b.Z)*4096)))
+		a.here(low)
+		a.ldr(3, uint32(int32(b.Z*4096)))
+		a.bl(setPos)
+		a.here(skip)
 	}
 	for k, v := range vines { // a grown vine shows its grown pose once
 		a.ldr(0, uint32(v.Flag))

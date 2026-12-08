@@ -942,6 +942,15 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			return fmt.Errorf("%s: %w", o.Ort, err)
 		}
 		pp.splitRaetsel()
+		{ // no frame routine here: chests keep the closed one only
+			var rs []PlanRaetsel
+			for _, x := range pp.Raetsel {
+				if x.Typ != chestOpen {
+					rs = append(rs, x)
+				}
+			}
+			pp.Raetsel = rs
+		}
 		o.Objekte = pp.Objekte
 		o.Figuren = append(o.Figuren, pp.Figuren...)
 		var objs []PlanObj

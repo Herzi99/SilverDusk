@@ -456,24 +456,21 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 - **Schiff an Anlegestellen:** Beim Anlegen speichert das Spiel die Schiffsposition (save+0x2c2c x, +0x2c34 z, Ort +0x2c02), zeichnet ein liegendes Schiff auf der Weltkarte aber nicht (Dark Dawn kennt nur Häfen in Städten). Offen. Spuren: Jeder Weltkarten-Ort hat zur Laufzeit einen Eintrag (Kopie des worldInst-Datensatzes, 0x54 Byte, +0x48 Zeiger auf ein Objekt mit vtable 0x21d7944 EU, Position bei +0x40/+0x5c/+0x68/+0xd4/+0x104). Die Einträge hängen an Strukturen im Heap (z. B. 0x2304f84 → Eintrag). Plan: Schiffsmodell (flmodel/f_ship00, STAND) als eigener Ort an der Anlegestelle und eine Bildroutine in ovl3, die es nur bei Schiffsmodus 0 und gespeichertem Ort = Anlegestelle zeigt (sonst unter das Meer schieben).
 - **Eigene Innenräume** (artstyle.go „innen“, tueren.go `Own`): Ein Raum ist ein gebautes Gebiet mit Texturen aus tnfn_ph_1 (Tonfon) und dem Teppich aus wdmn_vlg_ph_1; Möbel sind Ausschnitte aus tnfn_ph_1 mit Texturfilter (kalay2.go). Eine Haustür mit `Innen` führt direkt zum Raumeingang; der Ausgang `tuer` führt vor die erste Haustür, die in den Raum führt (Eingang 200+k der Stadt). Ausgänge brauchen IDs ab 100 (kleinere gehören der Vorlage). Geprüft EU: Kalay → Raum → zurück vor die Tür.
 
-## Truhen: Öffnungsanimation (Stand der Untersuchung)
+## Truhen: offen nach dem Öffnen (truhe.go, schalter.go)
 
-- Eine gebaute Truhe ist ein Kartenobjekt mit dem Modell aus `flmodel/takarabako.narc`
-  plus eine unsichtbare Figur, die den Inhalt gibt (truhe.go). Ohne das Kartenobjekt
-  sieht man nur den Schatten der Figur.
-- Kartenobjekte bekommen ihr Verhalten (Animationen nach Namen) aus
-  `mapdata/mdlr/release/<typ>.mdlr`. Das Spiel öffnet die Datei über den Pfad
-  `mapdata/mdlr/release/%s.mdlr` (ov0) und findet Dateien über seine Namensliste
-  `filenames.bin`; eine neue Datei (RelocateDir) wird deshalb nicht gefunden.
-  Ungenutzte Platzhalter (nur Name, z. B. `tr_gear_c`, `alcm_fire`, `hrpr_mnls`)
-  kann man stattdessen füllen.
-- Versuch: Truhe als Typ `tr_gear_c`, dessen .mdlr mit WAIT_S_1 / OPEN / OPEN_WAIT
-  (Bildnummern der OPEN.nsbca, 27 Bilder), Animation unter diesem Namen in der .nsbca
-  der Karte, Kind-Gap zeigt auf sie. Die .mdlr wird geladen (Namen im Heap), die
-  Bildroutine ruft vt[0x34](obj,"OPEN","OPEN_WAIT") auf (im Emulator verfolgt) –
-  trotzdem bleibt die Truhe zu. Auch eine feste WAIT_S_1-Pose (Bild 20) oder ein
-  Kind-Typ 1 ändern nichts: die Gelenkanimation des Figurenmodells wirkt auf das
-  Kartenobjekt nicht. Stand als Patch: /tmp/truhe_anim2.patch (nicht im Repo).
-- Möglicher Weg: das offene Modell vorab „backen“ (Gelenke des letzten OPEN-Bilds in
-  die Knoten des Modells rechnen) und beim Öffnen das geschlossene Modell wie eine
-  Sperre wegnehmen (schalter.go).
+- Gelenkanimationen (J.AC) der Figurenmodelle spielen auf Kartenobjekten nicht, auch nicht
+  über eine .mdlr (getestet: Datei geladen, vt[0x34] aufgerufen, keine Wirkung). Neue
+  .mdlr-Dateien findet das Spiel ohnehin nicht (Namensliste filenames.bin).
+- Lösung: eine zweite Truhe `takarabako_o` mit demselben Modell, in dem die letzte Drehung
+  der OPEN-Animation (Pivot-Form aus der Tabelle bei J.AC+0xC) in den Knoten des Deckels
+  (`joint2`) geschrieben ist (poseLast; Knotendaten: Flags, m00, T, R, S; Pivot-Bits 4–7,
+  Vorzeichen 8–10 = Info-Bits 0–6 der Animation). Damit es vor die Zeichenbefehle passt,
+  fällt eine winzige Verschiebung (−9/4096) weg.
+- Die Bildroutine des Gebiets hält die offene Truhe 40 unter dem Boden, bis der Merker
+  gesetzt ist; die geschlossene verschwindet dann wie eine Sperre. Ein Kartenobjekt, das
+  schon unter dem Boden angelegt ist, kommt per setPos nicht wieder zum Vorschein – es muss
+  am Boden angelegt und erst von der Routine abgesenkt werden.
+- Getestet EU und US: Truhe öffnen, Inhalt, offen auch nach Wiederkommen. In Orten aus
+  Dark Dawn (keine eigene Bildroutine) bleibt die Truhe nach dem Öffnen geschlossen.
+- Hinweis: render.go deutet die Vorzeichen-Bits der Pivot-Form anders als NNS
+  (0x200 = SIGN_REVC); die Vorschau zeigt den Deckel deshalb falsch herum.

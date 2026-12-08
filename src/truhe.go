@@ -71,6 +71,13 @@ func (r *ROM) chestChar() (int, error) {
 // chestModel: the object type of the chest seen in the map
 const chestModel = "takarabako"
 
+// chestOpen: the open chest, a second object of the same model fixed in the
+// last pose of its opening (chestOpenAnim). It waits under the ground and
+// takes the place of the closed one once the chest's flag is set; the
+// figure models' joint animations do not play on map objects, only their
+// first pose is used.
+const chestOpen = "takarabako_o"
+
 // chestFigures turns the plan's chests (r:truhe) into people.
 func (r *ROM) chestFigures(p *Plan) error {
 	var keep []PlanObj
@@ -108,7 +115,8 @@ func (r *ROM) chestFigures(p *Plan) error {
 			found = empty
 		}
 		// what is seen: the chest model as a still object of the map
-		p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: chestModel, X: o.X, Z: o.Z, Rot: o.Rot})
+		p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: chestModel, X: o.X, Z: o.Z, Rot: o.Rot, gone: o.Merker},
+			PlanRaetsel{Typ: chestOpen, X: o.X, Z: o.Z, Rot: o.Rot, show: o.Merker})
 		p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: o.X, Z: o.Z, Dir: o.Rot,
 			Varianten: []FigVariante{
 				{Flag: o.Merker, Gesetzt: true, Text: empty},
@@ -187,6 +195,19 @@ func (a *App) importNarcModel(folder, narcPath, name string) (float64, error) {
 			return 0, errors.New("Modell zu kurz")
 		}
 		blob = blob[:min(len(blob), int(le.Uint32(blob)))]
+		if name == chestOpen { // the lid open, in the model itself
+			ok := false
+			if ca := get("OPEN.nsbca"); ca != nil {
+				if cf, err := parseNFile(ca); err == nil && len(cf.Blocks) > 0 {
+					if cb, err := parseNBlock(cf.Blocks[0], 0); err == nil && len(cb.Dict.Names) > 0 {
+						blob, ok = poseLast(blob, cb.itemToEnd(cb.Dict.Names[0]))
+					}
+				}
+			}
+			if !ok {
+				return 0, errors.New("offene Truhe: Pose nicht gefunden")
+			}
+		}
 		dm, err := a.rom.LoadMapModel(folder)
 		if err != nil {
 			return 0, err
@@ -277,4 +298,154 @@ func (a *App) importNarcModel(folder, narcPath, name string) (float64, error) {
 	}
 	delete(a.mapViews, folder)
 	return a.objectMinY(folder, name), nil
+}
+
+// poseLast writes the last rotation of each node that a joint animation
+// (J.AC) turns into the model's own node data (pivot form), so the model
+// shows that pose without animation (map objects do not play the joint
+// animations of figure models). Node data: flags u16, m00 fx16, then
+// translation (3 fx32) unless bit 0, rotation unless bit 1 (pivot: A, B
+// fx16 with bit 3, pivot and signs in bits 4–10; else 8 fx16), scale (3+3
+// fx32) unless bit 2. The node data must still fit before the render
+// commands; translations of at most 1/256 are dropped to make room.
+func poseLast(blob, jac []byte) ([]byte, bool) {
+	if len(blob) < 0x48 || len(jac) < 0x14 || string(jac[:4]) != "J\x00AC" {
+		return blob, false
+	}
+	pivots := int(le.Uint32(jac[0xC:]))
+	rots := map[int][2]uint16{} // node -> info, the last rotation (pivot entry)
+	nn := int(le.Uint16(jac[6:]))
+	for i := 0; i < nn; i++ {
+		p := int(le.Uint16(jac[0x14+2*i:]))
+		if p+4 > len(jac) {
+			continue
+		}
+		fl := le.Uint16(jac[p:])
+		node := int(jac[p+3])
+		p += 4
+		if fl&1 == 0 {
+			for c := 0; c < 3; c++ {
+				if fl&(8<<c) != 0 {
+					p += 4
+				} else {
+					p += 8
+				}
+			}
+		}
+		if fl&0x40 != 0 || fl&0x100 != 0 || p+8 > len(jac) {
+			continue // no turning (or a fixed one)
+		}
+		info, off := le.Uint32(jac[p:]), int(le.Uint32(jac[p+4:]))
+		end := int(info>>16) & 0x0FFF
+		step := 1 << ((info >> 30) & 3)
+		n := (end - int(info&0xFFFF) + step - 1) / step
+		if n < 1 || off+2*n > len(jac) {
+			continue
+		}
+		v := int(le.Uint16(jac[off+2*(n-1):]))
+		if v&0x8000 == 0 {
+			continue // a full matrix: not handled
+		}
+		e := pivots + 6*(v&0x7FFF)
+		if e+6 > len(jac) || le.Uint16(jac[e+2:]) == 0x1000 && le.Uint16(jac[e+4:]) == 0 {
+			continue // none or no turn
+		}
+		rots[node] = [2]uint16{le.Uint16(jac[e:]), uint16(e)}
+	}
+	if len(rots) == 0 {
+		return blob, false
+	}
+	out := append([]byte(nil), blob...)
+	const dictAt = 0x40
+	d, _, err := ParseNDict(out, dictAt)
+	if err != nil || d.Unit != 4 {
+		return blob, false
+	}
+	info := dictAt + int(le.Uint16(out[dictAt+6:]))
+	type node struct {
+		fl   uint16
+		m00  []byte
+		t    []byte
+		r    []byte
+		rest []byte
+	}
+	var ns []node
+	first := len(out)
+	for i := range d.Names {
+		o := dictAt + int(le.Uint32(d.Data[i]))
+		if o < first {
+			first = o
+		}
+		if o+4 > len(out) {
+			return blob, false
+		}
+		fl := le.Uint16(out[o:])
+		x := node{fl: fl, m00: append([]byte(nil), out[o+2:o+4]...)}
+		p := o + 4
+		if fl&1 == 0 {
+			x.t = append([]byte(nil), out[p:p+12]...)
+			p += 12
+		}
+		if fl&2 == 0 {
+			l := 16
+			if fl&8 != 0 {
+				l = 4
+			}
+			x.r = append([]byte(nil), out[p:p+l]...)
+			p += l
+		}
+		if fl&4 == 0 {
+			x.rest = append([]byte(nil), out[p:p+24]...)
+		}
+		ns = append(ns, x)
+	}
+	for i := range ns {
+		rv, ok := rots[i]
+		if !ok {
+			continue
+		}
+		e := int(rv[1])
+		ns[i].fl = ns[i].fl&^(0x7FA) | 0x8 | uint16(le.Uint16(jac[e:])&0x7F)<<4
+		ns[i].r = append([]byte(nil), jac[e+2:e+6]...)
+	}
+	size := func() int {
+		n := 0
+		for _, x := range ns {
+			n += 4 + len(x.t) + len(x.r) + len(x.rest)
+		}
+		return n
+	}
+	sbc := int(le.Uint32(out[4:]))
+	if first+size() > sbc {
+		for i := range ns {
+			if ns[i].t == nil {
+				continue
+			}
+			small := true
+			for c := 0; c < 3; c++ {
+				if v := int32(le.Uint32(ns[i].t[4*c:])); v > 16 || v < -16 {
+					small = false
+				}
+			}
+			if small {
+				ns[i].t = nil
+				ns[i].fl |= 1
+			}
+		}
+	}
+	if first+size() > sbc {
+		return blob, false
+	}
+	p := first
+	for i, x := range ns {
+		le.PutUint32(out[info+4+4*i:], uint32(p-dictAt))
+		le.PutUint16(out[p:], x.fl)
+		copy(out[p+2:], x.m00)
+		p += 4
+		for _, part := range [][]byte{x.t, x.r, x.rest} {
+			copy(out[p:], part)
+			p += len(part)
+		}
+	}
+	return out, true
 }
