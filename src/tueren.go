@@ -67,6 +67,7 @@ type townDoor struct {
 	BackEnt  int
 	Cells    [][3]float64
 	Free     [][2]float64 // cells that keep their floor: the door and the way to it
+	FreeT    [][2]int     // terrain cells that keep their floor as they are (own houses)
 	EX, EZ   float64
 	Dir      uint32
 	ObjIndex int
@@ -112,6 +113,37 @@ func planDoors(pl *Plan) []townDoor {
 				td.In, td.InEnt, td.Own = o.Innen.Gebiet, o.Innen.Eingang, true
 			}
 			px, pz := o.X+d.PX-cx, o.Z+d.PZ-cz
+			if o.Typ == "eigenhaus" {
+				// one terrain cell wide way in, and the exit covers all of
+				// it (terrain cells sit on whole numbers, exit cells on
+				// halves): wider floor would let Matthew walk past the
+				// exit into the house
+				dx, dz := td.EX-px, td.EZ-pz
+				l := math.Hypot(dx, dz)
+				alongZ := math.Abs(dz) >= math.Abs(dx)
+				if alongZ {
+					k := math.Round(px)
+					for _, z := range cellsAround(pz) {
+						td.Cells = append(td.Cells, [3]float64{k - 0.5, 0, z}, [3]float64{k + 0.5, 0, z})
+					}
+				} else {
+					k := math.Round(pz)
+					for _, x := range cellsAround(px) {
+						td.Cells = append(td.Cells, [3]float64{x, 0, k - 0.5}, [3]float64{x, 0, k + 0.5})
+					}
+				}
+				for s := 0.0; s <= l+1; s += 0.25 {
+					x, z := px+dx/l*s, pz+dz/l*s
+					if alongZ {
+						x = px
+					} else {
+						z = pz
+					}
+					td.FreeT = append(td.FreeT, [2]int{int(math.Round(x)), int(math.Round(z))})
+				}
+				out = append(out, td)
+				continue
+			}
 			for _, x := range cellsAround(px) {
 				for _, z := range cellsAround(pz) {
 					td.Cells = append(td.Cells, [3]float64{x, 0, z})
@@ -141,6 +173,9 @@ func planDoors(pl *Plan) []townDoor {
 func doorFree(ds []townDoor) map[[2]int]bool {
 	m := map[[2]int]bool{}
 	for _, d := range ds {
+		for _, c := range d.FreeT {
+			m[c] = true
+		}
 		for _, c := range d.Free {
 			for _, x := range []float64{c[0] - 0.5, c[0] + 0.5} {
 				for _, z := range []float64{c[1] - 0.5, c[1] + 0.5} {
