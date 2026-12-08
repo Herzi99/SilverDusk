@@ -1207,7 +1207,7 @@ function hausPanel(R,o){
     s3.onchange=()=>{snapshot(); o.innen.eingang=+s3.value; changed();}; r3.appendChild(s3); R.appendChild(r3);
     if(tc){ const r5=document.createElement('div'); r5.className='row'; r5.appendChild(btn('🏗 '+T('Diesen Raum bauen')+' →',false,()=>openCity(tc.name))); R.appendChild(r5); } }
   R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Tür ist auf der Vorderseite (bei 0° unten). Führt sie in einen Raum des Projekts, kommt man dort hinein und durch den Ausgang „zurück durch die Haustür“ wieder heraus.')+'</p>');
-  R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Getestet in einer gebauten Stadt (EU). Wände und Dach sind Texturen aus Dark Dawn; das Haus hat keinen Innenraum aus dem Spiel.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Getestet in einer gebauten Stadt (EU und US). Wände und Dach sind Texturen aus Dark Dawn; das Haus hat keinen Innenraum aus dem Spiel.')+'</p>');
 }
 function colorRow(o,key,title){
   const wrap=document.createElement('div');

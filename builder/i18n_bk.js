@@ -387,7 +387,7 @@ const EN = {
 'Tiefe':'Depth','Stockwerke':'Floors','Wand':'Wall','Dach':'Roof','nirgendwohin (nur Kulisse)':'nowhere (just scenery)',
 'Grauer Stein':'Grey stone','Rote Ziegel':'Red bricks','Backstein mit Bögen':'Brick with arches','Holz':'Wood','Grüner Stein':'Green stone','Rotes Stroh':'Red thatch','Stroh':'Thatch','Blaue Schindeln':'Blue shingles','Blech':'Metal',
 'Die Tür ist auf der Vorderseite (bei 0° unten). Führt sie in einen Raum des Projekts, kommt man dort hinein und durch den Ausgang „zurück durch die Haustür“ wieder heraus.':'The door is on the front (at 0° the bottom side). If it leads into a room of the project, you get in there and back out through the exit “back through the front door”.',
-'Getestet in einer gebauten Stadt (EU). Wände und Dach sind Texturen aus Dark Dawn; das Haus hat keinen Innenraum aus dem Spiel.':'Tested in a built town (EU). Walls and roof are textures from Dark Dawn; the house has no interior from the game.',
+'Getestet in einer gebauten Stadt (EU und US). Wände und Dach sind Texturen aus Dark Dawn; das Haus hat keinen Innenraum aus dem Spiel.':'Tested in a built town (EU and US). Walls and roof are textures from Dark Dawn; the house has no interior from the game.',
 'Weg':'Path','Runder Platz':'Round plaza','Ausgang':'Exit','⚓ Anleger':'⚓ Landing','Eingang':'Entrance','Nummer':'Number','Blickrichtung':'Facing',
 'Breite × Tiefe':'Width × depth','Führt nach':'Leads to','Stadt aus dem Baukasten':'Town from the builder','Gebiet aus Dark Dawn':'Area from Dark Dawn',
 'Ankunft bei':'Arrive at','Gebiet':'Area','Ankunft mit dem Schiff (Anleger)':'Arrival by ship (landing)',
