@@ -477,3 +477,8 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
   (0x200 = SIGN_REVC); die Vorschau zeigt den Deckel deshalb falsch herum.
 
 - **Orte aus Dark Dawn** (ddplaces.go `buildDDBarriers`): dieselbe Bildroutine, gehängt an Funktion 3 der Funktionstabelle des Gebiets-Overlays (wie Vorlage-Slot 0x3fc). Weil ein Overlay mehrere Gebiete bedient, läuft sie nur, solange das aktuelle Gebiet (u16 bei Spielstand+0xf8, EU 0x207de04, US 0x207dd44) das richtige ist. Objektnummern über 215 kommen per ldr. Geprüft EU und US (ayks_frst_4, Gebiet 16): ohne Merker setPos geschlossen auf Boden, offen 40 darunter; mit Merker umgekehrt.
+
+## Kollision kleiner Katalog-Objekte
+
+- Gebaute Orte: Gebäude sperren über Löcher im Boden (`planTerr.blocked`, Bodenzellen mit Mitte auf ganzen Zahlen). Ein Loch von einer Zelle hält Matthew nicht auf (getestet: er läuft über die Stelle hinweg); erst 3×3 Zellen um den Stamm (halbe Größe mindestens 1,01) stoppen ihn, etwa am Rand der Krone. Geprüft EU (Tanne mit Schnee in Kalay).
+- Orte aus Dark Dawn: eingesetzte Objekte haben noch keine Kollision. Versucht: Wandrechteck per `AddEdgeWall` und per `AddWall` (Wanddreiecke und Kantensätze werden geschrieben), Matthew läuft trotzdem durchs Bett (hrpr_ph_1). Vermutlich braucht die Karte dafür mehr als angehängte Wände (Zellenraster der .col?). Offen.

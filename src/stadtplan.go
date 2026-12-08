@@ -573,6 +573,10 @@ func (t *planTerr) blocked(x, z float64) bool {
 		lx += ax - cx
 		lz += az - cz
 		hw, hd := (b.x1-b.x0)/2*b.block, (b.z1-b.z0)/2*b.block
+		// a trunk thinner than a cell would leave the floor whole (it is
+		// tested at the cells' centres, on whole numbers): at least the
+		// cells around the object's point
+		hw, hd = math.Max(hw, 1.01), math.Max(hd, 1.01)
 		if math.Abs(lx) < hw && math.Abs(lz) < hd {
 			return true
 		}

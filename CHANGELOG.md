@@ -8,6 +8,7 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - Fehler behoben: Neben der Mitte einer Haustür (eigene Häuser) konnte Matthew ins Haus hineinlaufen, statt durch die Tür zu gehen (EU und US getestet). Eigene Häuser sind jetzt auch in der US-Fassung getestet.
 - **Palme** im Katalog wieder mit Stamm (es fehlte eine Textur).
 - **Neue Bäume** im Katalog: Tanne, Tanne mit Schnee, Laubbaum, kahler Baum, kahler Baum mit Schnee (aus Orten von Dark Dawn; EU und US im Spiel geprüft).
+- Fehler behoben: Durch Palmen und Bäume konnte man in gebauten Orten hindurchlaufen; jetzt stoppt Matthew am Stamm (etwa am Rand der Krone).
 - **Truhen in Orten aus Dark Dawn** stehen nach dem Öffnen jetzt auch offen da (EU und US geprüft).
 - Gegenstände aus dem Katalog lassen sich auch in Häuser aus Dark Dawn setzen (geprüft: Bett in einem Haus in Harapa). Passt dort keine Truhe oder Figur mehr hinein, sagt der Bau das jetzt deutlich.
 - Missionen bekommen Merker jetzt bis 0x1d7e (0x1d7f merkt sich, dass die Gruppe schon gesegelt ist).
