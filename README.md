@@ -35,12 +35,6 @@ einen persönlichen Zugangscode (Vorschau-Version).
 - `SilverDusk_Baukasten.html`: the builder alone, a single file for any
   browser.
 
-## Building it yourself (developers only)
-Only needed to change Silver Dusk itself, not to use it: Go 1.24 and Python 3
-(`cryptography` only for locked test versions).
-
-    ./build.sh
-
 Output in `build/`: `silverdusk`, `SilverDusk.exe`, `SilverDusk_Baukasten.html`
 (and the AppImage when `appimagetool` is installed).
 
