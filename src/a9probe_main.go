@@ -1,3 +1,5 @@
+//go:build sdtools
+
 package main
 
 import (

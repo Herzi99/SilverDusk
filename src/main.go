@@ -68,7 +68,10 @@ func (a *App) loadConfig() {
 		b, err = os.ReadFile(filepath.Join(dir, "dawnlab", "config.json"))
 	}
 	if err == nil {
-		json.Unmarshal(b, &a.cfg)
+		if err := json.Unmarshal(b, &a.cfg); err != nil {
+			// a broken settings file: start with the defaults, but say so
+			fmt.Println("Einstellungen nicht lesbar, Standardwerte:", a.cfgPath, err)
+		}
 	}
 	if a.cfg.Models == nil {
 		a.cfg.Models = map[int]string{}
@@ -615,78 +618,7 @@ func main() {
 		fmt.Println("Silver Dusk (test version): command line tools are not available.")
 		return
 	}
-	if len(os.Args) > 3 && os.Args[1] == "--quickstart" {
-		quickStart(os.Args[2], os.Args[3])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--region" {
-		regionProbe(os.Args[2])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--selftest" {
-		selftest(os.Args[2])
-		return
-	}
-	if len(os.Args) > 3 && os.Args[1] == "--render" {
-		rendertest(os.Args[2], os.Args[3:])
-		return
-	}
-	if len(os.Args) > 4 && os.Args[1] == "--rend2" {
-		rend2(os.Args[2], os.Args[3], os.Args[4])
-		return
-	}
-	if len(os.Args) > 3 && os.Args[1] == "--ffrom" {
-		ffROM(os.Args[2], os.Args[3])
-		return
-	}
-	if len(os.Args) > 3 && os.Args[1] == "--a9" {
-		a9Probe(os.Args[2], os.Args[3])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--nodes" {
-		nodesProbe(os.Args[2])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--snd2" {
-		snd2Probe(os.Args[2])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--wm" {
-		if len(os.Args) == 6 {
-			tx, _ := strconv.Atoi(os.Args[3])
-			tz, _ := strconv.Atoi(os.Args[4])
-			wmTop(os.Args[2], tx, tz, os.Args[5])
-		} else if len(os.Args) > 9 {
-			tx, _ := strconv.Atoi(os.Args[3])
-			tz, _ := strconv.Atoi(os.Args[4])
-			d, _ := strconv.ParseFloat(os.Args[6], 64)
-			pd, _ := strconv.ParseFloat(os.Args[7], 64)
-			ox, _ := strconv.ParseFloat(os.Args[8], 64)
-			oz, _ := strconv.ParseFloat(os.Args[9], 64)
-			wmPreview(os.Args[2], tx, tz, os.Args[5], d, pd, ox, oz)
-		} else {
-			wmBest(os.Args[2])
-		}
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--textcheck" {
-		textCheck(os.Args[2])
-		return
-	}
-	if len(os.Args) > 4 && os.Args[1] == "--bootprobe" {
-		bootProbe(os.Args[2], os.Args[3], os.Args[4])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--kinds" {
-		kindNames(os.Args[2])
-		return
-	}
-	if len(os.Args) > 3 && os.Args[1] == "--maptest" {
-		mapTest(os.Args[2], os.Args[3])
-		return
-	}
-	if len(os.Args) > 2 && os.Args[1] == "--probe-inst" {
-		probeInst(os.Args[2])
+	if runDevTool() {
 		return
 	}
 	a := &App{sprites: map[string][]byte{}, mapViews: map[string]mapView{}, lastPing: time.Now()}

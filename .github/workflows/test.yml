@@ -1,0 +1,31 @@
+# Checks every push: go vet (with and without the developer tools) and the
+# tests that need no ROM. Tests that need the game skip themselves.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+      # files build.sh makes before compiling
+      - run: |
+          [ -f web/baukasten.html ] || : > web/baukasten.html
+          [ -f applock.json ] || echo '{}' > applock.json
+      - run: go vet .
+      - run: go vet -tags sdtools .
+      - run: GOOS=js GOARCH=wasm go vet .
+      - run: go test .
