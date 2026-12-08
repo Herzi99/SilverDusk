@@ -479,6 +479,19 @@ function blankPlan(name,w,h){
     boden:Array.from({length:h},()=>'.'.repeat(w)), hoehe:Array.from({length:h},()=>'4'.repeat(w)),
     objekte:[], marken:[{typ:'eingang',id:1,x:0,z:Math.floor(h/2)-4,dir:0},{typ:'ausgang',id:100,x:0,z:Math.floor(h/2)-1.5,w:4,d:1,ziel:{typ:'welt'}}]};
 }
+// a room for the inside of a house: walls all round with an opening in the
+// south, where its way out leads back through the house door
+function blankRoom(name,w,h){
+  const p=blankPlan(name,w,h);
+  p.art='innen';
+  const mid=Math.floor(w/2);
+  p.boden=Array.from({length:h},(_,j)=>Array.from({length:w},(_,i)=>{
+    const edge=i<2||i>=w-2||j<2||j>=h-2;
+    const opening=j>=h-2&&i>=mid-1&&i<=mid;
+    return edge&&!opening?'m':'.'; }).join(''));
+  p.marken=[{typ:'eingang',id:1,x:0,z:Math.floor(h/2)-4,dir:0},{typ:'ausgang',id:100,x:0,z:Math.floor(h/2)-2.5,w:2,d:1,ziel:{typ:'tuer'}}];
+  return p;
+}
 // Figures of the GBA games that Dark Dawn does not have, 30 years older
 // (base figures in Dark Dawn's character numbers)
 function GBA_FIGUREN(){ return [
@@ -696,6 +709,7 @@ function zielText(z){
   if(z.typ==='welt'){ const i=WELT.inst.find(x=>x.idx===z.ort); return 'Weltkarte'+(i?' ('+placeName(i)+')':''); }
   if(z.typ==='stadt') return z.stadt+' / Eingang '+z.eingang;
   if(z.typ==='gebiet') return 'Gebiet '+z.gebiet+' / '+z.eingang;
+  if(z.typ==='tuer') return T('Haustür');
   return '?';
 }
 
@@ -1010,6 +1024,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
       if(m.schiff&&!worldUsers(c.name,m.id).length&&!c.objekte.some(o=>o.typ==='hafen')) add('warn',`Anleger ${m.id}: noch kein Anleger auf der Weltkarte verknüpft und kein Hafen (Stege) in der Stadt`,m.x,m.z,{kind:'mark',i});
     } else {
       if(!q||['m','s','k'].includes(q.g)) add('warn',`Ausgang ${m.id} liegt nicht auf begehbarem Boden – man erreicht ihn nicht`,m.x,m.z,{kind:'mark',i});
+      if(m.ziel&&m.ziel.typ==='tuer'&&!P.staedte.some(t=>t.objekte.some(o=>o.innen&&o.innen.stadt===c.name))) add('err',T('Ausgang führt „zurück durch die Haustür“, aber keine Haustür führt in diesen Raum'),m.x,m.z,{kind:'mark',i});
       if(m.ziel&&m.ziel.typ==='welt'&&m.ziel.ort===undefined&&!worldPlacesFor(c.name).length) add('err',`Ausgang ${m.id} führt zur Weltkarte, aber kein Ort der Weltkarte führt in diese Stadt`,m.x,m.z,{kind:'mark',i});
     }
   });
@@ -1086,7 +1101,7 @@ function renderLeft(){
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
     const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:k.art==='raetsel'?(art?1:3):(!k.art?2:3);
     const kat=[...KATALOG].sort((a,b)=>rank(a)-rank(b));
-    for(const k of kat){ const tag=(k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':'')+(WIP_OBJ.includes(k.id)?wipTag():k.art==='raetsel'&&k.id!=='r:rock_lift'?betaTag():''); const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
+    for(const k of kat){ const tag=(k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':k.art==='innen'?'Raum':'Ruine')+')</small>':'')+(WIP_OBJ.includes(k.id)?wipTag():k.art==='raetsel'&&k.id!=='r:rock_lift'?betaTag():''); const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
     L.appendChild(cg);
     const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
   }
@@ -1172,10 +1187,11 @@ function renderRight(){
   nm.querySelector('input').onchange=e=>{ snapshot(); const old=c.name; c.name=e.target.value||old; renameCityRefs(old,c.name); renderCityBar(); changed(); };
   const ar=document.createElement('div'); ar.className='row'; ar.innerHTML=`<label>${T('Gebietsart')}${betaTag()}</label>`;
   const as=document.createElement('select'); as.style.flex='1';
-  as.innerHTML=[['',T('Stadt')],['hoehle',T('Höhle')],['ruine',T('Ruine')]].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
-  as.value=c.art||''; as.title=T('Wie Boden und Wände aussehen: Stadt, Höhle (Felsboden, Felswände, dunkler) oder Ruine (alte Steine)');
+  as.innerHTML=[['',T('Stadt')],['hoehle',T('Höhle')],['ruine',T('Ruine')],['innen',T('Raum (innen)')]].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+  as.value=c.art||''; as.title=T('Wie Boden und Wände aussehen: Stadt, Höhle (Felsboden, Felswände, dunkler), Ruine (alte Steine) oder Raum (Holzboden und Innenwände, für das Innere eines Hauses)');
   as.onchange=()=>{ snapshot(); if(as.value) c.art=as.value; else delete c.art; changed(); };
   ar.appendChild(as); R.appendChild(ar);
+  if(c.art==='innen') R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Ein Raum: Mauern (Werkzeug Boden → Mauer) werden zu Innenwänden, Möbel stehen im Katalog. Eine Haustür führt hierher, wenn du beim Haus „Tür führt in“ diesen Raum wählst; als Ausgang nimm „zurück durch die Haustür“.')+'</p>');
   // random battles in the area: an encounter zone of the game, named by its area and enemies
   const kb=document.createElement('div'); kb.className='row'; kb.innerHTML=`<label>${T('Zufallskämpfe')}${betaTag()}</label>`;
   const ks=document.createElement('select'); ks.style.flex='1'; ks.style.minWidth='0'; ks.style.maxWidth='100%';
@@ -1303,6 +1319,20 @@ function renderRight(){
       const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${o.rot||0}" style="flex:1"><span>${o.rot||0}°</span>`;
       const rg=r.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{o.rot=+rg.value; r.querySelector('span').textContent=o.rot+'°'; changed();}; R.appendChild(r);
     }
+    if(k&&k.tuer){ // where the door leads: the game's own interior or a room of the project
+      const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>${T('Tür führt in')}</label>`;
+      const ts=document.createElement('select'); ts.style.flex='1';
+      const rooms=P.staedte.filter(x=>x.name!==city().name);
+      ts.innerHTML=`<option value="">${T('den Originalraum aus Dark Dawn')}</option>`+rooms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.art==='innen'?' ('+T('Raum')+')':''}</option>`).join('');
+      ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>{ snapshot(); if(!ts.value) delete o.innen; else { const tc=P.staedte.find(x=>x.name===ts.value); const e=tc&&tc.marken.find(x=>x.typ==='eingang'); o.innen={typ:'stadt',stadt:ts.value,eingang:e?e.id:1}; } changed(); renderRight(); };
+      rr.appendChild(ts); R.appendChild(rr);
+      if(o.innen){ const tc=P.staedte.find(x=>x.name===o.innen.stadt);
+        const r3=document.createElement('div'); r3.className='row'; r3.innerHTML=`<label>${T('Eingang')}</label>`; const s3=document.createElement('select');
+        s3.innerHTML=(tc?tc.marken.filter(x=>x.typ==='eingang'):[]).map(x=>`<option value="${x.id}">Eingang ${x.id}</option>`).join(''); s3.value=o.innen.eingang;
+        s3.onchange=()=>{snapshot(); o.innen.eingang=+s3.value; changed();}; r3.appendChild(s3); R.appendChild(r3);
+        if(tc){ const r5=document.createElement('div'); r5.className='row'; r5.appendChild(btn('🏗 '+T('Diesen Raum bauen')+' →',false,()=>openCity(tc.name))); R.appendChild(r5); } }
+      R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Ein eigener Raum ist eine Stadt des Projekts mit der Gebietsart „Raum (innen)“: Boden, Wände, Möbel, Bewohner und Truhen baust du dort selbst.')+'</p>');
+    }
     if(o.typ!=='brunnen'){
       if(k&&k.farbe){ R.appendChild(colorRow(o,'wand','Wandfarbe')); R.appendChild(colorRow(o,'dach','Dach / Terrasse / Stoff'));
         R.insertAdjacentHTML('beforeend','<p class="hint">Die Farbe wird mit dem Stein gemischt: helle Töne wirken natürlich, kräftige Töne färben stark.</p>'); }
@@ -1345,7 +1375,7 @@ function zielEditor(m){
   const box=document.createElement('div');
   const z=m.ziel||(m.ziel={typ:'welt'});
   const r=document.createElement('div'); r.className='row';
-  r.innerHTML=`<label>Führt nach</label><select><option value="welt">Weltkarte</option><option value="stadt">Stadt aus dem Baukasten</option><option value="gebiet">Gebiet aus Dark Dawn</option></select>`;
+  r.innerHTML=`<label>Führt nach</label><select><option value="welt">Weltkarte</option><option value="stadt">Stadt aus dem Baukasten</option><option value="gebiet">Gebiet aus Dark Dawn</option><option value="tuer">${T('zurück durch die Haustür')}</option></select>`;
   const s=r.querySelector('select'); s.value=z.typ; s.onchange=()=>{snapshot(); m.ziel={typ:s.value}; if(s.value==='stadt'){m.ziel.stadt=P.staedte[0].name; m.ziel.eingang=1;} if(s.value==='gebiet'){m.ziel.gebiet=22; m.ziel.eingang=1;} changed(); renderRight();};
   box.appendChild(r);
   if(z.typ==='welt'){
@@ -1367,6 +1397,8 @@ function zielEditor(m){
     s3.onchange=()=>{snapshot(); z.eingang=+s3.value; changed();}; r3.appendChild(s3); box.appendChild(r3);
     if(tc){ const r5=document.createElement('div'); r5.className='row'; r5.appendChild(btn('🏗 '+T('Diese Stadt bauen')+' →',false,()=>openCity(tc.name))); box.appendChild(r5); }
   }
+  if(z.typ==='tuer'){ const ds=P.staedte.filter(c=>c.objekte.some(o=>o.innen&&o.innen.stadt===city().name));
+    box.insertAdjacentHTML('beforeend','<p class="hint">'+(ds.length?T('Führt vor die Haustür in')+' '+esc(ds.map(c=>c.name).join(', '))+'.':T('Noch führt keine Haustür in diesen Raum: wähle beim Haus „Tür führt in“ diesen Raum.'))+'</p>'); }
   if(z.typ==='gebiet'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label>Gebiet</label><input type="number" value="${z.gebiet}"> <label style="min-width:0">Eingang</label><input type="number" value="${z.eingang}">`;
     const [a,b]=r2.querySelectorAll('input'); a.onchange=()=>{snapshot(); z.gebiet=+a.value; changed();}; b.onchange=()=>{snapshot(); z.eingang=+b.value; changed();}; box.appendChild(r2);
@@ -1378,6 +1410,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function renameCityRefs(o,n){
   for(const m of P.missionen||[]) for(const st of m.schritte) if(st.stadt===o) st.stadt=n;
   for(const c of P.staedte) for(const m of c.marken) if(m.ziel&&m.ziel.typ==='stadt'&&m.ziel.stadt===o) m.ziel.stadt=n;
+  for(const c of P.staedte) for(const x of c.objekte) if(x.innen&&x.innen.stadt===o) x.innen.stadt=n;
   for(const k in P.welt.orte){ const z=P.welt.orte[k].ziel; if(z&&z.typ==='stadt'&&z.stadt===o) z.stadt=n; }
   for(const p of P.welt.neu){ if(p.ziel&&p.ziel.typ==='stadt'&&p.ziel.stadt===o) p.ziel.stadt=n; }
 }
@@ -1741,16 +1774,19 @@ document.getElementById('cityNew').onclick=()=>{
   mode='stadt'; sel=null; const R=document.getElementById('right');
   R.innerHTML=`<h3>Neue Stadt</h3>
    <div class="row"><label>Name</label><input id="ncName" value="Neue Stadt" style="flex:1"></div>
+   <div class="row"><label>${T('Art')}</label><select id="ncArt" style="flex:1"><option value="">${T('Stadt')}</option><option value="innen">${T('Raum (innen eines Hauses)')}</option></select></div>
    <div class="row"><label>Größe</label><input id="ncW" type="number" min="24" max="80" value="64"> × <input id="ncH" type="number" min="24" max="80" value="64"></div>
    <p class="hint">Felder, höchstens 80 × 80. Städte im Projekt: ${P.staedte.length} von ${TOWN_SLOTS}.</p>
    <div class="row"><button id="ncOk" class="on">Anlegen</button><button id="ncNo">Abbrechen</button></div>`;
   document.getElementById('ncNo').onclick=()=>renderRight();
+  document.getElementById('ncArt').onchange=e=>{ const r=e.target.value==='innen'; document.getElementById('ncW').value=r?24:64; document.getElementById('ncH').value=r?24:64; const n=document.getElementById('ncName'); if(n.value==='Neue Stadt'||n.value===T('Neuer Raum')) n.value=r?T('Neuer Raum'):'Neue Stadt'; };
   document.getElementById('ncOk').onclick=()=>{
     if(P.staedte.length>=TOWN_SLOTS){ toast(T('Mehr Städte passen noch nicht ins Spiel')); return; }
     const name=document.getElementById('ncName').value.trim()||'Neue Stadt';
     if(P.staedte.some(c=>c.name===name)){ toast('Diesen Namen gibt es schon'); return; }
     const w=Math.max(24,Math.min(80,+document.getElementById('ncW').value||64)), h=Math.max(24,Math.min(80,+document.getElementById('ncH').value||64));
-    snapshot(); P.staedte.push(blankPlan(name,w,h)); ensurePlaetze(); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
+    const room=document.getElementById('ncArt').value==='innen';
+    snapshot(); P.staedte.push(room?blankRoom(name,w,h):blankPlan(name,w,h)); ensurePlaetze(); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
 function setMode(m){ mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); }
@@ -1794,6 +1830,7 @@ const HELP=[
 <li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
 <li><b>Größere Weltkarte</b> (Kacheln malen, Übergänge ⛵, Anlegestellen ⚓, Kämpfe an Land und auf See je Kachel): 16 neue Spalten im Westen und 12 neue Reihen im Süden. Getestet mit Inseln, Orten, Brücken und einer Hafenstadt auf einer Insel.</li>
 <li><b>Gebietsart Höhle oder Ruine</b> mit eigenen Objekten im Katalog.</li>
+<li><b>Eigene Innenräume</b>: „+ Neue Stadt“ → Art „Raum“; Möbel im Katalog; beim Haus „Tür führt in“ den Raum wählen.</li>
 <li><b>Zufallskämpfe in gebauten Gebieten</b>.</li>
 <li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
 <li><b>Rätsel mit Psynergy</b>: Fels zum Schieben (Move), Ranke zum Hochklettern (Growth) und Säule zum Zertrümmern (Crush, Eoleo), im Emulator getestet. Lift gibt es in Dark Dawn nicht; der Felsbrocken ist nur ein Hindernis.</li>
@@ -1833,6 +1870,7 @@ const HELP_EN=[
 <li><b>Bridges on the world map</b>: tested in a few spots.</li>
 <li><b>Larger world map</b> (painting tiles, passages ⛵, landings ⚓, battles on land and at sea per tile): 16 new columns in the west and 12 new rows in the south. Tested with islands, places, bridges and a harbour town on an island.</li>
 <li><b>Area kind cave or ruin</b>, with its own objects in the catalogue.</li>
+<li><b>Own rooms</b>: “+ New town” → kind “Room”; furniture in the catalogue; on a house pick the room under “Door leads into”.</li>
 <li><b>Random battles in built areas</b>.</li>
 <li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area.</li>
 <li><b>Psynergy puzzles</b>: rock to push (Move), vine to climb (Growth) and pillar to smash (Crush, Eoleo), tested in the emulator. Dark Dawn has no Lift; the boulder is just an obstacle.</li>

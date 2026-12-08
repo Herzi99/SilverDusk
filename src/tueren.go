@@ -70,7 +70,8 @@ type townDoor struct {
 	EX, EZ   float64
 	Dir      uint32
 	ObjIndex int
-	Music    int // the built town's piece: it plays in the interior too
+	Music    int  // the built town's piece: it plays in the interior too
+	Own      bool // into a room built in the builder (no interior to patch)
 }
 
 // cellsAround: the 1x1 cells (centres on .5) that hold point p; a point on
@@ -101,6 +102,9 @@ func planDoors(pl *Plan) []townDoor {
 		for _, d := range ds {
 			td := townDoor{In: d.In, InEnt: d.InEnt, Back: d.Back, BackEnt: d.BackEnt, Dir: d.Dir, ObjIndex: i,
 				EX: o.X + d.EX - cx, EZ: o.Z + d.EZ - cz}
+			if o.Innen != nil && o.Innen.Typ == "stadt" && o.Innen.Gebiet > 0 {
+				td.In, td.InEnt, td.Own = o.Innen.Gebiet, o.Innen.Eingang, true
+			}
 			px, pz := o.X+d.PX-cx, o.Z+d.PZ-cz
 			for _, x := range cellsAround(px) {
 				for _, z := range cellsAround(pz) {

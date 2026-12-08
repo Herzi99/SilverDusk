@@ -40,6 +40,23 @@ var artStyles = map[string]struct {
 		Dim:   0.62,
 		Light: Vec{-0.2, 0.95, 0.3},
 	},
+	"innen": { // rooms: a house of Tonfon (and the woodcutters' carpet)
+		Slots: [12]*artTex{
+			{"tnfn_ph_1", "tnfn_r_yuka_a", true},  // sand
+			{"wdmn_vlg_ph_1", "carpet", true},     // ground
+			{"tnfn_ph_1", "tnfn_r_edge_a", true},  // paving
+			{"tnfn_ph_1", "tnfn_r_wall_a", false}, // wall face
+			nil,                                   // sea
+			{"tnfn_ph_1", "tnfn_r_wood_a", false}, // bank
+			nil,                                   // water
+			{"tnfn_ph_1", "tnfn_r_wall_b", false}, // quay wall
+			{"tnfn_ph_1", "tnfn_r_yuka_a", true},  // earth
+			nil,                                   // planks
+			{"tnfn_ph_1", "tnfn_r_wall_a", false}, // battlement wall
+			{"tnfn_ph_1", "tnfn_r_wood_a", true},  // its top
+		},
+		Dim: 0.95,
+	},
 	"ruine": {
 		Slots: [12]*artTex{
 			{"hrpr_ruin_1", "hrp_wjimen08", true},  // sand

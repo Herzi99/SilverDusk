@@ -1070,8 +1070,12 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		for i := range d.Cells {
 			d.Cells[i][1] = pt.hcell(d.Cells[i][0], d.Cells[i][2])
 		}
-		exits = append(exits, areaExit{ID: townDoorExit + k, Area: d.In, Ent: doorEntBase + d.ID, Cells: d.Cells})
 		ents = append(ents, areaEntrance{d.TownEnt, d.EX, pt.hcell(d.EX, d.EZ), d.EZ, d.Dir})
+		if d.Own { // into a room of the project: straight to its entrance
+			exits = append(exits, areaExit{ID: townDoorExit + k, Area: d.In, Ent: d.InEnt, Cells: d.Cells})
+			continue
+		}
+		exits = append(exits, areaExit{ID: townDoorExit + k, Area: d.In, Ent: doorEntBase + d.ID, Cells: d.Cells})
 		r.townDoors = append(r.townDoors, *d)
 	}
 	pev, pcbs := pl.puzzleEvents(len(cbs))

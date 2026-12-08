@@ -185,6 +185,9 @@ type PlanObj struct {
 	Merker  int `json:"merker,omitempty"`
 	// a barrier (r:sperre_…): the switch flag that makes it go away
 	Schalter int `json:"schalter,omitempty"`
+	// a building's door: into a room built in the builder (typ "stadt":
+	// the room's name and entrance) instead of the game's own interior
+	Innen *PlanZiel `json:"innen,omitempty"`
 }
 
 type PlanMark struct {
@@ -204,7 +207,7 @@ type PlanMark struct {
 
 // PlanZiel: where an exit (or a world-map place) leads.
 type PlanZiel struct {
-	Typ     string          `json:"typ"` // welt | stadt | gebiet
+	Typ     string          `json:"typ"` // welt | stadt | gebiet | tuer (back out through the door that leads in)
 	Ort     json.RawMessage `json:"ort,omitempty"`
 	Stadt   string          `json:"stadt,omitempty"`
 	Eingang int             `json:"eingang,omitempty"`
@@ -378,7 +381,24 @@ func (pr *Projekt) resolve() error {
 				m.Area, m.Ent = a, m.Ziel.Eingang
 			case "gebiet":
 				m.Area, m.Ent = m.Ziel.Gebiet, m.Ziel.Eingang
+			case "tuer":
+				a, ent, ok := pr.doorInto(c.Name, areaOf)
+				if !ok {
+					return fmt.Errorf("Raum %q, Ausgang %d: keine Tür eines Hauses führt in diesen Raum", c.Name, m.ID)
+				}
+				m.Area, m.Ent = a, ent
 			}
+		}
+		for oi := range c.Objekte {
+			o := &c.Objekte[oi]
+			if o.Innen == nil || o.Innen.Typ != "stadt" {
+				continue
+			}
+			a, ok := areaOf[o.Innen.Stadt]
+			if !ok {
+				return fmt.Errorf("Stadt %q: der Raum %q für ein Haus fehlt", c.Name, o.Innen.Stadt)
+			}
+			o.Innen.Gebiet = a
 		}
 	}
 	for _, o := range append(append([]*WeltOrt(nil), pr.Welt.Neu...), mapValues(pr.Welt.Orte)...) {
@@ -1390,4 +1410,24 @@ func worldPlacePositions(r *ROM) [][2]float64 {
 		}
 	}
 	return out
+}
+
+// doorInto: the town area and the entrance in front of the first house
+// door that leads into room (Objekte[].Innen): where the room's way out
+// ("tuer") goes.
+func (pr *Projekt) doorInto(room string, areaOf map[string]int) (int, int, bool) {
+	for ci := range pr.Staedte {
+		c := &pr.Staedte[ci]
+		a, ok := areaOf[c.Name]
+		if !ok {
+			continue
+		}
+		for k, d := range planDoors(c) {
+			o := c.Objekte[d.ObjIndex]
+			if o.Innen != nil && o.Innen.Typ == "stadt" && o.Innen.Stadt == room {
+				return a, townDoorEnt + k, true
+			}
+		}
+	}
+	return 0, 0, false
 }
