@@ -378,7 +378,7 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 	if err := harborDockZones(&ov, zones, foot); err != nil {
 		return err
 	}
-	if err := worldShipShow(&ov); err != nil {
+	if err := worldShipShow(r, &ov); err != nil {
 		return err
 	}
 	for len(ov)%4 != 0 {
@@ -476,17 +476,33 @@ func harborDockZones(ovp *[]byte, zones []int, footZones []int) error {
 	return nil
 }
 
+// shipUsedFlag: set by Silver Dusk once the party has sailed (saved with
+// the game); from then on the ship stays on the world map where it was left,
+// like after story flag 0xb10. Missions get flags only below it.
+const shipUsedFlag = 0x1d7f
+
 // worldShipShow: the world map shows the party's ship only once story flag
 // 0xb10 is set (the ship is the party's): "mov r0, #0xb10; bl FlagGet;
 // cmp r0, #0; mov r0, r4; beq hide". A harbor or landing place lets the
 // party sail before that, so the call goes to added code that also says
 // yes when the party arrives on the ship (the game's ship arrivals and
-// 501..shipArrLast) or is on it (ship mode 4).
-func worldShipShow(ovp *[]byte) error {
-	fa, err := (*ROM)(nil).followAddrs()
+// 500..shipArrLast) or is on it (ship mode 4) – and then sets shipUsedFlag –
+// or when shipUsedFlag is set: the ship lies where the party left it.
+func worldShipShow(r *ROM, ovp *[]byte) error {
+	fa, err := r.followAddrs()
 	if err != nil {
 		return err
 	}
+	e, err := r.engine()
+	if err != nil {
+		return err
+	}
+	doorByte, _, err := r.stateAddrs(e)
+	if err != nil {
+		return err
+	}
+	usedByte := doorByte - doorFlagFirst/8 + shipUsedFlag/8
+	usedBit := uint32(1) << (shipUsedFlag & 7)
 	ov := *ovp
 	at := -1
 	for o := 0; o+20 <= len(ov); o += 4 {
@@ -525,15 +541,23 @@ func worldShipShow(ovp *[]byte) error {
 	a.w(0xE0523003)                           // subs r3, r2, r3
 	a.w(0xE3530000 | uint32(shipArrLast-500)) // cmp r3, #n  (500..shipArrLast)
 	ls := a.branch(0x9)                       // bls
-	a.w(0xE3A00000)                           // mov r0, #0
-	a.w(0xE8BD8000)                           // pop {pc}
+	// not on the ship: shown when it was used before
+	a.ldr(1, usedByte)
+	a.w(0xE5D10000)           // ldrb r0, [r1]
+	a.w(0xE2100000 | usedBit) // ands r0, r0, #bit
+	a.w(0x13A00001)           // movne r0, #1
+	a.w(0xE8BD8000)           // pop {pc}
 	a.here(yes)
 	for _, h := range hits {
 		a.here(h)
 	}
 	a.here(ls)
-	a.w(0xE3A00001) // mov r0, #1
-	a.w(0xE8BD8000) // pop {pc}
+	a.ldr(1, usedByte)
+	a.w(0xE5D10000)           // ldrb r0, [r1]
+	a.w(0xE3800000 | usedBit) // orr r0, r0, #bit
+	a.w(0xE5C10000)           // strb r0, [r1]
+	a.w(0xE3A00001)           // mov r0, #1
+	a.w(0xE8BD8000)           // pop {pc}
 	b, err := a.bytes()
 	if err != nil {
 		return err

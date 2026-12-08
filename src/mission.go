@@ -78,7 +78,7 @@ type MSchritt struct {
 // over). The editor gives them out once and never reuses them, so save games
 // stay right when the project changes. Dark Dawn sets flags in 0x1400–0x1bff
 // and from 0x1e00 on (seen in save games, though no code names them
-// directly); 0x1000–0x13ff and 0x1c00–0x1dff stay clear even after the end of
+// directly); 0x1000–0x13ff and 0x1c00–0x1dff stay clear (0x1d7f: harbor.go) even after the end of
 // the game. Projects from before Merker used 32 flags per mission from 0x1000
 // (missionFlag).
 const (
@@ -93,7 +93,7 @@ func missionFlag(m, step int) int { return missionFlagBase + 32*m + step }
 
 // missionFlagOK: a flag missions may use.
 func missionFlagOK(f int) bool {
-	return (f >= 0x1000 && f < 0x1400) || (f >= 0x1c00 && f < followHereFlag)
+	return (f >= 0x1000 && f < 0x1400) || (f >= 0x1c00 && f < shipUsedFlag)
 }
 
 // stepFlags: the step's flag and its reward flag.
