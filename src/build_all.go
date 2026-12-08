@@ -1056,13 +1056,17 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if pl.Kampf > 0 { // where random battles come back to (set to Matthew's place before each)
 		ents = append(ents, areaEntrance{Nr: encReturnEnt, X: float64(pl.X0 + pl.W/2), Y: 0, Z: float64(pl.Z0 + pl.H/2)})
 	}
+	mus := seqVillage // the template plays a cave piece; towns default to the village one
+	if pl.Musik != nil {
+		mus = *pl.Musik
+	}
 	for k := range doors {
 		d := &doors[k]
 		if len(r.townDoors) >= 255 {
 			break
 		}
 		d.ID = len(r.townDoors) + 1
-		d.Town, d.TownEnt = s.Area, townDoorEnt+k
+		d.Town, d.TownEnt, d.Music = s.Area, townDoorEnt+k, mus
 		for i := range d.Cells {
 			d.Cells[i][1] = pt.hcell(d.Cells[i][0], d.Cells[i][2])
 		}
@@ -1073,10 +1077,6 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	pev, pcbs := pl.puzzleEvents(len(cbs))
 	talk, cbs = append(talk, pev...), append(cbs, pcbs...)
 	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, append(pl.moveCells(pt), pl.growCells(pt)...)...)
-	mus := seqVillage // the template plays a cave piece; towns default to the village one
-	if pl.Musik != nil {
-		mus = *pl.Musik
-	}
 	if err := setTownMusic(ov, mus); err != nil {
 		return err
 	}

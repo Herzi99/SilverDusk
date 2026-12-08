@@ -70,6 +70,7 @@ type townDoor struct {
 	EX, EZ   float64
 	Dir      uint32
 	ObjIndex int
+	Music    int // the built town's piece: it plays in the interior too
 }
 
 // cellsAround: the 1x1 cells (centres on .5) that hold point p; a point on
@@ -312,11 +313,13 @@ func (r *ROM) applyDoorInteriors(logf func(string, ...any)) error {
 		}
 		ov = append(ov, code...)
 		le.PutUint32(ov[vtEnt:], at)
-		// events getter: keep or clear the door byte, then the swapped tables
-		at = ML.FieldBase + uint32(len(ov))
-		a = &armAsm{base: at}
+		// upd: keep or clear the door byte for the way Matthew came in
+		// (entrance 0x100+id: a built door; an original door: none);
+		// returns it. Every wrapper below asks it first, as the game may
+		// call the getters and the start routine in any order.
+		upd := ML.FieldBase + uint32(len(ov))
+		a = &armAsm{base: upd}
 		a.w(0xE92D4070) // push {r4, r5, r6, lr}
-		a.bl(le.Uint32(ov[vtEv:]))
 		a.ldr(1, cur)
 		a.w(0xE1D120B0) // ldrh r2, [r1]       area
 		a.w(0xE1D130B2) // ldrh r3, [r1, #2]   entrance
@@ -342,7 +345,22 @@ func (r *ROM) applyDoorInteriors(logf func(string, ...any)) error {
 			a.here(nx)
 		}
 		a.here(set)
-		a.w(0xE5D45000) // ldrb r5, [r4]
+		a.w(0xE5D40000) // ldrb r0, [r4]
+		a.w(0xE8BD8070) // pop {r4, r5, r6, pc}
+		code, err = a.bytes()
+		if err != nil {
+			return err
+		}
+		ov = append(ov, code...)
+		// events getter: the swapped tables while the byte is set
+		at = ML.FieldBase + uint32(len(ov))
+		a = &armAsm{base: at}
+		a.w(0xE92D4070) // push {r4, r5, r6, lr}
+		a.bl(le.Uint32(ov[vtEv:]))
+		a.w(0xE1A04000) // mov r4, r0
+		a.bl(upd)
+		a.w(0xE1A05000) // mov r5, r0
+		a.w(0xE1A00004) // mov r0, r4
 		a.w(0xE3550000) // cmp r5, #0
 		a.w(0x08BD8070) // popeq {r4, r5, r6, pc}
 		outs = nil
@@ -368,6 +386,72 @@ func (r *ROM) applyDoorInteriors(logf func(string, ...any)) error {
 		}
 		ov = append(ov, code...)
 		le.PutUint32(ov[vtEv:], at)
+		// people getter: nobody of the original town while the byte is
+		// set (the built town's house is empty, not the king's hall)
+		empty := ML.FieldBase + uint32(len(ov))
+		er := make([]byte, 24)
+		le.PutUint32(er, 0xffff)
+		ov = append(ov, er...)
+		vtPpl, vtStart := d.vt+4*6, d.vt+4*2
+		at = ML.FieldBase + uint32(len(ov))
+		a = &armAsm{base: at}
+		a.w(0xE92D4010) // push {r4, lr}
+		a.bl(le.Uint32(ov[vtPpl:]))
+		a.w(0xE1A04000) // mov r4, r0
+		a.bl(upd)
+		a.w(0xE3500000) // cmp r0, #0
+		a.w(0x01A00004) // moveq r0, r4
+		skipE := a.branch(condEQ)
+		a.ldr(0, empty)
+		a.here(skipE)
+		a.w(0xE8BD8010) // pop {r4, pc}
+		code, err = a.bytes()
+		if err != nil {
+			return err
+		}
+		ov = append(ov, code...)
+		le.PutUint32(ov[vtPpl:], at)
+		// start routine: after the interior's own music, the built town's
+		if mfn, err := r.musicFn(); err == nil {
+			at = ML.FieldBase + uint32(len(ov))
+			a = &armAsm{base: at}
+			a.w(0xE92D4010) // push {r4, lr}
+			a.bl(le.Uint32(ov[vtStart:]))
+			a.w(0xE1A04000) // mov r4, r0
+			a.bl(upd)
+			a.w(0xE3500000) // cmp r0, #0
+			none := a.branch(condEQ)
+			var plays []int
+			for _, td := range ds {
+				a.ldr(1, uint32(td.ID))
+				a.w(0xE1500001) // cmp r0, r1
+				nx := a.branch(condNE)
+				a.ldr(0, uint32(td.Music))
+				plays = append(plays, a.branch(condAL))
+				a.here(nx)
+			}
+			skip := a.branch(condAL)
+			for _, p := range plays {
+				a.here(p)
+			}
+			a.w(0xE3A01080) // mov r1, #0x80
+			a.w(0xE3A02000) // mov r2, #0
+			a.w(0xE3A03000) // mov r3, #0
+			a.w(0xE24DD008) // sub sp, sp, #8
+			a.w(0xE58D2000) // str r2, [sp]
+			a.bl(mfn)
+			a.w(0xE28DD008) // add sp, sp, #8
+			a.here(skip)
+			a.here(none)
+			a.w(0xE1A00004) // mov r0, r4
+			a.w(0xE8BD8010) // pop {r4, pc}
+			code, err = a.bytes()
+			if err != nil {
+				return err
+			}
+			ov = append(ov, code...)
+			le.PutUint32(ov[vtStart:], at)
+		}
 		if err := r.setOverlay(ovl, ov); err != nil {
 			return err
 		}
