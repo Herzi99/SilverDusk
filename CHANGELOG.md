@@ -1,0 +1,18 @@
+# Changelog
+
+Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
+
+## Unveröffentlicht / Unreleased
+- **Eigene Innenräume:** neue Gebietsart „Raum (innen)“ mit Holzboden und Innenwänden, Möbel im Katalog (Bett, Tische, Schrank, Regal, Kochstelle, Kisten, Wandschirm); bei Häusern „Tür führt in“ einen eigenen Raum, als Ausgang „zurück durch die Haustür“. (Beta)
+- **Gebäude aus anderen Städten:** innen keine alten Bewohner mehr, es spielt die Musik der neuen Stadt.
+- **Psynergy-Rätsel:** Move (Fels schieben), Growth (Ranke wachsen lassen und hochklettern), Crush (Säule zertrümmern). Lift gibt es in Dark Dawn nicht; der Felsbrocken ist ein Hindernis.
+- Kamera in gebauten Gebieten folgt Matthew bis zum Südrand; Schalter dort ansprechbar und ohne sichtbaren Schatten.
+- Repository: MIT-Lizenz, Downloads als GitHub-Release (automatisch gebaut), unterstützte ROMs mit SHA-1, dieser Changelog.
+
+## 0.1.0 Vorschau / Preview (2026-12-08)
+- Baukasten und App mit persönlichem Zugangscode; Sprachwahl Deutsch/Englisch im Startfenster.
+- Beta- und In-Arbeit-Kennzeichnung im Baukasten, Hilfe auf Deutsch und Englisch.
+- Größere Weltkarte (16 Spalten im Westen, 12 Reihen im Süden): Kacheln malen, Inseln, Übergänge, Anlegestellen, Kämpfe je Kachel.
+- Gebietsarten Höhle und Ruine, Zufallskämpfe in gebauten Gebieten.
+- Truhen, Schalter und Sperren.
+- Eigene Städte, Missionen, neue Orte auf der Weltkarte, Orte aus Dark Dawn bebauen, Editoren aus DawnLab.

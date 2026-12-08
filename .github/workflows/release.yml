@@ -1,0 +1,52 @@
+# Builds Silver Dusk and publishes the downloads as a GitHub release.
+# Runs when a tag like v0.2.0 is pushed (or by hand under Actions).
+# The access codes come from the repository secret ZUGANG_JSON (the content
+# of builder/zugang.json); without it the downloads are the open version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - name: Access codes
+        env:
+          ZUGANG_JSON: ${{ secrets.ZUGANG_JSON }}
+        run: |
+          if [ -n "$ZUGANG_JSON" ]; then printf '%s' "$ZUGANG_JSON" > builder/zugang.json; fi
+      - run: ./build.sh
+      - name: Packages
+        run: |
+          mkdir dist
+          html=build/SilverDusk_Baukasten.html
+          [ -f build/SilverDusk_Baukasten_Test.html ] && html=build/SilverDusk_Baukasten_Test.html
+          cp "$html" dist/SilverDusk_Baukasten.html
+          cp build/SilverDusk.exe build/silverdusk dist/
+          cd dist
+          zip -q SilverDusk-Windows.zip SilverDusk.exe SilverDusk_Baukasten.html
+          tar czf SilverDusk-Linux.tar.gz silverdusk
+          rm SilverDusk.exe silverdusk
+          rm -f ../builder/zugang.json
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SilverDusk-Windows.zip
+            dist/SilverDusk-Linux.tar.gz
+            dist/SilverDusk_Baukasten.html
+          make_latest: true
+          body_path: CHANGELOG.md

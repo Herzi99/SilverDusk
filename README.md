@@ -1,22 +1,43 @@
 # Silver Dusk
 
-[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](SilverDusk-Windows.zip?raw=1)
-[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](SilverDusk-Linux.tar.gz?raw=1)
-[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](SilverDusk_Baukasten.html?raw=1)
+[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk-Windows.zip)
+[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk-Linux.tar.gz)
+[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk_Baukasten.html)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue?style=for-the-badge)](LICENSE)
 
-*Ein Klick auf einen der grünen Knöpfe lädt die Datei direkt herunter. / One click on a green button downloads the file directly.*
+*Ein Klick auf einen der grünen Knöpfe lädt die Datei des neuesten Releases direkt herunter. / One click on a green button downloads the file of the latest release.*
 
 Mod builder and editor for **Golden Sun: Dark Dawn** (Nintendo DS, Europe and
-USA/Australia), based on [DawnLab](NOTICE.md).
+USA/Australia), based on [DawnLab](NOTICE.md). A **non-commercial fan project**:
+free, no donations, no game data – mods are shared as patches only.
+
+![Start screen](docs/img/start_en.png)
 
 *Deutsch weiter unten.*
 
 ## Download
 | | |
 |---|---|
-| **Windows** | [SilverDusk-Windows.zip](SilverDusk-Windows.zip?raw=1) – unzip, start `SilverDusk.exe` |
-| **Linux** | [SilverDusk-Linux.tar.gz](SilverDusk-Linux.tar.gz?raw=1) – unpack, start `silverdusk` |
-| **Browser** | [SilverDusk_Baukasten.html](SilverDusk_Baukasten.html?raw=1) – the builder alone, one file |
+| **Windows** | [SilverDusk-Windows.zip](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk-Windows.zip) – unzip, start `SilverDusk.exe` |
+| **Linux** | [SilverDusk-Linux.tar.gz](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk-Linux.tar.gz) – unpack, start `silverdusk` |
+| **Browser** | [SilverDusk_Baukasten.html](https://github.com/Herzi99/SilverDusk/releases/latest/download/SilverDusk_Baukasten.html) – the builder alone, one file |
+
+All versions: [Releases](https://github.com/Herzi99/SilverDusk/releases) · What changed: [CHANGELOG](CHANGELOG.md)
+
+## Supported ROMs
+Patches only work on exactly this ROM (untrimmed dump). The builder checks the
+game code when you open a ROM.
+
+| Version | Game code | SHA-1 |
+|---|---|---|
+| Europe | BO5P | `0b60543279fcd04c437ee22906e10887475a48ea` |
+| USA/Australia | BO5E | `298541e857fff37c29f45c043e50d3ae7da00015` |
+
+## Bugs and ideas
+Please open an [issue](https://github.com/Herzi99/SilverDusk/issues): the
+version (EU/US), the place, what you did, and your project file (`.json`) if
+you can. / Fehler und Ideen bitte als [Issue](https://github.com/Herzi99/SilverDusk/issues)
+melden: Fassung (EU/US), Ort, was du getan hast, und wenn möglich dein Projekt (`.json`).
 
 Nothing else to install: no Go, no Python. All three need a personal access
 code (preview version). /
@@ -44,12 +65,15 @@ einen persönlichen Zugangscode (Vorschau-Version).
 Output in `build/`: `silverdusk`, `SilverDusk.exe`, `SilverDusk_Baukasten.html`
 (and the AppImage when `appimagetool` is installed).
 
+![Help: beta and in progress](docs/img/hilfe_de.png)
+
 ## Folders
 - `src/` – the program (Go): game data, building, editors, the app's server
 - `builder/` – the builder page (`template.html`, `i18n_bk.js`, `build.py`);
   `src/web/baukasten.html` and `docs/baukasten/` are generated from it
 - `docs/` – documentation and the locked builder page
 - `tools/` – helpers (emulator tests, small ARM code)
+- `.github/workflows/release.yml` – builds the downloads for each tag (`v…`) and publishes them as a release
 - `AppDir/` – files for the Linux AppImage
 
 More: [docs/BAUKASTEN.md](docs/BAUKASTEN.md) (builder and project format),
@@ -59,7 +83,9 @@ More: [docs/BAUKASTEN.md](docs/BAUKASTEN.md) (builder and project format),
 
 ## Deutsch
 Silver Dusk ist ein Baukasten und Editor für **Golden Sun: Dark Dawn**
-(Europa und USA/Australien), aufgebaut auf [DawnLab](NOTICE.md).
+(Europa und USA/Australien), aufgebaut auf [DawnLab](NOTICE.md). Ein
+**nicht-kommerzielles Fanprojekt**: kostenlos, ohne Spenden, ohne Spieldaten.
+Lizenz: [MIT](LICENSE).
 
 - **Baukasten**: eigene Städte, Weltkarten-Orte und Brücken, Missionen,
   Orte aus Dark Dawn erweitern, eigene Figuren, Register aller Gegner und
