@@ -51,5 +51,4 @@ jobs:
             dist/SilverDusk-Windows.zip
             dist/SilverDusk-Linux.tar.gz
             dist/SilverDusk_Baukasten.html
-          make_latest: true
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}
