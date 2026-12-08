@@ -7,6 +7,7 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - **Anlegestellen:** Geht die Gruppe an Land, bleibt das Schiff sichtbar dort liegen; zurück ins Wasser laufen bringt sie wieder an Bord (ganze Runde EU und US getestet). Das zusätzliche Schiffsmodell aus 0.2.0 ist dafür nicht mehr nötig und wurde zurückgenommen.
 - Fehler behoben: Neben der Mitte einer Haustür (eigene Häuser) konnte Matthew ins Haus hineinlaufen, statt durch die Tür zu gehen (EU und US getestet). Eigene Häuser sind jetzt auch in der US-Fassung getestet.
 - **Palme** im Katalog wieder mit Stamm (es fehlte eine Textur).
+- **Neue Bäume** im Katalog: Tanne, Tanne mit Schnee, Laubbaum, kahler Baum, kahler Baum mit Schnee (aus Orten von Dark Dawn; EU und US im Spiel geprüft).
 - **Truhen in Orten aus Dark Dawn** stehen nach dem Öffnen jetzt auch offen da (EU und US geprüft).
 - Missionen bekommen Merker jetzt bis 0x1d7e (0x1d7f merkt sich, dass die Gruppe schon gesegelt ist).
 
