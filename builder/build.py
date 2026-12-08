@@ -5,6 +5,7 @@
 #   web/baukasten.html                 page served by the app (not in git)
 #   build/SilverDusk_Baukasten.html    single file with the engine inside
 #   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
+#   applock.json                       hashes of the codes for the app (not in git)
 #   docs/baukasten/index.html          the same locked page, for GitHub
 #                                       (both only when builder/zugang.json exists;
 #                                       GitHub gets no open version)
@@ -41,6 +42,8 @@ print('pages', len(page), len(single))
 # Test version: the engine encrypted (AES-GCM); every access code in
 # zugang.json unlocks its key (PBKDF2-SHA256). The codes are not in the page.
 Z = os.path.join(HERE, 'zugang.json')
+if not os.path.exists(Z):
+    open(os.path.join(REPO, 'applock.json'), 'w').write('{}')  # open app
 if os.path.exists(Z):
     import hashlib
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -55,6 +58,13 @@ if os.path.exists(Z):
     lock = {'iter': it, 'iv': base64.b64encode(iv).decode(), 'wraps': wraps}
     locked = t.replace('/*WASM*/', base64.b64encode(ct).decode()).replace('/*LOCK*/null', json.dumps(lock, separators=(',', ':')))
     open(os.path.join(OUT, 'SilverDusk_Baukasten_Test.html'), 'w').write(locked)
+    # the app gets salted hashes of the codes (applock.go), not the codes
+    hs = []
+    for c in codes:
+        salt = os.urandom(16)
+        hs.append({'s': base64.b64encode(salt).decode(), 'h': base64.b64encode(hashlib.pbkdf2_hmac('sha256', c.encode(), salt, it, 32)).decode()})
+    open(os.path.join(REPO, 'applock.json'), 'w').write(json.dumps({'iter': it, 'hashes': hs}))
+    print('app lock', len(hs), 'codes')
     os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
     open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(locked)
     print('test version', len(locked), len(codes), 'codes')

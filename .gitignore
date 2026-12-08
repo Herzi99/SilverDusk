@@ -18,3 +18,5 @@ builder/zugang.json
 zz_*_test.go
 # built page of the app (open version, stays local)
 /web/baukasten.html
+# hashes of the access codes for the app (builder/build.py)
+/applock.json

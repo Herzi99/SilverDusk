@@ -30,10 +30,13 @@ type Config struct {
 	Models  map[int]string `json:"models"`
 	// BaseROMs: ROMs the builder can build from, by SHA-1 (sdmark.go)
 	BaseROMs map[string]string `json:"baseRoms,omitempty"`
+	// AccessCode: the code that unlocked a test version (applock.go)
+	AccessCode string `json:"accessCode,omitempty"`
 }
 
 type App struct {
 	mu         sync.Mutex
+	unlocked   bool // test version: a valid access code was entered
 	game       *Game
 	rom        *ROM
 	cfg        Config
@@ -608,6 +611,10 @@ func main() {
 		wasmEntry()
 		return
 	}
+	if appLocked() && len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") {
+		fmt.Println("Silver Dusk (test version): command line tools are not available.")
+		return
+	}
 	if len(os.Args) > 3 && os.Args[1] == "--quickstart" {
 		quickStart(os.Args[2], os.Args[3])
 		return
@@ -684,6 +691,7 @@ func main() {
 	}
 	a := &App{sprites: map[string][]byte{}, mapViews: map[string]mapView{}, lastPing: time.Now()}
 	a.loadConfig()
+	a.unlocked = appLocked() && codeOK(a.cfg.AccessCode)
 	for _, arg := range os.Args[1:] {
 		if strings.HasSuffix(strings.ToLower(arg), ".nds") {
 			if err := a.open(arg); err != nil {
@@ -714,5 +722,5 @@ func main() {
 	}()
 	openWindow(url)
 	fmt.Println("Silver Dusk running at", url)
-	http.Serve(ln, a.routes())
+	http.Serve(ln, a.lockGate(a.routes()))
 }
