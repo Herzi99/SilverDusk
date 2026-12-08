@@ -188,6 +188,12 @@ type PlanObj struct {
 	// a building's door: into a room built in the builder (typ "stadt":
 	// the room's name and entrance) instead of the game's own interior
 	Innen *PlanZiel `json:"innen,omitempty"`
+	// a house of one's own (typ "eigenhaus"): size, floors, materials
+	HausB     float64 `json:"hausB,omitempty"`
+	HausT     float64 `json:"hausT,omitempty"`
+	HausStock int     `json:"hausStock,omitempty"`
+	HausWand  string  `json:"hausWand,omitempty"`
+	HausDach  string  `json:"hausDach,omitempty"`
 }
 
 type PlanMark struct {
@@ -440,7 +446,7 @@ func LoadPlan(path string) (*Plan, error) {
 		return nil, errors.New("plan: grid size does not match")
 	}
 	for _, o := range p.Objekte {
-		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && !(strings.HasPrefix(o.Typ, "r:") && (raetselOK(o.Typ[2:]) || o.Typ == "r:truhe" || o.Typ == "r:schalter" || sperreModels[o.Typ] != "")) {
+		if _, ok := kB[o.Typ]; !ok && o.Typ != "brunnen" && o.Typ != "eigenhaus" && !(strings.HasPrefix(o.Typ, "r:") && (raetselOK(o.Typ[2:]) || o.Typ == "r:truhe" || o.Typ == "r:schalter" || sperreModels[o.Typ] != "")) {
 			return nil, fmt.Errorf("plan: unknown object %q", o.Typ)
 		}
 	}
@@ -540,6 +546,12 @@ func (t *planTerr) blocked(x, z float64) bool {
 		}
 	}
 	for _, o := range t.p.Objekte {
+		if o.Typ == "eigenhaus" {
+			if hausBlocked(o, x, z) {
+				return true
+			}
+			continue
+		}
 		b, ok := kB[o.Typ]
 		if !ok || b.block <= 0 {
 			continue
@@ -1097,7 +1109,10 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 			})
 			continue
 		}
-		b := kB[o.Typ]
+		b, ok := kB[o.Typ]
+		if !ok { // houses of one's own are terrain (eigenhaus.go)
+			continue
+		}
 		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
 		if b.ax != 0 || b.az != 0 {
 			cx, cz = b.ax, b.az

@@ -90,13 +90,19 @@ func planDoors(pl *Plan) []townDoor {
 	var out []townDoor
 	for i, o := range pl.Objekte {
 		ds, ok := kDoors[o.Typ]
-		if !ok {
-			continue
-		}
 		b := kB[o.Typ]
 		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
 		if b.ax != 0 || b.az != 0 {
 			cx, cz = b.ax, b.az
+		}
+		if o.Typ == "eigenhaus" { // its door only leads somewhere into a room of the project
+			if o.Innen == nil || o.Innen.Typ != "stadt" {
+				continue
+			}
+			ds, ok, cx, cz = []kDoor{hausDoor(o)}, true, o.X, o.Z
+		}
+		if !ok {
+			continue
 		}
 		// buildings keep their facing (objProps), so the door only moves
 		for _, d := range ds {

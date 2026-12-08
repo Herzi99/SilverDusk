@@ -946,7 +946,7 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 		o.Figuren = append(o.Figuren, pp.Figuren...)
 		var objs []PlanObj
 		for _, ob := range o.Objekte {
-			if ob.Typ != "brunnen" {
+			if ob.Typ != "brunnen" && ob.Typ != "eigenhaus" {
 				objs = append(objs, ob)
 			}
 		}

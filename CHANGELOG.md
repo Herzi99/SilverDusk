@@ -3,6 +3,7 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Unveröffentlicht / Unreleased
+- **Eigene Häuser** (🏡 unter „Bauen“): Breite, Tiefe, 1 bis 3 Stockwerke, Wand (grauer Stein, rote Ziegel, Backstein mit Bögen, Holz, grüner Stein) und Dach (rotes Stroh, Stroh, blaue Schindeln, Blech) selbst wählen, mit Tür, Fenstern und Balken; die Tür kann in einen eigenen Raum führen. (Beta, getestet EU und US)
 - **Eigene Innenräume:** neue Gebietsart „Raum (innen)“ mit Holzboden und Innenwänden, Möbel im Katalog (Bett, Tische, Schrank, Regal, Kochstelle, Kisten, Wandschirm); bei Häusern „Tür führt in“ einen eigenen Raum, als Ausgang „zurück durch die Haustür“. (Beta)
 - **Gebäude aus anderen Städten:** innen keine alten Bewohner mehr, es spielt die Musik der neuen Stadt.
 - **Psynergy-Rätsel:** Move (Fels schieben), Growth (Ranke wachsen lassen und hochklettern), Crush (Säule zertrümmern). Lift gibt es in Dark Dawn nicht; der Felsbrocken ist ein Hindernis.

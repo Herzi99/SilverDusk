@@ -41,6 +41,9 @@ type terrSpec struct {
 	// Alpha: polygon alpha per texture index (1..31), for borrowed
 	// materials that should be more see-through here
 	Alpha map[int]int
+	// TexScale: texture repeats per world unit relative to the source
+	// triangle (0 = 1), per texture index
+	TexScale map[int]float64
 	// Walk tells walkable triangles; they become the collision floor.
 	Walk   func(c Vec, n Vec) bool
 	Jitter float64 // horizontal roughness of steep parts
@@ -244,6 +247,9 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 				u, v = -p.Z*math.Copysign(1, n.X), p.Y
 			} else {
 				u, v = p.X*math.Copysign(1, n.Z), p.Y
+			}
+			if sc := s.TexScale[k]; sc > 0 {
+				u, v = u*sc, v*sc
 			}
 			su[q], sv[q] = tm.sa*u+tm.sb*v, tm.ta*u+tm.tb*v
 		}

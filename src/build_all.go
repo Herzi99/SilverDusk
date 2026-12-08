@@ -1024,6 +1024,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if err := applyArt(r, pl, &spec); err != nil {
 		return err
 	}
+	if err := addHouses(r, pl, &spec, pt.hcell); err != nil {
+		return err
+	}
 	if _, err := a.buildTerrain(F, spec); err != nil {
 		return err
 	}

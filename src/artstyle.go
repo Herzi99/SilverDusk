@@ -15,6 +15,7 @@ import (
 type artTex struct {
 	Map, Tex string
 	Up       bool // a floor triangle (else a wall)
+	Any      bool // any facing (roofs)
 }
 
 var artStyles = map[string]struct {
@@ -24,53 +25,53 @@ var artStyles = map[string]struct {
 }{
 	"hoehle": {
 		Slots: [12]*artTex{
-			{"goma_cave", "d_yuka02", true},    // sand
-			{"goma_cave", "d_yuka01", true},    // ground
-			{"goma_cave", "d_yuka02", true},    // paving
-			{"goma_cave", "d_kabe02", false},   // wall face
-			nil,                                // sea
-			{"goma_cave", "d_kabe01_a", false}, // bank
-			nil,                                // water
-			{"goma_cave", "d_kabe02", false},   // quay wall
-			{"goma_cave", "d_yuka01", true},    // earth
-			nil,                                // planks
-			{"goma_cave", "d_kabe02_a", false}, // battlement wall
-			{"goma_cave", "d_yuka02", true},    // its top
+			{"goma_cave", "d_yuka02", true, false},    // sand
+			{"goma_cave", "d_yuka01", true, false},    // ground
+			{"goma_cave", "d_yuka02", true, false},    // paving
+			{"goma_cave", "d_kabe02", false, false},   // wall face
+			nil,                                       // sea
+			{"goma_cave", "d_kabe01_a", false, false}, // bank
+			nil,                                     // water
+			{"goma_cave", "d_kabe02", false, false}, // quay wall
+			{"goma_cave", "d_yuka01", true, false},  // earth
+			nil,                                     // planks
+			{"goma_cave", "d_kabe02_a", false, false}, // battlement wall
+			{"goma_cave", "d_yuka02", true, false},    // its top
 		},
 		Dim:   0.62,
 		Light: Vec{-0.2, 0.95, 0.3},
 	},
 	"innen": { // rooms: a house of Tonfon (and the woodcutters' carpet)
 		Slots: [12]*artTex{
-			{"tnfn_ph_1", "tnfn_r_yuka_a", true},  // sand
-			{"wdmn_vlg_ph_1", "carpet", true},     // ground
-			{"tnfn_ph_1", "tnfn_r_edge_a", true},  // paving
-			{"tnfn_ph_1", "tnfn_r_wall_a", false}, // wall face
-			nil,                                   // sea
-			{"tnfn_ph_1", "tnfn_r_wood_a", false}, // bank
-			nil,                                   // water
-			{"tnfn_ph_1", "tnfn_r_wall_b", false}, // quay wall
-			{"tnfn_ph_1", "tnfn_r_yuka_a", true},  // earth
-			nil,                                   // planks
-			{"tnfn_ph_1", "tnfn_r_wall_a", false}, // battlement wall
-			{"tnfn_ph_1", "tnfn_r_wood_a", true},  // its top
+			{"tnfn_ph_1", "tnfn_r_yuka_a", true, false},  // sand
+			{"wdmn_vlg_ph_1", "carpet", true, false},     // ground
+			{"tnfn_ph_1", "tnfn_r_edge_a", true, false},  // paving
+			{"tnfn_ph_1", "tnfn_r_wall_a", false, false}, // wall face
+			nil, // sea
+			{"tnfn_ph_1", "tnfn_r_wood_a", false, false}, // bank
+			nil, // water
+			{"tnfn_ph_1", "tnfn_r_wall_b", false, false}, // quay wall
+			{"tnfn_ph_1", "tnfn_r_yuka_a", true, false},  // earth
+			nil, // planks
+			{"tnfn_ph_1", "tnfn_r_wall_a", false, false}, // battlement wall
+			{"tnfn_ph_1", "tnfn_r_wood_a", true, false},  // its top
 		},
 		Dim: 0.95,
 	},
 	"ruine": {
 		Slots: [12]*artTex{
-			{"hrpr_ruin_1", "hrp_wjimen08", true},  // sand
-			{"hrpr_ruin_1", "hr_jimen", true},      // ground
-			{"hrpr_ruin_1", "hr_floor_a", true},    // paving
-			{"hrpr_ruin_1", "hr_wall_g", false},    // wall face
-			nil,                                    // sea
-			{"hrpr_ruin_1", "hrp_rwall03b", false}, // bank
-			nil,                                    // water
-			{"hrpr_ruin_1", "hr_wall_a", false},    // quay wall
-			{"hrpr_ruin_1", "hrp_rjimen01b", true}, // earth
-			nil,                                    // planks
-			{"hrpr_ruin_1", "hr_wall_g", false},    // battlement wall
-			{"hrpr_ruin_1", "hr_floor_a", true},    // its top
+			{"hrpr_ruin_1", "hrp_wjimen08", true, false}, // sand
+			{"hrpr_ruin_1", "hr_jimen", true, false},     // ground
+			{"hrpr_ruin_1", "hr_floor_a", true, false},   // paving
+			{"hrpr_ruin_1", "hr_wall_g", false, false},   // wall face
+			nil, // sea
+			{"hrpr_ruin_1", "hrp_rwall03b", false, false}, // bank
+			nil, // water
+			{"hrpr_ruin_1", "hr_wall_a", false, false},    // quay wall
+			{"hrpr_ruin_1", "hrp_rjimen01b", true, false}, // earth
+			nil, // planks
+			{"hrpr_ruin_1", "hr_wall_g", false, false}, // battlement wall
+			{"hrpr_ruin_1", "hr_floor_a", true, false}, // its top
 		},
 		Dim: 0.85,
 	},
@@ -94,7 +95,7 @@ func artTri(r *ROM, cache map[string]*MapModel, t *artTex) (int, error) {
 		}
 		w := triWorld(tr)
 		n := triNormal(w)
-		if t.Up && n.Y < 0.9 || !t.Up && math.Abs(n.Y) > 0.2 {
+		if !t.Any && (t.Up && n.Y < 0.9 || !t.Up && math.Abs(n.Y) > 0.2) {
 			continue
 		}
 		var suv [3][2]float64

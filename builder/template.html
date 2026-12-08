@@ -630,6 +630,7 @@ function drawCity(){
       const r=(o.r||3.4)*view.s;
       ctx.fillStyle='#d9c7a6'; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
       ctx.fillStyle='#4cc4c8'; ctx.beginPath(); ctx.arc(0,0,r-0.8*view.s,0,7); ctx.fill();
+    } else if(o.typ==='eigenhaus'){ drawHaus(o,isSel);
     } else {
       const k=KAT[o.typ]; if(k){
         const im=ICONS[o.typ]; const b=k.box;
@@ -786,7 +787,7 @@ function hitObj(p){
   }
   for(let i=c.objekte.length-1;i>=0;i--){ const o=c.objekte[i];
     if(o.typ==='brunnen'){ if(Math.hypot(p.x-o.x,p.z-o.z)<(o.r||3.4)) return {kind:'obj',i}; continue; }
-    const k=KAT[o.typ]; if(!k) continue;
+    const k=K(o); if(!k) continue;
     const a=(o.rot||0)*Math.PI/180, dx=p.x-o.x, dz=p.z-o.z;
     const lx=dx*Math.cos(a)-dz*Math.sin(a), lz=dx*Math.sin(a)+dz*Math.cos(a);
     if(Math.abs(lx+k.ox)<=k.w/2&&Math.abs(lz+k.oz)<=k.d/2) return {kind:'obj',i};
@@ -839,6 +840,9 @@ cv.addEventListener('mousedown',e=>{
     if(FLAG_OBJ.includes(objType)){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
     if(objType.startsWith('r:sperre')){ const sw=city().objekte.filter(x=>x.typ==='r:schalter'); if(sw.length) o.schalter=sw[sw.length-1].merker; }
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
+  }
+  if(tool==='haus'){
+    snapshot(); city().objekte.push({typ:'eigenhaus',x:snapV(p.x),z:snapV(p.z),rot:0,hausB:6,hausT:5,hausStock:1,hausWand:'stein',hausDach:'rot'}); sel={kind:'obj',i:city().objekte.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
   }
   if(tool==='brunnen'){
     snapshot(); city().objekte.push({typ:'brunnen',x:snapV(p.x),z:snapV(p.z),r:3.4}); sel={kind:'obj',i:city().objekte.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
@@ -939,7 +943,7 @@ function budget(c){
   if(TREF===null) TREF = KALAY ? 3282/terrainEst(KALAY) : 1;
   const tt = terrainEst(c)*TREF;
   let ot=0; const tex=new Set();
-  for(const o of c.objekte){ if(o.typ==='brunnen') continue; const k=KAT[o.typ]; if(!k) continue; ot+=k.tris; (k.texs||[]).forEach(t=>tex.add(t)); }
+  for(const o of c.objekte){ if(o.typ==='brunnen') continue; const k=K(o); if(!k) continue; ot+=k.tris; (k.texs||[]).forEach(t=>tex.add(t)); }
   let tk=35; tex.forEach(t=>tk+=(TEXSIZE[t]||4096)/1024);
   let lt=0; for(const l of (c.linien||[])){ if(l.typ==='platz'){ lt+=32*2*Math.max(1,Math.ceil(l.breite/5)); continue; } const n=Math.max(1,smoothLine(l.punkte).length-1); lt+= l.typ==='weg'? n*2+12 : n*6+20; }
   return {model: Math.round((tt*0.030 + ot*0.028 + lt*0.03 + 6)*0.86), tex: Math.round(tk*0.92)};
@@ -974,13 +978,13 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(n<4) add('warn',`Loses Mauerstück (${n} Feld${n>1?'er':''}) – verbinden oder löschen`, sx/n+c.x0+0.5, sz/n+c.z0+0.5);
   }
   // objects
-  const fp=o=>{ const k=KAT[o.typ]; if(o.typ==='brunnen') return {r:o.r||3.4}; if(!k) return null; return k; };
+  const fp=o=>{ const k=K(o); if(o.typ==='brunnen') return {r:o.r||3.4}; if(!k) return null; return k; };
   c.objekte.forEach((o,i)=>{
     if(FLAG_OBJ.includes(o.typ)&&!o.merker) o.merker=allocFlag(); // projects from before
     if(o.typ==='r:tuta_grow_4up'){ const a=(o.rot||0)*Math.PI/180, dx=Math.round(Math.sin(a)), dz=Math.round(Math.cos(a)); const here=cell(o.x,o.z), back=cell(o.x-dx,o.z-dz);
       if(!here||!back||back.l==='r'||here.l==='r'||+back.l<=+here.l) add('warn',T('Die Ranke steht nicht am Fuß einer Wand: hinter ihr (entgegen ihrer Richtung) muss der Boden höher sein'),o.x,o.z,{kind:'obj',i}); }
     if(o.typ==='brunnen'){ const base=cell(o.x,o.z); let bad=false; for(let a=0;a<8;a++){ const q=cell(o.x+Math.cos(a)*o.r*0.9,o.z+Math.sin(a)*o.r*0.9); if(!q||q.g==='m'||q.g==='s'||q.g==='k'||q.l!==base.l) bad=true; } if(bad) add('warn','Brunnen steht nicht auf ebenem Boden',o.x,o.z,{kind:'obj',i}); return; }
-    const k=KAT[o.typ]; if(!k) return;
+    const k=K(o); if(!k) return;
     const a=(o.rot||0)*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
     const pts=[]; for(let u=-0.4;u<=0.41;u+=0.2) for(let v=-0.4;v<=0.41;v+=0.2){ const dx=u*k.w-k.ox, dz=v*k.d-k.oz; pts.push([o.x+dx*cs+dz*sn, o.z-dx*sn+dz*cs]); }
     const water=o.typ==='hafen';
@@ -992,7 +996,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(wall) add('warn',`${k.name} steht auf der Mauer`,o.x,o.z,{kind:'obj',i});
     if(levels.size>1&&!water) add('warn',`${k.name} steht über einer Kante (Höhenstufe)`,o.x,o.z,{kind:'obj',i});
     // overlaps (centre distance against half sizes)
-    c.objekte.forEach((p,j)=>{ if(j<=i||p.typ==='brunnen') return; const q=KAT[p.typ]; if(!q) return;
+    c.objekte.forEach((p,j)=>{ if(j<=i||p.typ==='brunnen') return; const q=K(p); if(!q) return;
       const big=['palme','fackel'].includes(o.typ)||['palme','fackel'].includes(p.typ); if(big) return;
       const d=Math.hypot(o.x-p.x,o.z-p.z), lim=(Math.min(k.w,k.d)+Math.min(q.w,q.d))*0.35;
       if(d<lim) add('warn',`${k.name} und ${q.name} überlappen`,(o.x+p.x)/2,(o.z+p.z)/2,{kind:'obj',i}); });
@@ -1007,7 +1011,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(wet&&l.typ==='weg') add('warn','Weg führt übers Wasser – dort wird er ausgelassen (Brücke mit dem Boden-Pinsel malen)',q[0][0],q[0][1],{kind:'line',i});
     if(l.typ==='mauer'){
       for(const m of c.marken){ if(lineDist(l,m.x,m.z)<1.2) add('err',`Mauer versperrt ${m.typ==='ausgang'?'Ausgang':'Eingang'} ${m.id}`,m.x,m.z,{kind:'line',i}); }
-      for(const o of c.objekte){ const k=KAT[o.typ]; if(o.typ==='brunnen'||!k||o.typ==='palme'||o.typ==='fackel') continue; if(lineDist(l,o.x,o.z)<Math.min(k.w,k.d)*0.3) add('warn',`Mauer läuft durch ${k.name}`,o.x,o.z,{kind:'line',i}); }
+      for(const o of c.objekte){ const k=K(o); if(o.typ==='brunnen'||!k||o.typ==='palme'||o.typ==='fackel') continue; if(lineDist(l,o.x,o.z)<Math.min(k.w,k.d)*0.3) add('warn',`Mauer läuft durch ${k.name}`,o.x,o.z,{kind:'line',i}); }
     }
   });
   // marks
@@ -1019,7 +1023,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     const q=cell(m.x,m.z);
     if(m.typ==='eingang'){
       if(!q||['m','s','k'].includes(q.g)) add('err',`Eingang ${m.id} liegt nicht auf begehbarem Boden`,m.x,m.z,{kind:'mark',i});
-      for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel') continue; if(Math.hypot(o.x-m.x,o.z-m.z)<Math.min(k.w,k.d)*0.4) add('err',`Eingang ${m.id} liegt in einem Gebäude`,m.x,m.z,{kind:'mark',i}); }
+      for(const o of c.objekte){ const k=K(o); if(!k||o.typ==='palme'||o.typ==='fackel') continue; if(Math.hypot(o.x-m.x,o.z-m.z)<Math.min(k.w,k.d)*0.4) add('err',`Eingang ${m.id} liegt in einem Gebäude`,m.x,m.z,{kind:'mark',i}); }
       for(const x of c.marken) if(x.typ==='ausgang'&&Math.abs(x.x-m.x)<(x.w||1)/2+1.5&&Math.abs(x.z-m.z)<(x.d||1)/2+1.5) add('err',`Eingang ${m.id} liegt direkt an Ausgang ${x.id} – Matthew würde sofort wieder hinausgehen`,m.x,m.z,{kind:'mark',i});
       if(m.schiff&&!worldUsers(c.name,m.id).length&&!c.objekte.some(o=>o.typ==='hafen')) add('warn',`Anleger ${m.id}: noch kein Anleger auf der Weltkarte verknüpft und kein Hafen (Stege) in der Stadt`,m.x,m.z,{kind:'mark',i});
     } else {
@@ -1032,7 +1036,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
   (c.figuren||[]).forEach((f,i)=>{
     const q=cell(f.x,f.z);
     if(!q||['m','s','k'].includes(q.g)) add('err',`Figur ${i+1} steht nicht auf begehbarem Boden`,f.x,f.z,{kind:'fig',i});
-    for(const o of c.objekte){ const k=KAT[o.typ]; if(!k||o.typ==='palme'||o.typ==='fackel'||o.typ==='hafen') continue; if(Math.hypot(o.x-f.x,o.z-f.z)<Math.min(k.w,k.d)*0.4){ add('err',`Figur ${i+1} steht in einem Gebäude`,f.x,f.z,{kind:'fig',i}); break; } }
+    for(const o of c.objekte){ const k=K(o); if(!k||o.typ==='palme'||o.typ==='fackel'||o.typ==='hafen') continue; if(Math.hypot(o.x-f.x,o.z-f.z)<Math.min(k.w,k.d)*0.4){ add('err',`Figur ${i+1} steht in einem Gebäude`,f.x,f.z,{kind:'fig',i}); break; } }
     for(const m of c.marken) if(m.typ==='eingang'&&Math.hypot(m.x-f.x,m.z-f.z)<1.5) add('err',`Figur ${i+1} steht auf Eingang ${m.id}`,f.x,f.z,{kind:'fig',i});
     if(!figPerson(f)&&LEUTE.length) add('err',`Figur ${i+1} gibt es in dieser ROM nicht`,f.x,f.z,{kind:'fig',i});
     (f.weg||[]).forEach((q,k)=>{ const qq=cell(q[0],q[1]); if(!qq||['m','s','k'].includes(qq.g)) add('warn',`Figur ${i+1}: Wegpunkt ${k+1} liegt nicht auf begehbarem Boden`,q[0],q[1],{kind:'fig',i}); });
@@ -1076,7 +1080,7 @@ function renderLeft(){
   const sb=btn('↖ Auswählen und verschieben',tool==='select',pick('select'),'Dinge anklicken, verschieben und rechts bearbeiten'); sb.className+=' toolsel'; L.appendChild(sb);
   [['Gelände',[['ground','🖌 Boden','Bodenart malen: Sand, Gras, Wasser …'],['level','⛰ Höhe','Felder anheben oder absenken']]],
    ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
-   ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen']]],
+   ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen'],['haus','🏡 Eigenes Haus','Ein Haus selbst bauen: Größe, Stockwerke, Wand und Dach wählen']]],
    ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
    ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
     L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
@@ -1145,6 +1149,7 @@ function renderLeft(){
     }
   }
   if(tool==='brunnen') L.insertAdjacentHTML('beforeend','<p class="hint">Klicke auf die Stelle für den Brunnen. Größe stellst du danach rechts ein.</p>');
+  if(tool==='haus') L.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Klicke auf die Stelle für das Haus. Größe, Stockwerke, Wand, Dach und wohin die Tür führt stellst du danach rechts ein.')+'</p>');
   if(tool==='eingang') L.insertAdjacentHTML('beforeend','<p class="hint">Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.</p>');
   if(tool==='anleger') L.insertAdjacentHTML('beforeend','<p class="hint">Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.</p>');
   if(tool==='ausgang') L.insertAdjacentHTML('beforeend','<p class="hint">Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).</p>');
@@ -1154,6 +1159,55 @@ function renderLeft(){
   h('Größe der Karte');
   L.insertAdjacentHTML('beforeend','<div class="hint" style="margin:2px 0" title="Wie viel Platz die Stadt im Spiel braucht. Wird der Balken rot, passt sie nicht mehr.">Modell</div><div id="budget"><div id="budgetBar"></div></div><div class="hint" style="margin:6px 0 2px">Texturen</div><div id="budget2" class="budget"><div id="budgetBar2"></div></div><div class="hint" id="budgetTxt"></div>');
   updateBudget();
+}
+
+// ---------- houses of one's own (typ "eigenhaus"): size, floors, wall and roof ----------
+const HAUS_WAND={stein:['Grauer Stein','#8d9096'],ziegel:['Rote Ziegel','#a8452f'],bogen:['Backstein mit Bögen','#b9653f'],holz:['Holz','#8a5a32'],gruen:['Grüner Stein','#6f8f5e']};
+const HAUS_DACH={rot:['Rotes Stroh','#c76b6b'],stroh:['Stroh','#9a9a3c'],schiefer:['Blaue Schindeln','#4d6f8f'],blech:['Blech','#8e9aa6']};
+function hausDims(o){ const cl=(v,d)=>Math.max(3,Math.min(16,v||d)); return {w:cl(o.hausB,6), d:cl(o.hausT,5), st:Math.max(1,Math.min(3,o.hausStock||1))}; }
+function hausKat(o){ const h=hausDims(o); return {name:T('Eigenes Haus'), w:h.w, d:h.d, ox:0, oz:0, tris:70+h.st*30, texs:['hw_'+(o.hausWand||'stein'),'hd_'+(o.hausDach||'rot'),'hw_holz']}; }
+function K(o){ return o.typ==='eigenhaus'?hausKat(o):KAT[o.typ]; }
+function drawHaus(o,isSel){
+  const h=hausDims(o), S=view.s, W=h.w*S, D=h.d*S;
+  const wc=(HAUS_WAND[o.hausWand]||HAUS_WAND.stein)[1], dc=(HAUS_DACH[o.hausDach]||HAUS_DACH.rot)[1];
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(-W/2+3,-D/2+3,W,D);
+  ctx.fillStyle=dc; ctx.fillRect(-W/2,-D/2,W,D);
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=Math.max(1,S/6); ctx.beginPath();
+  if(h.w>=h.d){ ctx.moveTo(-W/2,0); ctx.lineTo(W/2,0); } else { ctx.moveTo(0,-D/2); ctx.lineTo(0,D/2); } ctx.stroke();
+  const fw=Math.max(2,S*0.45); ctx.fillStyle=wc; ctx.fillRect(-W/2,D/2-fw,W,fw);
+  const dh=Math.max(3,S*0.9); ctx.fillStyle=o.innen?'#2a1708':'#6b4a2a'; ctx.fillRect(-0.65*S,D/2-dh,1.3*S,dh);
+  ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=1; ctx.strokeRect(-W/2,-D/2,W,D);
+  if(h.st>1&&S>4){ ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.fillText(h.st+'×',-W/2+3,-D/2+12); }
+  if(isSel){ ctx.strokeStyle=getCss('--sel'); ctx.lineWidth=2; ctx.setLineDash([5,3]); ctx.strokeRect(-W/2-3,-D/2-3,W+6,D+6); ctx.setLineDash([]); }
+}
+function hausPanel(R,o){
+  R.insertAdjacentHTML('beforeend',`<h3>🏡 ${T('Eigenes Haus')} ${betaTag()}</h3>`);
+  const h=hausDims(o);
+  const slider=(label,key,min,max,step,val,fmt)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T(label)}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="flex:1"><span>${fmt(val)}</span>`;
+    const rg=r.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{ o[key]=+rg.value; r.querySelector('span').textContent=fmt(+rg.value); changed(); }; R.appendChild(r); };
+  slider('Breite','hausB',3,16,1,h.w,v=>v+' m');
+  slider('Tiefe','hausT',3,16,1,h.d,v=>v+' m');
+  slider('Stockwerke','hausStock',1,3,1,h.st,v=>String(v));
+  slider('Drehung','rot',0,345,15,o.rot||0,v=>v+'°');
+  const choice=(label,key,tab,def)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T(label)}</label>`; const s=document.createElement('select'); s.style.flex='1';
+    s.innerHTML=Object.entries(tab).map(([id,[n,col]])=>`<option value="${id}">${T(n)}</option>`).join(''); s.value=o[key]||def;
+    s.onchange=()=>{ snapshot(); o[key]=s.value; changed(); draw(); }; r.appendChild(s); R.appendChild(r); };
+  choice('Wand','hausWand',HAUS_WAND,'stein');
+  choice('Dach','hausDach',HAUS_DACH,'rot');
+  // the door: into a room of the project, or none
+  const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>${T('Tür führt in')}</label>`;
+  const ts=document.createElement('select'); ts.style.flex='1';
+  const rooms=P.staedte.filter(x=>x.name!==city().name);
+  ts.innerHTML=`<option value="">${T('nirgendwohin (nur Kulisse)')}</option>`+rooms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.art==='innen'?' ('+T('Raum')+')':''}</option>`).join('');
+  ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>{ snapshot(); if(!ts.value) delete o.innen; else { const tc=P.staedte.find(x=>x.name===ts.value); const e=tc&&tc.marken.find(x=>x.typ==='eingang'); o.innen={typ:'stadt',stadt:ts.value,eingang:e?e.id:1}; } changed(); renderRight(); };
+  rr.appendChild(ts); R.appendChild(rr);
+  if(o.innen){ const tc=P.staedte.find(x=>x.name===o.innen.stadt);
+    const r3=document.createElement('div'); r3.className='row'; r3.innerHTML=`<label>${T('Eingang')}</label>`; const s3=document.createElement('select');
+    s3.innerHTML=(tc?tc.marken.filter(x=>x.typ==='eingang'):[]).map(x=>`<option value="${x.id}">Eingang ${x.id}</option>`).join(''); s3.value=o.innen.eingang;
+    s3.onchange=()=>{snapshot(); o.innen.eingang=+s3.value; changed();}; r3.appendChild(s3); R.appendChild(r3);
+    if(tc){ const r5=document.createElement('div'); r5.className='row'; r5.appendChild(btn('🏗 '+T('Diesen Raum bauen')+' →',false,()=>openCity(tc.name))); R.appendChild(r5); } }
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Tür ist auf der Vorderseite (bei 0° unten). Führt sie in einen Raum des Projekts, kommt man dort hinein und durch den Ausgang „zurück durch die Haustür“ wieder heraus.')+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Getestet in einer gebauten Stadt (EU). Wände und Dach sind Texturen aus Dark Dawn; das Haus hat keinen Innenraum aus dem Spiel.')+'</p>');
 }
 function colorRow(o,key,title){
   const wrap=document.createElement('div');
@@ -1288,6 +1342,8 @@ function renderRight(){
   }
   if(sel.kind==='obj'){
     const o=c.objekte[sel.i]; if(!o){sel=null; return renderRight();}
+    if(o.typ==='eigenhaus'){ hausPanel(R,o); posRow(R,o);
+      const act=document.createElement('div'); act.className='row'; act.appendChild(btn('Kopieren',false,dupSel)); act.appendChild(btn('Löschen',false,deleteSel)); R.appendChild(act); return; }
     const k=KAT[o.typ];
     R.insertAdjacentHTML('beforeend',`<h3>${o.typ==='brunnen'?'Brunnen':esc(k?k.name:o.typ)}</h3>`);
     if(k) R.insertAdjacentHTML('beforeend',`<img src="${k.icon}" style="width:120px;display:block;margin:0 auto 6px">`);
@@ -1831,6 +1887,7 @@ const HELP=[
 <li><b>Größere Weltkarte</b> (Kacheln malen, Übergänge ⛵, Anlegestellen ⚓, Kämpfe an Land und auf See je Kachel): 16 neue Spalten im Westen und 12 neue Reihen im Süden. Getestet mit Inseln, Orten, Brücken und einer Hafenstadt auf einer Insel.</li>
 <li><b>Gebietsart Höhle oder Ruine</b> mit eigenen Objekten im Katalog.</li>
 <li><b>Eigene Innenräume</b>: „+ Neue Stadt“ → Art „Raum“; Möbel im Katalog; beim Haus „Tür führt in“ den Raum wählen.</li>
+<li><b>Eigene Häuser</b> (🏡 unter „Bauen“): Breite, Tiefe, 1 bis 3 Stockwerke, Wand und Dach selbst wählen; die Tür kann in einen eigenen Raum führen. Getestet in einer gebauten Stadt (EU).</li>
 <li><b>Zufallskämpfe in gebauten Gebieten</b>.</li>
 <li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
 <li><b>Rätsel mit Psynergy</b>: Fels zum Schieben (Move), Ranke zum Hochklettern (Growth) und Säule zum Zertrümmern (Crush, Eoleo), im Emulator getestet. Lift gibt es in Dark Dawn nicht; der Felsbrocken ist nur ein Hindernis.</li>
@@ -1871,6 +1928,7 @@ const HELP_EN=[
 <li><b>Larger world map</b> (painting tiles, passages ⛵, landings ⚓, battles on land and at sea per tile): 16 new columns in the west and 12 new rows in the south. Tested with islands, places, bridges and a harbour town on an island.</li>
 <li><b>Area kind cave or ruin</b>, with its own objects in the catalogue.</li>
 <li><b>Own rooms</b>: “+ New town” → kind “Room”; furniture in the catalogue; on a house pick the room under “Door leads into”.</li>
+<li><b>Own houses</b> (🏡 under “Build”): choose width, depth, 1 to 3 floors, wall and roof yourself; the door can lead into a room of your own. Tested in a built town (EU).</li>
 <li><b>Random battles in built areas</b>.</li>
 <li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area.</li>
 <li><b>Psynergy puzzles</b>: rock to push (Move), vine to climb (Growth) and pillar to smash (Crush, Eoleo), tested in the emulator. Dark Dawn has no Lift; the boulder is just an obstacle.</li>
