@@ -6,9 +6,9 @@
 #   build/SilverDusk_Baukasten.html    single file with the engine inside
 #   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
 #   src/applock.json                       hashes of the codes for the app (not in git)
-#   docs/baukasten/index.html          the same locked page, for GitHub
-#                                       (both only when builder/zugang.json exists;
-#                                       GitHub gets no open version)
+#   docs/baukasten/index.html          the open page, for GitHub
+#   (with SD_LOCK=1 and builder/zugang.json: the app and the page locked
+#    by access codes instead)
 import json, base64, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,10 +42,16 @@ print('pages', len(page), len(single))
 
 # Test version: the engine encrypted (AES-GCM); every access code in
 # zugang.json unlocks its key (PBKDF2-SHA256). The codes are not in the page.
+# Silver Dusk is open for everyone (beta): the app and the page on GitHub
+# need no code. The locked test version is only built with SD_LOCK=1.
 Z = os.path.join(HERE, 'zugang.json')
-if not os.path.exists(Z):
+LOCKED = os.environ.get('SD_LOCK') == '1' and os.path.exists(Z)
+os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
+if not LOCKED:
     open(os.path.join(SRC, 'applock.json'), 'w').write('{}')  # open app
-if os.path.exists(Z):
+    open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(single)
+    print('open version for GitHub', len(single))
+if LOCKED:
     import hashlib
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     codes = [c['code'].strip().upper() for c in json.load(open(Z))['codes']]

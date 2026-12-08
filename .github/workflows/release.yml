@@ -2,8 +2,7 @@
 # Runs when a release is published on GitHub (Releases → Draft a new
 # release → tag like v0.2.0 → Publish) or a tag like v0.2.0 is pushed; the
 # files are attached to that release.
-# The access codes come from the repository secret ZUGANG_JSON (the content
-# of builder/zugang.json); without it the downloads are the open version.
+# The downloads are the open version (no access code).
 name: Release
 
 on:
@@ -26,25 +25,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install cryptography
-      - name: Access codes
-        env:
-          ZUGANG_JSON: ${{ secrets.ZUGANG_JSON }}
-        run: |
-          if [ -n "$ZUGANG_JSON" ]; then printf '%s' "$ZUGANG_JSON" > builder/zugang.json; fi
       - run: ./build.sh
       - name: Packages
         run: |
           mkdir dist
-          html=build/SilverDusk_Baukasten.html
-          [ -f build/SilverDusk_Baukasten_Test.html ] && html=build/SilverDusk_Baukasten_Test.html
-          cp "$html" dist/SilverDusk_Baukasten.html
+          cp build/SilverDusk_Baukasten.html dist/SilverDusk_Baukasten.html
           cp build/SilverDusk.exe build/silverdusk dist/
           cd dist
           zip -q SilverDusk-Windows.zip SilverDusk.exe SilverDusk_Baukasten.html
           tar czf SilverDusk-Linux.tar.gz silverdusk
           rm SilverDusk.exe silverdusk
-          rm -f ../builder/zugang.json
       - uses: softprops/action-gh-release@v2
         with:
           files: |

@@ -1,11 +1,11 @@
 # Silver Dusk
 
-[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk-Windows.zip)
-[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk-Linux.tar.gz)
-[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk_Baukasten.html)
+[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk-Windows.zip)
+[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk-Linux.tar.gz)
+[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk_Baukasten.html)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue?style=for-the-badge)](LICENSE)
 
-*Ein Klick auf einen der grünen Knöpfe lädt die Datei der aktuellen Vorschau (v0.1.1) direkt herunter. / One click on a green button downloads the file of the current preview (v0.1.1).*
+*Ein Klick auf einen der grünen Knöpfe lädt die Datei der aktuellen Beta (v0.2.0) direkt herunter. / One click on a green button downloads the file of the current beta (v0.2.0).*
 
 Mod builder and editor for **Golden Sun: Dark Dawn** (Nintendo DS, Europe and
 USA/Australia), based on [DawnLab](NOTICE.md). A **non-commercial fan project**:
@@ -18,9 +18,9 @@ free, no donations, no game data – mods are shared as patches only.
 ## Download
 | | |
 |---|---|
-| **Windows** | [SilverDusk-Windows.zip](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk-Windows.zip) – unzip, start `SilverDusk.exe` |
-| **Linux** | [SilverDusk-Linux.tar.gz](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk-Linux.tar.gz) – unpack, start `silverdusk` |
-| **Browser** | [SilverDusk_Baukasten.html](https://github.com/Herzi99/SilverDusk/releases/download/v0.1.1/SilverDusk_Baukasten.html) – the builder alone, one file |
+| **Windows** | [SilverDusk-Windows.zip](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk-Windows.zip) – unzip, start `SilverDusk.exe` |
+| **Linux** | [SilverDusk-Linux.tar.gz](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk-Linux.tar.gz) – unpack, start `silverdusk` |
+| **Browser** | [SilverDusk_Baukasten.html](https://github.com/Herzi99/SilverDusk/releases/download/v0.2.0/SilverDusk_Baukasten.html) – the builder alone, one file |
 
 All versions: [Releases](https://github.com/Herzi99/SilverDusk/releases) · What changed: [CHANGELOG](CHANGELOG.md)
 
@@ -39,10 +39,12 @@ version (EU/US), the place, what you did, and your project file (`.json`) if
 you can. / Fehler und Ideen bitte als [Issue](https://github.com/Herzi99/SilverDusk/issues)
 melden: Fassung (EU/US), Ort, was du getan hast, und wenn möglich dein Projekt (`.json`).
 
-Nothing else to install: no Go, no Python. All three need a personal access
-code (preview version). /
-Sonst muss nichts installiert werden, kein Go, kein Python. Alle drei brauchen
-einen persönlichen Zugangscode (Vorschau-Version).
+Nothing else to install: no Go, no Python, no access code. Silver Dusk is a
+**beta**: many parts are tested, some are still in the works (see the help in
+the builder). /
+Sonst muss nichts installiert werden, kein Go, kein Python, kein Zugangscode.
+Silver Dusk ist eine **Beta**: vieles ist getestet, manches noch in Arbeit
+(siehe Hilfe im Baukasten).
 
 ## What it does
 - **Town builder**: own towns (ground, heights, paths, buildings, people),

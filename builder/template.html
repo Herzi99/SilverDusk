@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<title>Silver Dusk – Stadtbaukasten (Vorschau)</title>
+<title>Silver Dusk – Stadtbaukasten (Beta)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -200,7 +200,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 </head>
 <body>
 <div id="top">
-  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small> <span class="beta preview" id="previewTag" title="Vorschau-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ❓ Hilfe → Beta und in Arbeit.">Vorschau</span></h1>
+  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small> <span class="beta preview" id="previewTag" title="Beta-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ❓ Hilfe → Beta und in Arbeit.">Beta</span></h1>
   <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">🏘 Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">🗺 Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">📜 Missionen</button></span>
   <span id="cityBar">
     <select id="citySel" title="Welche Stadt du gerade baust"></select>
@@ -230,8 +230,8 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 <div id="startDlg">
   <div class="dlg">
     <div class="startLang" title="Sprache / Language"><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
-    <h2>Silver Dusk · Stadtbaukasten <span class="beta preview">Vorschau</span></h2>
-    <p class="hint" id="startPreview">Vorschau-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.</p>
+    <h2>Silver Dusk · Stadtbaukasten <span class="beta preview">Beta</span></h2>
+    <p class="hint" id="startPreview">Beta-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.</p>
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.</p>
     <div id="startPick">
       <label id="startDrop" for="startFile"><span id="startDropText">ROM hierher ziehen oder klicken, um sie auszuwählen</span><small id="startDropInfo">eine Datei, .nds</small></label>
@@ -1881,7 +1881,7 @@ const HELP=[
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
 <h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich die Editoren für Gegner, Texte, Karten und mehr.</p>`],
- ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Vorschau</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
+ ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Beta</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
 <h4>Beta</h4><ul>
 <li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
 <li><b>Größere Weltkarte</b> (Kacheln malen, Übergänge ⛵, Anlegestellen ⚓, Kämpfe an Land und auf See je Kachel): 16 neue Spalten im Westen und 12 neue Reihen im Süden. Getestet mit Inseln, Orten, Brücken und einer Hafenstadt auf einer Insel. An einer Anlegestelle bleibt das Schiff sichtbar liegen, solange die Gruppe an Land ist (im Spiel geprüft, die ganze Runde Anlegen–Laufen–Einsteigen noch nicht).</li>
@@ -1921,7 +1921,7 @@ const HELP_EN=[
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
 <h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the editors for enemies, texts, maps and more.</p>`],
- ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Preview</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
+ ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Beta</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
 <h4>Beta</h4><ul>
 <li><b>Bridges on the world map</b>: tested in a few spots.</li>
 <li><b>Larger world map</b> (painting tiles, passages ⛵, landings ⚓, battles on land and at sea per tile): 16 new columns in the west and 12 new rows in the south. Tested with islands, places, bridges and a harbour town on an island. At a landing place the ship stays in sight while the party is ashore (checked in the game; the whole round of docking, walking and boarding not yet).</li>
