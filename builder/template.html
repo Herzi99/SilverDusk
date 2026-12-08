@@ -822,7 +822,7 @@ cv.addEventListener('mousedown',e=>{
   }
   if(tool==='place'){
     snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:isFest(objType)?0:placeRot};
-    if(objType==='r:truhe'||objType==='r:schalter'){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
+    if(FLAG_OBJ.includes(objType)){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
     if(objType.startsWith('r:sperre')){ const sw=city().objekte.filter(x=>x.typ==='r:schalter'); if(sw.length) o.schalter=sw[sw.length-1].merker; }
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
   }
@@ -962,6 +962,9 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
   // objects
   const fp=o=>{ const k=KAT[o.typ]; if(o.typ==='brunnen') return {r:o.r||3.4}; if(!k) return null; return k; };
   c.objekte.forEach((o,i)=>{
+    if(FLAG_OBJ.includes(o.typ)&&!o.merker) o.merker=allocFlag(); // projects from before
+    if(o.typ==='r:tuta_grow_4up'){ const a=(o.rot||0)*Math.PI/180, dx=Math.round(Math.sin(a)), dz=Math.round(Math.cos(a)); const here=cell(o.x,o.z), back=cell(o.x-dx,o.z-dz);
+      if(!here||!back||back.l==='r'||here.l==='r'||+back.l<=+here.l) add('warn',T('Die Ranke steht nicht am Fuß einer Wand: hinter ihr (entgegen ihrer Richtung) muss der Boden höher sein'),o.x,o.z,{kind:'obj',i}); }
     if(o.typ==='brunnen'){ const base=cell(o.x,o.z); let bad=false; for(let a=0;a<8;a++){ const q=cell(o.x+Math.cos(a)*o.r*0.9,o.z+Math.sin(a)*o.r*0.9); if(!q||q.g==='m'||q.g==='s'||q.g==='k'||q.l!==base.l) bad=true; } if(bad) add('warn','Brunnen steht nicht auf ebenem Boden',o.x,o.z,{kind:'obj',i}); return; }
     const k=KAT[o.typ]; if(!k) return;
     const a=(o.rot||0)*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
@@ -1083,7 +1086,7 @@ function renderLeft(){
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
     const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:k.art==='raetsel'?(art?1:3):(!k.art?2:3);
     const kat=[...KATALOG].sort((a,b)=>rank(a)-rank(b));
-    for(const k of kat){ const tag=(k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':'')+(WIP_OBJ.includes(k.id)?wipTag():k.art==='raetsel'?betaTag():''); const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
+    for(const k of kat){ const tag=(k.art?' <small>('+T(k.art==='hoehle'?'Höhle':k.art==='raetsel'?'Rätsel':'Ruine')+')</small>':'')+(WIP_OBJ.includes(k.id)?wipTag():k.art==='raetsel'&&k.id!=='r:rock_lift'?betaTag():''); const b=btn(`<img src="${k.icon}"><span>${T(k.name)}${tag}</span>`,objType===k.id,()=>{objType=k.id; renderLeft();}); cg.appendChild(b); }
     L.appendChild(cg);
     const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
   }
@@ -1280,7 +1283,8 @@ function renderRight(){
       rs.appendChild(ss); R.appendChild(rs);
       R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Sobald der Schalter umgelegt ist, verschwindet die Sperre – auch später, wenn man wiederkommt.')+'</p>');
     }
-    if(WIP_OBJ.includes(o.typ)) R.insertAdjacentHTML('beforeend','<p class="hint warn">'+wipTag()+' '+T(o.typ==='r:rock_move'?'Steht im Spiel und soll sich mit Move schieben lassen; auf einem echten Gerät noch nicht getestet.':'Steht im Spiel, reagiert aber noch nicht auf Psynergy.')+'</p>');
+    if(PSY_OBJ.includes(o.typ)) R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T(o.typ==='r:rock_move'?'Mit Move (Matthew) greifen und mit dem Steuerkreuz schieben; er gleitet über ebenen, freien Boden in bis zu 5 Feldern Umkreis.':o.typ==='r:tuta_grow_4up'?'Mit Growth (Matthew) wächst die Ranke die Wand hinauf, dann kann man hochklettern. Stell sie an den Fuß einer Wand (mindestens eine Stufe höher) und dreh sie so, dass sie von der Wand weg zeigt (0° = Wand im Norden).':'Mit Crush (Eoleo) wird die Säule zertrümmert und bleibt weg, auch wenn man wiederkommt.')+' '+T('Im Emulator getestet (EU und US).')+'</p>');
+    if(o.typ==='r:rock_lift') R.insertAdjacentHTML('beforeend','<p class="hint">'+T('In Dark Dawn gibt es kein Lift: der Felsbrocken ist nur ein Hindernis (oder eine Sperre für einen Schalter).')+'</p>');
     if(o.typ==='r:truhe'||o.typ==='r:schalter'||o.typ.startsWith('r:sperre')) R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Getestet in einer gebauten Höhle (EU und US). Nicht direkt an den Rand des Gebiets setzen.')+'</p>');
     if(o.typ==='r:schalter') R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Mit A umlegen. Wähle bei einer Sperre diesen Schalter, damit sie verschwindet.')+'</p>');
     if(o.typ==='r:truhe'){ // what the chest holds
@@ -1763,7 +1767,10 @@ document.getElementById('romAfterEndBeta').title=BETA_TIP;
 function betaTag(){ return '<span class="beta" title="'+BETA_TIP+'">Beta</span>'; }
 const WIP_TIP='In Arbeit: noch nicht fertig, wirkt im Spiel noch nicht oder nur teilweise.';
 function wipTag(){ return '<span class="wip" title="'+WIP_TIP+'">'+T('In Arbeit')+'</span>'; }
-const WIP_OBJ=['r:rock_move','r:rock_lift','r:crash_pillar','r:tuta_grow_4up'];
+const WIP_OBJ=[];
+// objects that keep a story flag of their own (opened, thrown, grown, smashed)
+const FLAG_OBJ=['r:truhe','r:schalter','r:tuta_grow_4up','r:crash_pillar'];
+const PSY_OBJ=['r:rock_move','r:tuta_grow_4up','r:crash_pillar'];
 const HELP=[
  ['start','🚀 Erste Schritte',`<h4>So entsteht dein Mod</h4><ol>
 <li><b>Stadt</b>: Lege eine Stadt an und gestalte sie mit den Werkzeugen links (Boden, Höhe, Wege, Gebäude, Figuren). Rechts bearbeitest du, was du angeklickt hast.</li>
@@ -1789,13 +1796,13 @@ const HELP=[
 <li><b>Gebietsart Höhle oder Ruine</b> mit eigenen Objekten im Katalog.</li>
 <li><b>Zufallskämpfe in gebauten Gebieten</b>.</li>
 <li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
+<li><b>Rätsel mit Psynergy</b>: Fels zum Schieben (Move), Ranke zum Hochklettern (Growth) und Säule zum Zertrümmern (Crush, Eoleo), im Emulator getestet. Lift gibt es in Dark Dawn nicht; der Felsbrocken ist nur ein Hindernis.</li>
 <li><b>Schalter und Sperren</b> (Tor, Felsbrocken): getestet in einer gebauten Höhle. Setze Schalter nicht ganz an den Rand des Gebiets; dort ließ sich einer im Test nicht ansprechen.</li>
 <li><b>Stadtplätze 7 bis 12</b>: in der EU-Fassung geprüft, in der US-Fassung noch nicht alle.</li>
 <li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
 <li><b>Bewohner aus Dark Dawn bewegen</b> und <b>Orte aus Dark Dawn bebauen</b>: geprüft in Harapa. Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li>
 <li><b>Hauptfigur wechseln</b>, <b>Gruppe läuft hinter Matthew</b>, <b>Nach dem Ende wieder alles erreichbar</b> (Reiter 🎮 Spiel bauen).</li></ul>
 <h4>In Arbeit</h4><ul>
-<li><b>Rätsel mit Psynergy</b>: Fels zum Schieben, Fels zum Heben, Säule zum Einschlagen und Ranke stehen im Spiel. Move ist angebunden, aber noch nicht auf einem echten Gerät getestet. Lift, Pound und Growth wirken noch nicht.</li>
 <li><b>Obere Karte (oberer Bildschirm)</b> in gebauten Gebieten: zeigt noch die zuletzt besuchte Karte des Spiels.</li>
 <li><b>Truhen auf der Weltkarte</b>: noch nicht möglich.</li>
 <li>Noch nicht im Baukasten: Gruppengespräche im Menü, ein eigener Dungeon-Editor.</li></ul>
@@ -1828,13 +1835,13 @@ const HELP_EN=[
 <li><b>Area kind cave or ruin</b>, with its own objects in the catalogue.</li>
 <li><b>Random battles in built areas</b>.</li>
 <li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area.</li>
+<li><b>Psynergy puzzles</b>: rock to push (Move), vine to climb (Growth) and pillar to smash (Crush, Eoleo), tested in the emulator. Dark Dawn has no Lift; the boulder is just an obstacle.</li>
 <li><b>Switches and barriers</b> (gate, boulder): tested in a built cave. Don't put switches right at the edge of the area; in a test one could not be talked to there.</li>
 <li><b>Town slots 7 to 12</b>: checked in the EU version, not all of them in the US version yet.</li>
 <li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
 <li><b>Moving people from Dark Dawn</b> and <b>building in Dark Dawn's places</b>: checked in Harapa. Big buildings can overfill a map; test the place in the game afterwards.</li>
 <li><b>Change the lead character</b>, <b>party walks behind Matthew</b>, <b>everything reachable again after the ending</b> (🎮 Build game tab).</li></ul>
 <h4>In progress</h4><ul>
-<li><b>Psynergy puzzles</b>: the rock to push, rock to lift, pillar to pound and vine are placed in the game. Move is wired up but not tested on real hardware yet. Lift, Pound and Growth have no effect yet.</li>
 <li><b>Top-screen map</b> in built areas: still shows the game's last visited map.</li>
 <li><b>Chests on the world map</b>: not possible yet.</li>
 <li>Not in the builder yet: party talks from the menu, a dedicated dungeon editor.</li></ul>

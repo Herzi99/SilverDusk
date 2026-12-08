@@ -36,7 +36,7 @@ func (r *ROM) switchObjects(p *Plan) error {
 				done, click = "Der Schalter ist schon umgelegt.", "Klick! Irgendwo hat sich etwas bewegt."
 			}
 			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: switchModel, X: o.X, Z: o.Z, Rot: o.Rot})
-			// the unseen person stands just in front of the switch 
+			// the unseen person stands just in front of the switch
 			rad := o.Rot * math.Pi / 180
 			fx, fz := o.X+1.9*math.Sin(rad), o.Z-1.9*math.Cos(rad)
 			p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: fx, Z: fz, Dir: o.Rot,
@@ -69,18 +69,28 @@ func barrierAddrs() (lookup, setPos uint32) {
 // appendBarriers wraps the area's per-frame routine: every barrier whose
 // switch flag is set goes 40 units under the ground.
 func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
-	var bs []PlanRaetsel
+	var bs, vines []PlanRaetsel
 	for _, r := range pl.Raetsel {
 		if r.gone > 0 {
 			bs = append(bs, r)
 		}
+		if r.Typ == "tuta_grow_4up" && r.Flag > 0 {
+			vines = append(vines, r)
+		}
 	}
-	if len(bs) == 0 {
+	if len(bs) == 0 && len(vines) == 0 {
 		return ov, nil
 	}
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
 	}
+	// data for grown vines: the name of their grown pose (as Tink's start
+	// routine shows it) and one "done" word per vine, cleared with each
+	// entry since the overlay is loaded afresh
+	strAt := ML.FieldBase + uint32(len(ov))
+	ov = append(ov, []byte("ENG_LOOP1\x00\x00\x00")...)
+	doneAt := ML.FieldBase + uint32(len(ov))
+	ov = append(ov, make([]byte, 4*len(vines))...)
 	orig := le.Uint32(ov[tmplFrameSlot:])
 	if orig < 0x2000000 || orig >= 0x2400000 {
 		return nil, errors.New("Sperre: Bildroutine des Gebiets nicht gefunden")
@@ -107,6 +117,30 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 		a.bl(setPos)
 		a.here(skip)
 		a.here(skip2)
+	}
+	for k, v := range vines { // a grown vine shows its grown pose once
+		a.ldr(0, uint32(v.Flag))
+		a.bl(e.FlagGet)
+		a.w(0xE3500000) // cmp r0, #0
+		skip := a.branch(condEQ)
+		a.ldr(3, doneAt+4*uint32(k))
+		a.w(0xE5932000) // ldr r2, [r3]
+		a.w(0xE3520000) // cmp r2, #0
+		skip2 := a.branch(condNE)
+		a.w(0xE3A02001)                 // mov r2, #1
+		a.w(0xE5832000)                 // str r2, [r3]
+		a.w(0xE3A00028 + uint32(v.idx)) // mov r0, #40+idx
+		a.bl(lookup)
+		a.w(0xE3500000) // cmp r0, #0
+		skip3 := a.branch(condEQ)
+		a.w(0xE5903000) // ldr r3, [r0]
+		a.w(0xE5933020) // ldr r3, [r3, #0x20]
+		a.ldr(1, strAt)
+		a.w(0xE3A02001) // mov r2, #1
+		a.w(0xE12FFF33) // blx r3
+		a.here(skip)
+		a.here(skip2)
+		a.here(skip3)
 	}
 	a.w(0xE1A00004) // mov r0, r4
 	a.w(0xE28DD010) // add sp, sp, #16

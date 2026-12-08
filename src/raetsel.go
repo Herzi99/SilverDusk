@@ -29,6 +29,9 @@ type PlanRaetsel struct {
 	idx int32
 	// gone: a barrier, moved away once this flag is set (schalter.go)
 	gone int
+	// Flag: the story flag a vine (Growth) or pillar (Crush) sets when the
+	// Psynergy has worked on it; given by the builder
+	Flag int `json:"merker,omitempty"`
 }
 
 // raetselTypes: the object types offered, with their names in the builder.
@@ -36,8 +39,8 @@ var raetselTypes = []struct {
 	ID, DE, EN string
 }{
 	{"rock_move", "Fels zum Schieben (Move)", "Rock to push (Move)"},
-	{"rock_lift", "Fels zum Heben (Lift)", "Rock to lift (Lift)"},
-	{"crash_pillar", "Säule zum Einschlagen (Pound)", "Pillar to pound (Pound)"},
+	{"rock_lift", "Felsbrocken (ohne Psynergy)", "Boulder (no Psynergy)"},
+	{"crash_pillar", "Säule zum Einschlagen (Crush)", "Pillar to smash (Crush)"},
 	{"tuta_grow_4up", "Ranke zum Wachsen (Growth)", "Vine to grow (Growth)"},
 }
 
@@ -193,9 +196,12 @@ func (p *Plan) splitRaetsel() {
 	var keep []PlanObj
 	for _, o := range p.Objekte {
 		if strings.HasPrefix(o.Typ, "r:") {
-			r := PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot}
+			r := PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot, Flag: o.Merker}
 			if r.Typ == "rock_move" { // on a cell centre, as the Move cells are
 				r.X, r.Z = math.Floor(r.X)+0.5, math.Floor(r.Z)+0.5
+			}
+			if r.Typ == "crash_pillar" && r.Flag > 0 { // smashed: gone, as a barrier
+				r.gone = r.Flag
 			}
 			p.Raetsel = append(p.Raetsel, r)
 			continue
@@ -208,18 +214,98 @@ func (p *Plan) splitRaetsel() {
 // moveReach: how far (cells) around a Move rock it may be pushed
 const moveReach = 5
 
-// puzzleEvents: what makes the objects answer Psynergy: for a Move rock a
-// Psynergy row (Move = 1) and a row of type 5 on its object number, as the
-// quarry has them.
-func (pl *Plan) puzzleEvents() []areaEvent {
+// Psynergy numbers in event rows (bits 8–15 of type 6), as the game's own
+// areas use them: Move on rocks, Growth on vines, Crush on crash objects.
+const (
+	psyMove   = 1
+	psyGrowth = 3
+	psyCrush  = 14
+)
+
+// puzzleEvents: what makes the objects answer Psynergy. A Move rock gets a
+// Psynergy row and a row of type 5 on its object number, as the quarry has
+// them; a vine a Growth row whose routine (growcode.go) plays its growing
+// and sets its flag; a pillar a Crush row whose callback sets its flag (the
+// area's frame routine then moves it into the ground, as barriers).
+// cbBase is the number of mission callbacks before these.
+func (pl *Plan) puzzleEvents(cbBase int) ([]areaEvent, [][]mCase) {
 	var ev []areaEvent
+	var cbs [][]mCase
 	for _, r := range pl.Raetsel {
-		if r.Typ == "rock_move" {
-			id := uint16(40 + r.idx)
-			ev = append(ev, psyRow(1, id, 0, 0), areaEvent{Type: 5, ID: id, Facing: -1, Action: 2})
+		id := uint16(40 + r.idx)
+		switch {
+		case r.Typ == "rock_move":
+			ev = append(ev, psyRow(psyMove, id, 0, 0), areaEvent{Type: 5, ID: id, Facing: -1, Action: 2})
+		case r.Typ == "tuta_grow_4up" && r.Flag > 0:
+			ev = append(ev, psyRow(psyGrowth, id, uint16(r.Flag), growCb(uint16(r.Flag))))
+		case r.Typ == "crash_pillar" && r.Flag > 0:
+			ev = append(ev, psyRow(psyCrush, id, uint16(r.Flag), codeMark|uint32(cbBase+len(cbs))))
+			cbs = append(cbs, []mCase{{Ops: []mOp{{Kind: "flag", A: r.Flag}}}})
 		}
 	}
-	return ev
+	return ev, cbs
+}
+
+// vineFace: the way a vine faces (away from its wall), from its turn:
+// 0° faces +z (south), 90° faces +x.
+func vineFace(rot float64) (dx, dz float64) {
+	a := rot * math.Pi / 180
+	return math.Round(math.Sin(a)), math.Round(math.Cos(a))
+}
+
+// vineSpot: where a vine placed in this cell stands: at the foot of the
+// wall behind it (the cell edge toward the higher ground), and the heights
+// of its foot and of the ground it leads up to.
+func vineSpot(r PlanRaetsel, t *planTerr) (x, z, wx, wz, yb, yt float64) {
+	dx, dz := vineFace(r.Rot)
+	cx, cz := math.Floor(r.X)+0.5, math.Floor(r.Z)+0.5
+	wx, wz = cx-dx*0.5, cz-dz*0.5 // the wall line
+	yb = t.hcell(cx, cz)
+	yt = t.hcell(cx-dx, cz-dz)
+	return wx + dx*0.1, wz + dz*0.1, wx, wz, yb, yt
+}
+
+// growCells: the climbing cells of every vine: a top cell on the higher
+// ground, cells up the wall, and a foot cell; armed by the vine's flag.
+func (pl *Plan) growCells(t *planTerr) []areaCell {
+	var cs []areaCell
+	for _, r := range pl.Raetsel {
+		if r.Typ != "tuta_grow_4up" || r.Flag <= 0 {
+			continue
+		}
+		dx, dz := vineFace(r.Rot)
+		_, _, wx, wz, yb, yt := vineSpot(r, t)
+		if yt-yb < 1 {
+			continue
+		}
+		ep := (0x4000|uint32(r.Flag))<<16 | 0x0201
+		cs = append(cs, areaCell{wx - dx*0.5, yt, wz - dz*0.5, ep, 0x400000})
+		for y := yt - 0.5; y > yb; y-- {
+			cs = append(cs, areaCell{wx, y, wz, 0x202, 0})
+		}
+		cs = append(cs, areaCell{wx + dx*0.5, yb, wz + dz*0.5, ep, 0x400000})
+	}
+	return cs
+}
+
+// snapVines puts every vine at the foot of the wall behind it.
+func (pl *Plan) snapVines(t *planTerr) {
+	for i, r := range pl.Raetsel {
+		if r.Typ == "tuta_grow_4up" {
+			pl.Raetsel[i].X, pl.Raetsel[i].Z, _, _, _, _ = vineSpot(r, t)
+		}
+	}
+}
+
+// vineFlags: the flags of the vines (one grow routine each)
+func (pl *Plan) vineFlags() []uint16 {
+	var fs []uint16
+	for _, r := range pl.Raetsel {
+		if r.Typ == "tuta_grow_4up" && r.Flag > 0 {
+			fs = append(fs, uint16(r.Flag))
+		}
+	}
+	return fs
 }
 
 // moveCells: the cells Move rocks may stand on (attr 0x201, id

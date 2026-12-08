@@ -1036,6 +1036,7 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if _, _, err := a.pruneTextures(F); err != nil {
 		return err
 	}
+	pl.snapVines(pt)
 	if err := a.placePuzzles(F, pl, pt.hcell); err != nil {
 		return err
 	}
@@ -1067,8 +1068,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		ents = append(ents, areaEntrance{d.TownEnt, d.EX, pt.hcell(d.EX, d.EZ), d.EZ, d.Dir})
 		r.townDoors = append(r.townDoors, *d)
 	}
-	talk = append(talk, pl.puzzleEvents()...)
-	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, pl.moveCells(pt)...)
+	pev, pcbs := pl.puzzleEvents(len(cbs))
+	talk, cbs = append(talk, pev...), append(cbs, pcbs...)
+	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, append(pl.moveCells(pt), pl.growCells(pt)...)...)
 	mus := seqVillage // the template plays a cave piece; towns default to the village one
 	if pl.Musik != nil {
 		mus = *pl.Musik
@@ -1089,6 +1091,15 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		}
 		if ov, err = appendCode(ov, e, cbs, mp.start); err != nil {
 			return err
+		}
+	}
+	if vf := pl.vineFlags(); len(vf) > 0 { // Tink's grow routine, one per vine
+		ov22, err := lz40Decode(clean.File(clean.OvlFid[22]))
+		if err != nil {
+			return err
+		}
+		for _, f := range vf {
+			ov = appendGrowCallback(ov, ov22, f, "")
 		}
 	}
 	{
