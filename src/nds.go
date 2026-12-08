@@ -34,7 +34,6 @@ type ROM struct {
 	ovl3DeadLen   int
 	seaRows       []seaRow // ship rows of sea links (sealinks.go)
 	seaArrs       []seaArr
-	landShips     []landShip // ships drawn at landing places (landship.go)
 	newOvls       []newOvl
 	townTexts     []string // what people in Baukasten towns say (one shared text file)
 	chestCharNr   int      // the character with the chest model (truhe.go), once used

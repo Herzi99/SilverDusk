@@ -378,7 +378,7 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 	if err := harborDockZones(&ov, zones, foot); err != nil {
 		return err
 	}
-	if ov, err = landShipHook(ov, r.landShips); err != nil {
+	if err := worldShipShow(&ov); err != nil {
 		return err
 	}
 	for len(ov)%4 != 0 {
@@ -472,6 +472,75 @@ func harborDockZones(ovp *[]byte, zones []int, footZones []int) error {
 	// the "cmp r7, #0x74" becomes a branch to the added code
 	off := (int32(code) - int32(ML.FieldBase+uint32(at+12)+8)) >> 2
 	le.PutUint32(ov[at+12:], 0xEA000000|uint32(off)&0xFFFFFF)
+	*ovp = ov
+	return nil
+}
+
+// worldShipShow: the world map shows the party's ship only once story flag
+// 0xb10 is set (the ship is the party's): "mov r0, #0xb10; bl FlagGet;
+// cmp r0, #0; mov r0, r4; beq hide". A harbor or landing place lets the
+// party sail before that, so the call goes to added code that also says
+// yes when the party arrives on the ship (the game's ship arrivals and
+// 501..shipArrLast) or is on it (ship mode 4).
+func worldShipShow(ovp *[]byte) error {
+	fa, err := (*ROM)(nil).followAddrs()
+	if err != nil {
+		return err
+	}
+	ov := *ovp
+	at := -1
+	for o := 0; o+20 <= len(ov); o += 4 {
+		if le.Uint32(ov[o:]) == 0xE3A00EB1 && le.Uint32(ov[o+4:])&0xFF000000 == 0xEB000000 &&
+			le.Uint32(ov[o+8:]) == 0xE3500000 && le.Uint32(ov[o+12:]) == 0xE1A00004 &&
+			le.Uint32(ov[o+16:])&0xFF000000 == 0x0A000000 {
+			at = o
+			break
+		}
+	}
+	if at < 0 {
+		return errors.New("Weltkarte: Schiffs-Prüfung nicht gefunden")
+	}
+	off := int32(le.Uint32(ov[at+4:])<<8) >> 6
+	flagGet := uint32(int32(ML.FieldBase) + int32(at+4) + 8 + off)
+	for len(ov)%4 != 0 {
+		ov = append(ov, 0)
+	}
+	code := ML.FieldBase + uint32(len(ov))
+	a := &armAsm{base: code}
+	a.w(0xE92D4000) // push {lr}
+	a.bl(flagGet)   // r0 = 0xb10 still
+	a.w(0xE3500000) // cmp r0, #0
+	a.w(0x18BD8000) // popne {pc}
+	a.ldr(1, fa.Party)
+	a.w(0xE1D125B4) // ldrh r2, [r1, #0x54]: ship mode
+	a.w(0xE3520004) // cmp r2, #4
+	yes := a.branch(condEQ)
+	a.w(0xE1D121B4) // ldrh r2, [r1, #0x14]: arrival
+	var hits []int
+	for _, id := range []uint32{0x12, 0xc8, 0x65, 0x74} {
+		a.w(0xE3520000 | id) // cmp r2, #id
+		hits = append(hits, a.branch(condEQ))
+	}
+	a.ldr(3, 500)
+	a.w(0xE0523003)                           // subs r3, r2, r3
+	a.w(0xE3530000 | uint32(shipArrLast-500)) // cmp r3, #n  (500..shipArrLast)
+	ls := a.branch(0x9)                       // bls
+	a.w(0xE3A00000)                           // mov r0, #0
+	a.w(0xE8BD8000)                           // pop {pc}
+	a.here(yes)
+	for _, h := range hits {
+		a.here(h)
+	}
+	a.here(ls)
+	a.w(0xE3A00001) // mov r0, #1
+	a.w(0xE8BD8000) // pop {pc}
+	b, err := a.bytes()
+	if err != nil {
+		return err
+	}
+	ov = append(ov, b...)
+	boff := (int32(code) - int32(ML.FieldBase+uint32(at+4)+8)) >> 2
+	le.PutUint32(ov[at+4:], 0xEB000000|uint32(boff)&0xFFFFFF)
 	*ovp = ov
 	return nil
 }

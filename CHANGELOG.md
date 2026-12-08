@@ -2,6 +2,10 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.1 Beta (2026-12-08)
+- Fehler behoben: Wer früh im Spiel an einem Hafen oder einer Anlegestelle ablegte, sah auf der Weltkarte kein Schiff, nur Wasser. Das Spiel zeigt das Schiff erst, wenn es der Gruppe gehört; jetzt auch, solange die Gruppe darauf fährt (EU und US getestet).
+- Zurückgenommen: das zusätzliche Schiffsmodell an Anlegestellen aus 0.2.0.
+
 ## 0.2.0 Beta (2026-12-08)
 - **Für alle offen:** kein Zugangscode mehr für App, Downloads und die Seite auf GitHub. Silver Dusk ist eine Beta; was noch nicht überall getestet ist, steht im Baukasten unter ❓ Hilfe → Beta und in Arbeit.
 - **Anlegestellen:** Das Schiff soll auf der Weltkarte sichtbar liegen bleiben, während die Gruppe an Land ist (Beta; Anzeige geprüft, das Anlegen selbst wird gerade untersucht).
