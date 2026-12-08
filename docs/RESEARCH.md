@@ -455,3 +455,25 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 - **Innenräume gebauter Türen** (tueren.go): Das Innenraum-Overlay bekommt eine Routine `upd`, die das Tür-Byte (Merker 0x1df8–0x1dff) nach dem Eingang setzt oder löscht; Ereignis-, Personen- (vt 6) und Startroutine (vt 2) fragen sie zuerst. Solange es gesetzt ist: keine Leute der Originalstadt (leere Personentabelle) und nach der eigenen Musik die der gebauten Stadt (PlayMusic 0x2003598 EU: r0 Stück, r1 0x80, r2 r3 0, [sp] 0). Geprüft EU: Palast von Ayuthay 4F über eine gebaute Tür leer, Musik 0x3a dann 0x16; über den Originaleingang mit Leuten und 0x3a. Der Ortsname oben kommt aus der Karte des oberen Bildschirms (mapbook) und bleibt der alte.
 - **Schiff an Anlegestellen:** Beim Anlegen speichert das Spiel die Schiffsposition (save+0x2c2c x, +0x2c34 z, Ort +0x2c02), zeichnet ein liegendes Schiff auf der Weltkarte aber nicht (Dark Dawn kennt nur Häfen in Städten). Offen. Spuren: Jeder Weltkarten-Ort hat zur Laufzeit einen Eintrag (Kopie des worldInst-Datensatzes, 0x54 Byte, +0x48 Zeiger auf ein Objekt mit vtable 0x21d7944 EU, Position bei +0x40/+0x5c/+0x68/+0xd4/+0x104). Die Einträge hängen an Strukturen im Heap (z. B. 0x2304f84 → Eintrag). Plan: Schiffsmodell (flmodel/f_ship00, STAND) als eigener Ort an der Anlegestelle und eine Bildroutine in ovl3, die es nur bei Schiffsmodus 0 und gespeichertem Ort = Anlegestelle zeigt (sonst unter das Meer schieben).
 - **Eigene Innenräume** (artstyle.go „innen“, tueren.go `Own`): Ein Raum ist ein gebautes Gebiet mit Texturen aus tnfn_ph_1 (Tonfon) und dem Teppich aus wdmn_vlg_ph_1; Möbel sind Ausschnitte aus tnfn_ph_1 mit Texturfilter (kalay2.go). Eine Haustür mit `Innen` führt direkt zum Raumeingang; der Ausgang `tuer` führt vor die erste Haustür, die in den Raum führt (Eingang 200+k der Stadt). Ausgänge brauchen IDs ab 100 (kleinere gehören der Vorlage). Geprüft EU: Kalay → Raum → zurück vor die Tür.
+
+## Truhen: Öffnungsanimation (Stand der Untersuchung)
+
+- Eine gebaute Truhe ist ein Kartenobjekt mit dem Modell aus `flmodel/takarabako.narc`
+  plus eine unsichtbare Figur, die den Inhalt gibt (truhe.go). Ohne das Kartenobjekt
+  sieht man nur den Schatten der Figur.
+- Kartenobjekte bekommen ihr Verhalten (Animationen nach Namen) aus
+  `mapdata/mdlr/release/<typ>.mdlr`. Das Spiel öffnet die Datei über den Pfad
+  `mapdata/mdlr/release/%s.mdlr` (ov0) und findet Dateien über seine Namensliste
+  `filenames.bin`; eine neue Datei (RelocateDir) wird deshalb nicht gefunden.
+  Ungenutzte Platzhalter (nur Name, z. B. `tr_gear_c`, `alcm_fire`, `hrpr_mnls`)
+  kann man stattdessen füllen.
+- Versuch: Truhe als Typ `tr_gear_c`, dessen .mdlr mit WAIT_S_1 / OPEN / OPEN_WAIT
+  (Bildnummern der OPEN.nsbca, 27 Bilder), Animation unter diesem Namen in der .nsbca
+  der Karte, Kind-Gap zeigt auf sie. Die .mdlr wird geladen (Namen im Heap), die
+  Bildroutine ruft vt[0x34](obj,"OPEN","OPEN_WAIT") auf (im Emulator verfolgt) –
+  trotzdem bleibt die Truhe zu. Auch eine feste WAIT_S_1-Pose (Bild 20) oder ein
+  Kind-Typ 1 ändern nichts: die Gelenkanimation des Figurenmodells wirkt auf das
+  Kartenobjekt nicht. Stand als Patch: /tmp/truhe_anim2.patch (nicht im Repo).
+- Möglicher Weg: das offene Modell vorab „backen“ (Gelenke des letzten OPEN-Bilds in
+  die Knoten des Modells rechnen) und beim Öffnen das geschlossene Modell wie eine
+  Sperre wegnehmen (schalter.go).
