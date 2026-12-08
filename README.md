@@ -5,6 +5,16 @@ USA/Australia), based on [DawnLab](NOTICE.md).
 
 *Deutsch weiter unten.*
 
+## Download
+| | |
+|---|---|
+| **Windows** | [SilverDusk-Windows.zip](SilverDusk-Windows.zip?raw=1) – unzip, start `SilverDusk.exe` |
+| **Linux** | [SilverDusk-Linux.tar.gz](SilverDusk-Linux.tar.gz?raw=1) – unpack, start `silverdusk` |
+| **Browser** | [SilverDusk_Baukasten.html](SilverDusk_Baukasten.html?raw=1) – the builder alone, one file |
+
+All three need a personal access code (preview version). /
+Alle drei brauchen einen persönlichen Zugangscode (Vorschau-Version).
+
 ## What it does
 - **Town builder**: own towns (ground, heights, paths, buildings, people),
   world map places and bridges, missions with talks, battles, riddles and

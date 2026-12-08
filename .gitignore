@@ -21,3 +21,7 @@ zz_*_test.go
 /src/web/baukasten.html
 # hashes of the access codes for the app (builder/build.py)
 /src/applock.json
+# the downloads shown on the repo page (locked test version)
+!/SilverDusk-Windows.zip
+!/SilverDusk-Linux.tar.gz
+!/SilverDusk_Baukasten.html
