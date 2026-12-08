@@ -12,8 +12,10 @@ USA/Australia), based on [DawnLab](NOTICE.md).
 | **Linux** | [SilverDusk-Linux.tar.gz](SilverDusk-Linux.tar.gz?raw=1) – unpack, start `silverdusk` |
 | **Browser** | [SilverDusk_Baukasten.html](SilverDusk_Baukasten.html?raw=1) – the builder alone, one file |
 
-All three need a personal access code (preview version). /
-Alle drei brauchen einen persönlichen Zugangscode (Vorschau-Version).
+Nothing else to install: no Go, no Python. All three need a personal access
+code (preview version). /
+Sonst muss nichts installiert werden, kein Go, kein Python. Alle drei brauchen
+einen persönlichen Zugangscode (Vorschau-Version).
 
 ## What it does
 - **Town builder**: own towns (ground, heights, paths, buildings, people),
@@ -33,8 +35,9 @@ Alle drei brauchen einen persönlichen Zugangscode (Vorschau-Version).
 - `SilverDusk_Baukasten.html`: the builder alone, a single file for any
   browser.
 
-## Build
-Needs Go 1.24 and Python 3 (`cryptography` only for locked test versions).
+## Building it yourself (developers only)
+Only needed to change Silver Dusk itself, not to use it: Go 1.24 and Python 3
+(`cryptography` only for locked test versions).
 
     ./build.sh
 
@@ -66,4 +69,4 @@ Silver Dusk ist ein Baukasten und Editor für **Golden Sun: Dark Dawn**
 - **Weitergeben** nur als Patch (`.xdelta`); Spieler brauchen ihre eigene ROM
   und ein Patch-Programm wie Rom Patcher JS.
 
-Bauen: `./build.sh`, die Ergebnisse liegen in `build/`.
+Selbst bauen (nur für Entwickler, zum Benutzen nicht nötig): `./build.sh` mit Go 1.24 und Python 3, die Ergebnisse liegen in `build/`.
