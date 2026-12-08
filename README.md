@@ -2,7 +2,7 @@
 
 [![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](SilverDusk-Windows.zip?raw=1)
 [![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](SilverDusk-Linux.tar.gz?raw=1)
-[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20(HTML)-2ea44f?style=for-the-badge)](SilverDusk_Baukasten.html?raw=1)
+[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](SilverDusk_Baukasten.html?raw=1)
 
 *Ein Klick auf einen der grünen Knöpfe lädt die Datei direkt herunter. / One click on a green button downloads the file directly.*
 
