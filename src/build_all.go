@@ -1045,7 +1045,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		return err
 	}
 	exits, ents := pt.exitsEntrances()
-	cam := camBox{MinX: float64(pl.X0) + 9, MinY: -7, MinZ: float64(pl.Z0) + 9, MaxX: float64(pl.X0+pl.W) - 9, MaxY: 12, MaxZ: float64(pl.Z0+pl.H) - 11}
+	cam := camBox{MinX: float64(pl.X0) + 9, MinY: -7, MinZ: float64(pl.Z0) + 9, MaxX: float64(pl.X0+pl.W) - 9, MaxY: 12, MaxZ: float64(pl.Z0+pl.H) - 5}
+	// the camera looks from the south: with more room there Matthew stays
+	// on screen (and can talk to people) down to the southern edge
 	people, scripts, talk, cbs, mp, msgNr, err := r.townPeople(pt, s.Area)
 	if err != nil {
 		return err

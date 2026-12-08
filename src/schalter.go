@@ -36,9 +36,9 @@ func (r *ROM) switchObjects(p *Plan) error {
 				done, click = "Der Schalter ist schon umgelegt.", "Klick! Irgendwo hat sich etwas bewegt."
 			}
 			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: switchModel, X: o.X, Z: o.Z, Rot: o.Rot})
-			// the unseen person stands just in front of the switch
+			// the unseen talker stands on the switch plate, which hides its shadow
 			rad := o.Rot * math.Pi / 180
-			fx, fz := o.X+1.9*math.Sin(rad), o.Z-1.9*math.Cos(rad)
+			fx, fz := o.X+swOff*math.Sin(rad), o.Z-swOff*math.Cos(rad)
 			p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: fx, Z: fz, Dir: o.Rot,
 				Varianten: []FigVariante{
 					{Flag: o.Merker, Gesetzt: true, Text: done},
@@ -68,6 +68,10 @@ func barrierAddrs() (lookup, setPos uint32) {
 
 // appendBarriers wraps the area's per-frame routine: every barrier whose
 // switch flag is set goes 40 units under the ground.
+// swOff: how far in front of the switch its unseen talker stands (its
+// shadow is hidden under the switch plate when this is small)
+var swOff = 0.0
+
 func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
 	var bs, vines []PlanRaetsel
 	for _, r := range pl.Raetsel {
