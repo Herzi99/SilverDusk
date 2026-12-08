@@ -29,9 +29,15 @@ Needs Go 1.24 and Python 3 (`cryptography` only for locked test versions).
     ./build.sh
 
 Output in `build/`: `silverdusk`, `SilverDusk.exe`, `SilverDusk_Baukasten.html`
-(and the AppImage when `appimagetool` is installed). The builder's sources are
-in `builder/` (`template.html`, `i18n_bk.js`, `build.py`); `web/baukasten.html`
-and `docs/baukasten/` are generated from them.
+(and the AppImage when `appimagetool` is installed).
+
+## Folders
+- `src/` – the program (Go): game data, building, editors, the app's server
+- `builder/` – the builder page (`template.html`, `i18n_bk.js`, `build.py`);
+  `src/web/baukasten.html` and `docs/baukasten/` are generated from it
+- `docs/` – documentation and the locked builder page
+- `tools/` – helpers (emulator tests, small ARM code)
+- `AppDir/` – files for the Linux AppImage
 
 More: [docs/BAUKASTEN.md](docs/BAUKASTEN.md) (builder and project format),
 [docs/RESEARCH.md](docs/RESEARCH.md) (what we found out about the game).

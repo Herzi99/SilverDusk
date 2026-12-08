@@ -2,10 +2,10 @@
 # Builds the Silver Dusk builder pages from template.html, i18n_bk.js and the
 # engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
 # them; the parts are read from the player's ROM when the page starts.
-#   web/baukasten.html                 page served by the app (not in git)
+#   src/web/baukasten.html                 page served by the app (not in git)
 #   build/SilverDusk_Baukasten.html    single file with the engine inside
 #   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
-#   applock.json                       hashes of the codes for the app (not in git)
+#   src/applock.json                       hashes of the codes for the app (not in git)
 #   docs/baukasten/index.html          the same locked page, for GitHub
 #                                       (both only when builder/zugang.json exists;
 #                                       GitHub gets no open version)
@@ -14,6 +14,7 @@ import json, base64, os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, 'build')
+SRC = os.path.join(REPO, 'src')  # the Go program (embeds web/ and applock.json)
 os.makedirs(OUT, exist_ok=True)
 wasm_gz = os.path.join(OUT, 'sd.wasm.gz')
 goroot = subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip()
@@ -30,7 +31,7 @@ t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
 assert '/*KATALOG*/' not in t and '/*BG*/' not in t
 
 page = t.replace('"/*WASM*/"', '""')
-open(os.path.join(REPO, 'web', 'baukasten.html'), 'w').write(page)
+open(os.path.join(SRC, 'web', 'baukasten.html'), 'w').write(page)
 old = os.path.join(REPO, 'docs', 'baukasten', 'sd.wasm.gz')  # the open engine is not published
 if os.path.exists(old):
     os.remove(old)
@@ -43,7 +44,7 @@ print('pages', len(page), len(single))
 # zugang.json unlocks its key (PBKDF2-SHA256). The codes are not in the page.
 Z = os.path.join(HERE, 'zugang.json')
 if not os.path.exists(Z):
-    open(os.path.join(REPO, 'applock.json'), 'w').write('{}')  # open app
+    open(os.path.join(SRC, 'applock.json'), 'w').write('{}')  # open app
 if os.path.exists(Z):
     import hashlib
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -63,7 +64,7 @@ if os.path.exists(Z):
     for c in codes:
         salt = os.urandom(16)
         hs.append({'s': base64.b64encode(salt).decode(), 'h': base64.b64encode(hashlib.pbkdf2_hmac('sha256', c.encode(), salt, it, 32)).decode()})
-    open(os.path.join(REPO, 'applock.json'), 'w').write(json.dumps({'iter': it, 'hashes': hs}))
+    open(os.path.join(SRC, 'applock.json'), 'w').write(json.dumps({'iter': it, 'hashes': hs}))
     print('app lock', len(hs), 'codes')
     os.makedirs(os.path.join(REPO, 'docs', 'baukasten'), exist_ok=True)
     open(os.path.join(REPO, 'docs', 'baukasten', 'index.html'), 'w').write(locked)

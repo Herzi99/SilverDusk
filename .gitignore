@@ -2,6 +2,7 @@
 /build/
 /dawnlab
 /silverdusk
+/src/silverdusk
 /SilverDusk*
 *.exe
 *.AppImage
@@ -17,6 +18,6 @@ builder/zugang.json
 # local experiments
 zz_*_test.go
 # built page of the app (open version, stays local)
-/web/baukasten.html
+/src/web/baukasten.html
 # hashes of the access codes for the app (builder/build.py)
-/applock.json
+/src/applock.json

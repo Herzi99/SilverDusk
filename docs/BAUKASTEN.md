@@ -42,9 +42,8 @@ A Plan is a cell grid (`x0, z0, w, h`):
 
 ## Building the web version
 ```
-GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o sd.wasm .
-gzip -9 -c sd.wasm > docs/baukasten/sd.wasm.gz
-cp web/baukasten.html docs/baukasten/index.html
+./build.sh
+# docs/baukasten/index.html: the locked page (needs builder/zugang.json)
 ```
 
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
