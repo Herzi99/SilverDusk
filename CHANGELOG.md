@@ -9,6 +9,7 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - **Palme** im Katalog wieder mit Stamm (es fehlte eine Textur).
 - **Neue Bäume** im Katalog: Tanne, Tanne mit Schnee, Laubbaum, kahler Baum, kahler Baum mit Schnee (aus Orten von Dark Dawn; EU und US im Spiel geprüft).
 - **Truhen in Orten aus Dark Dawn** stehen nach dem Öffnen jetzt auch offen da (EU und US geprüft).
+- Gegenstände aus dem Katalog lassen sich auch in Häuser aus Dark Dawn setzen (geprüft: Bett in einem Haus in Harapa). Passt dort keine Truhe oder Figur mehr hinein, sagt der Bau das jetzt deutlich.
 - Missionen bekommen Merker jetzt bis 0x1d7e (0x1d7f merkt sich, dass die Gruppe schon gesegelt ist).
 
 ## 0.2.0 Beta (2026-12-08)

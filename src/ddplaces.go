@@ -624,7 +624,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		le.PutUint32(ov[d.vt+4*2:], at)
 	}
 	if len(ov) > ddFieldLimit {
-		return errors.New(fmt.Sprintf("Gebiet %d: zu viele Missionen für diesen Ort (Platz im Speicher reicht nicht)", areas[0]))
+		return errors.New(fmt.Sprintf("Gebiet %d: zu viele Missionen, neue Figuren oder Truhen für diesen Ort (Platz im Speicher reicht nicht)", areas[0]))
 	}
 	r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
 	r.fixOvl(ovl, uint32(len(ov)), 0, -1)
