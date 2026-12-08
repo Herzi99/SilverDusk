@@ -270,8 +270,10 @@ type WorldPlace struct {
 	Ent      int
 	ArrDX    float64 // arrival offset from the model
 	ArrDZ    float64
-	Decor    bool // no entrance (a bridge): no table rows
-	Share    bool // reuse the model id of the first entry with this name
+	Decor    bool    // no entrance (a bridge): no table rows
+	Share    bool    // reuse the model id of the first entry with this name
+	Anims    []byte  // animation bytes after the model id (nil: none)
+	Scale    float64 // uniform size (0: 1; ScaleX stretches further)
 	idx      int
 }
 
@@ -332,13 +334,17 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 			fxw(rec[8:], pl.X)
 			fxw(rec[12:], pl.Y)
 			fxw(rec[16:], pl.Z)
+			sc := pl.Scale
+			if sc == 0 {
+				sc = 1
+			}
 			sx := pl.ScaleX
 			if sx == 0 {
 				sx = 1
 			}
-			fxw(rec[20:], sx)
-			fxw(rec[24:], 1)
-			fxw(rec[28:], 1)
+			fxw(rec[20:], sx*sc)
+			fxw(rec[24:], sc)
+			fxw(rec[28:], sc)
 			le.PutUint32(rec[36:], uint32(int(math.Round(pl.RotY/360*65536)))&0xffff)
 		}
 		le.PutUint32(rec[0:], uint32(maxIdx))
@@ -352,7 +358,11 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 		} else {
 			w(uint32(nEnt))
 		}
-		buf.Write([]byte{0xff, 0xff, 0xff, 0xff, 0xff})
+		if len(pl.Anims) == 5 {
+			buf.Write(pl.Anims)
+		} else {
+			buf.Write([]byte{0xff, 0xff, 0xff, 0xff, 0xff})
+		}
 		nEnt++
 		if pl.NewModel != nil {
 			newModels = append(newModels, pl)

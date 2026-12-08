@@ -378,6 +378,9 @@ func (pr *Projekt) applyHarbors(r *ROM, logf func(string, ...any)) error {
 	if err := harborDockZones(&ov, zones, foot); err != nil {
 		return err
 	}
+	if ov, err = landShipHook(ov, r.landShips); err != nil {
+		return err
+	}
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
 	}

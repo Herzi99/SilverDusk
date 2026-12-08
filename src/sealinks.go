@@ -116,6 +116,7 @@ func (pr *Projekt) addSeaLinks(r *ROM, logf func(string, ...any)) error {
 		}})
 		places = append(places, pA, pB)
 	}
+	var shipModel []byte
 	for i, l := range pr.Welt.Landestellen {
 		name := fmt.Sprintf("Anlegestelle %d", i+1)
 		gy, ok := groundAt(cols, l.X, l.Z)
@@ -146,6 +147,21 @@ func (pr *Projekt) addSeaLinks(r *ROM, logf func(string, ...any)) error {
 			r.seaArrs = append(r.seaArrs, seaArr{arrFoot, zone, -wx * 3, -wz * 3})
 		}})
 		places = append(places, pS, pW)
+		// the docked ship, seen while the party is ashore (landship.go)
+		shipPl := &WorldPlace{Name: landShipName, X: sx, Y: 0, Z: sz, Decor: true, Anims: landShipAnims, Scale: landShipSize,
+			RotY: math.Atan2(-wx, -wz) * 180 / math.Pi}
+		if i == 0 {
+			m, err := landShipModel(r)
+			if err != nil {
+				return fmt.Errorf("%s: %v", name, err)
+			}
+			shipModel = m
+			shipPl.NewModel = shipModel
+		} else {
+			shipPl.Share = true
+		}
+		places = append(places, shipPl)
+		r.landShips = append(r.landShips, landShip{shipPl, sx, sz})
 	}
 	if err := addWorldPlaces(r, places); err != nil {
 		return err

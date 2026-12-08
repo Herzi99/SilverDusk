@@ -3,6 +3,7 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Unveröffentlicht / Unreleased
+- **Anlegestellen:** Das Schiff bleibt auf der Weltkarte sichtbar liegen, während die Gruppe an Land ist (EU und US im Spiel geprüft; Beta).
 - **Truhen** in gebauten Gebieten stehen nach dem Öffnen offen da, auch wenn man wiederkommt (EU und US getestet). In Orten aus Dark Dawn bleiben sie noch geschlossen.
 - Stadtplätze 7 bis 12 jetzt auch in der US-Fassung geprüft (alle zwölf Plätze EU und US).
 - Fehler behoben: Beim Bauen vieler Städte (mit „Gruppe läuft mit“) brach das Zusammensetzen der ROM ab.
