@@ -475,3 +475,5 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
   Dark Dawn (keine eigene Bildroutine) bleibt die Truhe nach dem Öffnen geschlossen.
 - Hinweis: render.go deutet die Vorzeichen-Bits der Pivot-Form anders als NNS
   (0x200 = SIGN_REVC); die Vorschau zeigt den Deckel deshalb falsch herum.
+
+- **Orte aus Dark Dawn** (ddplaces.go `buildDDBarriers`): dieselbe Bildroutine, gehängt an Funktion 3 der Funktionstabelle des Gebiets-Overlays (wie Vorlage-Slot 0x3fc). Weil ein Overlay mehrere Gebiete bedient, läuft sie nur, solange das aktuelle Gebiet (u16 bei Spielstand+0xf8, EU 0x207de04, US 0x207dd44) das richtige ist. Objektnummern über 215 kommen per ldr. Geprüft EU und US (ayks_frst_4, Gebiet 16): ohne Merker setPos geschlossen auf Boden, offen 40 darunter; mit Merker umgekehrt.

@@ -73,6 +73,21 @@ func barrierAddrs() (lookup, setPos uint32) {
 var swOff = 0.0
 
 func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
+	return appendBarriersAt(ov, tmplFrameSlot, nil, e, pl, ground)
+}
+
+// barrierGuard: run the barrier code only while this area is the current
+// one (the u16 at Cur): Dark Dawn's overlays serve several areas, whose
+// maps have other objects under the same numbers.
+type barrierGuard struct {
+	Cur  uint32
+	Area int
+}
+
+// appendBarriersAt: appendBarriers for the frame routine pointer at file
+// offset slot (built towns: tmplFrameSlot; Dark Dawn's areas: function 3 of
+// their table).
+func appendBarriersAt(ov []byte, slot int, guard *barrierGuard, e engineFns, pl *Plan, ground func(x, z float64) float64) ([]byte, error) {
 	var bs, vines, shows []PlanRaetsel
 	for _, r := range pl.Raetsel {
 		if r.gone > 0 {
@@ -98,7 +113,7 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 	ov = append(ov, []byte("ENG_LOOP1\x00\x00\x00")...)
 	doneAt := ML.FieldBase + uint32(len(ov))
 	ov = append(ov, make([]byte, 4*len(vines))...)
-	orig := le.Uint32(ov[tmplFrameSlot:])
+	orig := le.Uint32(ov[slot:])
 	if orig < 0x2000000 || orig >= 0x2400000 {
 		return nil, errors.New("Sperre: Bildroutine des Gebiets nicht gefunden")
 	}
@@ -108,12 +123,27 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 	a.w(0xE92D401F) // push {r0-r4, lr}
 	a.bl(orig)
 	a.w(0xE1A04000) // mov r4, r0
+	var other int
+	if guard != nil {
+		a.ldr(1, guard.Cur)
+		a.w(0xE1D100B0) // ldrh r0, [r1]
+		a.ldr(1, uint32(guard.Area))
+		a.w(0xE1500001) // cmp r0, r1
+		other = a.branch(condNE)
+	}
+	objNr := func(idx int32) { // r0 = 40+idx
+		if n := 40 + uint32(idx); n < 256 {
+			a.w(0xE3A00000 + n) // mov r0, #n
+		} else {
+			a.ldr(0, n)
+		}
+	}
 	for _, b := range bs {
 		a.ldr(0, uint32(b.gone))
 		a.bl(e.FlagGet)
 		a.w(0xE3500000) // cmp r0, #0
 		skip := a.branch(condEQ)
-		a.w(0xE3A00028 + uint32(b.idx)) // mov r0, #40+idx
+		objNr(b.idx)
 		a.bl(lookup)
 		a.w(0xE3500000) // cmp r0, #0
 		skip2 := a.branch(condEQ)
@@ -128,8 +158,8 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 	for _, b := range shows { // under the ground until its flag is set
 		a.ldr(0, uint32(b.show))
 		a.bl(e.FlagGet)
-		a.w(0xE58D0000)                 // str r0, [sp] (scratch: the saved r0)
-		a.w(0xE3A00028 + uint32(b.idx)) // mov r0, #40+idx
+		a.w(0xE58D0000) // str r0, [sp] (scratch: the saved r0)
+		objNr(b.idx)
 		a.bl(lookup)
 		a.w(0xE3500000) // cmp r0, #0
 		skip := a.branch(condEQ)
@@ -154,9 +184,9 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 		a.w(0xE5932000) // ldr r2, [r3]
 		a.w(0xE3520000) // cmp r2, #0
 		skip2 := a.branch(condNE)
-		a.w(0xE3A02001)                 // mov r2, #1
-		a.w(0xE5832000)                 // str r2, [r3]
-		a.w(0xE3A00028 + uint32(v.idx)) // mov r0, #40+idx
+		a.w(0xE3A02001) // mov r2, #1
+		a.w(0xE5832000) // str r2, [r3]
+		objNr(v.idx)
 		a.bl(lookup)
 		a.w(0xE3500000) // cmp r0, #0
 		skip3 := a.branch(condEQ)
@@ -169,6 +199,9 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 		a.here(skip2)
 		a.here(skip3)
 	}
+	if guard != nil {
+		a.here(other)
+	}
 	a.w(0xE1A00004) // mov r0, r4
 	a.w(0xE28DD010) // add sp, sp, #16
 	a.w(0xE8BD8010) // pop {r4, pc}
@@ -177,6 +210,6 @@ func appendBarriers(ov []byte, e engineFns, pl *Plan, ground func(x, z float64) 
 		return nil, err
 	}
 	ov = append(ov, c...)
-	le.PutUint32(ov[tmplFrameSlot:], at)
+	le.PutUint32(ov[slot:], at)
 	return ov, nil
 }

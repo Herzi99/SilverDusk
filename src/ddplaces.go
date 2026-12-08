@@ -942,15 +942,6 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			return fmt.Errorf("%s: %w", o.Ort, err)
 		}
 		pp.splitRaetsel()
-		{ // no frame routine here: chests keep the closed one only
-			var rs []PlanRaetsel
-			for _, x := range pp.Raetsel {
-				if x.Typ != chestOpen {
-					rs = append(rs, x)
-				}
-			}
-			pp.Raetsel = rs
-		}
 		o.Objekte = pp.Objekte
 		o.Figuren = append(o.Figuren, pp.Figuren...)
 		var objs []PlanObj
@@ -990,10 +981,62 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 		if err := a.placePuzzles(folder, pp, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
 		}
+		if len(pp.Raetsel) > 0 { // opened chests: their frame routine (buildDDBarriers)
+			r.ddBarriers = append(r.ddBarriers, ddBarrier{area: area, plan: pp, ground: floor})
+		}
 		if err := a.fitModelBox(folder); err != nil {
 			return err
 		}
 		logf("  %s: %d Gebäude und Gegenstände, %d Truhen und Rätsel-Objekte", folder, len(objs), len(pp.Raetsel))
+	}
+	return nil
+}
+
+// ddBarrier: chests (and barriers) placed in one of Dark Dawn's areas.
+type ddBarrier struct {
+	area   int
+	plan   *Plan
+	ground func(x, z float64) float64
+}
+
+// buildDDBarriers wraps the frame routine (function 3) of the areas' overlays
+// so an opened chest shows its open lid, like in built towns (schalter.go).
+// Runs after the missions, which also change these overlays.
+func (r *ROM) buildDDBarriers(logf func(string, ...any)) error {
+	if len(r.ddBarriers) == 0 {
+		return nil
+	}
+	e, err := r.engine()
+	if err != nil {
+		return err
+	}
+	_, cur, err := r.stateAddrs(e)
+	if err != nil {
+		return err
+	}
+	for _, b := range r.ddBarriers {
+		ovl, _, err := r.ddAreaRow(b.area)
+		if err != nil {
+			return err
+		}
+		d, err := r.loadDDOverlay(ovl)
+		if err != nil {
+			return err
+		}
+		ov := append([]byte(nil), d.ov...)
+		for len(ov) < d.ram {
+			ov = append(ov, 0)
+		}
+		ov, err = appendBarriersAt(ov, d.vt+4*3, &barrierGuard{Cur: cur, Area: b.area}, e, b.plan, b.ground)
+		if err != nil {
+			return fmt.Errorf("Gebiet %d: %w", b.area, err)
+		}
+		if len(ov) > ddFieldLimit {
+			return fmt.Errorf("Gebiet %d: zu viele Truhen und Rätsel-Objekte für diesen Ort (Platz im Speicher reicht nicht)", b.area)
+		}
+		r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
+		r.fixOvl(ovl, uint32(len(ov)), 0, -1)
+		logf("  Gebiet %d: Truhen bleiben offen", b.area)
 	}
 	return nil
 }

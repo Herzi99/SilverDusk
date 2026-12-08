@@ -915,6 +915,9 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := step("Missionen in Orten von Dark Dawn", func() error { return r.buildDDMissions(logf) }); err != nil {
 			return nil, err
 		}
+		if err := step("Truhen in Orten von Dark Dawn", func() error { return r.buildDDBarriers(logf) }); err != nil {
+			return nil, err
+		}
 		if len(pr.DDBewegungen) > 0 {
 			if err := step("Bewegung der Leute in Orten von Dark Dawn", func() error { return r.applyDDMoves(pr.DDBewegungen, logf) }); err != nil {
 				return nil, err

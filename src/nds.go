@@ -39,6 +39,7 @@ type ROM struct {
 	chestCharNr   int      // the character with the chest model (truhe.go), once used
 	missions      []Mission
 	ddOrte        []DDOrt             // additions to Dark Dawn's own places
+	ddBarriers    []ddBarrier         // chests and barriers there, for their frame routines
 	townDoors     []townDoor          // doors of built towns (tueren.go)
 	areaTexts     map[string][]string // texts added to Dark Dawn's own text files (by first file name)
 	items         []gameItem
