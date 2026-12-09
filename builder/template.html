@@ -2628,7 +2628,6 @@ document.getElementById('startGo').onclick=async()=>{
     go.disabled=false; if(!ok){ ci.textContent=T('Dieser Zugangscode stimmt nicht.'); ci.style.color='var(--warn)'; return; }
     ci.textContent=T('Zugang freigeschaltet.'); ci.style.color='var(--ok)'; }
   go.disabled=true; document.getElementById('startFile').disabled=true; document.getElementById('startDrop').style.pointerEvents='none'; busy.classList.remove('hide');
-  const t0=Date.now();
   try{
     const raw=new Uint8Array(await f.arrayBuffer());
     let r;
@@ -2650,7 +2649,6 @@ document.getElementById('startGo').onclick=async()=>{
     document.getElementById('romInfo').textContent=f.name;
   }catch(err){ startLog('⛔ '+err); go.disabled=!startFileObj; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
   busy.classList.add('hide');
-  console.log('start data', (Date.now()-t0)/1000);
 };
 function pickLang(l){ document.getElementById('langSel').value=l; for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l); }
 for(const b of document.querySelectorAll('.startLang button')) b.onclick=()=>pickLang(b.dataset.l);
