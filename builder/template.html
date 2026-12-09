@@ -1717,7 +1717,7 @@ function worldZielEditor(holder,isNew){
   const r=document.createElement('div'); r.className='row';
   r.innerHTML=`<label>Betreten führt</label><select style="flex:1"><option value="original">${isNew?'—':'wie in Dark Dawn'}</option><option value="stadt">in eine Baukasten-Stadt</option><option value="gebiet">in ein anderes Gebiet</option></select>`;
   const s=r.querySelector('select'); s.value=z.typ;
-  s.onchange=()=>{snapshot(); if(s.value==='original') delete holder.ziel; else if(s.value==='stadt'){ if(!P.staedte.length){ toast(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')); s.value=z.typ; return; } holder.ziel={typ:'stadt',stadt:P.staedte[0].name,eingang:1}; } else holder.ziel={typ:'gebiet',gebiet:22,eingang:1}; changed(); renderWorldRight(document.getElementById('right'));};
+  s.onchange=()=>{snapshot(); if(s.value==='original') delete holder.ziel; else if(s.value==='stadt'){ if(!P.staedte.length){ toast(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')); s.value=z.typ; return; } const free=P.staedte.find(c=>c.art!=='innen'&&!worldPlacesFor(c.name).length)||(!ddOrt&&P.staedte[cityIdx])||P.staedte[0]; holder.ziel={typ:'stadt',stadt:free.name,eingang:1}; } else holder.ziel={typ:'gebiet',gebiet:22,eingang:1}; changed(); renderWorldRight(document.getElementById('right'));};
   box.appendChild(r);
   if(z.typ==='stadt'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML='<label>Stadt</label>'; const s2=document.createElement('select'); s2.innerHTML=P.staedte.map(c=>`<option>${esc(c.name)}</option>`).join(''); s2.value=z.stadt;
