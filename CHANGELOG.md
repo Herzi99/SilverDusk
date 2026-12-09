@@ -2,7 +2,7 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
-## Nächste Version
+## 0.2.2 Beta (2026-12-09)
 - **Neue Projekte starten leer:** keine vorgebaute Stadt Kalay, kein Anleger. Beim Bauen bleiben Kalay, sein Hafen und die Brücke dorthin dann von der Weltkarte weg. Bestehende Projekte mit Kalay bleiben, wie sie sind.
 - Wählt man bei einem Ort der Weltkarte „in eine Baukasten-Stadt“, ist jetzt die erste Stadt ohne Ort vorgewählt (bisher immer die erste Stadt, z. B. Kalay – die neue Stadt blieb dann ohne Verbindung).
 - Neue Orte auf der Weltkarte führen erst nirgendwohin (statt automatisch in die gerade offene Stadt); rechts steht ein Hinweis, die Stadt zu wählen.
