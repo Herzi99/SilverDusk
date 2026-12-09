@@ -510,3 +510,217 @@ func (c *ColFile) AddEdgeWall(a, b Vec) bool {
 	}
 	return true
 }
+
+// CutHole cuts the convex polygon poly (x/z, either winding) out of the
+// floor triangles whose height at its corners lies within tol of y, and
+// puts walls on the new rim: the game checks walls only on triangle edges
+// (edge records), so a wall in the middle of a triangle does nothing.
+// The cut triangles are split into convex pieces (fanned), keeping their
+// winding, attribute and normal; their old walls carry over to the pieces
+// that lie on them. Returns how many triangles were cut.
+func (c *ColFile) CutHole(poly []Vec, y, tol float64) int {
+	n := len(poly)
+	if n < 3 {
+		return 0
+	}
+	// counter-clockwise in x/z (inside on the left of each edge)
+	area := 0.0
+	for i := range poly {
+		a, b := poly[i], poly[(i+1)%n]
+		area += a.X*b.Z - b.X*a.Z
+	}
+	if area < 0 {
+		p := make([]Vec, n)
+		for i := range poly {
+			p[i] = poly[n-1-i]
+		}
+		poly = p
+	}
+	side := func(e int, p Vec) float64 { // > 0: inside of edge e
+		a, b := poly[e], poly[(e+1)%n]
+		return (b.X-a.X)*(p.Z-a.Z) - (b.Z-a.Z)*(p.X-a.X)
+	}
+	clip := func(pts []Vec, e int, keepIn bool) []Vec {
+		var out []Vec
+		for i := range pts {
+			p, q := pts[i], pts[(i+1)%len(pts)]
+			sp, sq := side(e, p), side(e, q)
+			if !keepIn {
+				sp, sq = -sp, -sq
+			}
+			if sp >= 0 {
+				out = append(out, p)
+			}
+			if (sp > 0 && sq < 0) || (sp < 0 && sq > 0) {
+				t := sp / (sp - sq)
+				out = append(out, Vec{p.X + (q.X-p.X)*t, p.Y + (q.Y-p.Y)*t, p.Z + (q.Z-p.Z)*t})
+			}
+		}
+		return out
+	}
+	polyArea := func(pts []Vec) float64 {
+		s := 0.0
+		for i := range pts {
+			a, b := pts[i], pts[(i+1)%len(pts)]
+			s += a.X*b.Z - b.X*a.Z
+		}
+		return s / 2
+	}
+	onLine := func(a, b, p Vec) bool { // p on segment a-b (x/z)
+		d := Vec{b.X - a.X, 0, b.Z - a.Z}
+		l := math.Hypot(d.X, d.Z)
+		if l < 1e-6 {
+			return false
+		}
+		cr := (d.X*(p.Z-a.Z) - d.Z*(p.X-a.X)) / l
+		t := (d.X*(p.X-a.X) + d.Z*(p.Z-a.Z)) / (l * l)
+		return math.Abs(cr) < 2e-3 && t > -1e-3 && t < 1+1e-3
+	}
+	overlaps := func(t ColTri) bool {
+		for _, v := range t.V {
+			inAll := true
+			for e := 0; e < n; e++ {
+				inAll = inAll && side(e, v) > 1e-6
+			}
+			if inAll {
+				return true
+			}
+		}
+		for _, p := range poly {
+			if pointInTri2(p.X, p.Z, t.V) {
+				return true
+			}
+		}
+		// edges crossing
+		for k := 0; k < 3; k++ {
+			a, b := t.V[k], t.V[(k+1)%3]
+			for e := 0; e < n; e++ {
+				p, q := poly[e], poly[(e+1)%n]
+				d1 := (b.X-a.X)*(p.Z-a.Z) - (b.Z-a.Z)*(p.X-a.X)
+				d2 := (b.X-a.X)*(q.Z-a.Z) - (b.Z-a.Z)*(q.X-a.X)
+				d3 := side(e, a)
+				d4 := side(e, b)
+				if d1*d2 < 0 && d3*d4 < 0 {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	oldWalls := map[int][]ColEdge{}
+	for _, e := range c.Edges {
+		oldWalls[e.Tri] = append(oldWalls[e.Tri], e)
+	}
+	var tris []ColTri
+	var edges []ColEdge
+	cut := 0
+	for i, t := range c.Tris {
+		if t.N.Y < 0.5 || !overlaps(t) {
+			k := len(tris)
+			tris = append(tris, t)
+			for _, e := range oldWalls[i] {
+				e.Tri = k
+				edges = append(edges, e)
+			}
+			continue
+		}
+		hy, ok := heightOn(t.V, poly[0].X, poly[0].Z)
+		if !ok {
+			hy = (t.V[0].Y + t.V[1].Y + t.V[2].Y) / 3
+		}
+		if math.Abs(hy-y) > tol {
+			k := len(tris)
+			tris = append(tris, t)
+			for _, e := range oldWalls[i] {
+				e.Tri = k
+				edges = append(edges, e)
+			}
+			continue
+		}
+		cut++
+		ccw := polyArea(t.V[:]) > 0
+		rest := t.V[:]
+		var pieces [][]Vec
+		for e := 0; e < n && len(rest) >= 3; e++ {
+			if out := clip(rest, e, false); len(out) >= 3 && math.Abs(polyArea(out)) > 1e-5 {
+				pieces = append(pieces, out)
+			}
+			rest = clip(rest, e, true)
+		}
+		// the planar height of the cut triangle at a point
+		plane := func(p Vec) Vec {
+			a, b, cc := t.V[0], t.V[1], t.V[2]
+			d := (b.Z-cc.Z)*(a.X-cc.X) + (cc.X-b.X)*(a.Z-cc.Z)
+			if math.Abs(d) < 1e-12 {
+				return p
+			}
+			l1 := ((b.Z-cc.Z)*(p.X-cc.X) + (cc.X-b.X)*(p.Z-cc.Z)) / d
+			l2 := ((cc.Z-a.Z)*(p.X-cc.X) + (a.X-cc.X)*(p.Z-cc.Z)) / d
+			return Vec{p.X, l1*a.Y + l2*b.Y + (1-l1-l2)*cc.Y, p.Z}
+		}
+		for _, pc := range pieces {
+			if (polyArea(pc) > 0) != ccw {
+				for l, r := 0, len(pc)-1; l < r; l, r = l+1, r-1 {
+					pc[l], pc[r] = pc[r], pc[l]
+				}
+			}
+			// the hole's corners that lie on the piece's sides become
+			// corners of the piece, so its sides end where the hole's do
+			var full []Vec
+			for f := range pc {
+				a, b := pc[f], pc[(f+1)%len(pc)]
+				full = append(full, a)
+				var on []Vec
+				for _, q := range poly {
+					if onLine(a, b, q) && math.Hypot(q.X-a.X, q.Z-a.Z) > 1e-3 && math.Hypot(q.X-b.X, q.Z-b.Z) > 1e-3 {
+						on = append(on, q)
+					}
+				}
+				sort.Slice(on, func(x, y int) bool {
+					return math.Hypot(on[x].X-a.X, on[x].Z-a.Z) < math.Hypot(on[y].X-a.X, on[y].Z-a.Z)
+				})
+				full = append(full, on...)
+			}
+			// fanned from the centre: no flat triangles where corners lie
+			// in a row
+			var ctr Vec
+			for _, p := range full {
+				ctr = ctr.Add(p)
+			}
+			ctr = Vec{ctr.X / float64(len(full)), 0, ctr.Z / float64(len(full))}
+			for f := range full {
+				v := [3]Vec{plane(ctr), plane(full[f]), plane(full[(f+1)%len(full)])}
+				if math.Abs(polyArea(v[:])) < 1e-6 {
+					continue
+				}
+				nt := ColTri{V: v, N: t.N, Attr: t.Attr}
+				k := len(tris)
+				tris = append(tris, nt)
+				c2 := &ColFile{Tris: tris}
+				for s := 1; s < 2; s++ { // edge 1: the piece's side
+					a, b := v[s], v[(s+1)%3]
+					wall := false
+					for e := 0; e < n && !wall; e++ { // on the hole's rim
+						wall = onLine(poly[e], poly[(e+1)%n], a) && onLine(poly[e], poly[(e+1)%n], b)
+					}
+					for _, oe := range oldWalls[i] { // on an old wall
+						if wall {
+							break
+						}
+						p0, p1 := t.V[oe.Edge], t.V[(oe.Edge+1)%3]
+						wall = onLine(p0, p1, a) && onLine(p0, p1, b)
+					}
+					if wall {
+						edges = append(edges, c2.wallEdge(k, s))
+					}
+				}
+			}
+		}
+	}
+	if cut == 0 {
+		return 0
+	}
+	c.Tris, c.Edges = tris, edges
+	c.RecalcBounds()
+	return cut
+}

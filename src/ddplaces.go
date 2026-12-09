@@ -977,6 +977,9 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			if err := a.pasteProps(folder, objProps(objs, floor)); err != nil {
 				return fmt.Errorf("%s: %w", folder, err)
 			}
+			if err := r.ddObjectHoles(folder, objs, floor); err != nil {
+				return fmt.Errorf("%s: %w", folder, err)
+			}
 		}
 		if err := a.placePuzzles(folder, pp, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
@@ -1037,6 +1040,50 @@ func (r *ROM) buildDDBarriers(logf func(string, ...any)) error {
 		r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
 		r.fixOvl(ovl, uint32(len(ov)), 0, -1)
 		logf("  Gebiet %d: Truhen bleiben offen", b.area)
+	}
+	return nil
+}
+
+// ddObjectHoles gives the catalogue objects in a place of Dark Dawn their
+// collision: the floor under them is cut out and its new rim made a wall
+// (ColFile.CutHole), as big as in built towns (kB.block), at least a cell
+// for a trunk. Buildings with doors are left open.
+func (r *ROM) ddObjectHoles(folder string, objs []PlanObj, floor func(x, z float64) float64) error {
+	col, err := r.LoadCol(folder)
+	if err != nil {
+		return err
+	}
+	n := 0
+	for _, o := range objs {
+		b, ok := kB[o.Typ]
+		if !ok || b.block <= 0 {
+			continue
+		}
+		if _, door := kDoors[o.Typ]; door {
+			continue
+		}
+		ax, az := (b.x0+b.x1)/2, (b.z0+b.z1)/2
+		if b.ax != 0 || b.az != 0 {
+			ax, az = b.ax, b.az
+		}
+		hw := math.Max((b.x1-b.x0)/2*b.block, 0.5)
+		hd := math.Max((b.z1-b.z0)/2*b.block, 0.5)
+		ox, oz := (b.x0+b.x1)/2-ax, (b.z0+b.z1)/2-az
+		rot := o.Rot
+		if !b.turn {
+			rot = 0
+		}
+		sn, cs := math.Sincos(rot * math.Pi / 180)
+		y := floor(o.X, o.Z)
+		var poly []Vec
+		for _, d := range [][2]float64{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}} {
+			dx, dz := ox+d[0]*hw, oz+d[1]*hd
+			poly = append(poly, Vec{o.X + dx*cs + dz*sn, y, o.Z - dx*sn + dz*cs})
+		}
+		n += col.CutHole(poly, y, 1)
+	}
+	if n > 0 {
+		r.SaveCol(folder, col)
 	}
 	return nil
 }

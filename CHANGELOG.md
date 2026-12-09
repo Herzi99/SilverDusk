@@ -10,7 +10,7 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - **Neue Bäume** im Katalog: Tanne, Tanne mit Schnee, Laubbaum, kahler Baum, kahler Baum mit Schnee (aus Orten von Dark Dawn; EU und US im Spiel geprüft).
 - Fehler behoben: Durch Palmen und Bäume konnte man in gebauten Orten hindurchlaufen; jetzt stoppt Matthew am Stamm (etwa am Rand der Krone).
 - **Truhen in Orten aus Dark Dawn** stehen nach dem Öffnen jetzt auch offen da (EU und US geprüft).
-- Gegenstände aus dem Katalog lassen sich auch in Häuser aus Dark Dawn setzen (geprüft: Bett in einem Haus in Harapa). Passt dort keine Truhe oder Figur mehr hinein, sagt der Bau das jetzt deutlich. Noch offen: Dort gesetzte Gegenstände haben keine Kollision.
+- Gegenstände aus dem Katalog lassen sich auch in Häuser aus Dark Dawn setzen (geprüft: Bett in einem Haus in Harapa). Passt dort keine Truhe oder Figur mehr hinein, sagt der Bau das jetzt deutlich. Dort gesetzte Gegenstände haben jetzt Kollision: Der Boden darunter wird ausgeschnitten und sein Rand zur Wand (EU und US geprüft: Bett in Harapa, Tanne in Ayuthays Wald).
 - Missionen bekommen Merker jetzt bis 0x1d7e (0x1d7f merkt sich, dass die Gruppe schon gesegelt ist).
 
 ## 0.2.0 Beta (2026-12-08)

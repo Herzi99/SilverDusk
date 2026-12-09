@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"math"
 	"math/rand"
 	"testing"
 )
@@ -132,5 +133,52 @@ func TestArmAsm(t *testing.T) {
 	}
 	if w(5)>>25 != 0x7D { // 1111 101H: blx with an immediate
 		t.Errorf("blx: %08x", w(5))
+	}
+}
+
+func TestColCutHole(t *testing.T) {
+	c := &ColFile{Tris: square(0), Extra: make([]byte, 8)}
+	c.Edges = c.OpenEdges(nil)
+	hole := []Vec{{0.5, 0, 0.5}, {1.5, 0, 0.5}, {1.5, 0, 1.5}, {0.5, 0, 1.5}}
+	if n := c.CutHole(hole, 0, 1); n != 2 {
+		t.Fatalf("both triangles are cut, got %d", n)
+	}
+	area := 0.0
+	for _, tr := range c.Tris {
+		a, b, d := tr.V[0], tr.V[1], tr.V[2]
+		area += math.Abs((b.X-a.X)*(d.Z-a.Z)-(d.X-a.X)*(b.Z-a.Z)) / 2
+		if tr.Attr != 7 || tr.N.Y < 0.99 {
+			t.Fatalf("piece lost attribute or normal: %+v", tr)
+		}
+	}
+	if math.Abs(area-3) > 1e-6 {
+		t.Fatalf("floor left: %v, want 3", area)
+	}
+	if _, _, ok := floorAt(c, 1, 9, 1); ok {
+		t.Fatal("floor left in the hole")
+	}
+	if _, _, ok := floorAt(c, 0.25, 9, 1.75); !ok {
+		t.Fatal("floor gone outside the hole")
+	}
+	// walls: the square's rim (4 sides, maybe split) and the hole's rim
+	rim, inner := 0.0, 0.0
+	for _, e := range c.Edges {
+		l := math.Hypot(e.D.X, e.D.Z)
+		m := Vec{e.P.X + e.D.X/2, 0, e.P.Z + e.D.Z/2}
+		if m.X > 0.4 && m.X < 1.6 && m.Z > 0.4 && m.Z < 1.6 {
+			inner += l
+			// the wall's normal points away from the hole (into the floor)
+			if (m.X-1)*e.N.X+(m.Z-1)*e.N.Z <= 0 {
+				t.Fatalf("hole wall faces into the hole: %+v", e)
+			}
+		} else {
+			rim += l
+		}
+	}
+	if math.Abs(rim-8) > 1e-3 || math.Abs(inner-4) > 1e-3 {
+		t.Fatalf("wall lengths: rim %v (want 8), hole %v (want 4)", rim, inner)
+	}
+	if _, err := ParseCol(c.Build()); err != nil {
+		t.Fatal(err)
 	}
 }
