@@ -120,7 +120,26 @@ func (pr *Projekt) addSeaLinks(r *ROM, logf func(string, ...any)) error {
 		name := fmt.Sprintf("Anlegestelle %d", i+1)
 		gy, ok := groundAt(cols, l.X, l.Z)
 		if !ok {
-			return fmt.Errorf("%s steht nicht auf begehbarem Land", name)
+			// set a little off the beach (in the water, on a cliff): the
+			// nearest walkable ground by the sea, up to 6 units away
+			bx, bz, found := l.X, l.Z, false
+			for rad := 0.5; rad <= 6 && !found; rad += 0.5 {
+				for k := 0; k < 24 && !found; k++ {
+					a := float64(k) * math.Pi / 12
+					x, z := l.X+rad*math.Cos(a), l.Z+rad*math.Sin(a)
+					if _, g := groundAt(cols, x, z); g {
+						if _, _, e := open(x, z); e == nil {
+							bx, bz, found = x, z, true
+						}
+					}
+				}
+			}
+			if !found {
+				return fmt.Errorf("%s bei %.0f, %.0f steht nicht auf begehbarem Land (auch nicht in der Nähe): setze sie auf den Strand einer Insel", name, l.X, l.Z)
+			}
+			logf("  %s: von %.1f, %.1f auf den nächsten Strand gerückt (%.1f, %.1f)", name, l.X, l.Z, bx, bz)
+			l.X, l.Z = bx, bz
+			gy, _ = groundAt(cols, l.X, l.Z)
 		}
 		wx, wz, err := open(l.X, l.Z)
 		if err != nil {

@@ -3,6 +3,8 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Nächste Version
+- Fehler behoben: Neue Orte auf neu gemalten Kacheln waren in der Weltkarte des Baukastens unsichtbar (die Kacheln wurden darübergemalt).
+- Eine Anlegestelle knapp neben dem Strand bricht den Bau nicht mehr ab: Sie wird auf den nächsten Strand am Meer gerückt.
 - Orte aus Dark Dawn: Gebäude mit Tür sind jetzt auch fest (die Tür führt dort nirgendwohin; der Baukasten sagt das beim Gebäude).
 
 ## 0.2.1 Beta (2026-12-09)
