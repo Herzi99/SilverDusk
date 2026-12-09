@@ -27,13 +27,62 @@ import (
 	"strings"
 )
 
+// The most the builder lets a project use: 16 new columns in the west, 12
+// new rows in the south.
 const (
-	wmWest  = 16 // new columns west of the old map
-	wmEast  = 0  // new columns east of it
-	wmSouth = 12 // new rows south of it
+	wmWestMax  = 16
+	wmSouthMax = 12
+	wmEast     = 0 // new columns east of the old map
+)
+
+// The grid a build uses: only as many new columns and rows as the project's
+// tiles need. The game keeps a record of 180 bytes for every tile of the
+// grid in its heap, next to the tiles it has loaded; with the full grid
+// (768 tiles) the heap ran out on the world map, loading a tile failed and
+// its data was written to address 0 (the start of the fast code memory),
+// so the game froze.
+var (
+	wmWest  = wmWestMax
+	wmSouth = wmSouthMax
 	wmRows  = wmGridZ + wmSouth
 	wmWidth = wmGridX + wmWest + wmEast
 )
+
+func setWMGrid(west, south int) {
+	wmWest, wmSouth = west, south
+	wmRows = wmGridZ + wmSouth
+	wmWidth = wmGridX + wmWest + wmEast
+}
+
+// sizeWMGrid sets the grid to what the project's tiles need and returns a
+// function that sets it back to the most.
+func (pr *Projekt) sizeWMGrid() func() {
+	west, south := 0, 0
+	for _, k := range pr.Welt.Kacheln {
+		if !wmTileOK(k.X, k.Z) {
+			continue
+		}
+		if -k.X > west {
+			west = -k.X
+		}
+		if k.Z-wmGridZ+1 > south {
+			south = k.Z - wmGridZ + 1
+		}
+	}
+	// the game compares tile numbers with the number of tiles in single
+	// instructions, so that number has to fit one (8 bits, rotated): grow
+	// the grid a little until it does (more open sea at the edge)
+	for w := west; w <= wmWestMax; w++ {
+		for s := south; s <= wmSouthMax; s++ {
+			if _, ok := armImm(uint32((wmGridX + w + wmEast) * (wmGridZ + s))); ok {
+				setWMGrid(w, s)
+				return func() { setWMGrid(wmWestMax, wmSouthMax) }
+			}
+		}
+	}
+	setWMGrid(wmWestMax, wmSouthMax)
+	return func() {}
+}
 
 // wmColumnOK: the columns of the grid in old numbering, -wmWest .. 16+wmEast-1.
 func wmColumnOK(x int) bool { return x >= -wmWest && x < wmGridX+wmEast }
@@ -149,6 +198,7 @@ var wmSites = []wmSite{
 	{"irows", "0c00a0e391000be0", 0},                           // mov r0, #0xc (x*12: places to tiles)
 	{"ioff", "900303e0a00083e0", 0},                            // mul r3, r0, r3; add r0, r3, r0, lsr #1 (w/2*h + h/2)
 	{"bound", "019090e00801004ac00059e3", 8},                   // cmp sb, #0xc0
+	{"unload", "060051e1c0005113", 4},                          // cmpne r1, #0xc0 (tiles >= 192 were never unloaded)
 	{"load1", "0c00a0e3986025e0", 0},                           // mov r0, #0xc; mla r5, r8, r0, r6
 	{"load2", "0c00a0e3974025e0", 0},                           // mov r0, #0xc; mla r5, r7, r0, r4
 }
@@ -184,6 +234,9 @@ func (r *ROM) widenWMCode() error {
 		return e
 	}
 	W, E, H := uint32(wmWest), uint32(wmEast), uint32(wmRows)
+	if W > 0xFF || H > 0xFF {
+		return errors.New("Weltkarte: Raster zu groß")
+	}
 	width := uint32(wmWidth)
 	ov3, err := r.overlay(worldMapOvl)
 	if err != nil {
@@ -243,7 +296,8 @@ func (r *ROM) widenWMCode() error {
 	}
 	big("origin", 0xE245C000, (360+48*W)<<12) // sub ip, r5, #...
 	big("index", 0xE2800000, (8+W)*H+6)       // add r0, r0, #...
-	big("bound", 0xE3590000, width*H)         // cmp sb, #...
+	put("bound", 0xE3590000|imm(width*H))     // cmp sb, #...
+	put("unload", 0x13510000|imm(width*H))    // cmpne r1, #...
 	// the camera's box on the world map: x -360..360 (centres of the outer
 	// columns), y -40..40, z -288..288; set up as
 	//   mov r2, #0x28000; ...; mov r1, #0x168000; stm r0, {r1, r2}; ...
@@ -302,9 +356,9 @@ func (r *ROM) widenWMCode() error {
 		addR5(wmNewFirst + W*H)
 		a.w(0xE12FFF1E)
 		a.here(south)
-		a.w(0xE240000C | rz<<16)  // sub r0, rz, #12
-		a.w(0xE3A0C000 | wmSouth) // mov ip, #S
-		a.w(0xE0250C90 | rx)      // mla r5, rx, ip, r0
+		a.w(0xE240000C | rz<<16)          // sub r0, rz, #12
+		a.w(0xE3A0C000 | uint32(wmSouth)) // mov ip, #S
+		a.w(0xE0250C90 | rx)              // mla r5, rx, ip, r0
 		addR5(uint32(wmNewFirst + (wmWest+wmEast)*wmRows))
 		a.w(0xE12FFF1E)
 		c, err := a.bytes()

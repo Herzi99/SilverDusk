@@ -2,6 +2,11 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## Unveröffentlicht
+- **Fehler behoben: Einfrieren auf der größeren Weltkarte.** Das Spiel gab geladene Kacheln nur wieder frei, wenn ihre Nummer unter 192 lag (altes Raster). Im größeren Raster blieb so jede besuchte Kachel im Speicher, bis er voll war. Danach schrieb das Spiel Daten auf Adresse 0 und überschrieb eigenen Code. Jetzt bleiben wie im Original nur die Kacheln um die Gruppe geladen (EU und US).
+- Das größere Raster ist nur noch so groß, wie die gemalten Kacheln es brauchen (z. B. eine Spalte im Westen statt 16). Malen kann man weiter im ganzen Bereich.
+- Bei großen Rastern (über 240 Kacheln) sind die Kampfgebiete in Felder von 8 statt 4 Einheiten eingeteilt, damit sie nicht mehr Speicher brauchen als im Original.
+
 ## 0.2.3 Beta (2026-12-09)
 - Weltkarte: Wählt man bei einem Ort „in eine Baukasten-Stadt“ und es gibt noch keine Stadt, legt der Baukasten sie gleich an (mit dem Namen des Ortes) und verbindet sie. In der Stadt-Auswahl gibt es außerdem „+ Neue Stadt anlegen“.
 

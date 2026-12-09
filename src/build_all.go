@@ -886,6 +886,10 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 			return nil, err
 		}
 		if pr.needWideGrid() {
+			defer pr.sizeWMGrid()()
+			setEncCell()
+			defer setEncCell()
+			logf("Weltkarte: Raster %d × %d Kacheln (%d Spalten im Westen, %d Reihen im Süden)", wmWidth, wmRows, wmWest, wmSouth)
 			if err := step("Weltkarte: Raster nach Westen und Süden erweitern", r.widenWMArchive); err != nil {
 				return nil, err
 			}

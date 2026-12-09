@@ -16,7 +16,20 @@ import (
 	"sort"
 )
 
-const encCell = 4
+// encCell: the game's cells are 4 x 4. On a grid of more than wmEncFine
+// tiles the grown maps use 8 x 8 cells (the lookup is patched to match), so
+// the two maps, which the game keeps in its heap, stay as small as the old
+// ones; the old map's zones are then kept at the coarser cells.
+var encCell = 4
+
+const wmEncFine = 240
+
+func setEncCell() {
+	encCell = 4
+	if wmWidth*wmRows > wmEncFine {
+		encCell = 8
+	}
+}
 
 func wmEncSize() (w, h, col0, row0 int) {
 	w = wmWidth * 48 / encCell
@@ -53,13 +66,28 @@ func (pr *Projekt) widenEncMaps(r *ROM, logf func(string, ...any)) error {
 		le.PutUint32(out[8:], uint32(w))
 		le.PutUint32(out[12:], uint32(h))
 		cells := out[16:]
-		// the old map: centred on the origin
-		for j := 0; j < oh; j++ {
-			for i := 0; i < ow; i++ {
-				ni, nj := i-ow/2+col0, j-oh/2+row0
-				if ni >= 0 && ni < w && nj >= 0 && nj < h {
-					cells[nj*w+ni] = d[16+j*ow+i]
+		// the old map (4 x 4 cells): centred on the origin; for coarser
+		// cells, the zone most of the old cells in a cell have (a zone
+		// before no zone)
+		f := encCell / 4
+		for nj := 0; nj < h; nj++ {
+			for ni := 0; ni < w; ni++ {
+				count := map[byte]int{}
+				for dj := 0; dj < f; dj++ {
+					for di := 0; di < f; di++ {
+						i, j := (ni-col0)*f+di+ow/2, (nj-row0)*f+dj+oh/2
+						if i >= 0 && i < ow && j >= 0 && j < oh {
+							count[d[16+j*ow+i]]++
+						}
+					}
 				}
+				best, bn := byte(0), 0
+				for v, c := range count {
+					if c > bn || (c == bn && (best == 0 || (v != 0 && v < best))) {
+						best, bn = v, c
+					}
+				}
+				cells[nj*w+ni] = best
 			}
 		}
 		// painted tiles: their zone on their land (on foot) or their sea
@@ -74,18 +102,20 @@ func (pr *Projekt) widenEncMaps(r *ROM, logf func(string, ...any)) error {
 			ox, oz := wmTileOrigin(k.X, k.Z)
 			for cj := 0; cj < 48/encCell; cj++ {
 				for ci := 0; ci < 48/encCell; ci++ {
-					// the field cells under this encounter cell (2 x 2 each)
+					// the field cells under this encounter cell (2 x 2
+					// units each)
+					fc := encCell / 2
 					wet := 0
-					for dj := 0; dj < 2; dj++ {
-						for di := 0; di < 2; di++ {
-							c := k.cell(ci*2+di, cj*2+dj)
+					for dj := 0; dj < fc; dj++ {
+						for di := 0; di < fc; di++ {
+							c := k.cell(ci*fc+di, cj*fc+dj)
 							if c == '~' || c == ',' {
 								wet++
 							}
 						}
 					}
 					v := byte(0)
-					if (sea && wet >= 2) || (!sea && wet < 2) {
+					if (sea && 2*wet >= fc*fc) || (!sea && 2*wet < fc*fc) {
 						v = byte(zone)
 					}
 					x, z := int(ox)-24+ci*encCell, int(oz)-24+cj*encCell
@@ -126,6 +156,21 @@ func (r *ROM) widenEncCode() error {
 	}
 	le.PutUint32(ov0[i+4:], 0xE3A04000|c)  // mov r4, #col0
 	le.PutUint32(ov0[i+8:], 0xE3A00000|rr) // mov r0, #row0
+	if encCell != 4 {
+		// the cell size: mov sl, #0x4000; ...; add r0, r3, #0x4000; ...;
+		// add r0, r5, #0x4000 (x + 4 and z + 4, divided by 4)
+		for _, s := range []struct {
+			at  int
+			was uint32
+		}{{0xc, 0xE3A0A901}, {0x1c, 0xE2830901}, {0x30, 0xE2850901}} {
+			j := i + s.at
+			if le.Uint32(ov0[j:]) != s.was {
+				return fmt.Errorf("Weltkarte: Kampfgebiet-Zellen im Spiel nicht gefunden")
+			}
+			v, _ := armImm(uint32(encCell) << 12)
+			le.PutUint32(ov0[j:], s.was&^0xFFF|v)
+		}
+	}
 	return r.setOverlay(0, ov0)
 }
 

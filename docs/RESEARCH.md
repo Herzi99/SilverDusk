@@ -425,6 +425,11 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 - Das Kachel-Struct-Array (0xb4 je Kachel) wird dynamisch nach w*h angelegt (768 Kacheln laufen). Die 192×144-Gebietskarte (0x213cbdc) bleibt unverändert; neue Kacheln erscheinen nicht auf der Karte im oberen Bildschirm.
 - Getestet EU und US: alte Karte unverändert; Anlegen und Laufen auf Inseln am äußersten Westrand (−14,6) und im tiefen Süden (5,21).
 
+### Speicher und Freigabe der Kacheln (Einfrieren mit großem Raster)
+- Die Weltkarte nutzt den Heap (NNS-ExpHeap „EXPH“, EU bei 0x2203000, Freiliste +0x24). Pro Rasterkachel legt das Spiel einen Eintrag von 0xb4 Bytes an (Liste bei Manager+0x2d34), dazu die zwei Kampfgebiets-Karten (1 Byte je 4×4-Feld, Breite×12 mal Höhe×12).
+- Das Entladen der Nachbarkacheln (ovl0, EU 0x213a3cc: `cmp r1, r6; cmpne r1, #0xc0; bge`) überspringt Kacheln ab Nummer 192. Mit dem größeren Raster wurde darum nie entladen, der Heap lief voll, `alloc` lieferte 0 und der Baumleser (0x21347b0) schrieb nach 0x0, also in den ITCM-Spiegel. Danach sprang das Spiel in überschriebenen Code (0x1ff8000) und hing.
+- Behoben: Stelle „unload“ in wmgrid.go auf Breite×Höhe gestellt. Das Raster wird pro Projekt so klein wie möglich gewählt, und die Kachelzahl muss in ein ARM-Immediate passen (sonst ein paar Reihen oder Spalten mehr). Bei mehr als 240 Kacheln haben die Kampfkarten 8×8-Felder (Teiler 0x4000 → 0x8000 in der Abfrage).
+
 ## Höhlen und Ruinen (gebaute Gebiete)
 
 - **Gebietsart** (`Plan.Art`, artstyle.go): „hoehle“ nimmt Boden und Wände aus `goma_cave` (d_yuka01/02, d_kabe02, d_kabe01_a), „ruine“ aus `hrpr_ruin_1` (hr_floor_a, hr_jimen, hr_wall_g, hrp_rwall03b …). Die Dreiecke werden nach Texturname und Ausrichtung gesucht; Höhlen werden mit `terrSpec.Dim` (0,62) dunkler.
