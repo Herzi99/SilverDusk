@@ -1069,6 +1069,8 @@ let flash=null;
 
 // ---------- panels: city ----------
 function btn(html,on,fn,title){ const b=document.createElement('button'); b.innerHTML=html; if(on) b.classList.add('on'); b.onclick=fn; if(title) b.title=title; return b; }
+// A delete button that asks once: the first click arms it, the second deletes.
+function delBtn(label,fn,title){ const b=btn(label,false,()=>{ if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent=T('Wirklich löschen? Nochmal klicken'); return; } fn(); },title); return b; }
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
   if(mode==='welt') return renderWorldLeft(L);
@@ -1268,7 +1270,7 @@ function renderRight(){
   mu.appendChild(ms); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
   if(!ml.length) R.insertAdjacentHTML('beforeend','<div class="hint">'+T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.')+'</div>');
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
-  if(P.staedte.length>1){ const db=btn('Diese Stadt löschen',false,()=>{ if(!db.dataset.sure){ db.dataset.sure=1; db.textContent='Wirklich löschen? Nochmal klicken'; return; } snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); }); R.appendChild(db); }
+  if(P.staedte.length>1){ R.appendChild(delBtn('Diese Stadt löschen',()=>{ snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); })); }
   }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
   if(sel.kind==='fig'){
@@ -1773,19 +1775,19 @@ function renderWorldRight(R){
     const r=document.createElement('div'); r.className='row'; r.style.flexWrap='wrap';
     r.appendChild(btn(T('Insel vorschlagen'),false,()=>{ snapshot(); islandSuggest(k); rerender(); }));
     r.appendChild(btn(T('Alles Meer'),false,()=>{ snapshot(); k.felder=Array(KN).fill('~'.repeat(KN)); k.hoehe=Array(KN).fill('1'.repeat(KN)); rerender(); }));
-    r.appendChild(btn(T('Kachel löschen'),false,()=>{ snapshot(); kacheln().splice(wsel.kachel,1); wsel=null; rerender(); }));
+    r.appendChild(delBtn(T('Kachel löschen'),()=>{ snapshot(); kacheln().splice(wsel.kachel,1); wsel=null; rerender(); }));
     R.appendChild(r); return; }
   if(wsel.ub!==undefined){
     const u=uebergaenge()[wsel.ub]; if(!u){wsel=null; return renderWorldRight(R);}
     R.insertAdjacentHTML('beforeend',`<h3>⛵ ${T('Übergang')} ${wsel.ub+1}</h3><div class="hint">A: ${u.ax}, ${u.az}<br>B: ${u.bx}, ${u.bz}</div><p class="hint">`+T('Fährt das Schiff in eines der beiden Enden, wird abgeblendet und es kommt am anderen Ende heraus, mit dem Bug zum offenen Meer. Beide Enden müssen auf befahrbarem Meer liegen, mit freiem Wasser daneben; ziehe sie mit der Maus an die richtige Stelle.')+'</p>');
     const r=document.createElement('div'); r.className='row';
-    r.appendChild(btn(T('Löschen'),false,()=>{ snapshot(); uebergaenge().splice(wsel.ub,1); wsel=null; rerender(); }));
+    r.appendChild(delBtn(T('Löschen'),()=>{ snapshot(); uebergaenge().splice(wsel.ub,1); wsel=null; rerender(); }));
     R.appendChild(r); return; }
   if(wsel.ls!==undefined){
     const l=landestellen()[wsel.ls]; if(!l){wsel=null; return renderWorldRight(R);}
     R.insertAdjacentHTML('beforeend',`<h3>⚓ ${T('Anlegestelle')} ${wsel.ls+1}</h3><div class="hint">${l.x}, ${l.z}</div><p class="hint">`+T('Setze sie auf begehbares Land direkt am Wasser. Das Schiff legt davor an, und die Gruppe geht hier an Land. Wer zum Wasser zurückläuft, ist wieder an Bord.')+'</p>');
     const r=document.createElement('div'); r.className='row';
-    r.appendChild(btn(T('Löschen'),false,()=>{ snapshot(); landestellen().splice(wsel.ls,1); wsel=null; rerender(); }));
+    r.appendChild(delBtn(T('Löschen'),()=>{ snapshot(); landestellen().splice(wsel.ls,1); wsel=null; rerender(); }));
     R.appendChild(r); return; }
   if(wsel.br!==undefined){
     const b=bridges()[wsel.br]; if(!b){wsel=null; return renderWorldRight(R);}
@@ -1795,7 +1797,7 @@ function renderWorldRight(R){
     R.insertAdjacentHTML('beforeend','<p class="hint">'+T('Ziehe die Enden auf die beiden Ufer oder die Mitte, um die ganze Brücke zu verschieben. Beide Enden müssen auf begehbarem Land liegen, dazwischen darf Wasser, ein Abhang oder eine Schlucht sein. Ob es passt, prüft „ROM bauen“; die Meldung nennt dann die Brücke.')+'</p>');
     const r=document.createElement('div'); r.className='row';
     r.appendChild(btn(T('Richtung umdrehen'),false,()=>{ snapshot(); [b.ax,b.bx,b.az,b.bz]=[b.bx,b.ax,b.bz,b.az]; changed(); draw(); }));
-    r.appendChild(btn(T('Löschen'),false,()=>{ snapshot(); bridges().splice(wsel.br,1); wsel=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R); draw(); }));
+    r.appendChild(delBtn(T('Löschen'),()=>{ snapshot(); bridges().splice(wsel.br,1); wsel=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R); draw(); }));
     R.appendChild(r); return;
   }
   if(wsel.neu!==undefined){
@@ -1810,7 +1812,7 @@ function renderWorldRight(R){
     const rg=rr.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{p.rot=+rg.value; rr.querySelector('span').textContent=p.rot+'°'; changed();}; R.appendChild(rr);
     wPos(R,p);
     R.appendChild(worldZielEditor(p,true));
-    R.appendChild(btn('Ort löschen',false,()=>{snapshot(); P.welt.neu[wsel.neu]={geloescht:true}; while(P.welt.neu.length&&P.welt.neu[P.welt.neu.length-1].geloescht) P.welt.neu.pop(); wsel=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R);}));
+    R.appendChild(delBtn('Ort löschen',()=>{snapshot(); P.welt.neu[wsel.neu]={geloescht:true}; while(P.welt.neu.length&&P.welt.neu[P.welt.neu.length-1].geloescht) P.welt.neu.pop(); wsel=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R);}));
     return;
   }
   const i=WELT.inst.find(x=>x.idx===wsel.idx); const o=P.welt.orte[i.idx]||(P.welt.orte[i.idx]={});
@@ -2005,7 +2007,7 @@ function regFill(){
       const pl=placesOf(p.char), hay=(p.model+' '+kulturName(g)+' '+pl.map(o=>ddLabel(o)).join(' ')+' #'+p.char).toLowerCase();
       if(t&&!hay.includes(t)) continue; list.push({p,g,pl}); } }
     list.forEach(({p,g,pl})=>{ const c=document.createElement('div'); c.className='regcard'+(regSel===p.char?' on':'');
-      c.innerHTML=`<img src="${p.icon}"><b>${esc(p.model)}</b><small>${esc(kulturName(g))}</small><small>${pl.length?pl.length+' '+T(pl.length===1?'Ort':'Orte'):T('in keinem Ort')}</small>`;
+      c.innerHTML=`<img src="${p.icon}"><b>${esc(p.model)}</b><small>${esc(kulturName(g))}</small><small>${pl.length?T(pl.length===1?'# Ort':'# Orte').replace('#',pl.length):T('in keinem Ort')}</small>`;
       c.onclick=()=>{ regSel=p.char; regFill(); }; grid.appendChild(c); });
   }
   if(!list.length) grid.innerHTML='<p class="hint">'+T('Nichts gefunden')+'</p>';
@@ -2467,7 +2469,7 @@ function renderMissMain(){
   sl.onchange=()=>{ snapshot(); m.ab=sl.value; changed(); refreshAll(); }; ab.appendChild(sl);
   const rest=document.createElement('span'); rest.style.marginLeft='auto';
   rest.appendChild(btn(T('Kopieren'),false,()=>{ snapshot(); const c=JSON.parse(JSON.stringify(m)); c.id='m'+Date.now().toString(36); c.name+=' (2)'; for(const st of c.schritte){ delete st.merker; delete st.merkerB; } ms.splice(missIdx+1,0,c); missIdx++; changed(); refreshAll(); }));
-  const del=btn(T('Mission löschen'),false,()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent=T('Wirklich löschen? Nochmal klicken'); return; } snapshot(); ms.splice(missIdx,1); missIdx=Math.max(0,missIdx-1); changed(); refreshAll(); });
+  const del=delBtn(T('Mission löschen'),()=>{ snapshot(); ms.splice(missIdx,1); missIdx=Math.max(0,missIdx-1); changed(); refreshAll(); });
   rest.appendChild(del); ab.appendChild(rest); V.appendChild(ab);
   // steps
   m.schritte.forEach((s,k)=>V.appendChild(stepCard(m,s,k)));
