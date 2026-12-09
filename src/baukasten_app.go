@@ -125,7 +125,7 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		var lines []string
 		logf := func(f string, x ...any) { lines = append(lines, fmt.Sprintf(f, x...)) }
-		rom, err := BuildAll(clean, proj, logf)
+		rom, err := buildAllSafe(clean, proj, logf)
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error(), "log": lines})
 			return
@@ -144,4 +144,16 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		writeJSON(w, map[string]any{"log": lines, "rom": base + ".nds", "patch": base + ".xdelta",
 			"region": region, "patchKB": len(patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
 	})
+}
+
+// buildAllSafe runs BuildAll and turns a panic into an error, so a bug in the
+// build shows the user a clear message instead of breaking the connection.
+// The browser build (wasm_main.go) catches panics the same way.
+func buildAllSafe(clean, proj []byte, logf func(string, ...any)) (rom []byte, err error) {
+	defer func() {
+		if e := recover(); e != nil {
+			err = fmt.Errorf("Interner Fehler beim Bauen: %v", e)
+		}
+	}()
+	return BuildAll(clean, proj, logf)
 }
