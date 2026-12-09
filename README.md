@@ -1,8 +1,8 @@
 # Silver Dusk
 
-[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk-Windows.zip)
-[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk-Linux.tar.gz)
-[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk_Baukasten.html)
+[![Download für Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk-Windows.zip)
+[![Download für Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk-Linux.tar.gz)
+[![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk_Baukasten.html)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue?style=for-the-badge)](LICENSE)
 
 *Ein Klick auf einen der grünen Knöpfe lädt die Datei der aktuellen Beta (v0.2.0) direkt herunter. / One click on a green button downloads the file of the current beta (v0.2.0).*
@@ -18,9 +18,9 @@ free, no donations, no game data – mods are shared as patches only.
 ## Download
 | | |
 |---|---|
-| **Windows** | [SilverDusk-Windows.zip](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk-Windows.zip) – unzip, start `SilverDusk.exe` |
-| **Linux** | [SilverDusk-Linux.tar.gz](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk-Linux.tar.gz) – unpack, start `silverdusk` |
-| **Browser** | [SilverDusk_Baukasten.html](https://github.com/Herzi99/SilverDusk/releases/download/0.2.3Beta/SilverDusk_Baukasten.html) – the builder alone, one file |
+| **Windows** | [SilverDusk-Windows.zip](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk-Windows.zip) – unzip, start `SilverDusk.exe` |
+| **Linux** | [SilverDusk-Linux.tar.gz](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk-Linux.tar.gz) – unpack, start `silverdusk` |
+| **Browser** | [SilverDusk_Baukasten.html](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk_Baukasten.html) – the builder alone, one file |
 
 All versions: [Releases](https://github.com/Herzi99/SilverDusk/releases) · What changed: [CHANGELOG](CHANGELOG.md)
 
