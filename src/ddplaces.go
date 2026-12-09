@@ -1047,7 +1047,8 @@ func (r *ROM) buildDDBarriers(logf func(string, ...any)) error {
 // ddObjectHoles gives the catalogue objects in a place of Dark Dawn their
 // collision: the floor under them is cut out and its new rim made a wall
 // (ColFile.CutHole), as big as in built towns (kB.block), at least a cell
-// for a trunk. Buildings with doors are left open.
+// for a trunk. Doors lead nowhere here (doors are made for built towns),
+// so buildings with doors are closed too.
 func (r *ROM) ddObjectHoles(folder string, objs []PlanObj, floor func(x, z float64) float64) error {
 	col, err := r.LoadCol(folder)
 	if err != nil {
@@ -1057,9 +1058,6 @@ func (r *ROM) ddObjectHoles(folder string, objs []PlanObj, floor func(x, z float
 	for _, o := range objs {
 		b, ok := kB[o.Typ]
 		if !ok || b.block <= 0 {
-			continue
-		}
-		if _, door := kDoors[o.Typ]; door {
 			continue
 		}
 		ax, az := (b.x0+b.x1)/2, (b.z0+b.z1)/2

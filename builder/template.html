@@ -1375,7 +1375,8 @@ function renderRight(){
       const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${o.rot||0}" style="flex:1"><span>${o.rot||0}°</span>`;
       const rg=r.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{o.rot=+rg.value; r.querySelector('span').textContent=o.rot+'°'; changed();}; R.appendChild(r);
     }
-    if(k&&k.tuer){ // where the door leads: the game's own interior or a room of the project
+    if(k&&k.tuer&&city().dd) R.insertAdjacentHTML('beforeend','<p class="hint">'+T('In Orten aus Dark Dawn führt die Tür nirgendwohin: Das Gebäude ist geschlossen und fest.')+'</p>');
+    if(k&&k.tuer&&!city().dd){ // where the door leads: the game's own interior or a room of the project
       const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>${T('Tür führt in')}</label>`;
       const ts=document.createElement('select'); ts.style.flex='1';
       const rooms=P.staedte.filter(x=>x.name!==city().name);

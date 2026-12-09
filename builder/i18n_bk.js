@@ -437,7 +437,7 @@ const EN = {
 'Haus mit Dachterrasse':'House with roof terrace','Haus mit Arkade':'House with arcade','Eckhaus':'Corner house','Haus mit Bogen':'House with arch',
 'Laden mit Teppich':'Shop with carpet','Haus mit Fenstern':'House with windows','Säulenhaus':'House with pillars','Kuppelhaus':'Dome house',
 'Kuppelhaus 2':'Dome house 2','Kuppelhaus 3':'Dome house 3','Große Halle (Palasttor)':'Great hall (palace gate)','Marktstand':'Market stall',
-'Zelt':'Tent','Palme':'Palm tree','Tanne mit Schnee':'Snowy fir','Tanne':'Fir','Laubbaum':'Leafy tree','Kahler Baum':'Bare tree','Kahler Baum mit Schnee':'Bare tree with snow','Fackel':'Torch','Stege mit Booten':'Jetties with boats',
+'Zelt':'Tent','Palme':'Palm tree','In Orten aus Dark Dawn führt die Tür nirgendwohin: Das Gebäude ist geschlossen und fest.':'In Dark Dawn\'s places the door leads nowhere: the building is closed and solid.','Tanne mit Schnee':'Snowy fir','Tanne':'Fir','Laubbaum':'Leafy tree','Kahler Baum':'Bare tree','Kahler Baum mit Schnee':'Bare tree with snow','Fackel':'Torch','Stege mit Booten':'Jetties with boats',
 // messages
 'Diesen Namen gibt es schon':'That name is already taken','Projekt gespeichert':'Project saved','Projekt in die Zwischenablage kopiert':'Project copied to the clipboard',
 'Kopieren ging nicht':'Copying did not work','Projekt geladen':'Project loaded','Diese Datei ist kein Baukasten-Projekt':'This file is not a builder project',

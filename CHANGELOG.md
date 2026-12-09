@@ -2,6 +2,9 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## Nächste Version
+- Orte aus Dark Dawn: Gebäude mit Tür sind jetzt auch fest (die Tür führt dort nirgendwohin; der Baukasten sagt das beim Gebäude).
+
 ## 0.2.1 Beta (2026-12-09)
 - Fehler behoben: Wer früh im Spiel an einem Hafen oder einer Anlegestelle ablegte, sah auf der Weltkarte kein Schiff, nur Wasser. Das Spiel zeigt das Schiff erst, wenn es der Gruppe gehört; jetzt auch, solange die Gruppe darauf fährt (EU und US getestet).
 - **Anlegestellen:** Geht die Gruppe an Land, bleibt das Schiff sichtbar dort liegen; zurück ins Wasser laufen bringt sie wieder an Bord (ganze Runde EU und US getestet). Das zusätzliche Schiffsmodell aus 0.2.0 ist dafür nicht mehr nötig und wurde zurückgenommen.
