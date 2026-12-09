@@ -2,7 +2,7 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
-## Nächste Version
+## 0.2.3 Beta (2026-12-09)
 - Weltkarte: Wählt man bei einem Ort „in eine Baukasten-Stadt“ und es gibt noch keine Stadt, legt der Baukasten sie gleich an (mit dem Namen des Ortes) und verbindet sie. In der Stadt-Auswahl gibt es außerdem „+ Neue Stadt anlegen“.
 
 ## 0.2.2 Beta (2026-12-09)
