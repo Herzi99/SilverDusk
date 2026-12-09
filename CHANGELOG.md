@@ -2,6 +2,10 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.6 Beta (2026-12-09)
+- **Mitlaufende Gruppe vorerst entfernt.** Die Bau-Optionen „Gruppe läuft hinter Matthew" und „Hauptfigur wechseln" sind raus, bis sie zuverlässig funktionieren. In Tests standen die Begleiter nicht richtig: Blickrichtung und Steh-/Lauf-Animation ließen sich an ihren Modellen nicht verlässlich setzen (sie schauten immer in dieselbe Richtung und blieben in der Lauf-Animation stecken). Ältere Projekte, die diese Optionen gesetzt hatten, bauen weiter – nur eben ohne die mitlaufende Gruppe. Kommt zurück, sobald wir dafür eine saubere Lösung haben.
+- **Bekanntes Problem (in Arbeit): Oberkarte und Name gebauter Orte.** Gebaute Städte zeigen auf dem oberen Bildschirm noch die Weltkarte statt einer eigenen Orts-Minimap und tragen einen falschen, von allen geteilten Namen (aktuell „Ghoma Highlands"). Grund ist, dass gebaute Gebiete bisher keinen eigenen Datensatz-Index für Minimap und Banner-Name bekommen; woher dieser Index je Gebiet gesetzt wird, ist noch nicht gefunden. Das Bauen, Betreten und Spielen der Orte funktioniert davon unberührt normal.
+
 ## 0.2.5 Beta (2026-12-09)
 - Löschen fragt überall einmal nach: Übergänge, Anlegestellen, Brücken, Kacheln und Orte auf der Weltkarte verlangen jetzt wie Städte und Missionen einen zweiten Klick, bevor sie löschen.
 - Englisch-Modus: vier Texte wurden noch auf Deutsch gezeigt (Register-Tab, zwei Buttons, eine Truhen-Warnung); ergänzt. „Rätsel" heißt im Katalog und in Missionen jetzt einheitlich „Puzzle". „Ort/Orte/Gebiet" werden je nach Stelle groß oder klein geschrieben (Überschrift „Places", Zähltext „3 places").

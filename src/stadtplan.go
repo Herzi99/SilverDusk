@@ -236,14 +236,6 @@ type Projekt struct {
 	// NachEndeTexte: changes to what people say after the end (map folder ->
 	// character -> text; empty text: the game's own words), afterend.go
 	NachEndeTexte map[string]map[string]string `json:"nachEndeTexte,omitempty"`
-	// GruppeLaeuftMit: the party walks behind Matthew in field areas
-	// ("nachEnde": only after the end of the game, "immer": always; followers.go)
-	GruppeLaeuftMit string `json:"gruppeLaeuftMit,omitempty"`
-	// Hauptfigur: the first of the party order (set in the game's menu)
-	// walks the field instead of Matthew ("nachEnde": after the end, "immer":
-	// always; followers.go). HauptfigurNachEnde: older projects (= "nachEnde")
-	Hauptfigur         string `json:"hauptfigur,omitempty"`
-	HauptfigurNachEnde bool   `json:"hauptfigurNachEnde,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {

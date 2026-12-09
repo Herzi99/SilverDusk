@@ -982,9 +982,6 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		}); err != nil {
 			return nil, err
 		}
-		if pr.HauptfigurNachEnde && pr.Hauptfigur == "" {
-			pr.Hauptfigur = "nachEnde"
-		}
 		if pr.needWideGrid() {
 			if err := step("Weltkarte: größeres Raster im Spiel", r.widenWMCode); err != nil {
 				return nil, err
@@ -994,14 +991,6 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 					return err
 				}
 				return r.widenEncCode()
-			}); err != nil {
-				return nil, err
-			}
-		}
-		// after everything that rebuilds area overlays or the world map
-		if pr.GruppeLaeuftMit != "" || pr.Hauptfigur != "" {
-			if err := step("Gruppe läuft mit, Hauptfigur", func() error {
-				return r.applyFollowers(r.allAreas(), pr.GruppeLaeuftMit, pr.Hauptfigur, logf)
 			}); err != nil {
 				return nil, err
 			}
