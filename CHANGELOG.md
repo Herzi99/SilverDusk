@@ -2,6 +2,11 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## Unveröffentlicht
+- Löschen fragt überall einmal nach: Übergänge, Anlegestellen, Brücken, Kacheln und Orte auf der Weltkarte verlangen jetzt wie Städte und Missionen einen zweiten Klick, bevor sie löschen.
+- Englisch-Modus: vier Texte wurden noch auf Deutsch gezeigt (Register-Tab, zwei Buttons, eine Truhen-Warnung); ergänzt. „Rätsel" heißt im Katalog und in Missionen jetzt einheitlich „Puzzle". „Ort/Orte/Gebiet" werden je nach Stelle groß oder klein geschrieben (Überschrift „Places", Zähltext „3 places").
+- Desktop-App: Ein interner Fehler beim Bauen zeigt jetzt eine Meldung, statt die Verbindung abzubrechen (wie in der Browser-Version schon).
+
 ## 0.2.4 Beta (2026-12-09)
 - **Fehler behoben: Einfrieren auf der größeren Weltkarte.** Das Spiel gab geladene Kacheln nur wieder frei, wenn ihre Nummer unter 192 lag (altes Raster). Im größeren Raster blieb so jede besuchte Kachel im Speicher, bis er voll war. Danach schrieb das Spiel Daten auf Adresse 0 und überschrieb eigenen Code. Jetzt bleiben wie im Original nur die Kacheln um die Gruppe geladen (EU und US).
 - Das größere Raster ist nur noch so groß, wie die gemalten Kacheln es brauchen (z. B. eine Spalte im Westen statt 16). Malen kann man weiter im ganzen Bereich.
