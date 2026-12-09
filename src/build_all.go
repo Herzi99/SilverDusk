@@ -595,9 +595,34 @@ func mustHex(s string) []byte {
 	return b
 }
 
+// usesKalay: whether the project links the world map's Kalay places (80,
+// 81). Projects made before Kalay left the new projects do; without them
+// Kalay, its harbour and the bridge to it are left off the map.
+func usesKalay(projJSON []byte) bool {
+	if len(projJSON) == 0 {
+		return true
+	}
+	var p struct {
+		Welt struct {
+			Orte map[string]*WeltOrt `json:"orte"`
+		} `json:"welt"`
+	}
+	if json.Unmarshal(projJSON, &p) != nil {
+		return true
+	}
+	for _, k := range []string{"80", "81"} {
+		if o := p.Welt.Orte[k]; o != nil && o.Ziel != nil && (o.Ziel.Typ == "stadt" || o.Ziel.Typ == "gebiet") {
+			return true
+		}
+	}
+	return false
+}
+
 // baseWorld: Kalay (80, zone 120), Kalay harbour (81, 121), the cave at the
 // west end of the pass (82, 122) and the bridge over the north river (83).
-func baseWorld(r *ROM) error {
+// Without Kalay its places keep their numbers as tiny decorations far below
+// the map (saved games and later places count on the numbers).
+func baseWorld(r *ROM, kalay bool) error {
 	mk, err := miniModel(r, "mk")
 	if err != nil {
 		return err
@@ -611,6 +636,12 @@ func baseWorld(r *ROM) error {
 		{Name: "kalay_hafen", NewModel: mh, Inst: mustHex("51000000010000000050f2ff660e0000994902000010000000100000001000000000000000400000000000000000000000000000000000000000000000000000"), ArrDX: 0, ArrDZ: 3.5},
 		{Name: "cave", Inst: mustHex("52000000010000000000f3ff33d300000048fcff0010000000100000001000000000000000e00000000000000000000000000000000000000000000000000000"), Area: 459, Ent: 2, ArrDX: -4, ArrDZ: 4},
 		{Name: "bridge", Inst: mustHex("530000000100000000c0f3ff66560000001001000010000000100000001000000040000000300000004000000000000000000000000000000000000000000000"), Decor: true, Share: true},
+	}
+	if !kalay {
+		hidden := func() *WorldPlace {
+			return &WorldPlace{Name: "bridge", Share: true, Decor: true, X: 0, Y: -200, Z: 0, ScaleX: 0.01}
+		}
+		places[0], places[1], places[3] = hidden(), hidden(), hidden()
 	}
 	if err := addWorldPlaces(r, places); err != nil {
 		return err
@@ -830,11 +861,18 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 	if err := step("Tüftlers Laden: Westausgang", func() error { return baseTinkWest(r) }); err != nil {
 		return nil, err
 	}
-	if err := step("Weltkarte: Kalay, Hafen, Pass, Brücke", func() error { return baseWorld(r) }); err != nil {
+	kalay := usesKalay(projJSON)
+	baseName := "Weltkarte: Kalay, Hafen, Pass, Brücke"
+	if !kalay {
+		baseName = "Weltkarte: Pass (ohne Kalay)"
+	}
+	if err := step(baseName, func() error { return baseWorld(r, kalay) }); err != nil {
 		return nil, err
 	}
-	if err := step("Brücke: Kollision", func() error { return baseBridgeCol(r) }); err != nil {
-		return nil, err
+	if kalay {
+		if err := step("Brücke: Kollision", func() error { return baseBridgeCol(r) }); err != nil {
+			return nil, err
+		}
 	}
 	if err := step("Steinbruch", func() error { return baseQuarry(r, clean) }); err != nil {
 		return nil, err

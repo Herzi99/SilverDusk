@@ -3,6 +3,9 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Nächste Version
+- **Neue Projekte starten leer:** keine vorgebaute Stadt Kalay, kein Anleger. Beim Bauen bleiben Kalay, sein Hafen und die Brücke dorthin dann von der Weltkarte weg. Bestehende Projekte mit Kalay bleiben, wie sie sind.
+- Neue Orte auf der Weltkarte führen erst nirgendwohin (statt automatisch in die gerade offene Stadt); rechts steht ein Hinweis, die Stadt zu wählen.
+- Dialog „Neue Stadt“: Feld „Gebietsart“ (auf Englisch stand fälschlich „Child“), Vorname auf Englisch „New town“.
 - Fehler behoben: Neue Orte auf neu gemalten Kacheln waren in der Weltkarte des Baukastens unsichtbar (die Kacheln wurden darübergemalt).
 - Eine Anlegestelle knapp neben dem Strand bricht den Bau nicht mehr ab: Sie wird auf den nächsten Strand am Meer gerückt.
 - Orte aus Dark Dawn: Gebäude mit Tür sind jetzt auch fest (die Tür führt dort nirgendwohin; der Baukasten sagt das beim Gebäude).

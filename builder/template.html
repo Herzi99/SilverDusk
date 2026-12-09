@@ -519,20 +519,12 @@ function migrateProject(q){
   return q;
 }
 function defaultProject(){
-  const k = KALAY ? JSON.parse(JSON.stringify(KALAY)) : blankPlan('Kalay',80,80);
-  for (const m of k.marken){
-    if (m.typ==='eingang' && m.id===2) m.schiff = true;
-    if (m.typ==='ausgang') m.ziel = {typ:'welt', ort:80};
-    delete m.area; delete m.ent;
-  }
-  return {version:4, figurDesigns:GBA_FIGUREN(), staedte:[k], welt:{
-    orte:{80:{label:'Kalay', ziel:{typ:'stadt', stadt:'Kalay', eingang:1}}, 81:{label:'Kalay (Hafen)', ziel:{typ:'stadt', stadt:'Kalay', eingang:2}}},
-    neu:[]
-  }};
+  // new projects start empty: no Kalay, no harbour; towns come with "+ Neue Stadt"
+  return {version:4, figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
 }
 let P = null;
 try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
-if (!P || !P.staedte || !P.staedte.length) P = defaultProject();
+if (!P || !P.staedte) P = defaultProject();
 let cityIdx = 0;
 // a Dark Dawn place open in the town tab ('dd:69'), shown as a town view whose
 // people list is the project's P.ddOrte entry (the map itself stays as it is)
@@ -549,7 +541,7 @@ async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','fig
 // undo
 let undoS=[], redoS=[];
 function snapshot(){ undoS.push(JSON.stringify(P)); if(undoS.length>80) undoS.shift(); redoS=[]; }
-function undo(){ if(!undoS.length) return; redoS.push(JSON.stringify(P)); P=JSON.parse(undoS.pop()); cityIdx=Math.min(cityIdx,P.staedte.length-1); sel=null; refreshAll(); }
+function undo(){ if(!undoS.length) return; redoS.push(JSON.stringify(P)); P=JSON.parse(undoS.pop()); cityIdx=Math.max(0,Math.min(cityIdx,P.staedte.length-1)); sel=null; refreshAll(); }
 function redo(){ if(!redoS.length) return; undoS.push(JSON.stringify(P)); P=JSON.parse(redoS.pop()); sel=null; refreshAll(); }
 let saveT=null;
 function changed(){ if(typeof ensureFlags==='function') ensureFlags(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem('sd_baukasten3',JSON.stringify(P));}catch(e){} },400); groundDirty=true; draw(); updateBudget(); }
@@ -569,7 +561,9 @@ const viewEl=document.getElementById('view');
 function resize(){ cv.width=viewEl.clientWidth*devicePixelRatio; cv.height=viewEl.clientHeight*devicePixelRatio; cv.style.width=viewEl.clientWidth+'px'; cv.style.height=viewEl.clientHeight+'px'; draw(); }
 window.addEventListener('resize',resize);
 
+const noCity=()=>!ddOrt&&!P.staedte.length; // a project without towns yet
 function fitCity(){
+  if(noCity()) return;
   const c=city(), W=viewEl.clientWidth, H=viewEl.clientHeight;
   view.s=Math.max(3,Math.min((W-20)/c.w,(H-20)/c.h));
   view.x=(W-c.w*view.s)/2; view.y=(H-c.h*view.s)/2;
@@ -596,6 +590,8 @@ function buildGround(){
 
 // ---------- drawing: city ----------
 function drawCity(){
+  if(noCity()){ const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; return; }
   const c=city(); const dpr=devicePixelRatio;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
@@ -800,6 +796,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{
   const {px,py}=evPos(e);
   if(mode==='welt') return worldDown(e,px,py);
+  if(mode==='stadt'&&noCity()) return;
   const p={x:wx(px),z:wz(py)};
   if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
   if(figWegEdit>=0){ const f=figs()[figWegEdit]; if(!f){ figWegEdit=-1; return; }
@@ -866,6 +863,7 @@ cv.addEventListener('mousedown',e=>{
 window.addEventListener('mousemove',e=>{
   const {px,py}=evPos(e);
   if(mode==='welt') return worldMove(e,px,py);
+  if(mode==='stadt'&&noCity()) return;
   if(panDrag){ view.x=panDrag.vx+px-panDrag.px; view.y=panDrag.vy+py-panDrag.py; draw(); return; }
   const inside = px>=0&&py>=0&&px<=viewEl.clientWidth&&py<=viewEl.clientHeight;
   hover = inside?{x:wx(px),z:wz(py)}:null;
@@ -884,6 +882,7 @@ window.addEventListener('mousemove',e=>{
 });
 window.addEventListener('mouseup',e=>{
   if(mode==='welt') return worldUp(e);
+  if(mode==='stadt'&&noCity()) return;
   if(panDrag){ panDrag=null; return; }
   if(drag){ if(!drag.moved) undoS.pop(); drag=null; }
   if(painting){ painting=false; changed(); }
@@ -892,6 +891,7 @@ window.addEventListener('mouseup',e=>{
 cv.addEventListener('wheel',e=>{
   e.preventDefault(); const {px,py}=evPos(e);
   if(mode==='welt'){ const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(0.4,Math.min(8,wview.s*f)); const k=s/wview.s; wview.x=px-(px-wview.x)*k; wview.y=py-(py-wview.y)*k; wview.s=s; draw(); return; }
+  if(mode==='stadt'&&noCity()) return;
   if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)) placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; draw(); return; }
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
@@ -902,6 +902,7 @@ window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
+  if(mode==='stadt'&&noCity()) return;
   if(mode!=='stadt') return;
   if(figWegEdit>=0){ if(e.key==='Enter'||e.key==='Escape'){ figWegEdit=-1; renderRight(); draw(); return; }
     if(e.key==='Backspace'){ const f=figs()[figWegEdit]; if(f&&f.weg&&f.weg.length){ snapshot(); f.weg.pop(); if(!f.weg.length) delete f.weg; changed(); renderRight(); } e.preventDefault(); return; } }
@@ -950,7 +951,7 @@ function budget(c){
 }
 function bar(id,v,max){ const el=document.getElementById(id); if(!el) return; el.style.width=Math.min(100,v/max*100)+'%'; el.style.background= v<max*0.85?getCss('--ok'):v<max?getCss('--gold'):getCss('--warn'); }
 function updateBudget(){
-  if(mode!=='stadt') return;
+  if(mode!=='stadt'||noCity()) return;
   const b=budget(city());
   bar('budgetBar',b.model,300); bar('budgetBar2',b.tex,128);
   const t=document.getElementById('budgetTxt'); if(t) t.innerHTML=`Modell ≈ ${b.model} KB von ~300 · Texturen ≈ ${b.tex} KB von 128`+(b.model>300||b.tex>128?'<br><b style="color:var(--warn)">Zu groß – die Karte würde im Spiel hängen.</b>':'');
@@ -1057,6 +1058,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
 let checkMarks=[];
 function renderChecks(){
   const box=document.getElementById('checks'); if(!box) return;
+  if(noCity()){ box.innerHTML=''; return; }
   const r=runChecks(city()); checkMarks=r;
   box.innerHTML = r.length? '' : '<div class="hint" style="color:var(--ok)">✓ Alles in Ordnung</div>';
   r.slice(0,40).forEach(c=>{ const d=document.createElement('div'); d.className='chk '+c.lvl; d.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+c.t;
@@ -1071,6 +1073,7 @@ function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
   if(mode==='welt') return renderWorldLeft(L);
   if(mode==='miss') return renderMissLeft(L);
+  if(noCity()){ L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')+'</p>'); return; }
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   const isDD=!!city().dd;
   if(isDD){ h('Ort aus Dark Dawn'); L.lastChild.insertAdjacentHTML('beforeend',betaTag());
@@ -1222,6 +1225,7 @@ function renderRight(){
   const R=document.getElementById('right'); R.innerHTML='';
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
+  if(noCity()){ document.getElementById('cityNew').onclick(); return; }
   const c=city();
   if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
     if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>'); return; }
@@ -1629,7 +1633,7 @@ function worldDown(e,px,py){
     if(brMode===1){ brA={x,z}; brMode=2; draw(); return; }
     const b={ax:brA.x,az:brA.z,bx:x,bz:z}; if(Math.hypot(b.bx-b.ax,b.bz-b.az)<2){ toast(T('Die Brücke ist zu kurz')); return; }
     snapshot(); bridges().push(b); wsel={br:bridges().length-1}; brMode=0; brA=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(document.getElementById('right')); draw(); return; }
-  if(addMode){ snapshot(); P.welt.neu.push({label:'Neuer Ort',modell:'harappa',x:+UX(px).toFixed(1),z:+UZ(py).toFixed(1),rot:0,ziel:{typ:'stadt',stadt:city().name,eingang:1}}); wsel={neu:P.welt.neu.length-1}; addMode=false; changed(); renderWorldRight(document.getElementById('right')); renderWorldLeft(document.getElementById('left')); return; }
+  if(addMode){ snapshot(); P.welt.neu.push({label:'Neuer Ort',modell:'harappa',x:+UX(px).toFixed(1),z:+UZ(py).toFixed(1),rot:0}); wsel={neu:P.welt.neu.length-1}; addMode=false; changed(); renderWorldRight(document.getElementById('right')); renderWorldLeft(document.getElementById('left')); return; }
   const h=worldHit(px,py); wsel=h; renderWorldRight(document.getElementById('right'));
   if(h&&allowMove&&h.kachel===undefined){ snapshot(); wdrag={moved:false}; } else if(!h){ wpan={px,py,x:wview.x,y:wview.y}; }
   draw();
@@ -1706,13 +1710,14 @@ function renderWorldLeft(L){
 let worldQ='';
 // openCity: switch to the town tab with this town open for building
 function openCity(name){ const i=P.staedte.findIndex(c=>c.name===name); if(i<0) return; ddOrt=null; ddView=null; cityIdx=i; sel=null; tool='select'; groundDirty=true; setMode('stadt'); fitCity(); refreshAll(); toast(T('Du baust jetzt an')+' „'+name+'“'); }
-function worldZielEditor(holder){
+function worldZielEditor(holder,isNew){
   const z=holder.ziel||{typ:'original'};
   const box=document.createElement('div');
+  if(isNew&&!holder.ziel) box.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn,#e8b04c)">'+T('Führt noch nirgendwohin: wähle unten die Stadt.')+'</p>');
   const r=document.createElement('div'); r.className='row';
-  r.innerHTML=`<label>Betreten führt</label><select style="flex:1"><option value="original">wie in Dark Dawn</option><option value="stadt">in eine Baukasten-Stadt</option><option value="gebiet">in ein anderes Gebiet</option></select>`;
+  r.innerHTML=`<label>Betreten führt</label><select style="flex:1"><option value="original">${isNew?'—':'wie in Dark Dawn'}</option><option value="stadt">in eine Baukasten-Stadt</option><option value="gebiet">in ein anderes Gebiet</option></select>`;
   const s=r.querySelector('select'); s.value=z.typ;
-  s.onchange=()=>{snapshot(); if(s.value==='original') delete holder.ziel; else if(s.value==='stadt') holder.ziel={typ:'stadt',stadt:P.staedte[0].name,eingang:1}; else holder.ziel={typ:'gebiet',gebiet:22,eingang:1}; changed(); renderWorldRight(document.getElementById('right'));};
+  s.onchange=()=>{snapshot(); if(s.value==='original') delete holder.ziel; else if(s.value==='stadt'){ if(!P.staedte.length){ toast(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')); s.value=z.typ; return; } holder.ziel={typ:'stadt',stadt:P.staedte[0].name,eingang:1}; } else holder.ziel={typ:'gebiet',gebiet:22,eingang:1}; changed(); renderWorldRight(document.getElementById('right'));};
   box.appendChild(r);
   if(z.typ==='stadt'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML='<label>Stadt</label>'; const s2=document.createElement('select'); s2.innerHTML=P.staedte.map(c=>`<option>${esc(c.name)}</option>`).join(''); s2.value=z.stadt;
@@ -1794,7 +1799,7 @@ function renderWorldRight(R){
     const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${p.rot||0}" style="flex:1"><span>${p.rot||0}°</span>`;
     const rg=rr.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{p.rot=+rg.value; rr.querySelector('span').textContent=p.rot+'°'; changed();}; R.appendChild(rr);
     wPos(R,p);
-    R.appendChild(worldZielEditor(p));
+    R.appendChild(worldZielEditor(p,true));
     R.appendChild(btn('Ort löschen',false,()=>{snapshot(); P.welt.neu[wsel.neu]={geloescht:true}; while(P.welt.neu.length&&P.welt.neu[P.welt.neu.length-1].geloescht) P.welt.neu.pop(); wsel=null; changed(); renderWorldLeft(document.getElementById('left')); renderWorldRight(R);}));
     return;
   }
@@ -1830,13 +1835,13 @@ document.getElementById('citySel').onchange=e=>{ const v=e.target.value; if(v.st
 document.getElementById('cityNew').onclick=()=>{
   mode='stadt'; sel=null; const R=document.getElementById('right');
   R.innerHTML=`<h3>Neue Stadt</h3>
-   <div class="row"><label>Name</label><input id="ncName" value="Neue Stadt" style="flex:1"></div>
-   <div class="row"><label>${T('Art')}</label><select id="ncArt" style="flex:1"><option value="">${T('Stadt')}</option><option value="innen">${T('Raum (innen eines Hauses)')}</option></select></div>
+   <div class="row"><label>Name</label><input id="ncName" value="${T('Neue Stadt')}" style="flex:1"></div>
+   <div class="row"><label>${T('Gebietsart')}</label><select id="ncArt" style="flex:1"><option value="">${T('Stadt')}</option><option value="innen">${T('Raum (innen eines Hauses)')}</option></select></div>
    <div class="row"><label>Größe</label><input id="ncW" type="number" min="24" max="80" value="64"> × <input id="ncH" type="number" min="24" max="80" value="64"></div>
    <p class="hint">Felder, höchstens 80 × 80. Städte im Projekt: ${P.staedte.length} von ${TOWN_SLOTS}.</p>
    <div class="row"><button id="ncOk" class="on">Anlegen</button><button id="ncNo">Abbrechen</button></div>`;
   document.getElementById('ncNo').onclick=()=>renderRight();
-  document.getElementById('ncArt').onchange=e=>{ const r=e.target.value==='innen'; document.getElementById('ncW').value=r?24:64; document.getElementById('ncH').value=r?24:64; const n=document.getElementById('ncName'); if(n.value==='Neue Stadt'||n.value===T('Neuer Raum')) n.value=r?T('Neuer Raum'):'Neue Stadt'; };
+  document.getElementById('ncArt').onchange=e=>{ const r=e.target.value==='innen'; document.getElementById('ncW').value=r?24:64; document.getElementById('ncH').value=r?24:64; const n=document.getElementById('ncName'); if(n.value===T('Neue Stadt')||n.value==='Neue Stadt'||n.value===T('Neuer Raum')) n.value=r?T('Neuer Raum'):T('Neue Stadt'); };
   document.getElementById('ncOk').onclick=()=>{
     if(P.staedte.length>=TOWN_SLOTS){ toast(T('Mehr Städte passen noch nicht ins Spiel')); return; }
     const name=document.getElementById('ncName').value.trim()||'Neue Stadt';
