@@ -7,6 +7,6 @@ them is Silver Dusk.
 
 Neoma allowed the use of the DawnLab source code for this project.
 
-Golden Sun is a trademark of Nintendo. Silver Dusk contains no game data: the
+Golden Sun is a trademark of Nintendo. Silver Dusk contains no game data. the
 builder reads everything it shows from the player's own ROM, and mods are
 shared only as patches (`.xdelta`).
