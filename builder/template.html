@@ -1548,6 +1548,19 @@ function drawWorld(){
   ctx.fillStyle='#0b2a4a'; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.imageSmoothingEnabled=true;
   if(bgImg.complete) ctx.drawImage(bgImg,wview.x,wview.y,1152*wview.s,864*wview.s);
+  // under everything else (places, new places, bridges): the columns a wider grid adds (west and east of the old map)
+  if(tileMode||showGrid||kacheln().some(k=>k.x<0||k.x>=16||k.z>=12)){ ctx.fillStyle='#16324f'; ctx.fillRect(WX(WM_X0*48-384),WY(-288),-WM_X0*48*1.5*wview.s,WM_Z1*48*1.5*wview.s); ctx.fillRect(WX(-384),WY(288),768*1.5*wview.s,(WM_Z1-12)*48*1.5*wview.s); }
+  // new tiles: their cells over the map
+  kacheln().forEach((k,ki)=>{ const x0=k.x*48-384, z0=k.z*48-288;
+    for(let j=0;j<KN;j++) for(let i=0;i<KN;i++){ const c=k.felder[j][i]; ctx.fillStyle=TILECOL[c]||'#f0f';
+      if(c!=='~'&&c!==','){ const lv=+k.hoehe[j][i]||0; ctx.globalAlpha=1; ctx.fillStyle=TILECOL[c]; }
+      ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5);
+      if(c!=='~'&&c!==','&&wview.s>1.5){ const lv=+k.hoehe[j][i]||0; if(lv>1){ ctx.fillStyle=`rgba(255,255,255,${Math.min(0.45,(lv-1)*0.09)})`; ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5); } } }
+    ctx.strokeStyle=wsel&&wsel.kachel===ki?'#fff':'#ffffff66'; ctx.lineWidth=wsel&&wsel.kachel===ki?2:1; ctx.strokeRect(WX(x0),WY(z0),48*1.5*wview.s,48*1.5*wview.s); });
+  if(tileMode||showGrid){ ctx.lineWidth=1;
+    for(let tx=WM_X0;tx<16;tx++) for(let tz=0;tz<WM_Z1;tz++){ const free=tileFree(tx,tz); ctx.strokeStyle=free?'#ffd56acc':'#ffffff22'; ctx.setLineDash(free?[4,3]:[]);
+      ctx.strokeRect(WX(tx*48-384)+1,WY(tz*48-288)+1,48*1.5*wview.s-2,48*1.5*wview.s-2); }
+    ctx.setLineDash([]); }
   const drawPin=(x,z,col,name,isSel,star)=>{
     const X=WX(x),Y=WY(z), r=isSel?9:6;
     ctx.fillStyle=col; ctx.strokeStyle=isSel?'#fff':'#000'; ctx.lineWidth=isSel?3:1.5;
@@ -1568,19 +1581,6 @@ function drawWorld(){
     ctx.strokeStyle=bad?'#e8794c':(ghost?'#d8b07088':'#c8964a'); ctx.lineWidth=Math.max(3,2*BR_HALF*wview.s*0.75); ctx.stroke();
     for(const [x,z] of [[ax,az],[bx,bz]]){ ctx.fillStyle=isSel?'#fff':'#c8964a'; ctx.strokeStyle='#000'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(WX(x),WY(z),isSel?6:4,0,7); ctx.fill(); ctx.stroke(); }
     if(isSel||ghost){ ctx.font='bold 12px system-ui'; ctx.fillStyle='#fff'; ctx.strokeStyle='#000c'; ctx.lineWidth=3; const t=L.toFixed(1)+(bad?' ⚠':''); ctx.strokeText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); ctx.fillText(t,WX((ax+bx)/2)+8,WY((az+bz)/2)-8); } };
-  // the columns a wider grid adds (west and east of the old map)
-  if(tileMode||showGrid||kacheln().some(k=>k.x<0||k.x>=16||k.z>=12)){ ctx.fillStyle='#16324f'; ctx.fillRect(WX(WM_X0*48-384),WY(-288),-WM_X0*48*1.5*wview.s,WM_Z1*48*1.5*wview.s); ctx.fillRect(WX(-384),WY(288),768*1.5*wview.s,(WM_Z1-12)*48*1.5*wview.s); }
-  // new tiles: their cells over the map
-  kacheln().forEach((k,ki)=>{ const x0=k.x*48-384, z0=k.z*48-288;
-    for(let j=0;j<KN;j++) for(let i=0;i<KN;i++){ const c=k.felder[j][i]; ctx.fillStyle=TILECOL[c]||'#f0f';
-      if(c!=='~'&&c!==','){ const lv=+k.hoehe[j][i]||0; ctx.globalAlpha=1; ctx.fillStyle=TILECOL[c]; }
-      ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5);
-      if(c!=='~'&&c!==','&&wview.s>1.5){ const lv=+k.hoehe[j][i]||0; if(lv>1){ ctx.fillStyle=`rgba(255,255,255,${Math.min(0.45,(lv-1)*0.09)})`; ctx.fillRect(WX(x0+i*KC),WY(z0+j*KC),KC*1.5*wview.s+0.5,KC*1.5*wview.s+0.5); } } }
-    ctx.strokeStyle=wsel&&wsel.kachel===ki?'#fff':'#ffffff66'; ctx.lineWidth=wsel&&wsel.kachel===ki?2:1; ctx.strokeRect(WX(x0),WY(z0),48*1.5*wview.s,48*1.5*wview.s); });
-  if(tileMode||showGrid){ ctx.lineWidth=1;
-    for(let tx=WM_X0;tx<16;tx++) for(let tz=0;tz<WM_Z1;tz++){ const free=tileFree(tx,tz); ctx.strokeStyle=free?'#ffd56acc':'#ffffff22'; ctx.setLineDash(free?[4,3]:[]);
-      ctx.strokeRect(WX(tx*48-384)+1,WY(tz*48-288)+1,48*1.5*wview.s-2,48*1.5*wview.s-2); }
-    ctx.setLineDash([]); }
   // transitions and landing places
   const sym=(x,z,t,isSel)=>{ ctx.font=(isSel?'bold 18px':'15px')+' system-ui'; ctx.textAlign='center'; ctx.lineWidth=3; ctx.strokeStyle='#000c'; ctx.strokeText(t,WX(x),WY(z)+6); ctx.fillStyle='#fff'; ctx.fillText(t,WX(x),WY(z)+6); ctx.textAlign='left'; };
   uebergaenge().forEach((u,k)=>{ const isSel=wsel&&wsel.ub===k; ctx.strokeStyle=isSel?'#fff':'#9ad0ffaa'; ctx.lineWidth=isSel?2:1.5; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.moveTo(WX(u.ax),WY(u.az)); ctx.lineTo(WX(u.bx),WY(u.bz)); ctx.stroke(); ctx.setLineDash([]);
