@@ -2,7 +2,7 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
-## Unveröffentlicht
+## 0.2.5 Beta (2026-12-09)
 - Löschen fragt überall einmal nach: Übergänge, Anlegestellen, Brücken, Kacheln und Orte auf der Weltkarte verlangen jetzt wie Städte und Missionen einen zweiten Klick, bevor sie löschen.
 - Englisch-Modus: vier Texte wurden noch auf Deutsch gezeigt (Register-Tab, zwei Buttons, eine Truhen-Warnung); ergänzt. „Rätsel" heißt im Katalog und in Missionen jetzt einheitlich „Puzzle". „Ort/Orte/Gebiet" werden je nach Stelle groß oder klein geschrieben (Überschrift „Places", Zähltext „3 places").
 - Desktop-App: Ein interner Fehler beim Bauen zeigt jetzt eine Meldung, statt die Verbindung abzubrechen (wie in der Browser-Version schon).
