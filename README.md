@@ -5,7 +5,7 @@
 [![Download Baukasten (Browser)](https://img.shields.io/badge/Download-Browser%20%28HTML%29-2ea44f?style=for-the-badge)](https://github.com/Herzi99/SilverDusk/releases/download/0.2.4Beta/SilverDusk_Baukasten.html)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue?style=for-the-badge)](LICENSE)
 
-*Ein Klick auf einen der grünen Knöpfe lädt die Datei der aktuellen Beta (v0.2.0) direkt herunter. / One click on a green button downloads the file of the current beta (v0.2.0).*
+*Ein Klick auf einen der grünen Knöpfe lädt die Datei der aktuellen Beta (0.2.4 Beta) direkt herunter. / One click on a green button downloads the file of the current beta (0.2.4 Beta).*
 
 Mod builder and editor for **Golden Sun: Dark Dawn** (Nintendo DS, Europe and
 USA/Australia), based on [DawnLab](NOTICE.md). A **non-commercial fan project**:
