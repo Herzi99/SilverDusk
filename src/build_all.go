@@ -19,6 +19,14 @@ import (
 //go:embed moddata/*
 var modData embed.FS
 
+// afterEndEnabled: the "Nach dem Ende wieder alles erreichbar" feature
+// (nachEndeOffen) is switched off for now. The open-paths/eclipse-over work
+// is only partly solved (Belinsk's farewell cutscene still ends the game and
+// the restored world is not reliably reachable), so it is kept out of the
+// patch until there is a working solution. Flip this back to true to re-enable
+// the build steps; the UI toggle was removed alongside it (see CHANGELOG).
+const afterEndEnabled = false
+
 // LoadROMBytes reads a ROM image from memory.
 func LoadROMBytes(d []byte) (*ROM, error) {
 	return loadROMData(d, "")
@@ -934,7 +942,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 				return nil, err
 			}
 		}
-		if pr.NachEndeOffen {
+		if afterEndEnabled && pr.NachEndeOffen {
 			if err := step("Nach dem Ende: Wege wieder offen", func() error { return r.openAfterEnd(logf) }); err != nil {
 				return nil, err
 			}
@@ -995,7 +1003,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 				return nil, err
 			}
 		}
-		if pr.NachEndeOffen { // last: the world map overlay must not be rebuilt after it
+		if afterEndEnabled && pr.NachEndeOffen { // last: the world map overlay must not be rebuilt after it
 			if err := step("Nach dem Ende: Grabfinsternis vorbei", func() error { return r.eclipseOverAfterEnd(logf) }); err != nil {
 				return nil, err
 			}

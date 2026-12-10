@@ -137,10 +137,8 @@ const EN = {
 "Händler":"Merchant","kein Laden":"no shop","Laden":"Shop","Waffen":"Weapons","Rüstung":"Armour","Gegenstände":"Items","Gemischtwaren":"General goods","Waffen und Rüstung":"Weapons and armour","Speisen":"Food","Besondere Waren":"Special goods",
 "Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.":"Talking to this person opens this shop of the game, with its goods and the merchant's greeting.",
 
-"nach dem Ende":"after the end",
 "immer":"always",
 "aus":"off",
-"Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Der eingestürzte Gang in der Konpa-Höhle ist wieder frei. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite, so erreichst du wieder Tüftlers Laden und das Goma-Gebirge. Harapa, Kaocho, Ayuthay und der Passaj-Bergweg zeigen sich ohne die Grabfinsternis: kein violetter Schleier mehr, die Leute von Kaocho sind wieder auf den Straßen (sobald du einmal auf der Weltkarte warst). Vor dem Ende bleibt alles wie im Original.":"Only after Dark Dawn's credits (a save made after the end): the caved-in passage in Konpa Cave is open again. From Harapa it leads to Konpa Ruins on the Goma side, so Patcher's Place and the Goma Range can be reached again. Harapa, Kaocho, Ayuthay and the Passaj mountain climb appear without the Grave Eclipse: no purple veil, Kaocho\'s people are back in the streets (once you have been on the world map). Before the end everything stays as in the original.",
 "Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.":"Then you can open a built ROM in the builder again later and keep building. The project is then also inside the patch.",
 "Zugangscode":"Access code",
 "Diese Testfassung braucht einen persönlichen Zugangscode.":"This test version needs a personal access code.",
