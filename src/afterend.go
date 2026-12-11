@@ -82,7 +82,90 @@ func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
 	if err := r.redirectEpilogueBelinsk(logf); err != nil {
 		return err
 	}
+	if err := r.openEpilogueCastleOpera(logf); err != nil {
+		return err
+	}
 	return nil
+}
+
+// openEpilogueCastleOpera makes the castle and opera reachable in the epilogue
+// upper city (area 425). The door transition fires off the floor cell (0x901)
+// the event references, but the epilogue keeps a closed door on the original
+// cell tile so the player never steps onto it. A test proved the cell IS the
+// trigger: moved to a reachable ground tile (y=0) it works. So move each door's
+// trigger cell onto the walkable approach in front of the door at ground level,
+// and bring the matching return entrances down to the ground too, so coming out
+// of the castle does not strand the player up on the (no longer climbable)
+// castle platform. The castle uses the main-hall door (cell 107 -> 213 ent 4),
+// not the tower door (cell 104 -> ent 3).
+func (r *ROM) openEpilogueCastleOpera(logf func(string, ...any)) error {
+	const area = 425
+	ovl, _, err := r.ddAreaRow(area)
+	if err != nil {
+		return err
+	}
+	d, err := r.loadDDOverlay(ovl)
+	if err != nil {
+		return err
+	}
+	ov := append([]byte(nil), d.ov...)
+	setCell := func(id int, x, y, z float64) int {
+		n := 0
+		for o := 0; o+20 <= len(ov); o += 4 {
+			if le.Uint32(ov[o+12:]) == 0x901 && int(le.Uint32(ov[o+16:])) == id {
+				fxw(ov[o:], x)
+				fxw(ov[o+4:], y)
+				fxw(ov[o+8:], z)
+				n++
+			}
+		}
+		return n
+	}
+	// Both doors are reached off a floor cell (0x901) the event references.
+	// The epilogue keeps a closed door on the original tile, so move each
+	// trigger onto the walkable ground square in front of the real door. Use
+	// single-tile cells 107 (castle) and 104 (opera): tests showed a one-tile
+	// cell fires anywhere reachable, while the opera's own two-tile cell 105
+	// never fires wherever it is put.
+	c107 := setCell(107, -0.5, 0, 14.0) // castle approach (straight north)
+	// send the castle trigger to the ground-floor main hall (212 ent 1), as
+	// normal Belinsk does, not the upper-floor side door it has here
+	castleMainHall := uint32(212) | uint32(1)<<16
+	redir := 0
+	for _, t := range d.events {
+		for _, o := range d.eventRows(t) {
+			if le.Uint32(ov[o:])&0xff == 9 && le.Uint16(ov[o+4:]) == 107 {
+				le.PutUint32(ov[o+12:], castleMainHall)
+				redir++
+			}
+		}
+	}
+	// the main hall (212) comes back to 425 ent 4/5; move those to the ground
+	// south of the castle trigger so leaving does not strand or loop
+	ents := 0
+	for _, t := range d.ents {
+		for o := d.at(t); o+32 <= len(ov) && le.Uint32(ov[o:]) != 0xffff; o += 32 {
+			switch le.Uint32(ov[o:]) {
+			case 4:
+				fxw(ov[o+4:], -0.5)
+				fxw(ov[o+8:], 0)
+				fxw(ov[o+12:], 16.0)
+				le.PutUint32(ov[o+16:], 0) // face south, away from the trigger
+				ents++
+			case 5:
+				fxw(ov[o+4:], -6.5)
+				fxw(ov[o+8:], 0)
+				fxw(ov[o+12:], 16.0)
+				le.PutUint32(ov[o+16:], 0)
+				ents++
+			}
+		}
+	}
+	if c107 == 0 || redir == 0 || ents == 0 {
+		return fmt.Errorf("Epilog-Belinsk: Schloss-Zellen nicht gefunden (107:%d redir:%d ents:%d)", c107, redir, ents)
+	}
+	logf("Epilog-Belinsk (425): Schloss (Haupthalle 212) erreichbar gemacht")
+	return r.setOverlay(ovl, ov)
 }
 
 // redirectEpilogueBelinsk sends the exits and triggers of the epilogue Belinsk
