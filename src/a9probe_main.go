@@ -15,7 +15,7 @@ func a9Probe(path, out string) {
 		fmt.Println(err)
 		return
 	}
-	ref, _ := os.ReadFile("/home/claude/work/ex/arm9_dec.bin")
+	ref, _ := os.ReadFile(os.Getenv("A9REF")) // Referenz-Dump über A9REF setzen
 	fmt.Println("dec equal ref", bytes.Equal(g.arm9, ref), len(g.arm9), len(ref))
 	it, _ := g.ItemList()
 	fmt.Println(it[1].Name, it[1].Price, it[1].Attack, it[13].Name, it[13].Element)
