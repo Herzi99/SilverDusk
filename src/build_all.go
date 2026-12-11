@@ -25,7 +25,7 @@ var modData embed.FS
 // the restored world is not reliably reachable), so it is kept out of the
 // patch until there is a working solution. Flip this back to true to re-enable
 // the build steps; the UI toggle was removed alongside it (see CHANGELOG).
-const afterEndEnabled = false
+const afterEndEnabled = true
 
 // LoadROMBytes reads a ROM image from memory.
 func LoadROMBytes(d []byte) (*ROM, error) {
@@ -412,6 +412,24 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 	}
 	tb := readRows(int(le.Uint32(ov[0x38e4:])), 20, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
 	r.noteOvl3Table(ov, len(tb))
+	if r.belinskEpAfterEnd { // route the Belinsk node (zone 95) to the epilogue town (424) after the end
+		var tmpl []byte
+		has := false
+		for i := 0; i+20 <= len(tb); i += 20 {
+			if le.Uint16(tb[i:]) == 95 && le.Uint16(tb[i+16:]) == 424 {
+				has = true
+			}
+			if le.Uint16(tb[i:]) == 95 && le.Uint16(tb[i+16:]) == 206 {
+				tmpl = append([]byte(nil), tb[i:i+20]...)
+			}
+		}
+		if !has && tmpl != nil {
+			le.PutUint16(tmpl[16:], 424)                        // area → epilogue Belinsk
+			le.PutUint16(tmpl[18:], 19)                         // entrance 19: town centre, away from the edge exits
+			le.PutUint16(tmpl[2:], uint16(flagAfterDD)|flagSet) // only while 0x711 is set (after the end)
+			tb = append(tmpl, tb...)                            // before the normal Belinsk row
+		}
+	}
 	at := readRows(int(le.Uint32(ov[0x29a4:])), 12, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
 	for _, pl := range places {
 		if pl.Decor {
@@ -893,6 +911,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 		if err := pr.resolve(); err != nil {
 			return nil, err
 		}
+		r.belinskEpAfterEnd = afterEndEnabled && pr.NachEndeOffen
 		if pr.needWideGrid() {
 			defer pr.sizeWMGrid()()
 			setEncCell()

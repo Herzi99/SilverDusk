@@ -173,6 +173,102 @@ func (r *ROM) wrapFlagGets(e engineFns, ovl int, flags []uint32) (int, error) {
 	return r.wrapFlagGetsMode(e, ovl, flags, false)
 }
 
+// wrapFlagGetsInPlace wraps FlagGet(flag) calls in a resident overlay that
+// cannot grow (its bss already reaches the next overlay's load address). The
+// wrap stub is written into a run of free (zero) bytes inside the overlay
+// instead of appended, so the overlay keeps its size. gapOff is a 4-aligned
+// file offset of a zero region at least 64 bytes long. The flags read as
+// clear after the end (0x711 set); the normal game is unchanged.
+func (r *ROM) wrapFlagGetsInPlace(e engineFns, ovl int, flags []uint32, gapOff int) (int, error) {
+	ov, err := r.overlay(ovl)
+	if err != nil {
+		return 0, err
+	}
+	ovt := le.Uint32(r.Data[0x50:])
+	ent := r.Data[ovt+uint32(32*ovl):]
+	base := le.Uint32(ent[4:])
+	if gapOff%4 != 0 || gapOff+64 > len(ov) {
+		return 0, fmt.Errorf("wrapInPlace: Lücke %#x ungeeignet", gapOff)
+	}
+	want := map[uint32]bool{}
+	for _, f := range flags {
+		want[f] = true
+	}
+	type site struct {
+		o     int
+		thumb bool
+	}
+	var sites []site
+	for o := 0; o+4 <= len(ov); o += 4 { // ARM bl FlagGet
+		w := le.Uint32(ov[o:])
+		if w>>28 == 0xF || w&0x0F000000 != 0x0B000000 {
+			continue
+		}
+		off := int32(w<<8) >> 6
+		if uint32(int32(base)+int32(o)+8+off) != e.FlagGet {
+			continue
+		}
+		if v, ok := armArgOf(ov, o); ok && want[v] {
+			sites = append(sites, site{o, false})
+		}
+	}
+	for o := 0; o+4 <= len(ov); o += 2 { // Thumb bl FlagGet
+		h1, h2 := le.Uint16(ov[o:]), le.Uint16(ov[o+2:])
+		if h1>>11 != 0x1E || h2>>11 != 0x1D {
+			continue
+		}
+		off := int32(uint32(h1&0x7FF)<<21) >> 9
+		off |= int32(h2&0x7FF) << 1
+		if (uint32(int32(base)+int32(o)+4+off))&^3 != e.FlagGet {
+			continue
+		}
+		if v, ok := thumbArgOf(ov, o, base); ok && want[v] {
+			sites = append(sites, site{o, true})
+		}
+	}
+	if len(sites) == 0 {
+		return 0, nil
+	}
+	at := base + uint32(gapOff)
+	a := &armAsm{base: at}
+	a.w(0xE92D4010) // push {r4, lr}
+	a.bl(e.FlagGet) // r0 still holds the wrapped flag
+	a.w(0xE3500000) // cmp r0, #0
+	a.w(0x08BD8010) // popeq {r4, pc}: flag clear -> return 0
+	a.ldr(0, flagAfterDD)
+	a.bl(e.FlagGet) // after the end?
+	a.w(0xE3500000) // cmp r0, #0
+	a.w(0x03A00001) // moveq r0, #1: not after the end -> flag reads set
+	a.w(0x13A00000) // movne r0, #0: after the end -> flag reads clear
+	a.w(0xE8BD8010) // pop {r4, pc}
+	code, err := a.bytes()
+	if err != nil {
+		return 0, err
+	}
+	for i := 0; i < len(code); i++ { // the gap must really be free
+		if ov[gapOff+i] != 0 {
+			return 0, fmt.Errorf("wrapInPlace: Lücke %#x nicht frei", gapOff)
+		}
+	}
+	copy(ov[gapOff:], code)
+	for _, s := range sites {
+		pc := base + uint32(s.o)
+		if !s.thumb {
+			w := le.Uint32(ov[s.o:])
+			no := (int32(at) - int32(pc+8)) >> 2
+			le.PutUint32(ov[s.o:], w&0xFF000000|uint32(no)&0xFFFFFF)
+			continue
+		}
+		off := int32(at) - int32((pc+4)&^3)
+		le.PutUint16(ov[s.o:], 0xF000|uint16(off>>12)&0x7FF)
+		le.PutUint16(ov[s.o+2:], 0xE800|uint16(off>>1)&0x7FE)
+	}
+	if err := r.setOverlay(ovl, ov); err != nil {
+		return 0, err
+	}
+	return len(sites), nil
+}
+
 // wrapFlagGetsMode: setAfter false reads the flags as clear after the end,
 // true reads them as set after the end.
 func (r *ROM) wrapFlagGetsMode(e engineFns, ovl int, flags []uint32, setAfter bool) (int, error) {

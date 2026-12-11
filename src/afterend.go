@@ -79,7 +79,91 @@ func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
 		}
 		logf("%s: nach dem Ende umgeleitet", x.Name)
 	}
+	if err := r.redirectEpilogueBelinsk(logf); err != nil {
+		return err
+	}
 	return nil
+}
+
+// redirectEpilogueBelinsk sends the exits and triggers of the epilogue Belinsk
+// (area 424, brfn_town_1_ep) out to the world map (area 3, entrance 95 — the
+// normal Belinsk world-map point). After the final battle the player is dropped
+// into this epilogue town, where leaving normally runs the farewell cutscene
+// that ends the game; here it leads into the restored world instead. Area 424
+// only exists after the battle, so no flag gate is needed. The type-5 building
+// doors are left intact. (Belinsk re-entry still loads the epilogue/eclipse
+// variant — handled separately.)
+func (r *ROM) redirectEpilogueBelinsk(logf func(string, ...any)) error {
+	const area, toArea, toEnt = 424, 3, 95
+	ovl, _, err := r.ddAreaRow(area)
+	if err != nil {
+		return err
+	}
+	d, err := r.loadDDOverlay(ovl)
+	if err != nil {
+		return err
+	}
+	ov := append([]byte(nil), d.ov...)
+	param := uint32(toArea) | uint32(toEnt)<<16
+	// The epilogue town has no world-map exit of its own; the player leaves by
+	// a cutscene. Normal Belinsk (206) exits to the world map from floor cell
+	// 101, which in this epilogue area is the south gate the player enters by.
+	// So replace the ending cutscene (type 2, cell 51, flag 0x4503) with that
+	// same gate exit, and leave the inner connections alone: walking up still
+	// leads to the restored castle (425) and harbour, only the south gate
+	// returns to the world map.
+	done, gated := 0, 0
+	for _, t := range d.events {
+		for _, o := range d.eventRows(t) {
+			typ := le.Uint32(d.ov[o:]) & 0xff
+			cell := le.Uint16(d.ov[o+4:])
+			flag := le.Uint16(d.ov[o+6:])
+			act := le.Uint16(d.ov[o+10:])
+			if typ == 2 && cell == 51 && flag == 0x4503 {
+				le.PutUint32(ov[o:], 9)        // type 9 = floor exit (like 206)
+				le.PutUint16(ov[o+4:], 101)    // the south gate cell
+				le.PutUint16(ov[o+6:], 0)      // no flag
+				le.PutUint16(ov[o+8:], 0xffff) // face
+				le.PutUint16(ov[o+10:], 9)     // act = area transition
+				le.PutUint32(ov[o+12:], param) // → world map
+				done++
+				continue
+			}
+			// The other unconditional scripted events of the epilogue (the
+			// ending cutscene fires through them) must not run during the
+			// after-end free roam. Gate them on 0x711 so they stay active in
+			// the normal game but switch off once the game is finished.
+			if flag == 0 && (typ == 2 || (typ == 4 && act == 3)) {
+				le.PutUint16(ov[o+6:], uint16(flagAfterDD)) // active only while 0x711 is clear
+				gated++
+			}
+		}
+	}
+	if done == 0 {
+		return fmt.Errorf("Epilog-Belinsk: Endsequenz-Zeile (Tor) nicht gefunden")
+	}
+	logf("Epilog-Belinsk (424): Südtor → Weltkarte, Schloss/Hafen bleiben erreichbar (%d Skripte nach dem Ende aus)", gated)
+	// Place the after-end arrival just inside the south gate (where the town
+	// is entered), facing into town. The world-map row routes to entrance 19;
+	// move that entrance from the town centre to the gate. The free corridor
+	// runs from here north to the central cell, so there is room to walk.
+	moved := false
+	for _, t := range d.ents {
+		for o := d.at(t); o+32 <= len(ov) && le.Uint32(ov[o:]) != 0xffff; o += 32 {
+			if le.Uint32(ov[o:]) == 19 {
+				fxw(ov[o+4:], -0.5)             // x: gate centre
+				fxw(ov[o+8:], 0)                // y
+				fxw(ov[o+12:], 17.5)            // z: just inside the south gate
+				le.PutUint32(ov[o+16:], 0x8000) // face north, into town
+				moved = true
+			}
+		}
+	}
+	if !moved {
+		return fmt.Errorf("Epilog-Belinsk: Eingang 19 nicht gefunden")
+	}
+	logf("Epilog-Belinsk (424): Ankunft ans Südtor gelegt")
+	return r.setOverlay(ovl, ov)
 }
 
 func (r *ROM) applyPnrExit(x pnrExit) error {
@@ -275,6 +359,33 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 		}
 	}
 	if err := r.wrapFlagsIn(append([]int{48}, eiJei...), []uint32{0xb0a}, logf); err != nil {
+		return err
+	}
+	// the engine (ovl 0, always resident) reads 0xb0a to run the eclipse:
+	// shadow-monster battles everywhere and the eclipse music. ovl 0 cannot
+	// grow (its bss already reaches the area-overlay load address), so the
+	// wrap stub goes into a run of free bytes inside it. After the end 0xb0a
+	// reads clear there too, so battles and music go back to normal.
+	if ov0, err := r.overlay(0); err == nil {
+		gap, run := -1, 0
+		for o := 0; o < len(ov0); o++ {
+			if ov0[o] == 0 {
+				if run++; run >= 96 && gap < 0 {
+					gap = (o - run + 1 + 3) &^ 3 // first 4-aligned offset of the run
+				}
+			} else {
+				run = 0
+			}
+		}
+		if gap < 0 {
+			return fmt.Errorf("Engine: keine freie Lücke in ovl0 für den Finsternis-Wrap")
+		}
+		n, err := r.wrapFlagGetsInPlace(e, 0, []uint32{0xb0a}, gap)
+		if err != nil {
+			return err
+		}
+		logf("Engine: Grabfinsternis-Kämpfe/Musik nach dem Ende aus (%d Abfragen)", n)
+	} else {
 		return err
 	}
 	// the world map: the purple veil around the risen Luna Tower goes, the

@@ -11,38 +11,39 @@ import (
 var le = binary.LittleEndian
 
 type ROM struct {
-	Path          string
-	Data          []byte
-	Code          string
-	Lang          int
-	langs         []Lang
-	FatOff        uint32
-	NumFiles      int
-	Names         map[int]string
-	ByName        map[string]int
-	OvlFid        map[int]int
-	patched       map[int][]byte
-	raw           map[int][]byte
-	newArm9       []byte
-	added         []addFile
-	addedDirs     map[string]int
-	addedDirOrder []addedDir
-	relocDirs     []relocDir
-	ovlFixes      map[int]ovlFix
-	ovl3Base      int
-	ovl3DeadOff   int // overlay 3: the game's entrance table, unused once the table moved (0: not moved)
-	ovl3DeadLen   int
-	seaRows       []seaRow // ship rows of sea links (sealinks.go)
-	seaArrs       []seaArr
-	newOvls       []newOvl
-	townTexts     []string // what people in Baukasten towns say (one shared text file)
-	chestCharNr   int      // the character with the chest model (truhe.go), once used
-	missions      []Mission
-	ddOrte        []DDOrt             // additions to Dark Dawn's own places
-	ddBarriers    []ddBarrier         // chests and barriers there, for their frame routines
-	townDoors     []townDoor          // doors of built towns (tueren.go)
-	areaTexts     map[string][]string // texts added to Dark Dawn's own text files (by first file name)
-	items         []gameItem
+	Path              string
+	Data              []byte
+	Code              string
+	Lang              int
+	langs             []Lang
+	FatOff            uint32
+	NumFiles          int
+	Names             map[int]string
+	ByName            map[string]int
+	OvlFid            map[int]int
+	patched           map[int][]byte
+	raw               map[int][]byte
+	newArm9           []byte
+	added             []addFile
+	addedDirs         map[string]int
+	addedDirOrder     []addedDir
+	relocDirs         []relocDir
+	ovlFixes          map[int]ovlFix
+	ovl3Base          int
+	ovl3DeadOff       int // overlay 3: the game's entrance table, unused once the table moved (0: not moved)
+	ovl3DeadLen       int
+	belinskEpAfterEnd bool     // after the end, route the Belinsk world node to the epilogue town (area 424)
+	seaRows           []seaRow // ship rows of sea links (sealinks.go)
+	seaArrs           []seaArr
+	newOvls           []newOvl
+	townTexts         []string // what people in Baukasten towns say (one shared text file)
+	chestCharNr       int      // the character with the chest model (truhe.go), once used
+	missions          []Mission
+	ddOrte            []DDOrt             // additions to Dark Dawn's own places
+	ddBarriers        []ddBarrier         // chests and barriers there, for their frame routines
+	townDoors         []townDoor          // doors of built towns (tueren.go)
+	areaTexts         map[string][]string // texts added to Dark Dawn's own text files (by first file name)
+	items             []gameItem
 }
 
 func LoadROM(path string) (*ROM, error) {
