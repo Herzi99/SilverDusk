@@ -329,6 +329,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
     <div class="steps"><div class="now" id="st1"><b>1 · ROM wählen</b>deine eigene, unveränderte Sicherung</div><div id="st2"><b>2 · Bauen</b>dauert etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch zum Weitergeben, ROM zum Spielen</div></div>
     <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>. Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
+    <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romAfterEnd"> Nach dem Ende wieder alles erreichbar <span class="beta" id="romAfterEndBeta">Beta</span></label><span class="hint">Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.</span></div>
     <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romKeepProj" checked> Projekt in die ROM legen</label><span class="hint">Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.</span></div>
     <div class="row"><button id="romGo" class="primary" disabled>Bauen</button><button id="romClose">Schließen</button></div>
     <pre id="romLog"></pre>
@@ -1037,6 +1038,8 @@ const EN = {
 
 ". Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.":". Best unchanged; one changed with DawnLab or one already built with the builder works too. The builder makes the game with all towns and world map places of this project from it. Everything happens here on your computer, the ROM is not sent anywhere.",
 "Nach dem Ende wieder alles erreichbar":"Everything reachable again after the end",
+"nach dem Ende":"after the end",
+"Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.":"Only after Dark Dawn's credits (a save made after the end): the Grave Eclipse is over – no more purple veil on the world map, normal enemies and music instead of the shadow monsters, and the affected places (Harapa, Kaocho, Ayuthay, Passaj) are freed. The caved-in passage in Konpa Cave is open again (from Harapa to Konpa Ruins, so you can reach Patcher's Place and the Goma Range). After the final battle you can leave Belinsk again and roam it freely, and the castle can be entered. Before the end everything stays as in the original.",
 "Kacheln malen":"Paint tiles","Übergang setzen":"Place a passage","Anlegestelle setzen":"Place a landing","Neue Kacheln der Weltkarte anlegen und mit Meer, Strand, Gras, Wald und Fels bemalen":"Add new world map tiles and paint them with sea, beach, grass, forest and rock",
 "Zwei Stellen auf dem Meer verbinden: das Schiff fährt hinein, es wird abgeblendet, und es kommt an der anderen Stelle heraus":"Join two spots on the sea: the ship sails in, the screen fades, and it comes out at the other spot",
 "Am Strand einer Insel: das Schiff legt dort an, und die Gruppe geht an Land":"On the beach of an island: the ship lands there and the party goes ashore",
@@ -3033,6 +3036,7 @@ document.addEventListener('click',e=>{ if(!e.target.closest('.ddwrap')) projMenu
 projMenu.addEventListener('click',e=>{ if(e.target.closest('button')) projMenu.classList.add('hide'); });
 // ---- help ----
 const BETA_TIP='Noch in der Testphase: funktioniert in unseren Tests, aber noch nicht überall geprüft. Bitte Fehler melden.';
+document.getElementById('romAfterEndBeta').title=BETA_TIP;
 function betaTag(){ return '<span class="beta" title="'+BETA_TIP+'">Beta</span>'; }
 const WIP_TIP='In Arbeit: noch nicht fertig, wirkt im Spiel noch nicht oder nur teilweise.';
 function wipTag(){ return '<span class="wip" title="'+WIP_TIP+'">'+T('In Arbeit')+'</span>'; }
@@ -3382,7 +3386,7 @@ document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
   document.getElementById('romPick').classList.toggle('hide', APP||!!romData);
   if(romData) document.getElementById('romGo').disabled=false;
-  romStep(romData||APP?2:1); document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
+  romStep(romData||APP?2:1); document.getElementById('romKeepProj').checked=!P.ohneProjektInRom; document.getElementById('romAfterEnd').checked=!!P.nachEndeOffen;
   if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent=T('Silver Dusk baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt Silver Dusk die ROM, aus der sie entstanden ist.'); }
 };
 document.getElementById('romClose').onclick=()=>document.getElementById('romDlg').classList.add('hide');
@@ -3395,6 +3399,7 @@ document.getElementById('romFile').onchange=async e=>{
     romLog('⛔ '+(err&&err.needBase?T('Diese ROM wurde mit dem Baukasten gebaut. Wähle die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung).'):err)); }
 };
 document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); };
+document.getElementById('romAfterEnd').onchange=e=>{ snapshot(); if(e.target.checked) P.nachEndeOffen=true; else delete P.nachEndeOffen; changed(); };
 document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
