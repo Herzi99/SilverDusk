@@ -1002,16 +1002,24 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			quad := func(A, B, C, D Vec, tex int, ao float64) {
 				spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, AO: ao}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, AO: ao})
 			}
+			// a side faces outward (away from the wall's middle, out): seen
+			// from inside, it would be dropped, and the wall look hollow
+			side := func(A, B, C, D Vec, out Vec, tex int, ao float64) {
+				n := triNormal([3]Vec{A, B, C})
+				if n.X*out.X+n.Y*out.Y+n.Z*out.Z < 0 {
+					A, B, C, D = B, A, D, C
+				}
+				quad(A, B, C, D, tex, ao)
+			}
 			for i := 0; i+1 < len(q); i++ {
-				for _, side := range [][][2]float64{l, r} {
-					a, b := side[i], side[i+1]
+				for _, edge := range [][][2]float64{l, r} {
+					a, b := edge[i], edge[i+1]
 					A, B := Vec{a[0], base(a) - 0.3, a[1]}, Vec{b[0], base(b) - 0.3, b[1]}
 					C, D := Vec{b[0], top[i+1], b[1]}, Vec{a[0], top[i], a[1]}
-					if &side[0] == &l[0] {
-						quad(B, A, D, C, tLWall, 0.95)
-					} else {
-						quad(A, B, C, D, tLWall, 0.95)
-					}
+					// out: from the middle line to this side
+					mid := [2]float64{(q[i][0] + q[i+1][0]) / 2, (q[i][1] + q[i+1][1]) / 2}
+					out := Vec{(a[0]+b[0])/2 - mid[0], 0, (a[1]+b[1])/2 - mid[1]}
+					side(A, B, C, D, out, tLWall, 0.95)
 				}
 				quad(Vec{l[i][0], top[i], l[i][1]}, Vec{l[i+1][0], top[i+1], l[i+1][1]}, Vec{r[i+1][0], top[i+1], r[i+1][1]}, Vec{r[i][0], top[i], r[i][1]}, tLTop, 1.05)
 			}
@@ -1023,7 +1031,8 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 				cs := [][2]float64{{c[0] - hw, c[1] - hw}, {c[0] + hw, c[1] - hw}, {c[0] + hw, c[1] + hw}, {c[0] - hw, c[1] + hw}}
 				for k := 0; k < 4; k++ {
 					a, b := cs[k], cs[(k+1)%4]
-					quad(Vec{a[0], y0, a[1]}, Vec{b[0], y0, b[1]}, Vec{b[0], y1, b[1]}, Vec{a[0], y1, a[1]}, tLWall, 0.95)
+					out := Vec{(a[0]+b[0])/2 - c[0], 0, (a[1]+b[1])/2 - c[1]}
+					side(Vec{a[0], y0, a[1]}, Vec{b[0], y0, b[1]}, Vec{b[0], y1, b[1]}, Vec{a[0], y1, a[1]}, out, tLWall, 0.95)
 				}
 				quad(Vec{cs[0][0], y1, cs[0][1]}, Vec{cs[3][0], y1, cs[3][1]}, Vec{cs[2][0], y1, cs[2][1]}, Vec{cs[1][0], y1, cs[1][1]}, tLTop, 1.05)
 			}
@@ -1121,7 +1130,7 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 			Src: b.src, Sel: pieceSel{b.x0, b.z0, b.x1, b.z1},
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
-			FlatGround: b.flatGround, GroundY: b.gy,
+			FlatGround: b.flatGround, GroundY: b.gy, DropProps: !keepsProps(o.Typ),
 		}
 		if b.src == "hrpr_town_1a" {
 			ps2.RoofY = b.gy + 2

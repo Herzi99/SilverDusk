@@ -1297,12 +1297,14 @@ function renderRight(){
     const di=dr.querySelector('input'); di.oninput=()=>{ f.dir=+di.value; dr.querySelector('span').textContent=f.dir+'°'; draw(); }; di.onchange=()=>{snapshot(); changed();}; b.appendChild(dr);
     const mode=f.weg&&f.weg.length?'weg':f.laeuft?'umher':(figWegEdit===sel.i?'weg':'steht');
     const mv=document.createElement('div'); mv.className='row';
-    [['steht',T('Steht')],['umher',T('Läuft umher')],['weg',T('Fester Weg')]].forEach(([v,n])=>mv.appendChild(btn(n,mode===v,()=>{ snapshot();
+    const onlyStands=!!(p&&p.steht);
+    [['steht',T('Steht')],['umher',T('Läuft umher')],['weg',T('Fester Weg')]].forEach(([v,n])=>{ if(onlyStands&&v!=='steht') return; mv.appendChild(btn(n,mode===v,()=>{ snapshot();
       if(v==='steht'){ delete f.laeuft; delete f.weg; figWegEdit=-1; }
       if(v==='umher'){ f.laeuft=true; delete f.weg; figWegEdit=-1; }
       if(v==='weg'){ delete f.laeuft; figWegEdit=sel.i; }
-      changed(); renderRight(); draw(); })));
+      changed(); renderRight(); draw(); })); });
     b.appendChild(mv);
+    if(onlyStands) b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Diese Figur hat im Spiel keine Laufbewegung: sie kann nur stehen.')+(f.laeuft||(f.weg&&f.weg.length)?' '+T('Im Spiel steht sie deshalb an ihrem Platz.'):'')+'</p>');
     if(mode==='umher') b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.')+'</p>');
     if(mode==='weg'){
       if(figWegEdit===sel.i) b.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--gold)">'+T('Klicke Punkt für Punkt in die Stadt. Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg. Vom letzten Punkt geht die Figur zurück zum Start.')+'</p>');

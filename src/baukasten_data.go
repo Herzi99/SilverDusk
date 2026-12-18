@@ -37,7 +37,7 @@ type katItem struct {
 	Fest  bool       `json:"fest,omitempty"` // keeps facing south (not turned)
 	Src   string     `json:"src"`
 	Texs  []string   `json:"texs"`
-	Art   string     `json:"art,omitempty"` // fits a kind of area (hoehle, ruine, innen)
+	Art   string     `json:"art,omitempty"`  // fits a kind of area (hoehle, ruine, innen)
 	Tuer  bool       `json:"tuer,omitempty"` // has a door one can go in by
 }
 
@@ -132,6 +132,24 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 				n.v[k].x, n.v[k].y, n.v[k].z = w[k].X-ax, w[k].Y, w[k].Z-az
 			}
 			tris = append(tris, n)
+		}
+		if !keepsProps(id) {
+			// as built (prop.go): without the barrels, jugs and sacks
+			ws, tx := make([][3]Vec, len(tris)), make([]string, len(tris))
+			for i, t := range tris {
+				for k := range t.v {
+					ws[i][k] = Vec{t.v[k].x, t.v[k].y, t.v[k].z}
+				}
+				tx[i] = t.mat.texName
+			}
+			drop := smallProps(ws, tx)
+			kept := tris[:0]
+			for i, t := range tris {
+				if !drop[i] {
+					kept = append(kept, t)
+				}
+			}
+			tris = kept
 		}
 		png, bd := renderTop(tris, 160)
 		span := float64(bd.Size) / bd.Scale
@@ -530,6 +548,9 @@ type personInfo struct {
 	Alter  string   `json:"alter,omitempty"`  // kind, jung, mittel, alt (from the model name)
 	Geschl string   `json:"geschl,omitempty"` // m, w
 	Haar   string   `json:"haar,omitempty"`   // hair colour class from the picture
+	// Steht: the model has no walking animation (WALK), so the person can
+	// only stand; walking around it would lie on the ground and turn
+	Steht bool `json:"steht,omitempty"`
 }
 
 // personTags reads age and sex from model names like hrpr_old_f1.
@@ -789,6 +810,7 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		seen[b] = true
 		pi := personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), Pal: -1}
 		pi.Alter, pi.Geschl = personTags(b)
+		pi.Steht = !modelWalks(r, path)
 		pi.Haar = hairClass(png)
 		if ch >= 8 {
 			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {
@@ -1074,4 +1096,29 @@ func cropPicture(pngData []byte, size int) []byte {
 	var buf bytes.Buffer
 	png.Encode(&buf, out)
 	return buf.Bytes()
+}
+
+// modelWalks: whether a field model (flmodel/*.narc) has a walking
+// animation. Some townsfolk have only STAND and TALK: set to walk, the game
+// finds no WALK and they lie on the ground and turn.
+func modelWalks(r *ROM, path string) bool {
+	id, ok := r.ByName[path]
+	if !ok {
+		return true
+	}
+	for _, n := range narcNames(r.File(id)) {
+		if n == "WALK.nsbca" {
+			return true
+		}
+	}
+	return false
+}
+
+// charWalks: modelWalks for a character number (true when unknown).
+func charWalks(r *ROM, char int) bool {
+	tab, err := charTable(r)
+	if err != nil || char < 0 || char >= len(tab) {
+		return true
+	}
+	return modelWalks(r, r.Names[tab[char]])
 }

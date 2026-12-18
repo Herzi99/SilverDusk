@@ -35,6 +35,8 @@ type propSpec struct {
 	// town's floor around a house
 	FlatGround bool
 	GroundY    float64
+	// DropProps: leave out the barrels, jugs and sacks around a house (propclean.go)
+	DropProps bool
 }
 
 // flatAt: a flat, upward triangle lying at height y (the floor of a town)
@@ -114,6 +116,20 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 			}
 			picked = append(picked, pickedTri{t: t, w: w})
 		}
+		if p.DropProps {
+			ws, texs := make([][3]Vec, len(picked)), make([]string, len(picked))
+			for i, pt := range picked {
+				ws[i], texs[i] = pt.w, pt.t.mat.texName
+			}
+			drop := smallProps(ws, texs)
+			kept := picked[:0]
+			for i, pt := range picked {
+				if !drop[i] {
+					kept = append(kept, pt)
+				}
+			}
+			picked = kept
+		}
 		if p.Close {
 			picked = closeHouse(picked, p.Sel)
 		}
@@ -170,7 +186,10 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		}
 		if p.Block > 0 {
 			b := p.Block
-			q := []Vec{{p.At.X - b, p.At.Y, p.At.Z - b}, {p.At.X + b, p.At.Y, p.At.Z - b}, {p.At.X + b, p.At.Y, p.At.Z + b}, {p.At.X - b, p.At.Y, p.At.Z + b}}
+			// counter-clockwise seen from above: each wall's triangles face
+			// outward (AddWall: to the right of a to b). Clockwise, they faced
+			// inward, and one walked into a fountain and could not get out.
+			q := []Vec{{p.At.X - b, p.At.Y, p.At.Z - b}, {p.At.X - b, p.At.Y, p.At.Z + b}, {p.At.X + b, p.At.Y, p.At.Z + b}, {p.At.X + b, p.At.Y, p.At.Z - b}}
 			for k := range q {
 				c.AddWall(q[k], q[(k+1)%4], 1.5)
 			}
