@@ -897,7 +897,8 @@ cv.addEventListener('wheel',e=>{
 function cellInfo(p){ const c=city(); if(c.dd) return ''; const i=Math.floor(p.x)-c.x0, j=Math.floor(p.z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return ''; const g=GROUND.find(g=>g.c===c.boden[j][i]); const l=LEVELS.find(l=>l.c===c.hoehe[j][i]); return `   ·  ${g?g.n:'?'}  ·  Höhe ${l?l.n:'?'}`; }
 
 window.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  // typing in a field (a figure's words, a name) is no shortcut
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if(mode==='stadt'&&noCity()) return;
@@ -985,7 +986,9 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(o.typ==='brunnen'){ const base=cell(o.x,o.z); let bad=false; for(let a=0;a<8;a++){ const q=cell(o.x+Math.cos(a)*o.r*0.9,o.z+Math.sin(a)*o.r*0.9); if(!q||q.g==='m'||q.g==='s'||q.g==='k'||q.l!==base.l) bad=true; } if(bad) add('warn','Brunnen steht nicht auf ebenem Boden',o.x,o.z,{kind:'obj',i}); return; }
     const k=K(o); if(!k) return;
     const a=(o.rot||0)*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
-    const pts=[]; for(let u=-0.4;u<=0.41;u+=0.2) for(let v=-0.4;v<=0.41;v+=0.2){ const dx=u*k.w-k.ox, dz=v*k.d-k.oz; pts.push([o.x+dx*cs+dz*sn, o.z-dx*sn+dz*cs]); }
+    // a tree stands on its trunk: its crown may reach over a wall, an edge or the next tree
+    const pts=[]; if(isTree(o.typ)){ for(let u=-1;u<=1;u++) for(let v=-1;v<=1;v++) pts.push([o.x+u*TRUNK,o.z+v*TRUNK]); }
+    else for(let u=-0.4;u<=0.41;u+=0.2) for(let v=-0.4;v<=0.41;v+=0.2){ const dx=u*k.w-k.ox, dz=v*k.d-k.oz; pts.push([o.x+dx*cs+dz*sn, o.z-dx*sn+dz*cs]); }
     const water=o.typ==='hafen';
     const levels=new Set(); let wet=0, wall=0, out=0;
     for(const [x,z] of pts){ const q=cell(x,z); if(!q){out++; continue;} if(q.g==='s'||q.g==='k') wet++; else if(q.g==='m') wall++; else levels.add(q.l); }
@@ -997,7 +1000,8 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     // overlaps (centre distance against half sizes)
     c.objekte.forEach((p,j)=>{ if(j<=i||p.typ==='brunnen') return; const q=K(p); if(!q) return;
       const big=['palme','fackel'].includes(o.typ)||['palme','fackel'].includes(p.typ); if(big) return;
-      const d=Math.hypot(o.x-p.x,o.z-p.z), lim=(Math.min(k.w,k.d)+Math.min(q.w,q.d))*0.35;
+      const half=(t,kk)=>isTree(t)?TRUNK:Math.min(kk.w,kk.d)*0.35;
+      const d=Math.hypot(o.x-p.x,o.z-p.z), lim=half(o.typ,k)+half(p.typ,q);
       if(d<lim) add('warn',`${k.name} und ${q.name} überlappen`,(o.x+p.x)/2,(o.z+p.z)/2,{kind:'obj',i}); });
   });
   // lines
@@ -1010,7 +1014,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
     if(wet&&l.typ==='weg') add('warn','Weg führt übers Wasser – dort wird er ausgelassen (Brücke mit dem Boden-Pinsel malen)',q[0][0],q[0][1],{kind:'line',i});
     if(l.typ==='mauer'){
       for(const m of c.marken){ if(lineDist(l,m.x,m.z)<1.2) add('err',`Mauer versperrt ${m.typ==='ausgang'?'Ausgang':'Eingang'} ${m.id}`,m.x,m.z,{kind:'line',i}); }
-      for(const o of c.objekte){ const k=K(o); if(o.typ==='brunnen'||!k||o.typ==='palme'||o.typ==='fackel') continue; if(lineDist(l,o.x,o.z)<Math.min(k.w,k.d)*0.3) add('warn',`Mauer läuft durch ${k.name}`,o.x,o.z,{kind:'line',i}); }
+      for(const o of c.objekte){ const k=K(o); if(o.typ==='brunnen'||!k||o.typ==='palme'||o.typ==='fackel') continue; if(lineDist(l,o.x,o.z)<(isTree(o.typ)?TRUNK+0.3:Math.min(k.w,k.d)*0.3)) add('warn',`Mauer läuft durch ${k.name}`,o.x,o.z,{kind:'line',i}); }
     }
   });
   // marks
@@ -2348,6 +2352,9 @@ function missions(){ if(!P.missionen) P.missionen=[]; return P.missionen; }
 // games stay right when the project changes); free: 0x1000–0x13ff, 0x1c00–0x1d7e (0x1d7f: ship used, 0x1d80–0x1df7: party leader, 0x1df8–0x1dff: house doors).
 // map slots of the towns stay fixed once given (saved games keep their town)
 const FEST_HINT='Gebäude aus den Orten von Dark Dawn sind nur von vorn gebaut (die Kamera schaut immer von Süden). Sie zeigen deshalb immer nach Süden und lassen sich nicht drehen.';
+// trees: only the trunk counts for overlaps and walls (TRUNK: its half width, in units)
+const TREES=new Set(['palme','tanne','tanne_schnee','laubbaum','baum_kahl','baum_kahl_schnee']), TRUNK=0.35;
+function isTree(typ){ return TREES.has(typ); }
 function isFest(typ){ const k=KAT[typ]; return !!(k&&k.fest); }
 function straightenFest(){ (P.staedte||[]).forEach(c=>(c.objekte||[]).forEach(o=>{ if(isFest(o.typ)&&o.rot) o.rot=0; })); }
 function ensurePlaetze(){ const used=new Set(); P.staedte.forEach(c=>{ if(c.platz>=1&&c.platz<=TOWN_SLOTS&&!used.has(c.platz)) used.add(c.platz); else delete c.platz; });
@@ -2574,7 +2581,7 @@ function pickFoe(s){
   document.getElementById('foeClose').onclick=()=>dlg.classList.add('hide');
 }
 function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); groundDirty=true; draw(); updateBudget(); }
-window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
+window.addEventListener('keydown',e=>{ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return; if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function gameDataReady(d){ ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
