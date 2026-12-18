@@ -1341,6 +1341,7 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 	}
 	// every place that can be entered (to keep arrivals out of their boxes)
 	others := worldPlacePositions(r)
+	boxes := gameBoxes(r)
 	for _, o := range pr.Welt.Neu {
 		if o.X != nil && o.Z != nil && !o.Geloescht {
 			others = append(others, [2]float64{*o.X, *o.Z})
@@ -1370,15 +1371,26 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 			model = "harappa"
 		}
 		pl := &WorldPlace{Name: model, Share: true, X: x, Y: y, Z: z, RotY: o.Rot}
+		// the trigger box: the game's own for this model, turned with it,
+		// and a unit more each way (never less than 3), so the place is
+		// entered where Matthew reaches its edge, from every side, also
+		// from a shore next to it
+		pl.Box, pl.BoxZ = 3, 3
+		if b, ok := boxes[model]; ok {
+			bx, bz := turnedBox(b, o.Rot)
+			pl.Box, pl.BoxZ = math.Max(bx+placeMargin, 3), math.Max(bz+placeMargin, 3)
+		}
 		if o.Ziel != nil && (o.Ziel.Typ == "stadt" || o.Ziel.Typ == "gebiet") && o.Ziel.Gebiet > 0 {
 			pl.Area, pl.Ent = o.Ziel.Gebiet, o.Ziel.Eingang
 		} else {
 			return fmt.Errorf("Weltkarte: %s führt nirgendwohin", name)
 		}
 		// arrival: the first side with walkable land, outside the place's
-		// trigger box (half size 3), or Matthew walks straight back in
+		// trigger box, or Matthew walks straight back in
 		found := false
-		for _, d := range [][2]float64{{0, 5}, {0, -5}, {5, 0}, {-5, 0}, {3.5, 3.5}, {-3.5, 3.5}, {3.5, -3.5}, {-3.5, -3.5}, {0, 6.5}, {0, -6.5}} {
+		ox, oz := pl.Box+2, pl.BoxZ+2
+		dx, dz := pl.Box+0.5, pl.BoxZ+0.5
+		for _, d := range [][2]float64{{0, oz}, {0, -oz}, {ox, 0}, {-ox, 0}, {dx, dz}, {-dx, dz}, {dx, -dz}, {-dx, -dz}, {0, oz + 1.5}, {0, -oz - 1.5}} {
 			ax, az := x+d[0], z+d[1]
 			free := true
 			for _, q := range others {
@@ -1395,9 +1407,83 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 			return fmt.Errorf("Weltkarte: neben %s ist kein Platz zum Ankommen (Land, nicht zu nah an einem anderen Ort)", name)
 		}
 		places = append(places, pl)
-		logf("  %s: Ort %d (Modell %s) führt in Gebiet %d, Eingang %d", name, firstNewPlace+k, model, pl.Area, pl.Ent)
+		logf("  %s: Ort %d (Modell %s) führt in Gebiet %d, Eingang %d; betreten wird er %.1f × %.1f um seine Mitte", name, firstNewPlace+k, model, pl.Area, pl.Ent, 2*pl.Box, 2*pl.BoxZ)
 	}
 	return addWorldPlaces(r, places)
+}
+
+// placeMargin: how much further out than the game's own box a new place
+// is entered (in map units, each way).
+const placeMargin = 1.0
+
+// placeBox: the trigger box of one of the game's own places: half sizes
+// along x and z, as the model stands there (turned by rot degrees).
+type placeBox struct{ X, Z, Rot float64 }
+
+// gameBoxes: for each world map model the game uses for a place, the
+// largest of the trigger boxes the game gives it (each row of the entrance
+// table behind overlay 3 is a box around the place's middle, in x and z,
+// not turned). Only the game's own places (instances below 80).
+func gameBoxes(r *ROM) map[string]placeBox {
+	out := map[string]placeBox{}
+	ov, err := lz40Decode(r.File(r.OvlFid[3]))
+	if err != nil || len(ov) < 0x38e8 {
+		return out
+	}
+	tab := int(le.Uint32(ov[0x38e4:])) - int(ML.FieldBase)
+	size := map[int][2]float64{}
+	for q := tab; q >= 0 && q+20 <= len(ov); q += 20 {
+		z := int(int16(le.Uint16(ov[q:])))
+		if z == -1 {
+			break
+		}
+		bx, bz := fx32(ov, q+8), fx32(ov, q+12)
+		if bx <= 0 || bz <= 0 {
+			continue
+		}
+		s := size[z]
+		size[z] = [2]float64{math.Max(s[0], bx), math.Max(s[1], bz)}
+	}
+	raw := r.File(r.ByName["mapdata/wldmap/worldmap.narc"])
+	names, files := narcNames(raw), narcFiles(raw)
+	for i, n := range names {
+		if n != "worldInst.bin" {
+			continue
+		}
+		inst, err := lz40Decode(files[i])
+		if err != nil {
+			return out
+		}
+		p := 9
+		nEnt := int(le.Uint32(inst[5:]))
+		for e := 0; e < nEnt && p+12 <= len(inst); e++ {
+			cnt := int(le.Uint32(inst[p+4:]))
+			nl := int(le.Uint32(inst[p+8:]))
+			name := string(inst[p+12 : p+12+nl])
+			p += 12 + nl
+			for k := 0; k < cnt && p+64 <= len(inst); k++ {
+				idx := int(int32(le.Uint32(inst[p:])))
+				if s, ok := size[idx+40]; ok && idx >= 0 && idx < 80 {
+					rot := float64(le.Uint32(inst[p+36:])&0xffff) / 65536 * 360
+					if b, had := out[name]; !had || s[0]*s[1] > b.X*b.Z {
+						out[name] = placeBox{s[0], s[1], rot}
+					}
+				}
+				p += 64
+			}
+			p += 4 + 5
+		}
+	}
+	return out
+}
+
+// turnedBox: a game box for its model turned to rot degrees: the box that
+// holds the game's box turned by the difference (the check is never
+// turned).
+func turnedBox(b placeBox, rot float64) (float64, float64) {
+	a := (rot - b.Rot) * math.Pi / 180
+	c, s := math.Abs(math.Cos(a)), math.Abs(math.Sin(a))
+	return c*b.X + s*b.Z, s*b.X + c*b.Z
 }
 
 // worldPlacePositions: x, z of every world map instance.
