@@ -548,8 +548,9 @@ type personInfo struct {
 	Alter  string   `json:"alter,omitempty"`  // kind, jung, mittel, alt (from the model name)
 	Geschl string   `json:"geschl,omitempty"` // m, w
 	Haar   string   `json:"haar,omitempty"`   // hair colour class from the picture
-	// Steht: the model has no walking animation (WALK), so the person can
-	// only stand; walking around it would lie on the ground and turn
+	// Steht: the model has no walking animation (WALK), and no model with
+	// the same skeleton has one to lend (walklend.go): the person can only
+	// stand; walking, it would lie on the ground and turn
 	Steht bool `json:"steht,omitempty"`
 }
 
@@ -810,7 +811,7 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		seen[b] = true
 		pi := personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), Pal: -1}
 		pi.Alter, pi.Geschl = personTags(b)
-		pi.Steht = !modelWalks(r, path)
+		pi.Steht = !modelWalks(r, path) && walkDonor(r, path) == ""
 		pi.Haar = hairClass(png)
 		if ch >= 8 {
 			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {
@@ -1114,11 +1115,13 @@ func modelWalks(r *ROM, path string) bool {
 	return false
 }
 
-// charWalks: modelWalks for a character number (true when unknown).
+// charWalks: whether a character can walk: its model has WALK, or gets
+// the WALK of a model with the same skeleton now (lendWalk; true when
+// unknown).
 func charWalks(r *ROM, char int) bool {
 	tab, err := charTable(r)
 	if err != nil || char < 0 || char >= len(tab) {
 		return true
 	}
-	return modelWalks(r, r.Names[tab[char]])
+	return lendWalk(r, r.Names[tab[char]])
 }

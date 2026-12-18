@@ -540,7 +540,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			f := people[k]
 			row := make([]byte, 24)
 			le.PutUint32(row[0:], uint32(f.Char))
-			walks := charWalks(r, f.Char) // without WALK, a person only stands
+			walks := charWalks(r, f.Char) // walks, or gets the WALK of a look-alike (walklend.go)
 			switch {
 			case !walks:
 			case len(f.Weg) > 0:
