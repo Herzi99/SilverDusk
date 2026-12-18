@@ -208,7 +208,8 @@ walls hold.
   After the end the area code of overlays 48 and 58–92 reads it as clear (flagwrap.go wraps every
   flag-getter call whose argument is 0xb0a, ARM and Thumb). Belinsk and the world map keep it
   (the risen tower stays). Tested EU and US: Kaocho light, repaired, people in the streets.
-- People after the end (moddata/nachende_texte.json, map folder → character → text): a talk row
+- People after the end (moddata/nachende_texte.json, map folder → character → text; a folder
+  that several areas share, as tink, is named "folder@area"): a talk row
   with flag 0x4711 goes in front of each plain talk row (action 1) of that person; keys with "!"
   also go in front of scripted rows; keys with "+" add a talk row for a person who has none
   (Kaocho's throne room). The project field

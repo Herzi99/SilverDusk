@@ -216,5 +216,347 @@
   "+114": "Ihr seid es, Adepten. Wir ließen euch einst in das Labyrinth werfen, und doch habt ihr die Welt aus der Finsternis geführt. Kaocho steht in eurer Schuld. Unser Palast steht euch jederzeit offen.",
   "+124": "Ich habe Lady Jass nie getraut, das sage ich ganz offen. Nun ist sie fort, und Seine Majestät hört wieder auf seine eigenen Berater.",
   "+169": "Ich soll den Frieden mit König Paithos zu Papier bringen. Endlich ein Schriftstück, das ich gern schreibe!"
+ },
+ "brdr_town": {
+  "550": "Das Grenztor steht wieder offen! Die ersten Händler sind schon durch, und die Stadt blüht auf wie früher.",
+  "551": "Seit die Grenze offen ist, sehe ich wieder lachende Gesichter auf dem Markt. Ihr habt keine Ahnung, wie sehr wir das vermisst haben.",
+  "556": "Grrr! Mein Paps sagt, mein animalischer Teil ist immer noch zu stark. Aber er hat selbst geknurrt, als die Sonne wiederkam!",
+  "557": "Als es wieder hell wurde, haben ALLE Erwachsenen geknurrt vor Freude. Ich hab's genau gehört!",
+  "558": "Die finsteren Gestalten, die hier jemanden gesucht haben, sind verschwunden. Ihr wisst nicht zufällig, wohin?",
+  "559": "Die Piraten waren wohl doch gar nicht so übel. Einer von ihnen soll sogar geholfen haben, die Welt zu retten!",
+  "562": "Ihr könnt nach Kalay reisen, wann immer ihr wollt. Das Tor ist offen, und wer weiß, vielleicht bleibt es diesmal so."
+ },
+ "brdr_ph_1": {
+  "8": "Die Soldaten aus Kalay haben uns nicht angegriffen. Sie haben uns Säcke voll Getreide gebracht, als die Finsternis vorbei war.",
+  "11": "Die Königin von Kalay soll in der Finsternis ganz kleinlaut geworden sein. Vielleicht hat das allen gutgetan.",
+  "12": "Die alten Zeiten mit offenen Grenzen sind zurück! In unserem Gasthaus wird jetzt nicht mehr geträumt, sondern gefeiert.",
+  "552": "Mein Sohn ist durch das Tor heimgekommen, dünn, aber gesund! Jetzt koche ich jeden Tag für zwei.",
+  "553": "Sein Zimmer war bereit, und jetzt schläft er wieder darin. Ich habe die ganze Nacht an seinem Bett gesessen.",
+  "554": "Erst die Knechtschaft, dann die geschlossene Grenze, dann die Finsternis. Und trotzdem stehen wir noch. Grenzstadt ist zäh.",
+  "565": "Der Krieg ist vorbei, und das Tor ist offen. Ich habe so lange darauf gehofft, dass ich es noch gar nicht fassen kann."
+ },
+ "brfn_cas_1f1": {
+  "533": "Der maskierte Krieger ist fort. Das Schloss steht jetzt allen offen, die König Volechek die letzte Ehre erweisen wollen. Tretet ein.",
+  "537": "Ich habe euch damals gesagt, wo ihr das kleine Mädchen findet. Sie besucht uns jetzt jede Woche und bringt den Wachen Blumen mit.",
+  "538": "Euer Freund, der Pirat? Richtet ihm aus, dass in Belinsk nie wieder jemand gekocht wird. Das hat der Rat als Erstes beschlossen.",
+  "540": "Ich hielt König Volechek für aufbrausend. Dabei hat er die ganze Last allein getragen. Das werde ich mir nie verzeihen.",
+  "541": "Oberhalb der Treppe liegen noch immer die Gemächer des Königs. Niemand bringt es übers Herz, sie auszuräumen.",
+  "542": "Endlich wieder Tag und Nacht, wie es sich gehört! Ich habe zum ersten Mal seit Wochen eine ganze Nacht durchgeschlafen."
+ },
+ "brfn_cas_2f1": {
+  "533": "Ein Turm, der eine Katastrophe auslöst, klinge blöd, habe ich gesagt. Ihr dürft mich ruhig daran erinnern. Ich habe es verdient.",
+  "535": "Die dicken Eisenstäbe haben wir abgebaut. Nach allem, was der Pirat für uns getan hat, gehört er in kein Gefängnis.",
+  "536": "Vollmondfeste gibt es keine mehr, heißt es. Aber Sonnenlicht ist doch auch ein guter Grund zum Feiern, oder?",
+  "539": "Früher habe ich den König ständig gesucht. Jetzt weiß ich, wo er ist: Er wacht vom Turm von Sol über uns."
+ },
+ "brfn_ph_1": {
+  "510": "Die Zivilisation unserer Vorfahren ist zurück, und mit ihr das Licht. Ich fühle mich hundert Jahre jünger!",
+  "513": "In dem Turm liegen bestimmt Schätze! Aber seit er Turm von Sol heißt, traut sich keiner mehr hinein.",
+  "516": "Ich habe die ganze Finsternis lang um ein Wunder gebetet. Dass am Ende ihr gekommen seid, ist mir sogar lieber.",
+  "526": "Vor dreißig Jahren war ich ein Wildtier, und jetzt habe ich die Sonne über Belinsk aufgehen sehen. Was für ein Leben!"
+ },
+ "brfn_ph_3": {
+  "515": "Der Turm war doch keine Waffe des Feindes. Ich bin froh, dass ich mit meiner Sorge falsch lag.",
+  "527": "Seit die Finsternis vorbei ist, sind sogar die Menschlichen unter uns ruhig geworden. Ein bisschen vermisse ich das Geheul.",
+  "812": "König Volechek hat sein Leben für uns gegeben. Ich bringe jeden Morgen Blumen zum Turm von Sol."
+ },
+ "cmpa_camp": {
+  "560": "Wir mussten keine Häuser mehr verbrennen. Die Sonne hält die Monster fern und uns warm. Die Alte hatte trotzdem recht, wie immer.",
+  "561": "Die Alte erzählt den Kindern jetzt jeden Abend die Traditionen von Ankohl. Damit das Wissen weitergegeben wird, solange sie noch bei uns ist.",
+  "749": "Ein armes Land sind wir immer noch. Aber eines, über dem wieder die Sonne scheint. Das ist mehr wert als Gold.",
+  "750": "Die Schiffe fahren wieder hinaus und kommen mit vollen Netzen zurück. Keiner im Dorf muss mehr hungern.",
+  "751": "Die Finsternis ist vorbei, und ein paar Häuser stehen noch. Den Rest bauen wir wieder auf, Balken für Balken.",
+  "752": "Salzwasser konserviert eben doch nicht alles. Aber unser Dorf hat er gut gehütet, und das tun wir jetzt auch.",
+  "753": "Wie alt die Alte ist, weiß immer noch keiner. Aber sie hat jetzt schon die zweite Rettung der Welt erlebt!",
+  "754": "Bald ziehen wir aus den Zelten zurück ins Dorf. Die ersten Dächer sind schon fertig!",
+  "755": "Die Alte wusste, dass etwas Schlimmes kommt, und sie wusste auch, dass es vorbeigeht. Ich frage sie jetzt immer zuerst um Rat.",
+  "756": "Die Flammen sind erloschen und die Finsternis auch. Unter freiem Himmel zu schlafen ist gar nicht so schlimm, wenn die Sonne morgens weckt."
+ },
+ "cmpa_camp_ph2": {
+  "757": "Wir sind Piraten, und unser Waffenlager ist voll! Aber seit Frieden ist, verkaufen wir mehr Angelhaken als Säbel.",
+  "758": "Ich poliere die Waffen immer noch jeden Tag. Papa sagt, ein Pirat muss vorbereitet sein, auch wenn die Welt gerettet ist.",
+  "759": "Mein Sohn will sein kleines Geschäft mit ins neue Dorf nehmen. Er spricht schon von einem richtigen Laden mit Tür!",
+  "760": "Jetzt haben die Leute wieder Geld, weil die Fischer wieder fahren. Der Laden hatte wohl doch recht, offen zu bleiben."
+ },
+ "crma_vlg_1": {
+  "8": "Diesmal haben uns die Nachbarn sofort geglaubt, als wir sagten, die Finsternis sei vorbei. Sie konnten die Sonne ja selbst sehen.",
+  "9": "Mit der Natur im Einklang leben heißt auch, das Licht zu lieben. Die Bäume strecken sich wieder der Sonne entgegen, und ich mich auch.",
+  "10": "Sollen sie uns ruhig Bauerntölpel nennen! Unser kleines Paradies ist durch die Finsternis gekommen, ohne ein einziges Blatt zu verlieren.",
+  "12": "Der Wichtelbaum ist in der Sonne noch ein Stück gewachsen. Bald muss man ihn Riesenbaum nennen!",
+  "13": "Der Hünenbaum hat uns in der Finsternis vor Wind und Kälte geschützt. Jetzt hängt das ganze Dorf Bänder an seine Äste, als Dank.",
+  "15": "Statuen von euch sind in Arbeit! Ich bin zwar kein geschickter Steinmetz, aber ich übe jeden Tag."
+ },
+ "crma_tibi": {
+  "8": "Hört ihr das, Fluch? Und du, Finsternis? Wir sind immer noch da! DU HAST UNS KEINE ANGST GEMACHT!",
+  "9": "Den Wald kann man wieder ohne Weiteres betreten. Und im Sonnenlicht sieht man endlich auch, wohin man tritt."
+ },
+ "crma_jin": {
+  "9": "Die Traumblätter schmecken immer noch eklig. Aber seit die Finsternis vorbei ist, braucht sie kaum noch jemand. Alle schlafen wieder gut.",
+  "10": "Mein Bruder ist wieder gesund, und wir spielen beim großen Baum, jeden Tag in der Sonne. Mama sagt, ich soll euch danken!",
+  "12": "Seit die Sonne zurück ist, schlafe ich ganz ohne Medizin. Die beste Arznei ist wohl doch ein heller Tag.",
+  "13": "Je älter man wird, desto schwerer schläft man. Aber nach dieser Finsternis schlafe ich wie ein junger Hirsch."
+ },
+ "crma_yane": {
+  "8": "Dreißig Jahre ist es her, dass das Dorf beinahe gestorben wäre. Und wieder haben Kinder dieser Krieger die Welt geheilt. Unglaublich.",
+  "9": "Die Leute nennen uns verflucht, weil wir uns manchmal in Bäume verwandeln. Dafür haben unsere Blätter die Finsternis prächtig überstanden!"
+ },
+ "crma_frst_ph": {
+  "8": "Der Wald wächst wieder! Ich glaube, er hat in der Finsternis genauso den Atem angehalten wie wir."
+ },
+ "crma_frst_3": {
+  "8": "Die Stimmen im Wald sind verstummt, und die Arbeit macht wieder Spaß. Es war wohl doch nur der Wind. Hoffe ich."
+ },
+ "trya_vlg": {
+  "480": "Hier oben ist die Luft immer noch dünn, aber die Sonne wärmt wieder. Unsere Schafe und Ziegen grasen den ganzen Tag draußen.",
+  "481": "Erst der Krieg, dann die Finsternis. Und trotzdem leben wir hier oben noch. Wir Nomaden sind zäh, und jetzt endlich auch glücklich.",
+  "482": "Nowell ist frei! Wir haben drei Tage lang gefeiert, und ihre Tasche hat einen Ehrenplatz im Dorf bekommen.",
+  "483": "Ich hatte Angst vor den Leuten aus Belinsk. Aber nach allem, was geschehen ist, haben wir mehr gemeinsam, als ich dachte.",
+  "484": "Belinsk liegt immer noch auf dem Wasser, aber jetzt glänzt es golden in der Sonne. Ein Anblick, den man nie vergisst.",
+  "485": "Uneinnehmbar, habe ich gesagt. Und dann habt ihr es doch geschafft, hineinzukommen und Nowell zu retten. Ich nehme alles zurück.",
+  "493": "Puuuh... Der Weg hierher ist immer noch anstrengend. Aber in der Sonne ist er wenigstens schön."
+ },
+ "trya_ph_1": {
+  "127": "Ich spüre die Kraft in euch immer noch, aber jetzt ist sie ruhig, wie ein Fluss nach dem Sturm. Ihr habt eure Aufgabe erfüllt.",
+  "488": "Die Tasche ist wieder bei uns, und Nowell auch. Meine Frau lacht wieder. Habt Dank, ihr Krieger.",
+  "489": "Nowell hat ihre Tasche wieder und trägt sie überallhin. Ich bin so froh, dass alles gut ausgegangen ist.",
+  "491": "Ich konnte Nowell nicht helfen, aber ihr konntet es. Jetzt ruhe ich mich aus, und zwar mit gutem Gewissen.",
+  "492": "Die Festung von Belinsk war uneinnehmbar, dachte ich. Gegen euch half sie wohl nichts."
+ },
+ "harn_vlg": {
+  "647": "Ihr seid wieder da! Bei diesem ruhigen Meer ist es auch kein Kunststück mehr, unsere kleine Insel zu erreichen.",
+  "648": "Mitten am Tag ist es auf dem Festland wieder hell! Kein Schneesturm, keine Dunkelheit. Endlich ergibt alles wieder Sinn.",
+  "649": "Die Fischer aus dem Westen sind zurückgekehrt, alle! Wir haben drei Tage lang gefeiert.",
+  "650": "Luna und Sol gehen wieder getrennte Wege, und es ist warm. Mehr wollte ich doch gar nicht wissen.",
+  "651": "In der alten Legende verbirgt Sol beschämt ihr Gesicht. Jetzt hat die Geschichte ein neues Ende, und ihr kommt darin vor.",
+  "653": "Wir spielen immer noch in der Höhle im Nordwesten. Aber jetzt nur noch tagsüber, weil die Sonne so schön ist!",
+  "654": "Das Tuch ist von Sol genommen! Auf der ganzen Insel ist wieder Tag, wenn Tag sein soll.",
+  "655": "Ich bin dem Unglück damals knapp entkommen. Bald fahre ich zurück aufs Festland und sehe nach, was aus meinem Zuhause geworden ist.",
+  "656": "Geschichtsbücher gibt es immer noch keine. Aber was ihr erlebt habt, schreibe ich auf. Dann gibt es wenigstens eins.",
+  "657": "Die Flüchtlinge, die bei uns waren, sind heimgekehrt. Manche haben versprochen, uns jedes Jahr zu besuchen.",
+  "658": "D-d-die Schatten... sind weg. Ganz weg. Ich traue mich wieder, mich umzudrehen.",
+  "659": "Ich habe mich vor ihnen gefürchtet, weil sie aussahen wie Monster aus dem Schatten. Jetzt sind sie meine Freunde. Wie dumm ich war.",
+  "660": "Wir helfen immer, wenn jemand in Not ist. Aber dass am Ende ihr der ganzen Welt geholfen habt, übertrifft alles!",
+  "661": "Endlich Sonne! Mein Seetang trocknet in einem halben Tag. Wollt ihr eine Kostprobe?"
+ },
+ "harn_ph": {
+  "133": "Meine Mutter ist immer noch ganz aus dem Häuschen, dass ich zurück bin. Sie lässt mich kaum aus den Augen.",
+  "652": "Vom Festland hören wir jetzt jeden Tag Neuigkeiten. Und alle handeln von euch!",
+  "663": "Ich war ein Narr, als ich glaubte, uns könne nichts geschehen. Aber am Ende ist alles gut gegangen. Ich werde nie wieder so leichtsinnig sein.",
+  "665": "Der alte Geschichtenerzähler nebenan erzählt jetzt nur noch eine Geschichte: eure. Er wird nicht müde dabei.",
+  "666": "Der Horror hat ein Ende! Gestern habe ich zum ersten Mal wieder gelacht, einfach so.",
+  "667": "Die Schiffe vom Festland bringen wieder Waren. Unsere Vorräte sind voller als vor der Finsternis."
+ },
+ "urgo_town": {
+  "8": "Der Hafen ist voller als je zuvor. Seit die Meere wieder sicher sind, will jeder in See stechen.",
+  "9": "Die besten Segler der Welt kommen aus unserer Stadt, mit einer kleinen Ausnahme. Und jetzt gehört auch noch Eoleo zu den Rettern der Welt!",
+  "10": "Der legendäre Seefahrer von damals sieht immer noch nicht älter aus. Und jetzt haben die Kinder seiner Freunde ihre eigene Legende.",
+  "11": "Der Käpt'n hat sein Schiff wieder einmal geschrottet und wieder einmal geflickt. Ich glaube, die beiden sind unzertrennlich.",
+  "12": "Mein Vater fährt wieder hinaus, und abends gibt es Krabben. Die Welt ist wieder in Ordnung.",
+  "13": "Die Seeleute tragen immer noch ihre Scheren. Aber jetzt sagen sie, es sei für die Krabbe, die sie zum Fest kochen wollen.",
+  "14": "Die Schiffsbauer haben so viele Aufträge wie nie. Nach der Finsternis will jeder ein Schiff, um die Welt zu sehen.",
+  "15": "Keine Kriegsschiffe mehr am Horizont, nur Händler und Fischer. Ich hoffe, das bleibt jetzt so.",
+  "580": "Die Schiffsbauer haben ein Schild an die Tür gehängt: Wir bauen nur noch Schiffe für Abenteurer, die die Welt retten. Ihr steht ganz oben auf der Liste.",
+  "584": "Unsere Schiffsbauer arbeiten wieder an einem großen Schiff, und die ganze Stadt ist auf den Beinen. Diesmal ist es ein Schiff für Reisende, nicht für Krieger."
+ },
+ "urgo_dock_2": {
+  "8": "Der Käpt'n schläft immer noch den halben Tag auf seinem Schiff. Aber jetzt lächelt er dabei, weil sein Sohn heil zurück ist.",
+  "12": "Mein Schiff hat mich nie im Stich gelassen, und mein Sohn auch nicht. Danke, dass ihr ihn zurückgebracht habt.",
+  "13": "Ich wusste, dass ihr helft. Und ich wusste, dass der Käpt'n seinen Kahn nicht aufgibt. Beides hat sich bewahrheitet.",
+  "14": "Vielleicht ist der Käpt'n wirklich ein paar Mal zu oft ins Meer gefallen. Aber auf diesem alten Kahn ist sein Sohn nach Hause gekommen. Ich verstehe ihn jetzt."
+ },
+ "wdmn_vlg": {
+  "301": "Mein Papa sagt, auf dem Berg ist es wieder ruhig. Keine Wirbel mehr, die irgendwas verschlucken. Er pfeift wieder bei der Arbeit!",
+  "302": "Die Brücke steht wieder, stärker als je zuvor! RAAA-BUMMS, und fertig. Wir Holzfäller lassen uns von nichts unterkriegen.",
+  "303": "Wir haben die Brücke repariert! Mit unseren mächtigen Äxten, versteht sich. Eure winzigen Werkzeuge hätten das nie geschafft.",
+  "306": "Die Stromschnellen sind immer noch gefährlich. Aber bei Sonnenlicht sieht man wenigstens, wo man nicht hineinfallen sollte.",
+  "308": "Ihr habt noch ganz andere Berge bezwungen als diesen. Den kleinen Abstieg hier schafft ihr im Schlaf.",
+  "309": "Kalay hat in der Finsternis genauso gezittert wie wir. Vielleicht wird man dort jetzt etwas bescheidener.",
+  "314": "Die Gondeln werden gerade ausgebessert. Nach so einer Zeit wollen alle wieder zueinander, über jede Schlucht hinweg."
+ },
+ "wdmn_vlg_ph_1": {
+  "8": "Ich habe den Aufstieg der Goldenen Sonne überlebt und jetzt auch die Grabfinsternis. Langsam glaube ich, mich haut nichts mehr um.",
+  "9": "Die Ruinen im Südosten glänzen wieder golden in der Sonne. Ich habe keine Angst mehr, verschluckt zu werden."
+ },
+ "saha_town": {
+  "8": "Herzlich willkommen! Ihr sucht immer noch etwas? Dann kommt ihr jedenfalls an einem sonnigen Tag.",
+  "9": "Das Dorf unter den großen Bäumen hat auch die Finsternis überstanden. Vielleicht ist es gar nicht verflucht, sondern einfach zäh.",
+  "11": "Das Baumdorf ist in der Sonne wirklich märchenhaft. Aber wir sind trotzdem schöner, das sage ich euch!",
+  "14": "Fremde Krieger haben den Fluch gebrochen, und jetzt auch die Finsternis. Ich ahne, um welche Krieger es sich handelt.",
+  "17": "Der auf dem Berg schläft immer noch den ganzen Tag. Bei so viel Sonne würde ich mich auch einfach hinlegen."
+ },
+ "saha_ph": {
+  "9": "Die heiligen Bäume sind gesund und bleiben, wo sie sind. Niemand gewinnt mehr Kriege um sie, und das ist gut so.",
+  "11": "Ich will immer noch in das Baumdorf! Jetzt, wo alles wieder hell ist, lässt Mama mich vielleicht endlich gehen.",
+  "12": "Angst und Trauer sind verschwunden, vom Dorf und von der ganzen Welt. Ich bin so froh, das noch zu erleben."
+ },
+ "et_ent": {
+  "267": "Alle nennen mich immer noch Äffchen. Aber jetzt klettere ich auf die höchsten Bäume, um nach euch Ausschau zu halten!",
+  "268": "Wenn ich groß bin, bestehe ich die Prüfungen auch, und dann rette ich die Welt, wie ihr! Nehmt ihr mich dann mit?",
+  "270": "Viele Länder hatten ein Auge auf die Ruinen geworfen. Nach der Finsternis reden alle lieber über Frieden als über Ruinen.",
+  "281": "Ihr seid nicht mehr nur die Kinder der Helden. Ihr seid jetzt selbst Helden. Unser Trainingsgelände ist stolz auf euch!",
+  "285": "Ein eingespieltes Team wart ihr schon damals bei der Prüfung. Jetzt erzählt man sich überall von euch.",
+  "288": "Den Passierschein braucht ihr wohl nicht mehr. Wer die Welt gerettet hat, wird überall hereingelassen.",
+  "296": "Die Erwachsenen sagen, das Trainingsgelände macht jedes Mal mehr Spaß. Jetzt wollen alle die Prüfungen nachspielen, die ihr bestanden habt!",
+  "297": "Bald gibt es neue Bücher über die Helden: über euch! Ich werde sie alle lesen."
+ },
+ "tepe_ent": {
+  "500": "Den Kampf gegen die Natur kann man nicht gewinnen. Aber seit die Sonne zurück ist, steht es wenigstens unentschieden.",
+  "501": "Ihr wollt wieder nach Belinsk? Der Weg ist immer noch schroff, aber das Eis taut endlich. Gute Reise!",
+  "503": "Die extreme Kälte ist vorbei! Selbst die mit dem dicksten Fell ziehen ihre Mäntel aus."
+ },
+ "trea_isl_ent": {
+  "679": "Abenteurer wie ihr werden bei alten Ruinen immer hibbelig. Aber nach eurer Reise sind diese Ruinen hier wohl ein Spaziergang."
+ },
+ "tink": {
+  "8": "Die Alten sagen, Sol habe noch nie so lange gefehlt wie während der Grabfinsternis. Dass ausgerechnet Kinder aus unserem Dorf das Licht zurückgebracht haben, wird man sich hier noch in hundert Jahren erzählen.",
+  "9": "Eure Eltern stehen jeden Abend oben an der Straße und schauen nach Norden. Jetzt, wo ihr zurück seid, schauen sie wenigstens lächelnd.",
+  "10": "Am Trainingsgelände spielen die Kinder jetzt nicht mehr die Abenteuer eurer Eltern nach, sondern eure! Jeder will der Junge mit dem Schwert sein.",
+  "11": "Ihr wart bis ans andere Ende der Welt, habe ich gehört. Und ich dachte immer, Kalay sei weit weg!",
+  "294": "Weißt du was? Am Trainingsgelände gibt es jetzt eine neue Station: die Reise von Isaacs Sohn. Die ist fast beliebter als die alte!"
+ },
+ "tink_shop": {
+  "274": "Seit überall wieder gehandelt wird, bekommt der Laden Waren aus Gegenden, von denen ich noch nie gehört habe. Ihr habt da wohl einiges in Bewegung gebracht.",
+  "275": "Ihr seid heil zurück! Dann hat das mit den Heilkräutern ja geholfen. Ich sag's doch immer.",
+  "278": "Der Krieger von neulich ist wieder hier. Er sagt, im Norden habe die Sonne monatelang gefehlt, und ein paar junge Adepten hätten das wieder in Ordnung gebracht. Ich frage mich, wen er wohl meint.",
+  "283": "Diesmal hat die ganze Welt gesehen, was Adepten Gutes tun können. Vielleicht ändert das endlich, wie die Leute über uns denken.",
+  "286": "Dreißig Jahre haben wir auf ein gutes Zeichen gewartet. Dass es von unseren eigenen Kindern kommt, hätte ich nie zu hoffen gewagt.",
+  "289": "Feuer, Wasser, Erde und Wind. Am Ende hat es euch alle gebraucht, um Sol zurückzuholen. Genau so steht es in den alten Lehren.",
+  "293": "Sogar die Leute am Fuße des Berges reden jetzt freundlich über Psynergie. Eine Finsternis lang Angst, und plötzlich sind wir die Retter."
+ },
+ "tink_room_1f1": {
+  "8": "Unsere Heimat ist einst untergegangen, damit die Welt weiterleben konnte. Diesmal hätte die Welt beinahe aufgehört, und unsere Kinder haben sie gerettet. Das gleicht vieles aus.",
+  "9": "Dein Vater war ein Frauenschwarm, und du bist auf dem besten Weg dahin. Die Mädchen im Dorf reden von nichts anderem mehr."
+ },
+ "tink_ph": {
+  "8": "Den Auftrag eurer Väter habt ihr mehr als erfüllt. Jetzt müssen sie sich anstrengen, euren Erwartungen gerecht zu werden!",
+  "9": "Im Goma-Hochland ist es ruhiger geworden, seit die Finsternis vorbei ist. Die Männer bauen schon an neuen Wegen.",
+  "10": "Man erzählt sich, im Lager an der Schlucht habe man ein Fest für euch gefeiert. Ganz ohne euch, aber mit sehr viel Gesang.",
+  "11": "In Kalay soll ein Fest zu euren Ehren geplant sein. So eine Geschichte will dort jeder aus erster Hand hören.",
+  "12": "Am Wachtor von Kalay lassen sie wieder jeden durch. Nach so einer Finsternis hat jeder genug von verschlossenen Toren.",
+  "13": "Ich war endlich an diesem schönen Ort im Hochland. Mit Sonne darüber ist er noch schöner als in jeder Geschichte.",
+  "15": "Grün hinter den Ohren, habe ich gesagt? Ich nehme alles zurück. Ihr seid die erfahrensten Krieger, die je durch diese Tür gekommen sind.",
+  "16": "Die geheime Route nach Kalay braucht ihr wohl nicht mehr. Wer Sol zurückholt, findet jeden Weg.",
+  "295": "Ihr kommt so heil zurück, dass wir Heiler gar nichts zu tun haben. So sehen wir es am liebsten!"
+ },
+ "tink@438": {
+  "8": "Seit die Finsternis vorbei ist, steigen jeden Morgen Pilger zum Berg hinauf. Sie wollen sehen, woher die Kinder kommen, die Sol zurückgebracht haben.",
+  "9": "Oben am Ende der Straße brennt jetzt jeden Abend Licht. Eure Eltern warten nicht mehr, sie feiern."
+ },
+ "tink_shop@439": {
+  "9": "Dreißig Jahre haben wir auf ein gutes Zeichen gewartet. Dass es von unseren eigenen Kindern kommt, hätte ich nie zu hoffen gewagt.",
+  "10": "Diesmal hat die ganze Welt gesehen, was Adepten Gutes tun können. Vielleicht ändert das endlich, wie die Leute über uns denken.",
+  "11": "Sogar unten am Berg grüßen uns die Leute jetzt freundlich. Eine Finsternis lang Angst, und plötzlich sind wir Adepten die Retter.",
+  "13": "Erst hob sich das Land, dann verschwand die Sonne. Nach all dem genieße ich jeden ganz gewöhnlichen Sonnenaufgang.",
+  "14": "Passt trotzdem auf, wohin ihr tretet! Auch eine gerettete Welt hat ihre Felsspalten.",
+  "15": "Der Krieger von neulich ist wieder hier. Er sagt, im Norden habe die Sonne monatelang gefehlt, und ein paar junge Adepten hätten das in Ordnung gebracht. Ich frage mich, wen er wohl meint."
+ },
+ "tink_room_1f1@440": {
+  "8": "Unsere Heimat ist einst untergegangen, damit die Welt weiterleben konnte. Diesmal haben unsere Kinder die Welt gerettet, und keiner musste seine Heimat dafür aufgeben.",
+  "9": "Dein Vater war ein Frauenschwarm, und du bist auf dem besten Weg dahin. Die Mädchen im Dorf reden von nichts anderem mehr."
+ },
+ "tink_ph@442": {
+  "11": "Der alte Lord von Kalay soll seinen Sohn gefragt haben, ob man euch nicht ein Denkmal bauen könnte. Kalay liebt große Gesten.",
+  "12": "Am Wachtor von Kalay lassen sie wieder jeden durch. Nach so einer Finsternis hat jeder genug von verschlossenen Toren.",
+  "14": "Die Holzfäller verstärken gerade ihre Brücke. Bei so vielen Reisenden, die euren Weg nachgehen wollen, muss sie einiges aushalten.",
+  "15": "Grün hinter den Ohren, habe ich gesagt? Ich nehme alles zurück. Ihr seid die erfahrensten Krieger, die je durch diese Tür gekommen sind."
+ },
+ "tnfn_town_1": {
+  "721": "Mast- und Schotbruch, was für ein Wetter! Seit Helios wieder frei am Himmel steht, segeln unsere Schiffe wieder bis weit in den Norden.",
+  "722": "Euer Schiff hat die ganze Welt umrundet und ist immer noch heil. Die Lemurianer wären stolz auf euch.",
+  "723": "Wir haben für die Besatzung des gesunkenen Schiffes Laternen aufs Meer gesetzt. Jetzt, wo es wieder hell ist, sollen sie den Weg nach Hause finden.",
+  "724": "Unsere Schiffbauer sind wieder guter Dinge. Nach der Finsternis wollen alle Welt sehen, und alle brauchen ein Schiff dafür."
+ },
+ "tnfn_town_2": {
+  "700": "Helios ist zurück, und es wird endlich wieder warm. Ich habe meinen dicken Mantel schon verschenkt.",
+  "701": "Helios und Selene haben sich wieder getrennt, und jeder geht seiner Wege. Die Leute tuscheln jetzt nur noch über euch.",
+  "704": "Hier im Osten haben wir das Schlimmste nicht abbekommen. Aber wer im Westen Verwandte hat, kann jetzt endlich wieder ruhig schlafen.",
+  "705": "Kaiser Paithos hat die Wege nach Westen wieder freigegeben. Ich will als Erstes meine Schwester besuchen.",
+  "706": "Der große Wall war nie so voll wie jetzt. Alle wollen nach Westen und sehen, ob dort wirklich wieder die Sonne scheint.",
+  "707": "Die Schatten sind verschwunden, einfach so. Und wieder hat es keiner bemerkt außer mir. Aber diesmal ist es mir recht.",
+  "710": "Gegen Selene konnte ich nichts ausrichten, aber ihr schon. Ich habe gelernt, dass man Hilfe annehmen muss.",
+  "711": "Die Gefahr über dem Land ist gebannt. Ich habe mich so lange aufgeregt, dass ich jetzt gar nicht weiß, wohin mit meiner Ruhe.",
+  "712": "Das Licht ist wieder warm. Kaiser Paithos hat ein Fest für ganz Tonfon ausgerufen, und keiner muss dafür in den Krieg ziehen.",
+  "745": "Helios und Selene haben ihren Streit beigelegt. Wenn sogar die beiden das können, schaffen wir Menschen es auch."
+ },
+ "tnfn_town_3": {
+  "725": "Willkommen zurück! Der Kaiser hat befohlen, euch jederzeit hereinzulassen. Nicht dass wir euch je aufhalten würden.",
+  "726": "Sir Matthew und seine Freunde! Kaiser Paithos freut sich über jeden eurer Besuche.",
+  "736": "Der Gong ist stumm geblieben, die ganze Finsternis lang. Ich glaube, das war das Beste, was er tun konnte.",
+  "738": "Kaiser Paithos hat erlaubt, den Gong einmal zur Feier zu schlagen. Ein einziges Mal! Ich übe schon seit Tagen."
+ },
+ "tnfn_ph_1": {
+  "702": "Die Länder im Westen sehen Helios wieder. Ich habe so lange gefragt, was dort geschieht, jetzt weiß ich es: Die Leute feiern.",
+  "703": "Der alte Kaiser liebte den Krieg. Kaiser Paithos hat in der Finsternis bewiesen, dass er den Frieden liebt. Das Volk wird es ihm nie vergessen.",
+  "717": "Keine toten Fische mehr am Strand! Das Meer im Norden hat sich erholt, und die Fänge sind besser als je zuvor.",
+  "718": "Das Meer ist wieder warm. Frischer Thunfisch, frischer Kabeljau, und dazu Sonne. Was will man mehr?",
+  "719": "Fisch, Fisch, Fisch! Aber seit die Schiffe wieder fahren, gibt es auch Reis aus Kaocho. Ein Fest für den Gaumen!"
+ },
+ "tnfn_ph_2": {
+  "708": "Aus Belinsk kommen wieder Waren, heißt es. Die Revolution ist vorbei, und die Finsternis auch. Bessere Zeiten stehen uns bevor.",
+  "715": "Den großen Wall müsst ihr euch unbedingt bei Sonnenschein ansehen. In der Finsternis war er nur ein dunkler Schatten.",
+  "716": "Ich frage mich noch immer, wer den großen Wall gebaut hat. Aber ich frage mich auch, wie ihr die Sonne zurückgeholt habt."
+ },
+ "tnfn_ph_3": {
+  "709": "Das Sonnenlicht ist wieder golden statt grau. Ich habe den ganzen Tag am Fenster gesessen und einfach nur hinausgeschaut.",
+  "713": "Ein bunt zusammengewürfelter Haufen aus allen Teilen der Welt hat die Welt gerettet. Genau so muss es wohl sein.",
+  "714": "Ihr wirkt immer noch wie eine große Familie. Nach allem, was ihr zusammen erlebt habt, seid ihr das wohl auch."
+ },
+ "tnfn_cas_1f1": {
+  "727": "Ich habe mir eine große Scheibe Mut von euch abgeschnitten. Nächstes Mal gehe ich selbst in die Schatten.",
+  "728": "Monster in der Dunkelheit? Jetzt, wo es keine Dunkelheit mehr gibt, traue ich mich endlich nachzuschauen. Natürlich ist nichts mehr da.",
+  "729": "Die Felder bekommen wieder Licht. Eine Hungersnot bleibt Tonfon erspart.",
+  "730": "Das Wetter ist wieder, wie es sein soll. Ich habe ja gleich gesagt, dass da etwas faul war!",
+  "731": "Die Gänse sind zurück am See. Sie hatten wohl genauso genug von der Dunkelheit wie wir.",
+  "732": "Es gab keinen Krieg, keinen Sturm, nur die Ruhe danach. Ich habe noch nie so gern Unrecht gehabt."
+ },
+ "tnfn_cas_2f1": {
+  "136": "Ihr seid es! Die Finsternis ist vorbei, und Tonfon ist im Frieden. Mein Vorgänger hat Schätze für den Krieg gehortet. Ich hoffe, ihr habt mit ihnen Besseres angefangen.",
+  "733": "Kaiser Paithos betet jeden Morgen für seinen Bruder. Seit Helios zurück ist, lächelt er dabei wieder.",
+  "734": "Die Kinder sind also wohlauf und reisen wieder umher? Wunderbar! Richtet ihnen herzliche Grüße vom ganzen Hof aus."
+ },
+ "ymti_vlg_1": {
+  "670": "Prinzessin Himi hat ihre Mutter verlassen, um die Welt zu retten, und ist zurückgekommen. Ich glaube, ich verstehe sie jetzt.",
+  "672": "Der Diener der Königin hatte recht: Die ganze Welt war bedroht. Und unsere Prinzessin war dabei, als man sie gerettet hat!",
+  "673": "Am Ende hat die Finsternis auch unsere Insel erreicht. Aber nur ein paar Tage lang, dann kam Sol zurück. Ich weiß jetzt, wem wir das verdanken.",
+  "676": "Himi ist mit euch gegangen, und ihr habt sie heil zurückgebracht. Danke.",
+  "677": "Prinzessin Himi ist kaum älter als ich und hat schon die Welt gesehen. Ich will auch einmal fort, wenn ich groß bin.",
+  "679": "Euer Schiff liegt immer noch so stolz im Hafen. Darf ich jetzt, wo alles vorbei ist, endlich eine Runde mitfahren?",
+  "680": "Die Kräfte der Prinzessin haben geholfen, die Sonne zurückzuholen! Und dieser Sommer wird endlich wieder warm.",
+  "681": "Ich wollte Abenteuer erleben und habe hier Wache geschoben. Aber wenn ich ehrlich bin: Euer Abenteuer hätte ich nicht überlebt."
+ },
+ "ymti_ph_1": {
+  "674": "Ihr habt uns Prinzessin Himi nicht genommen, ihr habt sie uns wiedergebracht. Verzeiht, dass ich so ängstlich war.",
+  "675": "Das seltsame Fieber der Prinzessin war wohl ein Ruf. Sie ist ihm gefolgt, und jetzt ist sie gesünder als je zuvor.",
+  "682": "Prinzessin Himi und ich haben gestern wieder Blumen gepflückt, wie früher. Die friedlichen Zeiten sind zurück.",
+  "683": "Die Königin hat Himi am Hafen erwartet, Tag für Tag. Als das Schiff kam, hat sie geweint wie niemand sonst.",
+  "695": "Kaiser Paithos hat der Welt in der Finsternis Frieden bewahrt. Mit so einem Nachbarn lebt es sich gut.",
+  "696": "Die Wirbelstürme im Meer sind ruhiger geworden, seit Sol zurück ist. Ihr seid ihnen ja wohl oft genug begegnet.",
+  "697": "Die Schiffe vom Festland liefern wieder! Ich hätte nie gedacht, dass ich mich über ein volles Lager so freuen kann."
+ },
+ "ymti_rp_1": {
+  "685": "Die Königin muss sich nicht mehr erholen. Seit die Prinzessin zurück ist, ist sie die Erste, die morgens aufsteht.",
+  "686": "Himi, du warst wirklich nie krank! Du warst nur auserwählt. Das ist etwas ganz anderes.",
+  "687": "Es war kein Fluch, es war eine Bestimmung. Ich habe das Gerede damals nicht geglaubt, aber jetzt sehe ich es selbst.",
+  "688": "Die Prinzessin hat versprochen, dass die Dinge wieder werden wie früher. Und sie hat ihr Versprechen gehalten.",
+  "689": "Die Ahnen haben die Prinzessin beschützt, auf jedem Schritt eurer Reise. Ich habe für euch alle gebetet.",
+  "690": "Ihr seid wirklich die Kinder jener Krieger von damals. Jetzt glaube ich es, und ich erzähle es allen."
+ },
+ "ymti_rp_2": {
+  "134": "Ich fürchtete, Himi sei geboren, um uns verlassen zu müssen. Nun ist sie zurück. Ihr habt meiner Familie mehr gegeben, als ich je zurückgeben kann.",
+  "135": "Meine Tochter ist wieder bei mir, und das Licht auch. Mehr habe ich mir in all den Gebeten nicht gewünscht.",
+  "693": "Die Königin war stark, die ganze Zeit über. Jetzt darf sie endlich wieder lachen.",
+  "694": "Die Königin ist nicht mehr erschöpft. Seit Himi zurück ist, schläft sie jede Nacht tief und fest."
+ },
+ "ymti_rp_3": {
+  "134": "Ich fürchtete, Himi sei geboren, um uns verlassen zu müssen. Nun ist sie zurück. Ihr habt meiner Familie mehr gegeben, als ich je zurückgeben kann.",
+  "135": "Meine Tochter ist wieder bei mir, und das Licht auch. Mehr habe ich mir in all den Gebeten nicht gewünscht.",
+  "691": "Die Königin ist nicht mehr allein. Prinzessin Himi sitzt jeden Abend bei ihr und erzählt von euren Reisen.",
+  "692": "Ich hatte die Hoffnung schon einmal aufgegeben, und die Prinzessin ist erwacht. Diesmal habe ich sie nicht aufgegeben, und ihr seid alle zurückgekommen.",
+  "693": "Ich muss die Prinzessin vor niemandem mehr beschützen. Ihr habt das schon erledigt.",
+  "694": "Die Königin betet jetzt nur noch zum Dank. Das dauert kürzer und macht sie viel glücklicher."
+ },
+ "ymti_ruin_ent": {
+  "698": "Die Dame, die hier ruht, konnte Felsen mit ihrem Willen bewegen. Ich glaube, sie wäre stolz auf die Prinzessin gewesen.",
+  "699": "Seit Sol zurück ist, bringen die Leute wieder Blumen an das Grab und den Schrein. Bitte verhaltet euch würdevoll."
  }
 }

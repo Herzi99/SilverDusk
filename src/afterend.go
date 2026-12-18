@@ -317,6 +317,24 @@ func (r *ROM) applyPnrExit(x pnrExit) error {
 	return r.setOverlay(ovl, ov)
 }
 
+// areaOfTalkKey: the area of a key of the after-end texts, a map folder
+// (its first area) or "folder@area" for one of several areas with the same
+// folder (as tink: the village before and after a part of the story).
+func (r *ROM) areaOfTalkKey(key string) (int, error) {
+	name, num, ok := strings.Cut(key, "@")
+	if !ok {
+		return r.areaOfFolder(key)
+	}
+	a, err := strconv.Atoi(num)
+	if err != nil {
+		return 0, fmt.Errorf("Karte %s: Gebiet %q", name, num)
+	}
+	if f, err := r.ddAreaFolder(a); err != nil || f != name {
+		return 0, fmt.Errorf("Gebiet %d ist nicht die Karte %s", a, name)
+	}
+	return a, nil
+}
+
 func (r *ROM) areaOfFolder(folder string) (int, error) {
 	for a := 0; a < 470; a++ {
 		if f, err := r.ddAreaFolder(a); err == nil && f == folder {
@@ -560,7 +578,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 	sort.Strings(folders)
 	total := 0
 	for _, folder := range folders {
-		area, err := r.areaOfFolder(folder)
+		area, err := r.areaOfTalkKey(folder)
 		if err != nil {
 			return err
 		}

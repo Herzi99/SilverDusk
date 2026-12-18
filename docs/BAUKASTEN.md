@@ -88,3 +88,12 @@ Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) 
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
 Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende
 bleibt alles wie im Original. Im Baukasten: Häkchen im Dialog „Spiel bauen“ (Beta).
+
+Die Bewohner reagieren nach dem Ende mit eigenen Sätzen (`src/moddata/nachende_texte.json`:
+Karte → Figur → Text). In jeder Stadt, jedem Haus und jedem Schloss, das man nach dem Ende betreten
+kann, hat jeder Bewohner mit eigenem Gespräch einen neuen Satz. Ausnahmen: Händler, Wirte und Figuren
+mit eigenem Skript (der neue Satz würde ihren Laden oder ihre Szene verdecken) und Orte, die nach dem
+Ende nicht mehr betreten werden (Belinsk führt ins Epilog-Belinsk, dessen Bewohner im Original schon
+auf das Ende reagieren). Gibt es eine Karte mehrmals (`tink`: das Dorf früh und später im Spiel),
+nennt `karte@gebiet` das eine Gebiet, etwa `tink@438`. Im Projekt ändert `nachEndeTexte` einzelne
+Sätze (leer: die Figur sagt wieder ihren eigenen Text).
