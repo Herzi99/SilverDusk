@@ -1108,6 +1108,11 @@ function renderLeft(){
   }
   if(tool==='place'){
     h('Katalog');
+    // turning what is placed next, above the long catalogue so it is seen
+    if(!isFest(objType)&&objType!=='brunnen'){
+      const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T('Drehung')}</label><input type="range" min="0" max="345" step="15" value="${placeRot}" style="flex:1"><span>${placeRot}°</span>`;
+      const rg=r.querySelector('input'); rg.oninput=()=>{ placeRot=+rg.value; r.querySelector('span').textContent=placeRot+'°'; draw(); }; L.appendChild(r);
+    } else L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(FEST_HINT))+'</p>');
     const cg=document.createElement('div'); cg.className='cat';
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
     const art=(city()&&city().art)||''; const rank=k=>(k.art||'')===art?0:k.art==='raetsel'?(art?1:3):(!k.art?2:3);

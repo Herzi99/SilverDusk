@@ -27,7 +27,7 @@ type kBuild struct {
 	ax, az         float64  // anchor (0,0: centre of the rectangle)
 	texs           []string // only these textures (empty: all but ground)
 	close          bool     // a house: close its walls (houseclose.go, off)
-	turn           bool     // may be turned: only pieces that look alike from all sides
+	turn           bool     // may be turned: pieces that look right from all sides, and the stand and the tent
 	ground         []string // more floor textures of the source to leave out
 	flatGround     bool     // leave out flat triangles at the ground height (bauset.go)
 	art            string   // fits a kind of area: "hoehle", "ruine" ("" towns)
@@ -45,8 +45,8 @@ var kB = map[string]kBuild{
 	"kuppel2": {name: "Kuppelhaus 2", src: "hrpr_town_2a", x0: -8.5, z0: -0.5, x1: 0.5, z1: 8.5, gy: -1, block: 0.7},
 	"kuppel3": {name: "Kuppelhaus 3", src: "hrpr_town_2a", x0: 1.5, z0: 3.5, x1: 10.5, z1: 12.5, gy: -1, block: 0.7},
 	"halle":   {name: "Große Halle (Palasttor)", src: "hrpr_town_2a", x0: -7.5, z0: -21.5, x1: 7.5, z1: -11.5, gy: -1, block: 0.7},
-	"stand":   {name: "Marktstand", src: "hrpr_town_1a", x0: -7, z0: -5.2, x1: -2.8, z1: -2.4, gy: 1, block: 0.6},
-	"zelt":    {name: "Zelt", src: "hrpr_town_1a", x0: 20.5, z0: -2, x1: 25.5, z1: 3, gy: 0, block: 0.5},
+	"stand":   {name: "Marktstand", src: "hrpr_town_1a", x0: -7, z0: -5.2, x1: -2.8, z1: -2.4, gy: 1, block: 0.6, turn: true},
+	"zelt":    {name: "Zelt", src: "hrpr_town_1a", x0: 20.5, z0: -2, x1: 25.5, z1: 3, gy: 0, block: 0.5, turn: true},
 	"palme": {name: "Palme", src: "cmpa_1", x0: -17.8, z0: -14.8, x1: -14.2, z1: -10.8, gy: 0, block: 0.15, ax: -16.5, az: -13,
 		texs: []string{"yashi_16c", "yasi_leaf_16c", "miki_16c"}, turn: true},
 	// trees (side views checked): firs, a leafy tree, bare trees
