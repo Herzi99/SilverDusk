@@ -75,7 +75,7 @@ func smallProps(ws [][3]Vec, texs []string) []bool {
 
 // keepsProps: pieces that keep their small things (the market stand's goods,
 // the tent); houses and halls leave them out.
-func keepsProps(id string) bool { return id == "stand" || id == "zelt" }
+func keepsProps(id string) bool { return id == "stand" || id == "zelt" || isDeko(id) }
 
 // isHouse: a building (with a door, or a dome or hall of Harapa), whose
 // loose surroundings go too (looseParts); furniture and trees stay whole.
