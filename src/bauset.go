@@ -61,6 +61,11 @@ func bausetTownName(fam string) string {
 
 var bausetHouses []bausetHouse
 
+// bausetLoose: textures of the loose things around the set houses in their
+// towns (barrels, jugs, small wares, flower beds, the brook's edge, bushes):
+// they stood in the house's box and came along with it (Saha, Harun).
+var bausetLoose = []string{"taru", "tubo", "komono", "komono1", "kadan", "flowar", "ha01", "bg1", "brook_edge"}
+
 func init() {
 	raw, err := modData.ReadFile("moddata/bauset.json")
 	if err != nil {
@@ -80,7 +85,7 @@ func init() {
 		kB[id] = kBuild{
 			name: fmt.Sprintf("%s: Haus %d", town, nr[town]),
 			src:  h.Src, x0: h.X0, z0: h.Z0, x1: h.X1, z1: h.Z1, gy: h.GY, block: 0.8,
-			ground: h.Ground, flatGround: true,
+			ground: append(append([]string(nil), h.Ground...), bausetLoose...), flatGround: true,
 		}
 		d := h.Door
 		kDoors[id] = []kDoor{{d.EX, d.EZ, d.Dir, d.PX, d.PZ, d.In, d.InEnt, d.Back, d.BackEnt}}
