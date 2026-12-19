@@ -88,6 +88,9 @@ type PlanLine struct {
 	Belag  string       `json:"belag"` // path: ground char (p, e, g, h, .)
 	Breite float64      `json:"breite"`
 	Hoehe  float64      `json:"hoehe,omitempty"` // wall height (0: 2.5)
+	// Stil: a wall's masonry, one of a town of the game (mauerstil.go;
+	// "": Harapa's sandstone)
+	Stil string `json:"stil,omitempty"`
 	Punkte [][2]float64 `json:"punkte"`
 }
 
@@ -936,6 +939,10 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			if w <= 0 {
 				w = 1
 			}
+			tLWall, tLTop := tLWall, tLTop
+			if st, ok := wallStyleByID(ln.Stil); ok {
+				tLWall, tLTop = styleTex(&spec, st)
+			}
 			q = densify(q, 3)
 			h := ln.Hoehe
 			if h <= 0 {
@@ -989,7 +996,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 	// drop path triangles over water
 	keep := spec.Extra[:nExtra]
 	for _, e := range spec.Extra[nExtra:] {
-		if e.Tex != tLWall && e.Tex != tLTop && wet(e.V) {
+		if e.Tex != tLWall && e.Tex != tLTop && e.Tex <= tLTop && wet(e.V) {
 			continue
 		}
 		keep = append(keep, e)

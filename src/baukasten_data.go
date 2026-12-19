@@ -527,15 +527,16 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		code = "US"
 	}
 	return json.Marshal(map[string]any{
-		"region":   code,
-		"katalog":  map[string]any{"items": items, "texsize": ts},
-		"orte":     placeTable(),
-		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
-		"leute":    people,
-		"paletten": pals.list,
-		"gegner":   foes,
-		"ddOrte":   ddp,
-		"bg":       "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
+		"region":     code,
+		"katalog":    map[string]any{"items": items, "texsize": ts},
+		"orte":       placeTable(),
+		"mauerstile": wallStyleList(),
+		"welt":       map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
+		"leute":      people,
+		"paletten":   pals.list,
+		"gegner":     foes,
+		"ddOrte":     ddp,
+		"bg":         "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }
 
