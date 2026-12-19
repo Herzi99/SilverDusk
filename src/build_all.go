@@ -273,7 +273,8 @@ type WorldPlace struct {
 	X, Y, Z  float64 // used when Inst is nil
 	RotY     float64
 	ScaleX   float64 // stretch along the model's x (0: 1)
-	Box      float64 // half size of the trigger box (0: 3)
+	Box      float64 // half size of the trigger box along x (0: 3)
+	BoxZ     float64 // the same along z (0: as Box)
 	Area     int     // where it leads (3 with Ent = own zone: locked)
 	Ent      int
 	ArrDX    float64 // arrival offset from the model
@@ -436,15 +437,18 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 			continue
 		}
 		zone := pl.idx + 40
-		box := pl.Box
+		box, boxZ := pl.Box, pl.BoxZ
 		if box == 0 {
 			box = 3
+		}
+		if boxZ == 0 {
+			boxZ = box
 		}
 		e := make([]byte, 20)
 		le.PutUint16(e[0:], uint16(zone))
 		le.PutUint16(e[4:], 0xffff)
 		fxw(e[8:], box)
-		fxw(e[12:], box)
+		fxw(e[12:], boxZ)
 		area, ent := pl.Area, pl.Ent
 		if area == 0 {
 			area, ent = 3, zone

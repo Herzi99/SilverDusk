@@ -184,7 +184,9 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 		}
 		row := make([]byte, 24)
 		le.PutUint32(row[0:], uint32(f.Char))
+		walks := charWalks(r, f.Char) // walks, or gets the WALK of a look-alike (walklend.go)
 		switch {
+		case !walks:
 		case len(f.Weg) > 0:
 			pts := [][3]float64{{f.X, pt.hcell(f.X, f.Z), f.Z}}
 			for _, q := range f.Weg {
