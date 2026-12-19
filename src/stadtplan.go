@@ -12,6 +12,7 @@ import (
 	"image/color"
 	"math"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -1367,7 +1368,18 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 		found := false
 		ox, oz := pl.Box+2, pl.BoxZ+2
 		dx, dz := pl.Box+0.5, pl.BoxZ+0.5
-		for _, d := range [][2]float64{{0, oz}, {0, -oz}, {ox, 0}, {-ox, 0}, {dx, dz}, {-dx, dz}, {dx, -dz}, {-dx, -dz}, {0, oz + 1.5}, {0, -oz - 1.5}} {
+		cands := [][2]float64{{0, oz}, {0, -oz}, {ox, 0}, {-ox, 0}, {dx, dz}, {-dx, dz}, {dx, -dz}, {-dx, -dz}, {0, oz + 1.5}, {0, -oz - 1.5}}
+		// on the side where the town is left (a town left to the south
+		// lets Matthew out south of the place): nearest sides first
+		if ux, uz, ok := pr.exitSide(k); ok {
+			sort.SliceStable(cands, func(i, j int) bool {
+				ai := cands[i][0]*ux + cands[i][1]*uz
+				aj := cands[j][0]*ux + cands[j][1]*uz
+				li, lj := math.Hypot(cands[i][0], cands[i][1]), math.Hypot(cands[j][0], cands[j][1])
+				return ai/li > aj/lj+1e-9
+			})
+		}
+		for _, d := range cands {
 			ax, az := x+d[0], z+d[1]
 			free := true
 			for _, q := range others {
@@ -1385,8 +1397,46 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 		}
 		places = append(places, pl)
 		logf("  %s: Ort %d (Modell %s) führt in Gebiet %d, Eingang %d; betreten wird er %.1f × %.1f um seine Mitte", name, firstNewPlace+k, model, pl.Area, pl.Ent, 2*pl.Box, 2*pl.BoxZ)
+		logf("  %s: Ankunft %.1f / %.1f neben dem Ort", name, pl.ArrDX, pl.ArrDZ)
 	}
 	return addWorldPlaces(r, places)
+}
+
+// exitSide: the direction (unit, x/z) in which the towns leading to new
+// world place k are left onto the world map: from the town's middle to its
+// world exits (exits without a place of their own go to the place leading
+// into their town).
+func (pr *Projekt) exitSide(k int) (float64, float64, bool) {
+	o := pr.Welt.Neu[k]
+	sx, sz := 0.0, 0.0
+	for _, c := range pr.Staedte {
+		mx, mz := float64(c.X0)+float64(c.W)/2, float64(c.Z0)+float64(c.H)/2
+		for _, m := range c.Marken {
+			if m.Typ != "ausgang" || m.Ziel == nil || m.Ziel.Typ != "welt" {
+				continue
+			}
+			mine := false
+			var key string
+			if len(m.Ziel.Ort) > 0 && json.Unmarshal(m.Ziel.Ort, &key) == nil && strings.HasPrefix(key, "neu") {
+				n, err := strconv.Atoi(key[3:])
+				mine = err == nil && n == k
+			} else if len(m.Ziel.Ort) == 0 {
+				mine = o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == c.Name
+			}
+			if !mine {
+				continue
+			}
+			dx, dz := m.X-mx, m.Z-mz
+			if l := math.Hypot(dx, dz); l > 1e-6 {
+				sx, sz = sx+dx/l, sz+dz/l
+			}
+		}
+	}
+	l := math.Hypot(sx, sz)
+	if l < 1e-6 {
+		return 0, 0, false
+	}
+	return sx / l, sz / l, true
 }
 
 // placeMargin: how much further out than the game's own box a new place
