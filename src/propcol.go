@@ -34,7 +34,7 @@ func hullPieces(ws [][3]Vec, y float64, doors [][2]Vec) [][]Vec {
 			}
 		}
 	}
-	h := hullXZ(pts)
+	h := simplifyHull(hullXZ(pts))
 	if len(h) < 3 || polyArea2(h) < 0.05 {
 		return nil
 	}
@@ -157,4 +157,35 @@ func polyArea2(p [][2]float64) float64 {
 		s += a[0]*b[1] - b[0]*a[1]
 	}
 	return math.Abs(s) / 2
+}
+
+// simplifyHull drops corners of a convex outline that bend it little or
+// lie close to the next one (the grown outline is round at its corners):
+// every corner costs floor triangles in the collision file. A dropped
+// corner takes at most about a tenth of a cell off the outline, well within
+// the half body it was grown by.
+func simplifyHull(h [][2]float64) [][2]float64 {
+	for changed := true; changed && len(h) > 4; {
+		changed = false
+		for k := 0; k < len(h) && len(h) > 4; k++ {
+			n := len(h)
+			a, b, c := h[(k+n-1)%n], h[k], h[(k+1)%n]
+			ux, uz := b[0]-a[0], b[1]-a[1]
+			vx, vz := c[0]-b[0], c[1]-b[1]
+			lu, lv := math.Hypot(ux, uz), math.Hypot(vx, vz)
+			if lu < 1e-9 || lv < 1e-9 {
+				h = append(h[:k], h[k+1:]...)
+				changed = true
+				continue
+			}
+			turn := math.Abs(math.Atan2(ux*vz-uz*vx, ux*vx+uz*vz))
+			// how far the straight edge a-c passes inside b
+			dist := math.Abs((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0])) / math.Hypot(c[0]-a[0], c[1]-a[1])
+			if turn < 0.2 || dist < 0.06 || (math.Min(lu, lv) < 0.3 && dist < 0.12) {
+				h = append(h[:k], h[k+1:]...)
+				changed = true
+			}
+		}
+	}
+	return h
 }

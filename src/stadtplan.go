@@ -870,34 +870,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 		}
 		return best
 	}
-	for j := 0; j < p.H; j++ {
-		for i := 0; i < p.W; i++ {
-			x, z := float64(p.X0+i), float64(p.Z0+j)
-			cx, cz := x+0.5, z+0.5
-			ct, ok := cellTexOf(t.ground(cx, cz))
-			if !ok || prio[ct] == 0 || t.isRamp(cx, cz) || t.blocked(cx, cz) {
-				continue
-			}
-			if _, _, f := t.fountain(cx, cz); f {
-				continue
-			}
-			low := false
-			for dj := -1; dj <= 1; dj++ {
-				for di := -1; di <= 1; di++ {
-					nt, ok := cellTexOf(t.ground(cx+float64(di), cz+float64(dj)))
-					if !ok || prio[nt] < prio[ct] || t.isRamp(cx+float64(di), cz+float64(dj)) {
-						low = true
-					}
-				}
-			}
-			if !low {
-				continue
-			}
-			y := t.hcell(cx, cz) + 0.02
-			A, B, C, D := Vec{x, y, z}, Vec{x + 1, y, z}, Vec{x + 1, y, z + 1}, Vec{x, y, z + 1}
-			spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: ct, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: ct, Up: true})
-		}
-	}
+	spec.Extra = append(spec.Extra, t.roundGround(cellTexOf, prio)...)
 	ground := map[string]int{"p": tPave, "e": tEarth, "g": tGround, "h": tPlank, ".": tSand}
 	// paths and squares leave out water, walls and fountains under them
 	wet := func(v [3]Vec) bool {
