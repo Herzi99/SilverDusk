@@ -41,8 +41,9 @@ type propSpec struct {
 	// body would touch it (propcol.go), the rim made a wall. Doors (source
 	// coordinates: the entrance in front, then where Matthew is when the
 	// door takes him in) keep a way in.
-	Hull  bool
-	Doors [][4]float64
+	Hull     bool
+	HullKind hullKind
+	Doors    [][4]float64
 	// Loose: a house: also the things standing loose around it go
 	// (propclean.go looseParts)
 	Loose bool
@@ -156,7 +157,7 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 				in := xf(Vec{d[2], p.Anchor.Y, d[3]})
 				doors = append(doors, [2]Vec{e, in})
 			}
-			for _, poly := range hullPieces(ws, p.At.Y, doors) {
+			for _, poly := range hullPieces(ws, p.At.Y, doors, p.HullKind) {
 				c.CutHole(poly, p.At.Y, 1)
 			}
 		}

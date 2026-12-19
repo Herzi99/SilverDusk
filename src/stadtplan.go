@@ -1105,7 +1105,7 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
 			FlatGround: b.flatGround, GroundY: b.gy, DropProps: !keepsProps(o.Typ),
-			Hull: b.block > 0, Loose: isHouse(o.Typ),
+			Hull: b.block > 0, Loose: isHouse(o.Typ), HullKind: hullKindOf(o.Typ, b),
 		}
 		for _, d := range kDoors[o.Typ] {
 			ps2.Doors = append(ps2.Doors, [4]float64{d.EX, d.EZ, d.PX, d.PZ})

@@ -425,7 +425,9 @@ func (t *tex0) importTexture(src *tex0, tex, pal string) (string, string, error)
 		p := le.Uint32(t.Tex.Data[i])
 		_, _, f2, s2 := texSize(p)
 		o := int(p&0xFFFF) << 3
-		if f2 != fmtc || s2 != size || o+size > len(t.texData) || !bytes.Equal(t.texData[o:o+size], pix) {
+		// the same settings too (above all colour 0 transparent: shared
+		// with an opaque copy, a cut-out turns black where it is clear)
+		if f2 != fmtc || s2 != size || p&^0xFFFF != param&^0xFFFF || o+size > len(t.texData) || !bytes.Equal(t.texData[o:o+size], pix) {
 			continue
 		}
 		if pi < 0 {

@@ -38,6 +38,9 @@ func (a *App) placeFountains(folder string, objs []PlanObj, ground func(x, z flo
 	if _, err := a.importObject(folder, fountainObj); err != nil {
 		return err
 	}
+	if err := a.fountainSprayAlpha(folder); err != nil {
+		return err
+	}
 	own, err := a.fountainSurface(folder)
 	if err != nil {
 		return err
@@ -211,9 +214,70 @@ func (a *App) fountainSurface(folder string) (bool, error) {
 		return false, nil
 	}
 	if b.item(model0) == nil {
+		// the map's own entry comes first (the object list's header says
+		// only that there is one; the game takes the first), the objects'
+		// after it (found by their kind's index, set after this)
 		b.add(model0, item)
+		n := len(b.Dict.Names) - 1
+		b.Dict.Names = append([]string{b.Dict.Names[n]}, b.Dict.Names[:n]...)
+		b.Dict.Data = append([][]byte{b.Dict.Data[n]}, b.Dict.Data[:n]...)
+		b.Of = append([]int{b.Of[n]}, b.Of[:n]...)
 		f.Blocks[0] = b.build()
 		a.rom.storePlain(fid, f.build(), comp)
 	}
 	return true, nil
+}
+
+// fountainSprayAlpha: the spray's crown (a white disc and a ring of
+// drops, materials lambert9 and lambert8 of ayty_fountain) is see-through,
+// as fine spray: drawn solid in a built town (a white plate with black
+// spikes over the jet).
+func (a *App) fountainSprayAlpha(folder string) error {
+	fid, d, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
+	if !ok {
+		return nil
+	}
+	f, err := parseNFile(d)
+	if err != nil {
+		return err
+	}
+	b, err := parseNBlock(f.Blocks[0], 0)
+	if err != nil {
+		return err
+	}
+	blob := b.item(fountainObj)
+	if blob == nil {
+		return nil
+	}
+	matB := int(le.Uint32(blob[8:]))
+	shpB := int(le.Uint32(blob[12:]))
+	mb, err := parseMatBlock(blob, matB)
+	if err != nil {
+		return err
+	}
+	for i, n := range mb.Names {
+		alpha := -1
+		switch n {
+		case "lambert9":
+			alpha = 6
+		case "lambert8":
+			alpha = 10
+		}
+		if alpha < 0 || len(mb.Records[i]) < 16 {
+			continue
+		}
+		rec := mb.Records[i]
+		pa := le.Uint32(rec[12:])
+		le.PutUint32(rec[12:], pa&^(31<<16)|uint32(alpha)<<16)
+	}
+	nm := mb.build()
+	if len(nm) != shpB-matB {
+		return errors.New("Brunnen: Materialblock hat eine andere Größe")
+	}
+	nb := append([]byte(nil), blob...)
+	copy(nb[matB:], nm)
+	b.replaceItem(fountainObj, nb)
+	f.Blocks[0] = b.build()
+	a.rom.storePlain(fid, f.build(), comp)
+	return nil
 }

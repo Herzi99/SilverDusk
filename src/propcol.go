@@ -12,9 +12,20 @@ import (
 	"sort"
 )
 
+// hullKind: what of a piece blocks the way.
+type hullKind int
+
 const (
-	hullLow  = 0.15 // over the ground: steps and rugs do not count
-	hullHigh = 1.3  // a body's height: roofs and tree crowns do not count
+	hullThing hullKind = iota // up to a body's height
+	hullHouse                 // with the eaves of its roof
+	hullTree                  // its crown, drawn in to its middle
+)
+
+const (
+	hullEaves = 3.2  // over the ground: a house's roof edge
+	treeShare = 0.55 // of a tree's crown that blocks
+	hullLow   = 0.15 // over the ground: steps and rugs do not count
+	hullHigh  = 1.3  // a body's height: roofs and tree crowns do not count
 	// the game keeps only the middle of a body off a hole: the outline
 	// grows by about half a body, so no arm or shoulder goes into a wall
 	bodyR = 0.4
@@ -23,15 +34,35 @@ const (
 // hullPieces: convex pieces of floor to cut out under a piece whose
 // triangles (world space) stand on ground y; doors: entrance and the point
 // where the door takes Matthew in.
-func hullPieces(ws [][3]Vec, y float64, doors [][2]Vec) [][]Vec {
+func hullPieces(ws [][3]Vec, y float64, doors [][2]Vec, kind hullKind) [][]Vec {
 	var pts [][2]float64
 	lo, hi := y+hullLow, y+hullHigh
+	switch kind {
+	case hullHouse: // the roof's eaves too: under them one looks inside
+		hi = y + hullEaves
+	case hullTree: // the crown, drawn in to its middle part
+		hi = math.Inf(1)
+	}
+	var raw [][2]float64
 	for _, w := range ws {
 		for _, p := range slabPoints(w, lo, hi) {
-			for k := 0; k < 8; k++ {
-				sn, cs := math.Sincos(float64(k) * math.Pi / 4)
-				pts = append(pts, [2]float64{p.X + bodyR*cs, p.Z + bodyR*sn})
-			}
+			raw = append(raw, [2]float64{p.X, p.Z})
+		}
+	}
+	if kind == hullTree && len(raw) > 0 {
+		cx, cz := 0.0, 0.0
+		for _, p := range raw {
+			cx, cz = cx+p[0], cz+p[1]
+		}
+		cx, cz = cx/float64(len(raw)), cz/float64(len(raw))
+		for i, p := range raw {
+			raw[i] = [2]float64{cx + (p[0]-cx)*treeShare, cz + (p[1]-cz)*treeShare}
+		}
+	}
+	for _, p := range raw {
+		for k := 0; k < 8; k++ {
+			sn, cs := math.Sincos(float64(k) * math.Pi / 4)
+			pts = append(pts, [2]float64{p[0] + bodyR*cs, p[1] + bodyR*sn})
 		}
 	}
 	h := simplifyHull(hullXZ(pts))
@@ -188,4 +219,15 @@ func simplifyHull(h [][2]float64) [][2]float64 {
 		}
 	}
 	return h
+}
+
+// hullKindOf: houses block with their eaves, trees with their crown.
+func hullKindOf(id string, b kBuild) hullKind {
+	switch {
+	case isHouse(id):
+		return hullHouse
+	case b.block > 0 && b.block < 0.3 && b.x1-b.x0 > 2 && b.z1-b.z0 > 2:
+		return hullTree
+	}
+	return hullThing
 }
