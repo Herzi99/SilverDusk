@@ -986,6 +986,9 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 		if err := a.placePuzzles(folder, pp, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
 		}
+		if err := a.placeFountains(folder, objs, floor); err != nil {
+			return fmt.Errorf("%s: %w", folder, err)
+		}
 		if len(pp.Raetsel) > 0 { // opened chests: their frame routine (buildDDBarriers)
 			r.ddBarriers = append(r.ddBarriers, ddBarrier{area: area, plan: pp, ground: floor})
 		}

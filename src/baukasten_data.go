@@ -143,6 +143,9 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 				tx[i] = t.mat.texName
 			}
 			drop := smallProps(ws, tx)
+			for i, l := range looseParts(ws, isHouse(id)) {
+				drop[i] = drop[i] || l
+			}
 			kept := tris[:0]
 			for i, t := range tris {
 				if !drop[i] {

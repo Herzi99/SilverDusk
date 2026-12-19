@@ -1110,7 +1110,7 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 				Src: "ayty_center_a", Sel: pieceSel{-1.4, 2.6, 2.4, 6.2},
 				Texs:   []string{"water_ref", "ayty_hunsui01", "ayty_wall05"},
 				Anchor: Vec{fountainX, fountainY, fountainZ}, At: Vec{o.X, hcell(o.X, o.Z), o.Z},
-				Scale: sc, Block: r * 0.85,
+				Scale: sc, Hull: true,
 			})
 			continue
 		}
@@ -1131,6 +1131,10 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
 			FlatGround: b.flatGround, GroundY: b.gy, DropProps: !keepsProps(o.Typ),
+			Hull: b.block > 0, Loose: isHouse(o.Typ),
+		}
+		for _, d := range kDoors[o.Typ] {
+			ps2.Doors = append(ps2.Doors, [4]float64{d.EX, d.EZ, d.PX, d.PZ})
 		}
 		if b.src == "hrpr_town_1a" {
 			ps2.RoofY = b.gy + 2

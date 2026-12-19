@@ -37,6 +37,15 @@ type propSpec struct {
 	GroundY    float64
 	// DropProps: leave out the barrels, jugs and sacks around a house (propclean.go)
 	DropProps bool
+	// Hull: the floor under the piece is cut out along its outline where a
+	// body would touch it (propcol.go), the rim made a wall. Doors (source
+	// coordinates: the entrance in front, then where Matthew is when the
+	// door takes him in) keep a way in.
+	Hull  bool
+	Doors [][4]float64
+	// Loose: a house: also the things standing loose around it go
+	// (propclean.go looseParts)
+	Loose bool
 }
 
 // flatAt: a flat, upward triangle lying at height y (the floor of a town)
@@ -122,6 +131,9 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 				ws[i], texs[i] = pt.w, pt.t.mat.texName
 			}
 			drop := smallProps(ws, texs)
+			for i, l := range looseParts(ws, p.Loose) {
+				drop[i] = drop[i] || l
+			}
 			kept := picked[:0]
 			for i, pt := range picked {
 				if !drop[i] {
@@ -132,6 +144,21 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		}
 		if p.Close {
 			picked = closeHouse(picked, p.Sel)
+		}
+		if p.Hull {
+			var ws [][3]Vec
+			for _, pt := range picked {
+				ws = append(ws, [3]Vec{xf(pt.w[0]), xf(pt.w[1]), xf(pt.w[2])})
+			}
+			var doors [][2]Vec
+			for _, d := range p.Doors {
+				e := xf(Vec{d[0], p.Anchor.Y, d[1]})
+				in := xf(Vec{d[2], p.Anchor.Y, d[3]})
+				doors = append(doors, [2]Vec{e, in})
+			}
+			for _, poly := range hullPieces(ws, p.At.Y, doors) {
+				c.CutHole(poly, p.At.Y, 1)
+			}
 		}
 		for _, pt := range picked {
 			t, w := pt.t, pt.w

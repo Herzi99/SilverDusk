@@ -64,7 +64,10 @@ var bausetHouses []bausetHouse
 // bausetLoose: textures of the loose things around the set houses in their
 // towns (barrels, jugs, small wares, flower beds, the brook's edge, bushes):
 // they stood in the house's box and came along with it (Saha, Harun).
-var bausetLoose = []string{"taru", "tubo", "komono", "komono1", "kadan", "flowar", "ha01", "bg1", "brook_edge"}
+var bausetLoose = []string{"taru", "tubo", "komono", "komono1", "kadan", "flowar", "ha01", "bg1", "brook_edge",
+	// firewood, fences, bushes, posts, flowers, sacks, rubble (Kaocho,
+	// Yamata, Ayuthay, Kolima, Belinsk)
+	"ccho_t_maki", "ccho_saku01", "leaf01", "leaf02", "leaf03", "hasira_02", "obj_flower", "hukuro", "brhn_opr05"}
 
 func init() {
 	raw, err := modData.ReadFile("moddata/bauset.json")

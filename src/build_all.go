@@ -1116,6 +1116,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	if err := a.placePuzzles(F, pl, pt.hcell); err != nil {
 		return err
 	}
+	if err := a.placeFountains(F, pl.Objekte, pt.hcell); err != nil {
+		return err
+	}
 	tmpl, err := lz40Decode(clean.File(clean.OvlFid[tmplOvl]))
 	if err != nil {
 		return err
