@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // buildRevision: raise it with every change that changes what is built.
@@ -116,7 +117,15 @@ func rebuildIfOld(rom string) int {
 	if err := os.WriteFile(tmp, out, 0644); err != nil {
 		return fail(err)
 	}
-	if err := os.Rename(tmp, rom); err != nil {
+	// Windows refuses while another program still has the old one open
+	// (a virus scanner, a moment after the player's launcher read it):
+	// tried a few times.
+	err = os.Rename(tmp, rom)
+	for try := 0; err != nil && try < 10; try++ {
+		time.Sleep(500 * time.Millisecond)
+		err = os.Rename(tmp, rom)
+	}
+	if err != nil {
 		os.Remove(tmp)
 		return fail(err)
 	}
