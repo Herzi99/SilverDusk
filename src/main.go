@@ -614,6 +614,11 @@ func main() {
 		wasmEntry()
 		return
 	}
+	// Silver Dawn's check of a built ROM: built again if an older builder
+	// built it (rebuild.go). Without a window.
+	if len(os.Args) > 2 && os.Args[1] == "--rebuild-if-old" {
+		os.Exit(rebuildIfOld(os.Args[2]))
+	}
 	if appLocked() && len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") {
 		fmt.Println("Silver Dusk (test version): command line tools are not available.")
 		return
