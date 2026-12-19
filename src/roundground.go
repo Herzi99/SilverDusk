@@ -14,9 +14,19 @@ package main
 import "math"
 
 const (
-	roundThr = 0.4
-	roundSub = 4
+	roundThr   = 0.35
+	roundSub   = 4
+	roundNoise = 0.14
 )
+
+func softAt(soft [][]float64, W, H int, u, v float64) float64 {
+	i0, j0 := int(math.Floor(u)), int(math.Floor(v))
+	fu, fv := u-float64(i0), v-float64(j0)
+	g := func(i, j int) float64 {
+		return soft[max(0, min(H-1, j))][max(0, min(W-1, i))]
+	}
+	return (g(i0, j0)*(1-fu)+g(i0+1, j0)*fu)*(1-fv) + (g(i0, j0+1)*(1-fu)+g(i0+1, j0+1)*fu)*fv
+}
 
 func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]int) []extraTri {
 	p := t.p
@@ -79,15 +89,28 @@ func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]in
 		if !any {
 			continue
 		}
-		f := func(x, z float64) float64 {
-			u, v := x-float64(p.X0)-0.5, z-float64(p.Z0)-0.5
-			i0, j0 := int(math.Floor(u)), int(math.Floor(v))
-			fu, fv := u-float64(i0), v-float64(j0)
-			g := func(i, j int) float64 {
-				return soft[max(0, min(H-1, j))][max(0, min(W-1, i))]
+		// a second softening: wider, calmer curves
+		soft2 := make([][]float64, H)
+		for j := range soft2 {
+			soft2[j] = make([]float64, W)
+			for i := range soft2[j] {
+				s := 0.0
+				for dj := -1; dj <= 1; dj++ {
+					for di := -1; di <= 1; di++ {
+						jj, ii := max(0, min(H-1, j+dj)), max(0, min(W-1, i+di))
+						s += soft[jj][ii] * float64((2-abs(di))*(2-abs(dj)))
+					}
+				}
+				soft2[j][i] = s / 16
 			}
-			return (g(i0, j0)*(1-fu)+g(i0+1, j0)*fu)*(1-fv) + (g(i0, j0+1)*(1-fu)+g(i0+1, j0+1)*fu)*fv
 		}
+		soft = soft2
+		f := func(x, z float64) float64 {
+			// a little unevenness, as laid by hand
+			n := (vnoise(x*1.3+7*float64(pr), z*1.3) - 0.5) * roundNoise
+			return softAt(soft, W, H, x-float64(p.X0)-0.5, z-float64(p.Z0)-0.5) + n
+		}
+
 		for j := 0; j < H; j++ {
 			for i := 0; i < W; i++ {
 				// only where this ground meets a lower one

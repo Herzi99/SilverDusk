@@ -19,13 +19,15 @@ const (
 	hullThing hullKind = iota // up to a body's height
 	hullHouse                 // with the eaves of its roof
 	hullTree                  // its crown, drawn in to its middle
+	hullRound                 // up to a body's height, keeping its round shape (the fountain)
 )
 
 const (
-	hullEaves = 3.2  // over the ground: a house's roof edge
-	treeShare = 0.55 // of a tree's crown that blocks
-	hullLow   = 0.15 // over the ground: steps and rugs do not count
-	hullHigh  = 1.3  // a body's height: roofs and tree crowns do not count
+	hullEaves   = 3.2  // over the ground: a house's roof edge
+	hullCorners = 6    // corners of an outline at most (each costs floor pieces)
+	treeShare   = 0.55 // of a tree's crown that blocks
+	hullLow     = 0.15 // over the ground: steps and rugs do not count
+	hullHigh    = 1.3  // a body's height: roofs and tree crowns do not count
 	// the game keeps only the middle of a body off a hole: the outline
 	// grows by about half a body, so no arm or shoulder goes into a wall
 	bodyR = 0.4
@@ -65,7 +67,13 @@ func hullPieces(ws [][3]Vec, y float64, doors [][2]Vec, kind hullKind) [][]Vec {
 			pts = append(pts, [2]float64{p[0] + bodyR*cs, p[1] + bodyR*sn})
 		}
 	}
-	h := simplifyHull(hullXZ(pts))
+	corners := hullCorners
+	if kind == hullRound {
+		corners = 8
+	} else if kind != hullHouse {
+		corners = 5 // trees and things: a little round is enough
+	}
+	h := fewCorners(simplifyHull(hullXZ(pts)), corners)
 	if len(h) < 3 || polyArea2(h) < 0.05 {
 		return nil
 	}
@@ -234,7 +242,7 @@ func simplifyHull(h [][2]float64) [][2]float64 {
 			turn := math.Abs(math.Atan2(ux*vz-uz*vx, ux*vx+uz*vz))
 			// how far the straight edge a-c passes inside b
 			dist := math.Abs((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0])) / math.Hypot(c[0]-a[0], c[1]-a[1])
-			if turn < 0.2 || dist < 0.06 || (math.Min(lu, lv) < 0.3 && dist < 0.12) {
+			if turn < 0.35 || dist < 0.12 || (math.Min(lu, lv) < 0.5 && dist < 0.2) {
 				h = append(h[:k], h[k+1:]...)
 				changed = true
 			}
@@ -252,4 +260,50 @@ func hullKindOf(id string, b kBuild) hullKind {
 		return hullTree
 	}
 	return hullThing
+}
+
+// fewCorners: a convex outline cut down to at most n corners, growing it a
+// little: each time the corner is taken whose two neighbouring edges,
+// carried on until they meet, add the least ground.
+func fewCorners(h [][2]float64, n int) [][2]float64 {
+	for len(h) > n {
+		best, bestArea := -1, math.Inf(1)
+		var bestP [2]float64
+		m := len(h)
+		for k := 0; k < m; k++ {
+			// replace corners k and k+1 by where edges (k-1,k) and (k+1,k+2) meet
+			a, b := h[(k+m-1)%m], h[k]
+			c, d := h[(k+1)%m], h[(k+2)%m]
+			ux, uz := b[0]-a[0], b[1]-a[1]
+			vx, vz := c[0]-d[0], c[1]-d[1]
+			den := ux*vz - uz*vx
+			if math.Abs(den) < 1e-9 {
+				continue
+			}
+			t := ((c[0]-a[0])*vz - (c[1]-a[1])*vx) / den
+			if t < 1 {
+				continue // the edges meet behind: not outward
+			}
+			p := [2]float64{a[0] + ux*t, a[1] + uz*t}
+			area := math.Abs((c[0]-b[0])*(p[1]-b[1])-(c[1]-b[1])*(p[0]-b[0])) / 2
+			if area < bestArea {
+				best, bestArea, bestP = k, area, p
+			}
+		}
+		if best < 0 || bestArea > 1.5 {
+			break
+		}
+		var out [][2]float64
+		for k := 0; k < m; k++ {
+			switch k {
+			case best:
+				out = append(out, bestP)
+			case (best + 1) % m:
+			default:
+				out = append(out, h[k])
+			}
+		}
+		h = out
+	}
+	return h
 }

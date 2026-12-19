@@ -1058,7 +1058,7 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 				Src: "ayty_center_a", Sel: pieceSel{-1.4, 2.6, 2.4, 6.2},
 				Texs:   []string{"water_ref", "ayty_hunsui01", "ayty_wall05"},
 				Anchor: Vec{fountainX, fountainY, fountainZ}, At: Vec{o.X, hcell(o.X, o.Z), o.Z},
-				Scale: sc, Hull: true,
+				Scale: sc, Hull: true, HullKind: hullRound,
 			})
 			continue
 		}
