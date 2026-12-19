@@ -658,6 +658,7 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 	inserts := map[int][]ins{} // anchor shape -> new draws
 	newMats := map[int]int{}   // source material -> material here
 	texDone := map[string][2]string{}
+	partK := map[int]int{} // Source material -> how much smaller its texture is here (placeholders).
 	hasMat := func(s string) bool {
 		for _, x := range mb.Names {
 			if x == s {
@@ -689,6 +690,18 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 				texDone[part.Tex+"/"+part.Pal] = names
 				ok = true
 			}
+			if !ok && part.Tex != "" && dt != nil && m.rom != nil && m.rom.TexPack != nil {
+				tn, k, err := dt.importPlaceholder(srcT, part.Tex, part.Pal, m.rom.TexPack)
+				if err != nil {
+					return err
+				}
+				if k > 1 {
+					m.rom.TexPack.Where[m.Folder]++
+					names = [2]string{tn, ""}
+					texDone[part.Tex+"/"+part.Pal] = names
+					ok = true
+				}
+			}
 			if !ok && part.Tex != "" {
 				tn, pn, err := dt.importTexture(srcT, part.Tex, part.Pal)
 				if err != nil {
@@ -696,6 +709,11 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 				}
 				names = [2]string{tn, pn}
 				texDone[part.Tex+"/"+part.Pal] = names
+			}
+			if dt != nil {
+				if k := dt.scaled[names[0]]; k > 1 {
+					partK[part.MatID] = k
+				}
 			}
 			// an identical material already here (same record, texture and
 			// palette): share it. Every material costs; with too many the
@@ -715,6 +733,15 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 				rec := mb.Records[mat]
 				pa := le.Uint32(rec[12:])
 				le.PutUint32(rec[12:], pa&^(31<<16)|uint32(part.Alpha&31)<<16)
+			}
+			if k := partK[part.MatID]; k > 1 && len(mb.Records[mat]) >= 0x2C {
+				// The material's own size of its texture: the placeholder's,
+				// so that nothing scales it again (the coordinates are).
+				rec := mb.Records[mat]
+				le.PutUint16(rec[0x20:], le.Uint16(rec[0x20:])/uint16(k))
+				le.PutUint16(rec[0x22:], le.Uint16(rec[0x22:])/uint16(k))
+				le.PutUint32(rec[0x24:], 0x1000)
+				le.PutUint32(rec[0x28:], 0x1000)
 			}
 			if names[0] != "" {
 				mb.bind(&mb.TexBinds, names[0], mat)
@@ -775,7 +802,11 @@ func (m *MapModel) addParts(src *MapModel, parts []meshPart) error {
 				cmd(0x20, q.C)
 				prevC = q.C
 			}
-			cmd(0x22, uint32(uint16(int16(clampf(q.S*16, -32768, 32767))))|uint32(uint16(int16(clampf(q.T*16, -32768, 32767))))<<16)
+			s, t := q.S, q.T
+			if k := partK[part.MatID]; k > 1 { // A placeholder: k times smaller.
+				s, t = s/float64(k), t/float64(k)
+			}
+			cmd(0x22, uint32(uint16(int16(clampf(s*16, -32768, 32767))))|uint32(uint16(int16(clampf(t*16, -32768, 32767))))<<16)
 			vx, vy, vz := int(math.Round(lx*4096)), int(math.Round(ly*4096)), int(math.Round(lz*4096))
 			if os.Getenv("DLNO10") == "" && vx%64 == 0 && vy%64 == 0 && vz%64 == 0 && abs(vx/64) < 512 && abs(vy/64) < 512 && abs(vz/64) < 512 {
 				cmd(0x24, uint32(vx/64)&0x3ff|(uint32(vy/64)&0x3ff)<<10|(uint32(vz/64)&0x3ff)<<20)

@@ -251,6 +251,7 @@ type tex0 struct {
 	comp     []byte
 	compInfo []byte
 	palData  []byte
+	scaled   map[string]int // Placeholders (texpack.go): how much smaller.
 }
 
 func parseTEX0(tb []byte) (*tex0, error) {
