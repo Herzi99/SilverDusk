@@ -106,14 +106,19 @@ func lendWalk(r *ROM, path string) bool {
 	dn, df := narcNames(raw), narcFiles(raw)
 	var walkFiles []string
 	var walkData [][]byte
-	var entry []byte
+	standData := map[string][]byte{}
+	var entry, standEntry []byte
 	for i, n := range dn {
 		if strings.HasPrefix(n, "WALK.") {
 			walkFiles = append(walkFiles, n)
 			walkData = append(walkData, df[i])
 		}
+		if strings.HasPrefix(n, "STAND.") {
+			standData[n] = df[i]
+		}
 		if n == "mdl.mdlr" {
 			entry = anmcEntry(df[i], "WALK")
+			standEntry = anmcEntry(df[i], "STAND")
 		}
 	}
 	if len(walkFiles) == 0 || entry == nil {
@@ -122,13 +127,31 @@ func lendWalk(r *ROM, path string) bool {
 	id := r.ByName[path]
 	own := r.File(id)
 	names, files := narcNames(own), narcFiles(own)
+	// A model without WALK is often one that sits or lies (its STAND is
+	// that pose): walking, it would lie down whenever it stops. Its STAND
+	// comes from the same look-alike, so it stands.
+	standLent := standEntry != nil && len(standData) > 0
 	for i, n := range names {
 		if n == "mdl.mdlr" {
 			m, ok := anmcAdd(files[i], entry)
 			if !ok {
 				return false
 			}
+			if standLent {
+				if m2, ok := anmcReplace(m, "STAND", standEntry); ok {
+					m = m2
+				} else {
+					standLent = false
+				}
+			}
 			files[i] = m
+		}
+	}
+	if standLent {
+		for i, n := range names {
+			if d, ok := standData[n]; ok {
+				files[i] = d
+			}
 		}
 	}
 	names = append(names, walkFiles...)
@@ -166,6 +189,34 @@ func anmcEntry(mdlr []byte, name string) []byte {
 		p += size
 	}
 	return nil
+}
+
+// anmcReplace puts entry in place of the animation called name.
+func anmcReplace(mdlr []byte, name string, entry []byte) ([]byte, bool) {
+	start, end, ok := anmcSpan(mdlr)
+	if !ok {
+		return nil, false
+	}
+	for p := start + 4; p+4 <= end; {
+		n := int(le.Uint32(mdlr[p:]))
+		size := 4 + n + 1 + 16
+		if n <= 0 || p+size > end {
+			return nil, false
+		}
+		if string(mdlr[p+4:p+4+n]) == name {
+			var b bytes.Buffer
+			b.Write(mdlr[:start-4])
+			var u [4]byte
+			le.PutUint32(u[:], uint32(int(le.Uint32(mdlr[start-4:]))-size+len(entry)))
+			b.Write(u[:])
+			b.Write(mdlr[start:p])
+			b.Write(entry)
+			b.Write(mdlr[p+size:])
+			return b.Bytes(), true
+		}
+		p += size
+	}
+	return nil, false
 }
 
 // anmcAdd puts an entry at the end of the ANMC section and counts it.

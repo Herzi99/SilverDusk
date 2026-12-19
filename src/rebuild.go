@@ -21,7 +21,7 @@ import (
 )
 
 // buildRevision: raise it with every change that changes what is built.
-const buildRevision = 3 // 2: the market stand and the tent without the wall behind them; 3: set houses without the loose things around them
+const buildRevision = 4 // 2: the market stand and the tent without the wall behind them; 3: set houses without the loose things around them; 4: people without a walk of their own stand as their look-alike
 
 // withRevision puts the builder's revision into a project.
 func withRevision(proj []byte) []byte {
