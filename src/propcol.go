@@ -69,6 +69,28 @@ func hullPieces(ws [][3]Vec, y float64, doors [][2]Vec, kind hullKind) [][]Vec {
 	if len(h) < 3 || polyArea2(h) < 0.05 {
 		return nil
 	}
+	// a house's front (where its doors are) only as far as its walls:
+	// under the eaves there one walks along the house, seen from the
+	// camera's side
+	if kind == hullHouse && len(doors) > 0 {
+		body := hullPieces(ws, y, nil, hullThing)
+		for _, d := range doors {
+			e, in := d[0], d[1]
+			ox, oz := e.X-in.X, e.Z-in.Z
+			l := math.Hypot(ox, oz)
+			if l < 1e-6 || len(body) == 0 {
+				continue
+			}
+			ox, oz = ox/l, oz/l
+			front := math.Inf(-1)
+			for _, v := range body[0] {
+				front = math.Max(front, (v.X-in.X)*ox+(v.Z-in.Z)*oz)
+			}
+			if c := clipHalf(h, func(q [2]float64) float64 { return front - ((q[0]-in.X)*ox + (q[1]-in.Z)*oz) }); len(c) >= 3 {
+				h = c
+			}
+		}
+	}
 	pieces := [][][2]float64{h}
 	for _, d := range doors {
 		e, in := d[0], d[1]

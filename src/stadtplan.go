@@ -545,34 +545,8 @@ func (t *planTerr) blocked(x, z float64) bool {
 			}
 			continue
 		}
-		b, ok := kB[o.Typ]
-		if !ok || b.block <= 0 {
-			continue
-		}
-		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
-		ax, az := cx, cz
-		if b.ax != 0 || b.az != 0 {
-			ax, az = b.ax, b.az
-		}
-		// point in the object's frame (same turn as pasteProps: buildings
-		// that may not turn keep facing south)
-		rot := o.Rot
-		if !b.turn {
-			rot = 0
-		}
-		sn, cs := math.Sincos(rot * math.Pi / 180)
-		dx, dz := x-o.X, z-o.Z
-		lx, lz := dx*cs-dz*sn, dx*sn+dz*cs
-		lx += ax - cx
-		lz += az - cz
-		hw, hd := (b.x1-b.x0)/2*b.block, (b.z1-b.z0)/2*b.block
-		// a trunk thinner than a cell would leave the floor whole (it is
-		// tested at the cells' centres, on whole numbers): at least the
-		// cells around the object's point
-		hw, hd = math.Max(hw, 1.01), math.Max(hd, 1.01)
-		if math.Abs(lx) < hw && math.Abs(lz) < hd {
-			return true
-		}
+		// catalogue pieces cut the floor along their own outline
+		// (propcol.go), not by cells
 	}
 	return false
 }
