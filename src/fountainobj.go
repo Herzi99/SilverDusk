@@ -124,8 +124,9 @@ func animNames(r *ROM, folder, ext string) []string {
 // fountainSprayAlpha: the jet (material lambert9 of ayty_fountain: a
 // column white to light blue by its vertex colours, ayty_plane) and its
 // crown (lambert8, et_fountain_c) are drawn see-through, as water; the
-// drops falling round it (lambert5) a little. The crown only faintly: drawn
-// more solid it shows as a dark glassy ring over the jet in a built town.
+// drops falling round it (lambert5) a little. The jet opens wide at its top,
+// seen from the town's camera a pale plate over the basin, and the crown
+// shows as a dark glassy ring when drawn more solid: both only faintly.
 func (a *App) fountainSprayAlpha(folder string) error {
 	fid, d, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
 	if !ok {
@@ -153,11 +154,11 @@ func (a *App) fountainSprayAlpha(folder string) error {
 		alpha := -1
 		switch n {
 		case "lambert9":
-			alpha = 18
+			alpha = 11
 		case "lambert8":
 			alpha = 6
 		case "lambert5":
-			alpha = 24
+			alpha = 20
 		}
 		if alpha < 0 || len(mb.Records[i]) < 16 {
 			continue
