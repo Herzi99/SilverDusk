@@ -63,6 +63,19 @@ func flatAt(w [3]Vec, y float64) bool {
 	return true
 }
 
+// place: where a point of the source lands, turned by RotDeg about the
+// anchor (seen from above counter-clockwise: at 90 degrees the side that
+// faced south faces east, as the builder draws it) and scaled.
+func (p propSpec) place(v Vec) Vec {
+	sc := p.Scale
+	if sc == 0 {
+		sc = 1
+	}
+	sn, cs := math.Sincos(p.RotDeg * math.Pi / 180)
+	dx, dz := (v.X-p.Anchor.X)*sc, (v.Z-p.Anchor.Z)*sc
+	return Vec{p.At.X + dx*cs + dz*sn, p.At.Y + (v.Y-p.Anchor.Y)*sc, p.At.Z - dx*sn + dz*cs}
+}
+
 func (a *App) pasteProps(folder string, props []propSpec) error {
 	dst, err := a.rom.LoadMapModel(folder)
 	if err != nil {
@@ -93,15 +106,8 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		for _, t := range p.Skip {
 			skip[t] = true
 		}
-		sc := p.Scale
-		if sc == 0 {
-			sc = 1
-		}
 		sn, cs := math.Sincos(p.RotDeg * math.Pi / 180)
-		xf := func(v Vec) Vec {
-			dx, dz := (v.X-p.Anchor.X)*sc, (v.Z-p.Anchor.Z)*sc
-			return Vec{p.At.X + dx*cs + dz*sn, p.At.Y + (v.Y-p.Anchor.Y)*sc, p.At.Z - dx*sn + dz*cs}
-		}
+		xf := p.place
 		var trim *roofTrim
 		if p.RoofY > 0 {
 			trim = newRoofTrim(src, p.Sel, p.RoofY)

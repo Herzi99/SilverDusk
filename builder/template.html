@@ -1116,7 +1116,7 @@ cv.addEventListener('wheel',e=>{
   e.preventDefault(); const {px,py}=evPos(e);
   if(mode==='welt'){ const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(0.4,Math.min(8,wview.s*f)); const k=s/wview.s; wview.x=px-(px-wview.x)*k; wview.y=py-(py-wview.y)*k; wview.s=s; draw(); return; }
   if(mode==='stadt'&&noCity()) return;
-  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)) placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; draw(); return; }
+  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)){ placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; showPlaceRot(); } draw(); return; }
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
 },{passive:false});
@@ -1138,7 +1138,7 @@ window.addEventListener('keydown',e=>{
   }
   if((e.key==='Delete'||e.key==='Backspace')&&sel){ deleteSel(); }
   if(e.key.toLowerCase()==='r'){
-    if(tool==='place'){ if(isFest(objType)) toast(T(FEST_HINT)); else placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; draw(); }
+    if(tool==='place'){ if(isFest(objType)) toast(T(FEST_HINT)); else { placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; showPlaceRot(); } draw(); }
     else if(sel&&sel.kind!=='line'){ snapshot(); const o=selArr(sel.kind)[sel.i]; if(sel.kind==='obj'&&isFest(o.typ)){ toast(T(FEST_HINT)); } else if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
   }
   if(e.key==='Escape'){ sel=null; tool='select'; renderLeft(); renderRight(); draw(); }
@@ -1337,8 +1337,8 @@ function renderLeft(){
     h('Katalog');
     // turning what is placed next, above the long catalogue so it is seen
     if(!isFest(objType)&&objType!=='brunnen'){
-      const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T('Drehung')}</label><input type="range" min="0" max="345" step="15" value="${placeRot}" style="flex:1"><span>${placeRot}°</span>`;
-      const rg=r.querySelector('input'); rg.oninput=()=>{ placeRot=+rg.value; r.querySelector('span').textContent=placeRot+'°'; draw(); }; L.appendChild(r);
+      const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T('Drehung')}</label><input type="range" class="placerot" min="0" max="345" step="15" value="${placeRot}" style="flex:1"><span>${placeRot}°</span>`;
+      const rg=r.querySelector('input'); rg.oninput=()=>{ placeRot=+rg.value; showPlaceRot(); draw(); }; L.appendChild(r);
     } else L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(FEST_HINT))+'</p>');
     const cg=document.createElement('div'); cg.className='cat';
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
@@ -1359,7 +1359,7 @@ function renderLeft(){
     }
     cg.className='';
     L.appendChild(cg);
-    const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
+    const p=document.createElement('p'); p.className='hint'; p.innerHTML=isFest(objType)?esc(T('Klicken = setzen.')):esc(T('Klicken = setzen.'))+' <b>'+esc(T('Mausrad'))+'</b> '+esc(T('oder'))+' <b>R</b> '+esc(T('= drehen (15°-Schritte). Drehung jetzt:'))+' <span class="placerotnow">'+placeRot+'°</span>'; L.appendChild(p);
   }
   if(tool==='select'){ const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = auswählen, ziehen = verschieben.<br>Bei Wegen und Mauern: Punkte ziehen, <b>Doppelklick</b> auf die Linie = neuer Punkt, Punkt + <b>Entf</b> = Punkt weg.<br><b>R</b> drehen · <b>Entf</b> löschen · <b>Strg+D</b> kopieren<br>Rechte Maustaste ziehen = Ansicht verschieben, Mausrad = zoomen.'; L.appendChild(p); }
   if(tool==='weg'||tool==='mauer'||tool==='platz'){
@@ -2911,6 +2911,12 @@ const FEST_HINT='Gebäude aus den Orten von Dark Dawn sind nur von vorn gebaut (
 // trees: only the trunk counts for overlaps and walls (TRUNK: its half width, in units)
 const TREES=new Set(['palme','tanne','tanne_schnee','laubbaum','baum_kahl','baum_kahl_schnee']), TRUNK=0.35;
 function isTree(typ){ return TREES.has(typ); }
+// the turn of the next piece, shown on the dial and in the hint (R and the
+// mouse wheel change it too)
+function showPlaceRot(){
+  document.querySelectorAll('#left input.placerot').forEach(rg=>{ rg.value=placeRot; if(rg.nextElementSibling) rg.nextElementSibling.textContent=placeRot+'°'; });
+  document.querySelectorAll('#left .placerotnow').forEach(x=>{ x.textContent=placeRot+'°'; });
+}
 function isFest(typ){ const k=KAT[typ]; return !!(k&&k.fest); }
 function straightenFest(){ (P.staedte||[]).forEach(c=>(c.objekte||[]).forEach(o=>{ if(isFest(o.typ)&&o.rot) o.rot=0; })); }
 function ensurePlaetze(){ const used=new Set(); P.staedte.forEach(c=>{ if(c.platz>=1&&c.platz<=TOWN_SLOTS&&!used.has(c.platz)) used.add(c.platz); else delete c.platz; });
