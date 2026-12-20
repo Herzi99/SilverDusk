@@ -165,7 +165,6 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		n := norm(i, j)
 		d := n.X*L.X + n.Y*L.Y + n.Z*L.Z
 		sh := (0.62 + 0.38*math.Max(0, d)) * ao(i, j)
-		sh *= 0.9 + 0.2*vnoise(pos[j][i].X*0.6, pos[j][i].Z*0.6)
 		rgb := [3]float64{sh, sh, sh}
 		if s.Tint != nil {
 			rgb = s.Tint(pos[j][i], sh)
@@ -269,7 +268,6 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 	freeCol := func(p, n Vec, ao float64) uint32 {
 		d := n.X*L.X + n.Y*L.Y + n.Z*L.Z
 		sh := (0.62 + 0.38*math.Max(0, d)) * ao
-		sh *= 0.9 + 0.2*vnoise(p.X*0.6, p.Z*0.6)
 		rgb := [3]float64{sh, sh, sh}
 		if s.Tint != nil {
 			rgb = s.Tint(p, sh)
@@ -356,9 +354,9 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		walk[len(c.Tris)] = true
 		c.Tris = append(c.Tris, ColTri{V: t, N: n, Attr: s.Attr})
 	}
-	// flat stretches become big quads (far fewer triangles; the DS map heap
-	// is small): aligned blocks of 8, 4, 2 cells with one height, one texture
-	// and no hole
+	// flat stretches become big pieces (far fewer triangles; the DS map heap
+	// is small): blocks of up to 16 cells a side with one height, one
+	// texture and no hole
 	done := make([][]bool, nz)
 	for j := range done {
 		done[j] = make([]bool, nx)
@@ -468,12 +466,29 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 				}
 				d++
 			}
-			if w == 1 && d == 1 {
+			if w < 2 || d < 2 {
 				continue
 			}
-			a00, a10, a01, a11 := [2]int{i, j}, [2]int{i + w, j}, [2]int{i, j + d}, [2]int{i + w, j + d}
-			emit([3][2]int{a00, a11, a10})
-			emit([3][2]int{a00, a01, a11})
+			// a fan around a grid point inside, through every grid point
+			// of the rim: the cells around meet it corner to corner (a big
+			// quad meeting small cells in T-junctions shows thin cracks)
+			c := [2]int{i + w/2, j + d/2}
+			var rim [][2]int
+			for k := 0; k < d; k++ {
+				rim = append(rim, [2]int{i, j + k})
+			}
+			for k := 0; k < w; k++ {
+				rim = append(rim, [2]int{i + k, j + d})
+			}
+			for k := d; k > 0; k-- {
+				rim = append(rim, [2]int{i + w, j + k})
+			}
+			for k := w; k > 0; k-- {
+				rim = append(rim, [2]int{i + k, j})
+			}
+			for k := range rim {
+				emit([3][2]int{c, rim[k], rim[(k+1)%len(rim)]})
+			}
 			for jj := j; jj < j+d; jj++ {
 				for ii := i; ii < i+w; ii++ {
 					done[jj][ii] = true

@@ -2,6 +2,17 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.9 Beta (2026-12-20)
+- **Gebaute Städte nachträglich bearbeiten:** Eine mit Silver Dusk gebaute ROM wird neu gebaut, wenn sich der Baukasten geändert hat; eine Stadt aus einer älteren Version lässt sich weiter bearbeiten.
+- **Platzhalter-Texturen für Silver Dawn** (abschaltbar): sparen Texturspeicher in großen Städten.
+- **Kollision überall:** Häuser blockieren bis unter die Traufe, Bäume unter der Krone, alle Teile entlang ihres Umrisses; an Hausfronten kann man entlanglaufen.
+- **Mauern im Mauerwerk der Originalorte** (Belinsk, Kaocho, Ayuthay, Passaj, Tonfan, Yamata, Port Rago, Te'rya, Champa, Harapa).
+- **Deko einzeln:** Laternen, Zäune und mehr aus den Orten des Spiels; der Katalog ist nach Ort sortiert, mit den richtigen Ortsnamen.
+- **Brunnen mit fließendem Wasser**, runde gemalte Wege ohne Nähte, Häuser ohne lose Teile, Marktstand und Zelt drehbar und ohne Wand dahinter.
+- **Weltkarte:** Wer eine Stadt verlässt, kommt auf der Seite heraus, auf der er sie verlassen hat; neue Orte betritt man an ihrem Rand.
+- **Figuren:** Wer keine Laufanimation hat, leiht sich eine; laufende Figuren stehen auch als Doppelgänger.
+- **Trainingsgelände (Tüftlers Laden):** Nach den Grundprüfungen bietet der Mann am Tor auch eigene Kämpfe an (mit Silver Dawn: Gegner, Stärke und Gruppe frei wählbar).
+
 ## 0.2.8 Beta (2026-12-11)
 - **„Nach dem Ende wieder alles erreichbar" ist zurück – und funktioniert.** Die Bau-Option ist wieder im Baukasten anklickbar (pro Projekt). Mit einem Spielstand nach dem Abspann von Dark Dawn: Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster (auch in Gebieten wie dem Kanal von Port Rago), und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj-Bergweg) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen auf der Goma-Seite, so erreichst du wieder Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und das wiederhergestellte (goldene) Belinsk frei begehen; über das Südtor geht es zurück auf die Weltkarte, und das Schloss ist über die Haupthalle betretbar. Die Abschieds-Cutscene beim Verlassen entfällt. Vor dem Ende bleibt alles wie im Original.
   - Technisch: Der Belinsk-Weltkarten-Eingang führt nach dem Ende ins Epilog-Belinsk (Gebiet 424), Ankunft am Südtor; die Finsternis wird für Kämpfe und Musik auch in der Engine (ovl0, an Ort und Stelle gewrappt) als beendet gelesen; Endsequenz-/Cutscene-Skripte sind nach dem Ende abgeschaltet; der Schloss-Eingang führt wie im normalen Belinsk in die Erdgeschoss-Haupthalle.

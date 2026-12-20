@@ -6,6 +6,7 @@ package main
 
 import (
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -125,13 +126,28 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		var lines []string
 		logf := func(f string, x ...any) { lines = append(lines, fmt.Sprintf(f, x...)) }
-		rom, err := buildAllSafe(clean, proj, logf)
+		var pack *texPack
+		if usesPlaceholders(proj) {
+			pack = newTexPack()
+		}
+		rom, err := buildAllSafePack(clean, proj, logf, pack)
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error(), "log": lines})
 			return
 		}
 		region, _, _ := romBase(clean)
 		base := filepath.Join(filepath.Dir(path), "SilverDusk_"+region)
+		// The full pictures of the placeholders, beside the ROM, where
+		// Silver Dawn looks for them (<ROM name>.textures).
+		_ = os.RemoveAll(base + ".textures")
+		if pack != nil && len(pack.Files) > 0 {
+			if err := pack.write(base + ".textures"); err != nil {
+				fail(w, err)
+				return
+			}
+			lines = append(lines, fmt.Sprintf("Texturen für Silver Dawn: %d Platzhalter, %d KB Texturspeicher gespart, die Bilder in %s",
+				pack.Made, pack.SavedKB, filepath.Base(base)+".textures"))
+		}
 		patch := vcdiffEncode(clean, rom)
 		if err := os.WriteFile(base+".nds", rom, 0644); err != nil {
 			fail(w, err)
@@ -150,10 +166,24 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 // build shows the user a clear message instead of breaking the connection.
 // The browser build (wasm_main.go) catches panics the same way.
 func buildAllSafe(clean, proj []byte, logf func(string, ...any)) (rom []byte, err error) {
+	return buildAllSafePack(clean, proj, logf, nil)
+}
+
+func buildAllSafePack(clean, proj []byte, logf func(string, ...any), pack *texPack) (rom []byte, err error) {
 	defer func() {
 		if e := recover(); e != nil {
 			err = fmt.Errorf("Interner Fehler beim Bauen: %v", e)
 		}
 	}()
-	return BuildAll(clean, proj, logf)
+	return BuildAllPack(clean, proj, logf, pack)
+}
+
+// usesPlaceholders: whether the project wants placeholder textures (for
+// Silver Dawn; on unless "placeholderTextures": false).
+func usesPlaceholders(proj []byte) bool {
+	var p struct {
+		Placeholder *bool `json:"placeholderTextures"`
+	}
+	_ = json.Unmarshal(proj, &p)
+	return p.Placeholder == nil || *p.Placeholder
 }

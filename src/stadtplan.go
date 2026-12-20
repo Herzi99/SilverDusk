@@ -12,6 +12,7 @@ import (
 	"image/color"
 	"math"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -87,6 +88,9 @@ type PlanLine struct {
 	Belag  string       `json:"belag"` // path: ground char (p, e, g, h, .)
 	Breite float64      `json:"breite"`
 	Hoehe  float64      `json:"hoehe,omitempty"` // wall height (0: 2.5)
+	// Stil: a wall's masonry, one of a town of the game (mauerstil.go;
+	// "": Harapa's sandstone)
+	Stil string `json:"stil,omitempty"`
 	Punkte [][2]float64 `json:"punkte"`
 }
 
@@ -544,34 +548,8 @@ func (t *planTerr) blocked(x, z float64) bool {
 			}
 			continue
 		}
-		b, ok := kB[o.Typ]
-		if !ok || b.block <= 0 {
-			continue
-		}
-		cx, cz := (b.x0+b.x1)/2, (b.z0+b.z1)/2
-		ax, az := cx, cz
-		if b.ax != 0 || b.az != 0 {
-			ax, az = b.ax, b.az
-		}
-		// point in the object's frame (same turn as pasteProps: buildings
-		// that may not turn keep facing south)
-		rot := o.Rot
-		if !b.turn {
-			rot = 0
-		}
-		sn, cs := math.Sincos(rot * math.Pi / 180)
-		dx, dz := x-o.X, z-o.Z
-		lx, lz := dx*cs-dz*sn, dx*sn+dz*cs
-		lx += ax - cx
-		lz += az - cz
-		hw, hd := (b.x1-b.x0)/2*b.block, (b.z1-b.z0)/2*b.block
-		// a trunk thinner than a cell would leave the floor whole (it is
-		// tested at the cells' centres, on whole numbers): at least the
-		// cells around the object's point
-		hw, hd = math.Max(hw, 1.01), math.Max(hd, 1.01)
-		if math.Abs(lx) < hw && math.Abs(lz) < hd {
-			return true
-		}
+		// catalogue pieces cut the floor along their own outline
+		// (propcol.go), not by cells
 	}
 	return false
 }
@@ -870,34 +848,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 		}
 		return best
 	}
-	for j := 0; j < p.H; j++ {
-		for i := 0; i < p.W; i++ {
-			x, z := float64(p.X0+i), float64(p.Z0+j)
-			cx, cz := x+0.5, z+0.5
-			ct, ok := cellTexOf(t.ground(cx, cz))
-			if !ok || prio[ct] == 0 || t.isRamp(cx, cz) || t.blocked(cx, cz) {
-				continue
-			}
-			if _, _, f := t.fountain(cx, cz); f {
-				continue
-			}
-			low := false
-			for dj := -1; dj <= 1; dj++ {
-				for di := -1; di <= 1; di++ {
-					nt, ok := cellTexOf(t.ground(cx+float64(di), cz+float64(dj)))
-					if !ok || prio[nt] < prio[ct] || t.isRamp(cx+float64(di), cz+float64(dj)) {
-						low = true
-					}
-				}
-			}
-			if !low {
-				continue
-			}
-			y := t.hcell(cx, cz) + 0.02
-			A, B, C, D := Vec{x, y, z}, Vec{x + 1, y, z}, Vec{x + 1, y, z + 1}, Vec{x, y, z + 1}
-			spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: ct, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: ct, Up: true})
-		}
-	}
+	spec.Extra = append(spec.Extra, t.roundGround(cellTexOf, prio)...)
 	ground := map[string]int{"p": tPave, "e": tEarth, "g": tGround, "h": tPlank, ".": tSand}
 	// paths and squares leave out water, walls and fountains under them
 	wet := func(v [3]Vec) bool {
@@ -988,6 +939,10 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			if w <= 0 {
 				w = 1
 			}
+			tLWall, tLTop := tLWall, tLTop
+			if st, ok := wallStyleByID(ln.Stil); ok {
+				tLWall, tLTop = styleTex(&spec, st)
+			}
 			q = densify(q, 3)
 			h := ln.Hoehe
 			if h <= 0 {
@@ -1041,7 +996,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 	// drop path triangles over water
 	keep := spec.Extra[:nExtra]
 	for _, e := range spec.Extra[nExtra:] {
-		if e.Tex != tLWall && e.Tex != tLTop && wet(e.V) {
+		if e.Tex != tLWall && e.Tex != tLTop && e.Tex <= tLTop && wet(e.V) {
 			continue
 		}
 		keep = append(keep, e)
@@ -1110,7 +1065,7 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 				Src: "ayty_center_a", Sel: pieceSel{-1.4, 2.6, 2.4, 6.2},
 				Texs:   []string{"water_ref", "ayty_hunsui01", "ayty_wall05"},
 				Anchor: Vec{fountainX, fountainY, fountainZ}, At: Vec{o.X, hcell(o.X, o.Z), o.Z},
-				Scale: sc, Block: r * 0.85,
+				Scale: sc, Hull: true, HullKind: hullRound,
 			})
 			continue
 		}
@@ -1131,6 +1086,10 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
 			FlatGround: b.flatGround, GroundY: b.gy, DropProps: !keepsProps(o.Typ),
+			Hull: b.block > 0, Loose: isHouse(o.Typ), HullKind: hullKindOf(o.Typ, b),
+		}
+		for _, d := range kDoors[o.Typ] {
+			ps2.Doors = append(ps2.Doors, [4]float64{d.EX, d.EZ, d.PX, d.PZ})
 		}
 		if b.src == "hrpr_town_1a" {
 			ps2.RoofY = b.gy + 2
@@ -1390,7 +1349,18 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 		found := false
 		ox, oz := pl.Box+2, pl.BoxZ+2
 		dx, dz := pl.Box+0.5, pl.BoxZ+0.5
-		for _, d := range [][2]float64{{0, oz}, {0, -oz}, {ox, 0}, {-ox, 0}, {dx, dz}, {-dx, dz}, {dx, -dz}, {-dx, -dz}, {0, oz + 1.5}, {0, -oz - 1.5}} {
+		cands := [][2]float64{{0, oz}, {0, -oz}, {ox, 0}, {-ox, 0}, {dx, dz}, {-dx, dz}, {dx, -dz}, {-dx, -dz}, {0, oz + 1.5}, {0, -oz - 1.5}}
+		// on the side where the town is left (a town left to the south
+		// lets Matthew out south of the place): nearest sides first
+		if ux, uz, ok := pr.exitSide(k); ok {
+			sort.SliceStable(cands, func(i, j int) bool {
+				ai := cands[i][0]*ux + cands[i][1]*uz
+				aj := cands[j][0]*ux + cands[j][1]*uz
+				li, lj := math.Hypot(cands[i][0], cands[i][1]), math.Hypot(cands[j][0], cands[j][1])
+				return ai/li > aj/lj+1e-9
+			})
+		}
+		for _, d := range cands {
 			ax, az := x+d[0], z+d[1]
 			free := true
 			for _, q := range others {
@@ -1408,8 +1378,46 @@ func (pr *Projekt) addNewPlaces(r *ROM, logf func(string, ...any)) error {
 		}
 		places = append(places, pl)
 		logf("  %s: Ort %d (Modell %s) führt in Gebiet %d, Eingang %d; betreten wird er %.1f × %.1f um seine Mitte", name, firstNewPlace+k, model, pl.Area, pl.Ent, 2*pl.Box, 2*pl.BoxZ)
+		logf("  %s: Ankunft %.1f / %.1f neben dem Ort", name, pl.ArrDX, pl.ArrDZ)
 	}
 	return addWorldPlaces(r, places)
+}
+
+// exitSide: the direction (unit, x/z) in which the towns leading to new
+// world place k are left onto the world map: from the town's middle to its
+// world exits (exits without a place of their own go to the place leading
+// into their town).
+func (pr *Projekt) exitSide(k int) (float64, float64, bool) {
+	o := pr.Welt.Neu[k]
+	sx, sz := 0.0, 0.0
+	for _, c := range pr.Staedte {
+		mx, mz := float64(c.X0)+float64(c.W)/2, float64(c.Z0)+float64(c.H)/2
+		for _, m := range c.Marken {
+			if m.Typ != "ausgang" || m.Ziel == nil || m.Ziel.Typ != "welt" {
+				continue
+			}
+			mine := false
+			var key string
+			if len(m.Ziel.Ort) > 0 && json.Unmarshal(m.Ziel.Ort, &key) == nil && strings.HasPrefix(key, "neu") {
+				n, err := strconv.Atoi(key[3:])
+				mine = err == nil && n == k
+			} else if len(m.Ziel.Ort) == 0 {
+				mine = o.Ziel != nil && o.Ziel.Typ == "stadt" && o.Ziel.Stadt == c.Name
+			}
+			if !mine {
+				continue
+			}
+			dx, dz := m.X-mx, m.Z-mz
+			if l := math.Hypot(dx, dz); l > 1e-6 {
+				sx, sz = sx+dx/l, sz+dz/l
+			}
+		}
+	}
+	l := math.Hypot(sx, sz)
+	if l < 1e-6 {
+		return 0, 0, false
+	}
+	return sx / l, sz / l, true
 }
 
 // placeMargin: how much further out than the game's own box a new place

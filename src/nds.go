@@ -11,6 +11,9 @@ import (
 var le = binary.LittleEndian
 
 type ROM struct {
+	// TexPack: when set, textures that built places take over become
+	// placeholders, the full pictures going here (texpack.go).
+	TexPack           *texPack
 	Path              string
 	Data              []byte
 	Code              string

@@ -251,6 +251,19 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 			byOvl[ovl] = append(byOvl[ovl], area)
 		}
 	}
+	// the training ground's entrance: its keeper offers practice battles
+	if ovl, _, err := r.ddAreaRow(trainingArea); err == nil && ML.Code == "BO5P" {
+		if _, ok := byOvl[ovl]; !ok {
+			order = append(order, ovl)
+		}
+		dup := false
+		for _, a := range byOvl[ovl] {
+			dup = dup || a == trainingArea
+		}
+		if !dup {
+			byOvl[ovl] = append(byOvl[ovl], trainingArea)
+		}
+	}
 	if len(order) == 0 {
 		return nil
 	}
@@ -377,6 +390,13 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		}
 		ents = append(ents, mp.ents...)
 		start = append(start, mp.start...)
+		if area == trainingArea {
+			if k, ok := charIdx[trainingKeeper]; ok {
+				cs, en := trainingCases(people[k], hcell, msg)
+				cases[k] = append(cs, cases[k]...)
+				ents = append(ents, en...)
+			}
+		}
 		// new people: their texts as callback cases behind the mission cases
 		for _, k := range extraOf[area] {
 			f := people[k]
@@ -451,6 +471,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		for _, k := range persons {
 			cs := append([]mCase(nil), cases[k]...)
 			ch := people[k].Char
+			var orig []mCase
 			for _, o := range d.eventRows(t) {
 				if le.Uint32(d.ov[o:])&0xff != 4 {
 					continue
@@ -463,8 +484,10 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				if f := le.Uint16(d.ov[o+6:]); f != 0 && f != 0xffff {
 					conds = []mCond{{Flag: int(f & 0x3fff), Set: f&flagSet != 0}}
 				}
-				cs = append(cs, mCase{Conds: conds, Ops: []mOp{{Kind: "row", A: int(ML.FieldBase) + o}}})
+				orig = append(orig, mCase{Conds: conds, Ops: []mOp{{Kind: "row", A: int(ML.FieldBase) + o}}})
 			}
+			cs = append(cs, orig...)
+			cs = fillOriginal(cs, orig)
 			at := ML.FieldBase + uint32(len(ov))
 			c, err := callbackCode(e, at, cs)
 			if err != nil {
@@ -984,6 +1007,9 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			}
 		}
 		if err := a.placePuzzles(folder, pp, floor); err != nil {
+			return fmt.Errorf("%s: %w", folder, err)
+		}
+		if err := a.placeFountains(folder, objs, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
 		}
 		if len(pp.Raetsel) > 0 { // opened chests: their frame routine (buildDDBarriers)

@@ -866,6 +866,13 @@ func baseQuarry(r, clean *ROM) error {
 
 // BuildAll makes the Silver Dusk ROM from a clean ROM and a project.
 func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, error) {
+	return BuildAllPack(cleanData, projJSON, logf, nil)
+}
+
+// BuildAllPack is BuildAll with placeholder textures: with `pack`, the
+// textures built places take over become placeholders, their full pictures
+// going into the pack for Silver Dawn (texpack.go).
+func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *texPack) ([]byte, error) {
 	if logf == nil {
 		logf = func(string, ...any) {}
 	}
@@ -881,6 +888,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
+	r.TexPack = pack
 	step := func(name string, f func() error) error {
 		logf("%s …", name)
 		if err := f(); err != nil {
@@ -1039,7 +1047,7 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 	out := r.Build()
 	var keep []byte
 	if len(projJSON) > 0 && !pr.OhneProjektInRom {
-		keep = projJSON
+		keep = withRevision(projJSON) // With the builder's revision (rebuild.go).
 	}
 	if err := sdMarkWrite(out, sha1Hex(cleanData), keep); err != nil {
 		logf("Hinweis: Projekt nicht in der ROM gespeichert (%v)", err)
@@ -1106,6 +1114,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	}
 	pl.snapVines(pt)
 	if err := a.placePuzzles(F, pl, pt.hcell); err != nil {
+		return err
+	}
+	if err := a.placeFountains(F, pl.Objekte, pt.hcell); err != nil {
 		return err
 	}
 	tmpl, err := lz40Decode(clean.File(clean.OvlFid[tmplOvl]))

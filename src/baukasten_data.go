@@ -39,6 +39,9 @@ type katItem struct {
 	Texs  []string   `json:"texs"`
 	Art   string     `json:"art,omitempty"`  // fits a kind of area (hoehle, ruine, innen)
 	Tuer  bool       `json:"tuer,omitempty"` // has a door one can go in by
+	// Ort: the place in Dark Dawn the piece comes from (bauset.go
+	// placeOfMap); the builder sorts by it
+	Ort string `json:"ort,omitempty"`
 }
 
 func texBpp(m *MapModel, name string) int {
@@ -143,6 +146,9 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 				tx[i] = t.mat.texName
 			}
 			drop := smallProps(ws, tx)
+			for i, l := range looseParts(ws, isHouse(id)) {
+				drop[i] = drop[i] || l
+			}
 			kept := tris[:0]
 			for i, t := range tris {
 				if !drop[i] {
@@ -156,7 +162,7 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 		items = append(items, katItem{ID: id, Name: b.name, W: b.x1 - b.x0, D: b.z1 - b.z0,
 			OX: ax - (b.x0+b.x1)/2, OZ: az - (b.z0+b.z1)/2, Tris: len(tris),
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
-			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList, Art: b.art, Tuer: len(kDoors[id]) > 0})
+			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList, Art: b.art, Tuer: len(kDoors[id]) > 0, Ort: placeOfMap(b.src)})
 	}
 	items = append(items, raetselKat()...)
 	return items, texSizes
@@ -521,14 +527,16 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		code = "US"
 	}
 	return json.Marshal(map[string]any{
-		"region":   code,
-		"katalog":  map[string]any{"items": items, "texsize": ts},
-		"welt":     map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
-		"leute":    people,
-		"paletten": pals.list,
-		"gegner":   foes,
-		"ddOrte":   ddp,
-		"bg":       "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
+		"region":     code,
+		"katalog":    map[string]any{"items": items, "texsize": ts},
+		"orte":       placeTable(),
+		"mauerstile": wallStyleList(),
+		"welt":       map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
+		"leute":      people,
+		"paletten":   pals.list,
+		"gegner":     foes,
+		"ddOrte":     ddp,
+		"bg":         "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }
 

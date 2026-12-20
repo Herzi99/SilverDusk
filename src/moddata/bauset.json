@@ -45,7 +45,12 @@
     122
    ],
    "backEnt": 2
-  }
+  },
+  "ground": [
+   "ayty1_wall04",
+   "ayty1_wall01",
+   "ayty1_wall08"
+  ]
  },
  {
   "id": "brdr_town_15",

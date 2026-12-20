@@ -298,16 +298,15 @@ func pivotMat(sel, neg int, a, b float64) [9]float64 {
 	if neg&1 != 0 {
 		one = -1
 	}
+	// Three sign bits: the pivot's one, c (b's partner) and d (a's); b
+	// itself is never negated.
 	bb := b
-	if neg&2 != 0 {
-		bb = -b
-	}
 	c := b
-	if neg&4 != 0 {
+	if neg&2 != 0 {
 		c = -b
 	}
 	d := a
-	if neg&8 != 0 {
+	if neg&4 != 0 {
 		d = -a
 	}
 	var m [9]float64
