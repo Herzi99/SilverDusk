@@ -21,6 +21,10 @@ type extraTri struct {
 	Tex int
 	Up  bool    // flip to face upwards if needed
 	AO  float64 // shade factor (0 = 1)
+	// ST, if set, gives the corners' texture coordinates in texels of the
+	// source texture (rows of stones laid along a curve), instead of the
+	// world mapping of the source triangle
+	ST *[3][2]float64
 }
 
 type terrSpec struct {
@@ -234,11 +238,15 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		colCell[j] = make([]float64, nx)
 		colSet[j] = make([]bool, nx)
 	}
-	put := func(t [3]Vec, n Vec, k int, cs [3]uint32) {
+	put := func(t [3]Vec, n Vec, k int, cs [3]uint32, st *[3][2]float64) {
 		tm := tms[k]
 		var mt [3]meshVert
 		var su, sv [3]float64
 		for q, p := range t {
+			if st != nil {
+				su[q], sv[q] = st[q][0], st[q][1]
+				continue
+			}
 			var u, v float64
 			if n.Y >= 0.7 {
 				u, v = p.X, p.Z
@@ -303,7 +311,7 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		} else {
 			k = s.Tex(cen, n)
 		}
-		put(t, n, k, [3]uint32{col(ids[0][0], ids[0][1]), col(ids[1][0], ids[1][1]), col(ids[2][0], ids[2][1])})
+		put(t, n, k, [3]uint32{col(ids[0][0], ids[0][1]), col(ids[1][0], ids[1][1]), col(ids[2][0], ids[2][1])}, nil)
 		ntri++
 		cellBlocked := func(i, j int) bool {
 			return s.Block != nil && s.Block(s.X0+(float64(i)+0.5)*s.Step, s.Z0+(float64(j)+0.5)*s.Step)
@@ -517,13 +525,18 @@ func (a *App) buildTerrain(folder string, s terrSpec) (int, error) {
 		n := triNormal(e.V)
 		if n.Y < -0.01 && e.Up {
 			e.V[1], e.V[2] = e.V[2], e.V[1]
+			if e.ST != nil {
+				st := *e.ST
+				st[1], st[2] = st[2], st[1]
+				e.ST = &st
+			}
 			n = triNormal(e.V)
 		}
 		ao := e.AO
 		if ao == 0 {
 			ao = 1
 		}
-		put(e.V, n, e.Tex, [3]uint32{freeCol(e.V[0], n, ao), freeCol(e.V[1], n, ao), freeCol(e.V[2], n, ao)})
+		put(e.V, n, e.Tex, [3]uint32{freeCol(e.V[0], n, ao), freeCol(e.V[1], n, ao), freeCol(e.V[2], n, ao)}, e.ST)
 		ntri++
 	}
 	// merged collision rectangles: greedy, same height, any size

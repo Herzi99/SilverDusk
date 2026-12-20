@@ -10,14 +10,40 @@ package main
 // one cell wide keeps most of its width. Overlays lie only on cells next
 // to a lower ground; the cells further in show the ground in the mesh
 // itself (its triangles between cell centres take the lowest ground).
+// Paving gets a curb as the roads of Harapa: a row of stones along its
+// edge, as wide everywhere (cut by the distance in from the edge, the mask
+// over its slope), the stones laid along it.
 
 import "math"
 
 const (
-	roundThr   = 0.35
-	roundSub   = 4
-	roundNoise = 0.14
+	roundThr  = 0.35
+	roundSub  = 4
+	roundCurb = 0.45 // a curb's width (world units), as Harapa's roads have
+	curbTexel = 8.0  // texels across a curb: the upper row of stones of its texture
 )
+
+// clipLevel: the part of a polygon where the field (given at its corners,
+// linear between them) is at or over level (above) or under it.
+func clipLevel(pts [][2]float64, fv []float64, level float64, above bool) ([][2]float64, []float64) {
+	var out [][2]float64
+	var ov []float64
+	in := func(v float64) bool { return (v >= level) == above }
+	for k := range pts {
+		a, b := pts[k], pts[(k+1)%len(pts)]
+		fa, fb := fv[k], fv[(k+1)%len(pts)]
+		if in(fa) {
+			out = append(out, a)
+			ov = append(ov, fa)
+		}
+		if in(fa) != in(fb) {
+			u := (fa - level) / (fa - fb)
+			out = append(out, [2]float64{a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u})
+			ov = append(ov, level)
+		}
+	}
+	return out, ov
+}
 
 func softAt(soft [][]float64, W, H int, u, v float64) float64 {
 	i0, j0 := int(math.Floor(u)), int(math.Floor(v))
@@ -28,7 +54,10 @@ func softAt(soft [][]float64, W, H int, u, v float64) float64 {
 	return (g(i0, j0)*(1-fu)+g(i0+1, j0)*fu)*(1-fv) + (g(i0, j0+1)*(1-fu)+g(i0+1, j0+1)*fu)*fv
 }
 
-func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]int) []extraTri {
+// curb: for a ground, the texture of a row of stones along its edge (as the
+// paths of the game's own towns have); its stones are laid along the edge
+// (texture coordinates of their own), one row across.
+func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]int, curb map[int]int) []extraTri {
 	p := t.p
 	W, H := p.W, p.H
 	kind := make([][]int, H) // prio of each cell's ground, -1: none
@@ -106,9 +135,43 @@ func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]in
 		}
 		soft = soft2
 		f := func(x, z float64) float64 {
-			// a little unevenness, as laid by hand
-			n := (vnoise(x*1.3+7*float64(pr), z*1.3) - 0.5) * roundNoise
-			return softAt(soft, W, H, x-float64(p.X0)-0.5, z-float64(p.Z0)-0.5) + n
+			return softAt(soft, W, H, x-float64(p.X0)-0.5, z-float64(p.Z0)-0.5)
+		}
+		grad := func(x, z float64) (float64, float64) {
+			const h = 0.05
+			return (f(x+h, z) - f(x-h, z)) / (2 * h), (f(x, z+h) - f(x, z-h)) / (2 * h)
+		}
+		// the distance in from the edge (about: the mask over its slope), so
+		// that a curb is as wide on curves as on straight runs
+		dist := func(x, z float64) float64 {
+			gx, gz := grad(x, z)
+			return (f(x, z) - roundThr) / math.Max(0.05, math.Hypot(gx, gz))
+		}
+		curbTex, hasCurb := curb[tex]
+		lv := func(x, z float64) float64 { return f(x, z) - roundThr }
+		inner := 0.0
+		if hasCurb {
+			lv = dist
+			inner = roundCurb
+		}
+		// a curb piece's texture: along the edge (its direction to the
+		// nearest eighth of a turn, so straight runs have no seams), across
+		// from the outer edge in
+		curbST := func(pts [][2]float64, dv []float64) [][2]float64 {
+			var cx, cz float64
+			for _, q := range pts {
+				cx += q[0] / float64(len(pts))
+				cz += q[1] / float64(len(pts))
+			}
+			gx, gz := grad(cx, cz)
+			a := math.Round(math.Atan2(gz, gx)/(math.Pi/4)) * math.Pi / 4
+			tx, tz := -math.Sin(a), math.Cos(a)
+			sc := curbTexel / roundCurb
+			st := make([][2]float64, len(pts))
+			for k, q := range pts {
+				st[k] = [2]float64{(q[0]*tx + q[1]*tz) * sc, math.Max(0, math.Min(1, dv[k]/roundCurb)) * curbTexel}
+			}
+			return st
 		}
 
 		for j := 0; j < H; j++ {
@@ -142,9 +205,11 @@ func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]in
 				in, outside := true, true
 				for b := 0; b <= roundSub; b++ {
 					for a := 0; a <= roundSub; a++ {
-						if f(x0+float64(a)*st, z0+float64(b)*st) >= roundThr {
+						v := lv(x0+float64(a)*st, z0+float64(b)*st)
+						if v >= 0 {
 							outside = false
-						} else {
+						}
+						if v < inner {
 							in = false
 						}
 					}
@@ -163,7 +228,7 @@ func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]in
 						// a run of pieces wholly inside: one quad
 						full := func(a int) bool {
 							xa := x0 + float64(a)*st
-							return f(xa, za) >= roundThr && f(xa+st, za) >= roundThr && f(xa+st, za+st) >= roundThr && f(xa, za+st) >= roundThr
+							return lv(xa, za) >= inner && lv(xa+st, za) >= inner && lv(xa+st, za+st) >= inner && lv(xa, za+st) >= inner
 						}
 						if full(a) {
 							e := a + 1
@@ -176,24 +241,31 @@ func (t *planTerr) roundGround(cellTexOf func(byte) (int, bool), prio map[int]in
 							a = e - 1
 							continue
 						}
-						q := [4][2]float64{{xa, za}, {xa + st, za}, {xa + st, za + st}, {xa, za + st}}
-						for _, tri := range [2][3]int{{0, 1, 2}, {0, 2, 3}} {
-							var pts [][2]float64
-							for k := 0; k < 3; k++ {
-								pa, pb := q[tri[k]], q[tri[(k+1)%3]]
-								fa, fb := f(pa[0], pa[1])-roundThr, f(pb[0], pb[1])-roundThr
-								if fa >= 0 {
-									pts = append(pts, pa)
-								}
-								if (fa >= 0) != (fb >= 0) {
-									u := fa / (fa - fb)
-									pts = append(pts, [2]float64{pa[0] + (pb[0]-pa[0])*u, pa[1] + (pb[1]-pa[1])*u})
-								}
-							}
+						q := [][2]float64{{xa, za}, {xa + st, za}, {xa + st, za + st}, {xa, za + st}}
+						fv := []float64{lv(q[0][0], q[0][1]), lv(q[1][0], q[1][1]), lv(q[2][0], q[2][1]), lv(q[3][0], q[3][1])}
+						emit := func(pts [][2]float64, tx int, uv [][2]float64) {
 							for k := 1; k+1 < len(pts); k++ {
-								out = append(out, extraTri{V: [3]Vec{{pts[0][0], y, pts[0][1]}, {pts[k][0], y, pts[k][1]}, {pts[k+1][0], y, pts[k+1][1]}}, Tex: tex, Up: true})
+								e := extraTri{V: [3]Vec{{pts[0][0], y, pts[0][1]}, {pts[k][0], y, pts[k][1]}, {pts[k+1][0], y, pts[k+1][1]}}, Tex: tx, Up: true}
+								if uv != nil {
+									e.ST = &[3][2]float64{uv[0], uv[k], uv[k+1]}
+								}
+								out = append(out, e)
 							}
 						}
+						pin, vin := clipLevel(q, fv, 0, true)
+						if len(pin) < 3 {
+							continue
+						}
+						if !hasCurb {
+							emit(pin, tex, nil)
+							continue
+						}
+						band, bv := clipLevel(pin, vin, inner, false)
+						if len(band) >= 3 {
+							emit(band, curbTex, curbST(band, bv))
+						}
+						core, _ := clipLevel(pin, vin, inner, true)
+						emit(core, tex, nil)
 					}
 				}
 			}
