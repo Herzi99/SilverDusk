@@ -71,12 +71,11 @@ type PlanFigur struct {
 	// Laden: the person runs one of the game's shops (0..35); Text is the
 	// greeting before the shop opens
 	Laden *int `json:"laden,omitempty"`
-	// Gasthaus: the person runs one of the game's inns (shops.go gameInns);
-	// Heiler: the person heals like the game's healers; Waren: the person
-	// sells these goods (item numbers), in the shop the game leaves unused
-	Gasthaus *int  `json:"gasthaus,omitempty"`
-	Heiler   bool  `json:"heiler,omitempty"`
-	Waren    []int `json:"waren,omitempty"`
+	// Waren: the person runs a shop of their own with these goods (item
+	// numbers, up to 24; shops.go)
+	Waren []int `json:"waren,omitempty"`
+	// Funktion: an inn or a healer of the person's own (funktion.go)
+	Funktion *FigFunktion `json:"funktion,omitempty"`
 	// Tr: Text in the game's other languages (uebersetzung.go)
 	Tr trMap `json:"tr,omitempty"`
 }

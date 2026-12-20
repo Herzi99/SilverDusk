@@ -401,6 +401,13 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		// new people: their texts as callback cases behind the mission cases
 		for _, k := range extraOf[area] {
 			f := people[k]
+			if f.Funktion != nil { // an own inn or healer (funktion.go)
+				fc, err := r.funktionCases(f, msgL)
+				if err != nil {
+					return err
+				}
+				cases[k] = append(cases[k], fc...)
+			}
 			for _, v := range f.Varianten {
 				if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
 					continue

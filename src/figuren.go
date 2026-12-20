@@ -262,6 +262,13 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 			continue
 		}
 		cases := mp.cases[k]
+		if f.Funktion != nil { // an inn or healer: their offer before everything else they say
+			fc, err := r.funktionCases(f, msg)
+			if err != nil {
+				return fail(err)
+			}
+			cases = append(cases, fc...)
+		}
 		code := len(cases) > 0
 		for _, v := range f.Varianten {
 			if len(v.Danach) > 0 {
@@ -429,10 +436,6 @@ func (r *ROM) figScript(f PlanFigur) (townShop, bool) {
 		return townShop{Shop: ownShopID(r.ownGoods[goodsKey(f.Waren)]), Char: f.Char}, true
 	case f.Laden != nil:
 		return townShop{Shop: *f.Laden, Char: f.Char}, true
-	case f.Gasthaus != nil:
-		return townShop{Kind: 1, Shop: *f.Gasthaus, Char: f.Char}, true
-	case f.Heiler:
-		return townShop{Kind: 2, Char: f.Char}, true
 	}
 	return townShop{}, false
 }

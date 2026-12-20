@@ -1583,14 +1583,46 @@ function renderRight(){
     const fm=figMissions(c.name,f);
     if(fm.length){ const ms=sec('In Missionen'); fm.forEach(([m,k])=>{ const d=document.createElement('div'); d.className='row'; d.appendChild(btn((m.haupt?'★ ':'')+esc(m.name)+' · '+T('Schritt')+' '+(k+1),false,()=>{ missIdx=P.missionen.indexOf(m); setMode('miss'); })); ms.appendChild(d); });
       ms.insertAdjacentHTML('beforeend','<p class="hint">'+T('Solange ein Missionsschritt dran ist, sagt die Figur dessen Text statt ihres eigenen.')+'</p>'); }
-    // shop
-    if(!c.dd){ const h=sec('Händler',f.laden!=null); const hr=document.createElement('div'); hr.className='row';
-      const hs=document.createElement('select'); hs.style.flex='1';
-      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(T(o))}: ${esc(T(k))}</option>`).join('');
-      hs.value=f.laden==null?'':String(f.laden); hs.onchange=()=>{ snapshot(); if(hs.value==='') delete f.laden; else f.laden=+hs.value; changed(); renderRight(); };
-      hr.innerHTML=`<label>${T('Laden')}</label>`; hr.appendChild(hs); h.appendChild(hr);
-      h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
-    if(f.laden!=null&&!c.dd){ const row=document.createElement('div'); row.className='row';
+    // function: a shop of the game, own goods, an own inn or healer
+    { const kind=f.waren&&f.waren.length?'waren':f.laden!=null?'laden':f.funktion?f.funktion.art:'';
+      const h=sec('Funktion',!!kind); const hr=document.createElement('div'); hr.className='row';
+      const ks=document.createElement('select'); ks.style.flex='1';
+      const opts=[['',T('keine')],['gasthaus',T('Gasthaus (eigenes)')],['heiler',T('Heiler (eigener)')]];
+      if(!c.dd) opts.splice(1,0,['waren',T('Händler mit eigenen Waren')],['laden',T('Händler: Laden aus Dark Dawn')]);
+      ks.innerHTML=opts.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join(''); ks.value=kind;
+      ks.onchange=()=>{ snapshot(); delete f.laden; delete f.waren; delete f.funktion; const v=ks.value;
+        if(v==='laden') f.laden=0; else if(v==='waren') f.waren=[]; else if(v==='gasthaus') f.funktion={art:'gasthaus',preis:20}; else if(v==='heiler') f.funktion={art:'heiler',preis:50};
+        changed(); renderRight(); };
+      hr.innerHTML=`<label>${T('Funktion')}</label>`; hr.appendChild(ks); h.appendChild(hr);
+      if(f.laden!=null&&!c.dd){ const r2=document.createElement('div'); r2.className='row'; const hs=document.createElement('select'); hs.style.flex='1';
+        hs.innerHTML=LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(T(o))}: ${esc(T(k))}</option>`).join('');
+        hs.value=String(f.laden); hs.onchange=()=>{ snapshot(); f.laden=+hs.value; changed(); };
+        r2.innerHTML=`<label>${T('Laden')}</label>`; r2.appendChild(hs); h.appendChild(r2);
+        h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
+      if(f.waren&&!c.dd){ const list=document.createElement('div');
+        f.waren.forEach((id,i)=>{ const x=(GEGNER.items||[]).find(q=>q.id===id); const r3=document.createElement('div'); r3.className='row';
+          r3.innerHTML=`<span style="flex:1;font-size:12.5px">${esc(x?itemName(x):'#'+id)}</span>`; r3.appendChild(btn('✕',false,()=>{ snapshot(); f.waren.splice(i,1); changed(); renderRight(); },T('Entfernen'))); list.appendChild(r3); });
+        h.appendChild(list);
+        if(f.waren.length<24){ const r4=document.createElement('div'); r4.className='row'; const is=document.createElement('select'); is.style.flex='1';
+          is.innerHTML=`<option value="">${T('+ Ware hinzufügen …')}</option>`;
+          for(const x of (GEGNER.items||[]).slice().sort((a,b)=>itemName(a).localeCompare(itemName(b)))){ if(f.waren.includes(x.id)) continue; const op=document.createElement('option'); op.value=x.id; op.textContent=itemName(x); is.appendChild(op); }
+          is.onchange=()=>{ if(!is.value) return; snapshot(); f.waren.push(+is.value); changed(); renderRight(); }; r4.appendChild(is); h.appendChild(r4); }
+        if(!(GEGNER.items||[]).length) h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Liste der Waren erscheint, sobald eine ROM geladen ist.')+'</p>');
+        h.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Ein eigener Laden mit bis zu 24 Waren, zu den Preisen des Spiels. Waffen, Rüstungen und Gegenstände dürfen gemischt sein.')+' '+f.waren.length+' / 24</p>'); }
+      if(f.funktion){ const fn=f.funktion;
+        const pr=document.createElement('div'); pr.className='row'; pr.innerHTML=`<label>${T('Preis')}</label><input type="number" min="0" max="99999" value="${fn.preis||0}" style="width:90px"> <span>${T('Münzen')}</span>`;
+        const pi=pr.querySelector('input'); pi.onchange=()=>{ snapshot(); fn.preis=Math.max(0,Math.min(99999,Math.round(+pi.value||0))); pi.value=fn.preis; changed(); }; h.appendChild(pr);
+        if(fn.art==='gasthaus'){ const cb=document.createElement('label'); cb.className='row'; cb.innerHTML=`<input type="checkbox" ${fn.wiederbeleben?'checked':''}> <span>${T('Holt auch Kampfunfähige zurück')}</span>`;
+          cb.querySelector('input').onchange=e=>{ snapshot(); if(e.target.checked) fn.wiederbeleben=true; else delete fn.wiederbeleben; changed(); }; h.appendChild(cb); }
+        const words=[['frage',T('Angebot (vor Ja/Nein)'),fn.art==='gasthaus'?T('Willkommen im Gasthaus! Eine Nacht kostet {preis} Münzen. Möchtet ihr übernachten?'):T('Seid gegrüßt. Ich heile euch und hole Gefallene zurück. Das kostet {preis} Münzen. Soll ich euch helfen?')],
+          ['danach',T('Nach dem Bezahlen'),fn.art==='gasthaus'?T('Guten Morgen! Ich hoffe, ihr habt gut geschlafen. Gute Reise!'):T('Es ist vollbracht. Geht mit neuer Kraft!')],
+          ['zuWenig',T('Zu wenig Münzen'),T('Oh, dafür reichen eure Münzen leider nicht.')],
+          ['nein',T('Bei Nein'),T('Kommt jederzeit wieder!')]];
+        for(const [key,label,def] of words){ h.insertAdjacentHTML('beforeend',`<div class="hint" style="margin-top:6px"><b>${esc(label)}</b></div>`); const ta=document.createElement('textarea'); ta.className='figtext'; ta.rows=2;
+          h.appendChild(langField(fn,key,ta,()=>changed(),def)); h.appendChild(ta); }
+        h.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+(fn.art==='gasthaus'?T('Ein eigenes Gasthaus: Übernachten kostet den Preis und füllt die KP und PP der ganzen Gruppe.'):T('Ein eigener Heiler: Für den Preis füllt er die KP und PP der Gruppe und holt Kampfunfähige zurück.'))+' '+T('Leere Felder nehmen die Worte in der Vorschau, in allen Sprachen. {preis} wird zum Preis.')+'</p>'); }
+    }
+    if((f.laden!=null||(f.waren&&f.waren.length))&&!c.dd){ const row=document.createElement('div'); row.className='row';
       row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
     // text
     const t=sec('Was sagt die Figur?');

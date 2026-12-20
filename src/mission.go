@@ -374,6 +374,46 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		a.w(0xE1A00004) // mov r0, r4
 		a.ldr(1, uint32(op.A))
 		a.bl(e.Dispatch)
+	case "pay":
+		// pay A coins: Arms[0] when the party has them (they are taken),
+		// else Arms[1] (funktion.go)
+		if op.A < 0 || op.A > 99999 || len(op.Arms) != 2 {
+			return errors.New("bad price")
+		}
+		a.bl(e.Save)
+		a.w(0xE2800A02) // add r0, r0, #0x2000
+		a.w(0xE5901BE8) // ldr r1, [r0, #0xbe8]
+		a.ldr(2, uint32(op.A))
+		a.w(0xE1510002) // cmp r1, r2
+		broke := a.branch(condLT)
+		a.w(0xE0411002) // sub r1, r1, r2
+		a.w(0xE5801BE8) // str r1, [r0, #0xbe8]
+		if err := a.cases(e, op.Arms[0]); err != nil {
+			return err
+		}
+		end := a.branch(condAL)
+		a.here(broke)
+		if err := a.cases(e, op.Arms[1]); err != nil {
+			return err
+		}
+		a.here(end)
+	case "rest":
+		// everyone's HP and PP full; B = 1: the downed come back too
+		a.bl(e.Save)
+		for k := 0; k < 8; k++ {
+			a.ldr(3, uint32(0x28+k*0x15c))
+			a.w(0xE0803003) // add r3, r0, r3
+			a.w(0xE1D314BE) // ldrh r1, [r3, #0x4e]  max HP
+			if op.B != 1 {
+				a.w(0xE1D325B2) // ldrh r2, [r3, #0x52]  HP
+				a.w(0xE3520000) // cmp r2, #0
+				a.w(0x11C315B2) // strhne r1, [r3, #0x52]
+			} else {
+				a.w(0xE1C315B2) // strh r1, [r3, #0x52]
+			}
+			a.w(0xE1D315B0) // ldrh r1, [r3, #0x50]  max PP
+			a.w(0xE1C315B4) // strh r1, [r3, #0x54]
+		}
 	case "coins":
 		if op.A <= 0 || op.A > 999999 {
 			return errors.New("bad number of coins")

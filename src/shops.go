@@ -23,17 +23,7 @@ const shopScriptFirst = 0xa0
 // shopCount: the game's shops (ids 0..35; the stock lists are in overlay 332)
 const shopCount = 36
 
-// townShop: a person's script: a shop (0x52), an inn (0x53, as the game's
-// inns: 0x53 (0, inn, keeper)) or a healer (0x54 (0, healer)), found in the
-// game's own scripts (Kaocho, Hafen von Rago and the inns of Ayuthay,
-// Belinsk, Kolima, Harin and Tonfan)
-type townShop struct {
-	Kind       byte // 0 shop, 1 inn, 2 healer
-	Shop, Char int
-}
-
-// gameInns: the inn numbers the game's inns use (0x53's first argument)
-var gameInns = map[int]bool{4: true, 5: true, 7: true, 9: true, 0xb: true, 0xc: true, 0xe: true}
+type townShop struct{ Shop, Char int }
 
 // ownShop: the shop number the game leaves unused (no goods, no town);
 // a mod's own goods go there
@@ -53,14 +43,7 @@ func shopScript(s townShop) []byte {
 		}
 		b = append(b, c...)
 	}
-	switch s.Kind {
-	case 1:
-		cmd(0x53, 0, uint32(s.Shop), uint32(s.Char))
-	case 2:
-		cmd(0x54, 0, uint32(s.Char))
-	default:
-		cmd(0x52, 0, uint32(s.Shop), uint32(s.Char), 0, 1)
-	}
+	cmd(0x52, 0, uint32(s.Shop), uint32(s.Char), 0, 1)
 	cmd(0xffffffff)
 	return b
 }
@@ -82,11 +65,8 @@ func appendShops(ov []byte, shops []townShop) ([]byte, error) {
 	}
 	addrs := make([]uint32, len(shops))
 	for i, s := range shops {
-		if s.Kind == 0 && (s.Shop < 0 || s.Shop >= shopCount) {
+		if s.Shop < 0 || s.Shop >= shopCount+ownShops {
 			return nil, errors.New("unknown shop")
-		}
-		if s.Kind == 1 && !gameInns[s.Shop] {
-			return nil, errors.New("unknown inn")
 		}
 		addrs[i] = ML.FieldBase + uint32(len(ov))
 		ov = append(ov, shopScript(s)...)
