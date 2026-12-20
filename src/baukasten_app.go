@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -105,6 +106,41 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(bkCache.data)
+	})
+	// /api/bk/ddmap?area=N: the top view and people of one of Dark Dawn's
+	// own places for "Aus Orten bauen" (the browser version makes the same
+	// with the ROM it holds; ddplaces.go)
+	mux.HandleFunc("/api/bk/ddmap", func(w http.ResponseWriter, r *http.Request) {
+		area, err := strconv.Atoi(r.URL.Query().Get("area"))
+		if err != nil {
+			fail(w, errors.New("no area"))
+			return
+		}
+		path, clean, err := a.cleanROMFile()
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		bkMapROM.Lock()
+		defer bkMapROM.Unlock()
+		if bkMapROM.path != path || bkMapROM.rom == nil {
+			rom, err := LoadROMBytes(clean)
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			if err := useMapLayout(rom); err != nil {
+				fail(w, err)
+				return
+			}
+			bkMapROM.path, bkMapROM.rom = path, rom
+		}
+		m, err := ddMapData(bkMapROM.rom, area)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, m)
 	})
 	// the project inside the opened ROM, if it was built by the Baukasten
 	mux.HandleFunc("/api/bk/romproject", func(w http.ResponseWriter, r *http.Request) {
@@ -204,4 +240,11 @@ func usesPlaceholders(proj []byte) bool {
 	}
 	_ = json.Unmarshal(proj, &p)
 	return p.Placeholder == nil || *p.Placeholder
+}
+
+// the ROM the app keeps loaded for /api/bk/ddmap
+var bkMapROM struct {
+	sync.Mutex
+	path string
+	rom  *ROM
 }

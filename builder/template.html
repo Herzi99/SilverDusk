@@ -2531,6 +2531,10 @@ self.onmessage = async (e) => {
 let mapWorker=null, mapReq=0; const mapWait={}, DDMAPS={};
 async function ddMapLoad(area){
   if(DDMAPS[area]) return DDMAPS[area];
+  if(!romData&&APP){ // the app holds the ROM: it makes the map itself
+    const r=await fetch('/api/bk/ddmap?area='+area); const m=await r.json(); if(!r.ok||m.error) throw m.error||('Fehler '+r.status);
+    const img=new Image(); img.src='data:image/png;base64,'+m.png; await img.decode().catch(()=>{});
+    m.img=img; delete m.png; DDMAPS[area]=m; return m; }
   if(!romData) throw T('Die ROM ist nicht geladen');
   if(!mapWorker){
     const src=document.getElementById('wasmExec').textContent+'\n'+MAPW_SRC;
