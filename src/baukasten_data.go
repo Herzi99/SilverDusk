@@ -526,8 +526,22 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
 	}
+	// the game's languages and the characters its font shows (Übersetzungen)
+	var langs []string
+	for _, l := range r.romLangs() {
+		if trLangOK(l.Code) {
+			langs = append(langs, l.Code)
+		}
+	}
+	var chars []rune
+	for c := range r.gameChars() {
+		chars = append(chars, c)
+	}
+	sort.Slice(chars, func(i, j int) bool { return chars[i] < chars[j] })
 	return json.Marshal(map[string]any{
 		"region":     code,
+		"sprachen":   langs,
+		"zeichen":    string(chars),
 		"katalog":    map[string]any{"items": items, "texsize": ts},
 		"orte":       placeTable(),
 		"mauerstile": wallStyleList(),

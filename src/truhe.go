@@ -93,34 +93,25 @@ func (r *ROM) chestFigures(p *Plan) error {
 		if err != nil {
 			return err
 		}
-		item := ""
 		var give []mOp
 		if o.Inhalt > 0 {
-			its := r.missionItems()
-			if o.Inhalt < len(its) {
-				item = its[o.Inhalt].Name
-			}
 			give = append(give, mOp{Kind: "item", A: o.Inhalt})
 		}
 		if o.Muenzen > 0 {
 			give = append(give, mOp{Kind: "coins", A: o.Muenzen})
 		}
 		give = append(give, mOp{Kind: "flag", A: o.Merker})
-		found := rewardText(o.Muenzen, item)
-		empty := "The chest is empty."
-		if ML.Code == "BO5P" {
-			empty = "Die Truhe ist leer."
-		}
-		if found == "" {
-			found = empty
+		found := r.rewardLT(o.Muenzen, o.Inhalt)
+		if found == nil {
+			found = chestEmptyText
 		}
 		// what is seen: the chest model as a still object of the map
 		p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: chestModel, X: o.X, Z: o.Z, Rot: o.Rot, gone: o.Merker},
 			PlanRaetsel{Typ: chestOpen, X: o.X, Z: o.Z, Rot: o.Rot, show: o.Merker})
 		p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: o.X, Z: o.Z, Dir: o.Rot,
 			Varianten: []FigVariante{
-				{Flag: o.Merker, Gesetzt: true, Text: empty},
-				{Flag: o.Merker, Gesetzt: false, Text: found, Danach: give},
+				{Flag: o.Merker, Gesetzt: true, Text: chestEmptyText["en"], Tr: fixedTr(chestEmptyText)},
+				{Flag: o.Merker, Gesetzt: false, Text: found[""], Tr: fixedTr(found), Danach: give},
 			}})
 	}
 	p.Objekte = keep

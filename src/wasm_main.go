@@ -144,6 +144,25 @@ func runWasm() {
 		})
 		return js.Global().Get("Promise").New(handler)
 	}))
+	// silverDusk.texte(op, project, arg): the Übersetzungen page (list,
+	// export, import; uebersetzung.go). Needs no ROM; gives {data} or {error}.
+	api.Set("texte", js.FuncOf(func(this js.Value, args []js.Value) any {
+		res := js.Global().Get("Object").New()
+		func() {
+			defer func() {
+				if e := recover(); e != nil {
+					res.Set("error", fmt.Sprint("Interner Fehler: ", e))
+				}
+			}()
+			out, err := texteAPI(args[0].String(), []byte(args[1].String()), []byte(args[2].String()))
+			if err != nil {
+				res.Set("error", err.Error())
+				return
+			}
+			res.Set("data", string(out))
+		}()
+		return res
+	}))
 	api.Set("version", "2")
 	js.Global().Set("silverDusk", api)
 	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("silverdusk-ready"))

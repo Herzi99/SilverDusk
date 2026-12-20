@@ -552,7 +552,7 @@ func afterEndTalks(override map[string]map[string]string) (map[string]map[string
 
 // applyAfterEndTalks puts a talk row with flag 0x711 in front of each plain
 // talk row (action 1) of these people, so after the end they say the new text.
-func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(string, ...any)) error {
+func (r *ROM) applyAfterEndTalks(talks map[string]map[string]langText, logf func(string, ...any)) error {
 	var folders []string
 	for f := range talks {
 		folders = append(folders, f)
@@ -599,7 +599,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 				return fmt.Errorf("%s: Figur %q", folder, cs)
 			}
 			msgOf[uint16(c)] = uint32(base + len(r.areaTexts[first]))
-			r.areaTexts[first] = append(r.areaTexts[first], anyLang(wrapMsg(text)))
+			r.areaTexts[first] = append(r.areaTexts[first], text.wrapped())
 		}
 		ov := append([]byte(nil), d.ov...)
 		for len(ov) < d.ram {

@@ -370,7 +370,6 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			r.areaTexts[first] = append(r.areaTexts[first], text.wrapped())
 			return n
 		}
-		msg := func(text string) int { return msgL(anyLang(text)) }
 		hcell := func(x, z float64) float64 {
 			best, bd := 0.0, 1e9
 			for k, y := range heightOf {
@@ -380,7 +379,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			}
 			return best
 		}
-		mp, err := planMissions(r.missions, ddPrefix+strconv.Itoa(area), area, people, hcell, msg, r.missionItems())
+		mp, err := planMissions(r.missions, ddPrefix+strconv.Itoa(area), area, people, hcell, msgL, r.missionTexts())
 		if err != nil {
 			return err
 		}
@@ -406,10 +405,10 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
 					continue
 				}
-				cases[k] = append(cases[k], mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: msg(v.Text)}}, v.Danach...)})
+				cases[k] = append(cases[k], mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: msgL(r.lt(v.Text, v.Tr["text"]))}}, v.Danach...)})
 			}
 			if strings.TrimSpace(f.Text) != "" {
-				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "msg", A: msg(f.Text)}}})
+				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "msg", A: msgL(r.lt(f.Text, f.Tr["text"]))}}})
 			}
 		}
 		if base == -2 {
