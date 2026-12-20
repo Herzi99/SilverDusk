@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<title>Silver Dusk · Editors (DawnLab)</title>
+<title>Silver Dusk · Editors</title>
 <style>
 :root{--bg:#14121a;--panel:#1e1b26;--panel2:#262232;--line:#3a3448;--text:#ece6f5;--dim:#9b91ad;--gold:#f2b632;--gold2:#ffd76e;--red:#e5534b;--green:#57c27a;--blue:#5aa9e6}
 *{box-sizing:border-box}
@@ -160,11 +160,58 @@ table.el th{color:var(--dim);font-weight:normal;font-size:11px}
 textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:6px;font:13px/1.4 monospace;width:100%;min-height:110px}
 .filebtn{position:relative;overflow:hidden;display:inline-block}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* ===== the Dark Dawn look of the builder: wooden header, blue ribbon tabs, parchment ===== */
+:root{--round:"M PLUS Rounded 1c","Nunito","Varela Round","Segoe UI",system-ui,sans-serif;--wood:#4a2f17;--brass:#c9a24a;--sun:#f2c94c;--rib:#1d3f73;--rib2:#2f6db8;--ribline:#3f5f94;
+  --parch:#f4e8cc;--parch2:#fbf3df;--parline:#c68a63;--parink:#3a2a1c;
+  --bg:#6b4423;--panel:#f4e8cc;--panel2:#fbf3df;--line:#d9b898;--text:#3a2a1c;--dim:#7a5a40;--gold:#f2c94c;--gold2:#9a6b4c;--red:#b03a24;--green:#3d8a35;--blue:#2f6db8}
+body{font-family:var(--round);color:var(--text);background:repeating-linear-gradient(0deg,#7a4e2a 0 46px,#6b4423 46px 48px)}
+header{background:var(--wood);border-bottom:3px solid var(--brass);padding:10px 18px;gap:12px;box-shadow:0 2px 12px #0009}
+header h1{font:800 22px var(--round);color:#f6e7bd;letter-spacing:0;display:flex;gap:8px;align-items:center}header h1 .logo{color:var(--sun)}
+header .rom{color:#d9c39a}
+header .reg{color:#d9c39a;border-color:#8a6a3c}header .reg.eu{color:#9cc4ff;border-color:#9cc4ff}
+header .sdback{color:#f6e7bd;border:2px solid #8a6a3c;border-radius:21px;padding:6px 14px;font-weight:700}header .sdback:hover{background:#ffffff14;border-color:var(--sun)}
+header button.b{min-height:38px;border-radius:19px;background:transparent;border:2px solid #8a6a3c;color:#f6e7bd;font:700 14px var(--round);padding:0 14px}
+header button.b.gold{background:var(--sun);border-color:var(--brass);color:var(--parink);font-weight:800}
+header select{background:#3a2412;border:2px solid #8a6a3c;color:#f6e7bd;border-radius:16px}
+.edbanner{background:#3a2412;color:#f6e7bd;border-bottom:1px solid #00000040}
+nav{background:var(--wood);border-bottom:3px solid var(--brass);padding:6px 14px;gap:6px 6px;flex-wrap:wrap;overflow-x:visible}
+nav .ngrp{gap:5px;border-left:2px solid #8a6a3c;padding-left:8px;margin-left:4px;align-items:center}
+nav .nlab{color:#d9c39a}
+nav button{min-height:34px;padding:0 10px;border-radius:18px;background:var(--rib);border:2px solid var(--ribline);color:#fff;font:700 13px var(--round);
+  text-shadow:0 1px 0 #0d2a52,1px 0 0 #0d2a52,-1px 0 0 #0d2a52,0 -1px 0 #0d2a52}
+nav button:hover{background:#25508f}
+nav button.on{background:var(--rib2);border-color:var(--sun);color:#fff}
+nav .dirty{color:var(--sun)}
+button.b,.b{background:var(--parch2);color:var(--text);border:2px solid #e2bfa3;border-radius:10px;font-family:var(--round)}
+button.b:hover{border-color:var(--rib2)}
+button.gold{background:var(--sun);color:var(--parink);border-color:var(--brass);font-weight:800}
+input,select,textarea{background:var(--parch2);color:var(--text);border:2px solid #e2bfa3;border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:var(--rib2)}
+.list{background:var(--parch);border-right:3px solid var(--parline)}
+.it{border-bottom-color:#00000012}.it:hover{background:#2f6db814}.it.sel{background:#2f6db82a}
+.tag{background:#0000000f;color:var(--dim)}.tag.u{background:#f3c4b5;color:#7a2a1c}
+.card{background:var(--parch);border:3px solid var(--parline);border-radius:14px;box-shadow:0 3px 10px #0005}
+.card h3,h3{color:#9a6b4c}
+.note{color:#6a4a30}
+.sdhint{color:var(--rib2)}
+.sdmark{background:var(--sun);color:var(--parink);border:none}
+.slot,.row,.pick,.mcard,.texrow{background:var(--parch2);border-color:#e2bfa3}
+.area .ah{background:#ecdcb8;border-bottom-color:var(--line)}.area .roster,.tbl{border-bottom-color:#e2bfa3}
+.trow,.strow{border-bottom-color:#00000012}.strow:hover{background:#2f6db814}.strow.sel{background:#2f6db82a}
+.ddmenu{background:var(--parch);border:3px solid var(--parline);box-shadow:0 0 0 6px var(--wood),0 10px 30px #000a}
+#toast{background:var(--wood);color:#f6e7bd;border:2px solid var(--brass)}
+header .ddmenu button.b{background:var(--parch2);color:var(--text);border:2px solid #e2bfa3;min-height:36px}header .ddmenu button.b.gold{background:var(--sun);border-color:var(--brass);color:var(--parink)}header .ddmenu button.b:hover{border-color:var(--rib2)}
+#texpal{background:var(--parch);border:3px solid var(--parline)}
+.start{background:var(--parch);border:3px solid var(--parline);border-radius:16px;padding:24px 30px;box-shadow:0 0 0 10px var(--wood),0 0 0 13px var(--brass),0 20px 50px #000a}
+.start h2{color:var(--parink);font-family:var(--round);font-weight:800}
+.mbox{background:var(--parch);border:3px solid var(--parline);border-radius:14px;box-shadow:0 0 0 10px var(--wood),0 0 0 13px var(--brass)}.mbox .mh{border-bottom-color:var(--line)}
+.modal{background:#0a0f1c99}
 </style>
 </head>
 <body>
 <div id="texpal"><div class="top"><b style="color:var(--gold2)">Texture palette</b><select id="tpk" onchange="PALKIND=this.value;drawPal()"><option value="floor">Floors</option><option value="wall">Walls</option></select><input id="tpq" placeholder="Search by texture or map name (e.g. road, wall, ccho)" oninput="drawPal()"><span id="tpn" class="hint"></span><button class="b" onclick="$('texpal').classList.remove('on')">Close</button></div><div class="grid" id="tpg"></div></div>
-<header><a href="/" class="sdback" title="Back to the Silver Dusk builder">← Builder</a><h1>DAWNLAB</h1><div class="rom" id="romName">No ROM loaded</div><span class="reg" id="regBadge" onclick="regionInfo()" title="Region and detection details"></span><select id="glang" title="Language for enemy, item and Psynergy names. German and English also switch the interface." onchange="setLang(this.value)" style="display:none"></select><button class="b" onclick="openRomDialog()">Open ROM</button><span class="ddwrap"><button class="b gold" id="saveBtn" onclick="saveMenu(event)" title="Save the edited game as a ROM or as a patch">Save ROM ▾</button>
+<header><a href="/" class="sdback" title="Back to the Silver Dusk builder">← Builder</a><h1><span class="logo">✦</span>Editors</h1><div class="rom" id="romName">No ROM loaded</div><span class="reg" id="regBadge" onclick="regionInfo()" title="Region and detection details"></span><select id="glang" title="Language for enemy, item and Psynergy names. German and English also switch the interface." onchange="setLang(this.value)" style="display:none"></select><button class="b" onclick="openRomDialog()">Open ROM</button><span class="ddwrap"><button class="b gold" id="saveBtn" onclick="saveMenu(event)" title="Save the edited game as a ROM or as a patch">Save ROM ▾</button>
 <div class="ddmenu hide" id="saveMenu"><p class="note">Writes a new file with your changes. The original ROM is never overwritten.</p>
 <div class="row2"><input id="outPath"><button class="b" onclick="browse('outPath',true)">Browse</button></div>
 <button class="b gold" onclick="closeSaveMenu();saveRom()">Save as ROM (.nds)</button><button class="b" onclick="closeSaveMenu();savePatch()">Save as patch (.xdelta)</button></div></span></header>
@@ -347,7 +394,7 @@ function closeSaveMenu(){$('saveMenu').classList.add('hide')}
 document.addEventListener('click',e=>{if(!e.target.closest('.ddwrap'))closeSaveMenu()});
 function showSk(k){$('skFast').value=k.fastText?'1':'0';$('skIntro').value=k.skipIntro?'1':'0';$('skState').textContent=(k.fastTextOk?'':'Fast-forward not available for this ROM. ')+(k.skipIntroOk?'':'Narration option not available for this ROM.')}
 async function setSkips(){try{showSk(await api('/api/skips',{fastText:$('skFast').value==='1',skipIntro:$('skIntro').value==='1'}));setDirty(true);toast('Speed-ups set, save the ROM to keep them')}catch(e){toast(e.message,1)}}
-function showCam(c){if(!c.supported){$('camState').textContent='This ROM has a camera routine DawnLab does not recognize.';return}$('camOn').value=c.enabled?'1':'0';$('camDist').value=c.dist;$('camTilt').value=c.tilt;$('camState').textContent=c.enabled?'Patch is on: max distance '+c.dist+', max tilt '+c.tilt+' degrees. Save the ROM to keep it.':'Original camera.'}
+function showCam(c){if(!c.supported){$('camState').textContent='This ROM has a camera routine the editors do not recognize.';return}$('camOn').value=c.enabled?'1':'0';$('camDist').value=c.dist;$('camTilt').value=c.tilt;$('camState').textContent=c.enabled?'Patch is on: max distance '+c.dist+', max tilt '+c.tilt+' degrees. Save the ROM to keep it.':'Original camera.'}
 function presetCam(d,t){$('camOn').value='1';$('camDist').value=d;$('camTilt').value=t}
 async function setCam(){try{const c=await api('/api/camera',{enabled:$('camOn').value==='1',dist:+$('camDist').value,tilt:+$('camTilt').value});showCam(c);setDirty(true);toast('Camera set, save the ROM to keep it')}catch(e){toast(e.message,1)}}
 async function refreshDirty(){try{const j=await api('/api/dirty');if(j.dirty)setDirty(true)}catch(e){}}

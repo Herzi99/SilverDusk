@@ -455,7 +455,10 @@ const I18N = {de: {
 "Gameplay": "Spielablauf",
 "Difficulty & encounters": "Schwierigkeit & Begegnungen",
 "In Silver Dawn, “Skip intro” is enough.": "In Silver Dawn reicht ‚Vorspann überspringen‘.",
-"Silver Dawn also has “Random battles”; both work together.": "Silver Dawn hat auch ‚Zufallskämpfe‘; beides wirkt zusammen."
+"Silver Dawn also has “Random battles”; both work together.": "Silver Dawn hat auch ‚Zufallskämpfe‘; beides wirkt zusammen.",
+"Editors": "Editoren",
+"Encounters": "Begegnungen",
+"This ROM has a camera routine the editors do not recognize.": "Diese ROM hat eine Kameraroutine, die die Editoren nicht kennen."
 }};
 
 // Patterns for texts that are put together at run time.
