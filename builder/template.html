@@ -344,12 +344,33 @@ a{color:var(--rib2)}
   #top .tabs button{padding:0 9px;font-size:14px;min-height:38px}#top .tgroup button,#top .tgroup button:first-child,#top .tgroup button:last-child{width:34px;height:38px}
   #menuBtn{padding:0 10px;min-height:38px;font-size:14px}#top #romBtn.primary{padding:0 12px;min-height:38px;font-size:14px}#top #citySel{max-width:110px}#top #cityNew{padding:0 8px}}
 @media (max-width:980px){#top .tabs{gap:3px}#top .tabs button{padding:0 7px;font-size:13px}#top #cityNew{font-size:0;padding:0 11px}#top #cityNew::before{content:"+";font-size:18px}#top #citySel{max-width:96px}}
+
+/* Editoren tab: sub-tabs like the header's, the editors' page below */
+#eview{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--woodbg)}
+.edtabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:var(--wood);border-bottom:3px solid var(--brass);font-family:var(--round)}
+.egrp{display:inline-flex;gap:5px;align-items:center;padding-right:8px;border-right:2px solid #8a6a3c}
+.elab{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#d9c39a;margin-right:2px}
+.edtabs button{min-height:34px;padding:0 11px;border-radius:17px;background:var(--rib);border:2px solid var(--ribline);color:#fff;font:700 13px var(--round);text-shadow:0 1px 0 #0d2a52,1px 0 0 #0d2a52,-1px 0 0 #0d2a52,0 -1px 0 #0d2a52}
+.edtabs button:hover{background:#25508f;border-color:var(--ribline)}
+.edtabs button.on{background:var(--rib2);border-color:var(--sun)}
+.edhint{color:#f6e7bd;font-size:12px;margin-left:auto}
+#edFrame{flex:1;border:none;width:100%;background:transparent}
+#startDlg.behind{display:none}
+
+/* five tabs (with Editoren in the app): the header stays on one line */
+#top{gap:8px}
+#top .tabs{gap:6px}
+#top .tabs button{padding:0 13px;font-size:15px}
+#top #citySel{max-width:170px}
+@media (max-width:1400px){#top .tabs button{padding:0 10px;font-size:14.5px}#top #citySel{max-width:140px}}
+@media (max-width:1180px){#top .tabs button{padding:0 8px;font-size:13.5px}#top #citySel{max-width:100px}}
+@media (max-width:980px){#top .tabs button{padding:0 6px;font-size:12.5px}#top #citySel{max-width:76px}#top{gap:4px}#top .tabs{gap:3px}}
 </style>
 </head>
 <body>
 <div id="top">
   <h1><span class="logo">✦</span>Silver Dusk <span class="beta preview" id="previewTag" title="Beta-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ☰ Menü → Hilfe → Beta und in Arbeit.">Beta</span></h1>
-  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">Missionen</button><button id="tabProj" title="Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter">Projekt</button></span>
+  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">Missionen</button><button id="tabProj" title="Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter">Projekt</button><button id="tabEd" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten">Editoren</button></span>
   <span class="tgroup"><button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button></span>
   <span id="cityBar">
     <select id="citySel" title="Welche Stadt du gerade baust"></select>
@@ -363,7 +384,6 @@ a{color:var(--rib2)}
       <button id="copy">📋 In die Zwischenablage<small>Falls das Herunterladen nicht klappt.</small></button>
       <hr>
       <button id="regBtn">📖 Register<small>Alle Gegner und Bewohner des Spiels nachschlagen</small></button>
-      <button id="edBtn" class="hide">🛠 Editoren<small>Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten (DawnLab)</small></button>
       <button id="helpBtn">❓ Hilfe<small>Erste Schritte, Patch weitergeben, Beta und in Arbeit</small></button>
       <hr>
       <div class="startLang mlang"><span>Sprache</span><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
@@ -373,10 +393,18 @@ a{color:var(--rib2)}
 </div>
 <div id="main">
   <div id="left"></div>
-  <div id="view"><canvas id="cv"></canvas><div id="mview" class="hide"></div><div id="pview" class="hide"><div class="pcols"><div class="pmain">
+  <div id="view"><canvas id="cv"></canvas><div id="mview" class="hide"></div><div id="eview" class="hide"><div class="edtabs" id="edTabs">
+  <span class="egrp"><span class="elab">Kämpfe</span><button data-t="enemies" class="on">Gegner</button><button data-t="groups">Formationen</button><button data-t="diff">Schwierigkeit & Begegnungen</button></span>
+  <span class="egrp"><span class="elab">Welt</span><button data-t="areas">Kartenansicht</button><button data-t="maps">Karteneditor</button><button data-t="models">Modelle</button><button data-t="chars">Charaktere</button><button data-t="camera">Kamera</button></span>
+  <span class="egrp"><span class="elab">Inhalt</span><button data-t="text">Texte</button><button data-t="items">Gegenstände & Fähigkeiten</button><button data-t="music">Musik</button></span>
+  <span class="edhint">Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</span></div>
+  <iframe id="edFrame" title="Editoren"></iframe></div><div id="pview" class="hide"><div class="pcols"><div class="pmain">
   <div class="pcard"><div class="ptitle">Name der Mod</div><input id="pjName" class="pname" placeholder="Meine Mod" maxlength="60" spellcheck="false"><div class="psub">So heißt die Mod später in Silver Dawn.</div></div>
   <div class="pcard"><div class="ptitle">Spielverlauf</div>
     <label class="pchk"><input type="checkbox" id="romAfterEnd"><span class="box"></span><span><b>Nach dem Ende wieder alles erreichbar (Grabfinsternis aufheben)</b> <span class="beta" id="romAfterEndBeta">Beta</span><span class="pdesc">Mit einem Spielstand nach dem Abspann ist der violette Schleier weg, normale Gegner und Musik kehren zurück. Belinsk, der Konpa-Gang und die befreiten Orte sind wieder offen. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.</span></span></label></div>
+  <div class="pcard"><div class="ptitle">Spielablauf</div>
+    <label class="pchk"><input type="checkbox" id="pjFastText"><span class="box"></span><span><b>Start gedrückt halten = schneller Text</b><span class="pdesc">Solange du Start hältst, wird jedes Textfenster sofort bestätigt: Gespräche laufen durch, bis du dich wieder bewegen kannst. Start dient dann nur noch dazu.</span></span></label>
+    <label class="pchk"><input type="checkbox" id="pjFastIntro"><span class="box"></span><span><b>Schnellerer Vorspann</b><span class="pdesc">Der Erzähltext am Anfang läuft etwa doppelt so schnell, solange Start gehalten wird. In Silver Dawn reicht „Vorspann überspringen“.</span></span></label></div>
   <div class="pcard" id="pjDawn"><div class="ptitle">Silver Dawn</div>
     <label class="pchk"><input type="checkbox" id="romPlaceholder" checked><span class="box"></span><span><b>Platzhalter-Texturen</b><span class="pdesc">Spart in großen Orten Texturspeicher, damit mehr Bauteile hineinpassen. Silver Dawn zeigt trotzdem die vollen Bilder. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Spart Texturspeicher in gebauten Orten, damit mehr Bauteile hineinpassen: Große Texturen kommen als kleine Platzhalter in die ROM, die vollen Bilder in einen Ordner neben der ROM (Name der ROM mit „.textures“). Silver Dawn zeigt die vollen Bilder, andere Emulatoren und der DS nur die etwas unschärferen Platzhalter. Nur in der Desktop-Fassung von Silver Dusk.</span></span></label></div>
   <div class="pcard"><div class="ptitle">Weitergabe</div>
@@ -1018,7 +1046,7 @@ cv.addEventListener('mousedown',e=>{
 window.addEventListener('mousemove',e=>{
   const {px,py}=evPos(e);
   if(mode==='welt') return worldMove(e,px,py);
-  if(mode==='proj') return;
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ view.x=panDrag.vx+px-panDrag.px; view.y=panDrag.vy+py-panDrag.py; draw(); return; }
   const inside = px>=0&&py>=0&&px<=viewEl.clientWidth&&py<=viewEl.clientHeight;
@@ -1038,7 +1066,7 @@ window.addEventListener('mousemove',e=>{
 });
 window.addEventListener('mouseup',e=>{
   if(mode==='welt') return worldUp(e);
-  if(mode==='proj') return;
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ panDrag=null; return; }
   if(drag){ if(!drag.moved) undoS.pop(); drag=null; }
@@ -1234,7 +1262,7 @@ function btn(html,on,fn,title){ const b=document.createElement('button'); b.inne
 function delBtn(label,fn,title){ const b=btn(label,false,()=>{ if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent=T('Wirklich löschen? Nochmal klicken'); return; } fn(); },title); return b; }
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
-  if(mode==='proj') return;
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldLeft(L);
   if(mode==='miss') return renderMissLeft(L);
   if(noCity()){ L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')+'</p>'); return; }
@@ -1406,7 +1434,7 @@ function colorRow(o,key,title){
 }
 function renderRight(){
   const R=document.getElementById('right'); R.innerHTML='';
-  if(mode==='proj') return;
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
   if(noCity()){ document.getElementById('cityNew').onclick(); return; }
@@ -2048,9 +2076,10 @@ document.getElementById('cityNew').onclick=()=>{
     snapshot(); P.staedte.push(room?blankRoom(name,w,h):blankPlan(name,w,h)); ensurePlaetze(); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
-function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('tabProj').classList.toggle('on',m==='proj'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('pview').classList.toggle('hide',m!=='proj'); document.getElementById('left').classList.toggle('hide',m==='proj'); document.getElementById('right').classList.toggle('hide',m==='proj'); if(m==='proj') document.getElementById('pview').scrollTop=0; document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); if(m!=='proj') resize(); }
+function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('tabProj').classList.toggle('on',m==='proj'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('pview').classList.toggle('hide',m!=='proj'); document.getElementById('tabEd').classList.toggle('on',m==='ed'); document.getElementById('eview').classList.toggle('hide',m!=='ed'); if(m==='ed') edOpen(); const full=m==='proj'||m==='ed'; document.getElementById('left').classList.toggle('hide',full); document.getElementById('right').classList.toggle('hide',full); if(m!=='ed'&&!dataReady&&APP) document.getElementById('startDlg').classList.remove('behind'); if(m==='proj') document.getElementById('pview').scrollTop=0; document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); if(m!=='proj'&&m!=='ed') resize(); }
 document.getElementById('tabMiss').onclick=()=>setMode('miss');
 document.getElementById('tabProj').onclick=()=>setMode('proj');
+document.getElementById('tabEd').onclick=()=>setMode('ed');
 document.getElementById('tabStadt').onclick=()=>setMode('stadt');
 document.getElementById('tabWelt').onclick=()=>setMode('welt');
 const projMenu=document.getElementById('projMenu');
@@ -2086,7 +2115,7 @@ const HELP=[
 <h4>Mit Silver Dawn</h4><p>Wer mit Silver Dawn spielt, zieht den Patch einfach aufs Fenster von Silver Dawn. Ein Patch-Programm braucht es dann nicht.</p>
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
-<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich die Editoren für Gegner, Texte, Karten und mehr.</p>`],
+<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich den Reiter Editoren für Gegner, Texte, Karten und mehr.</p>`],
  ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Beta</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
 <h4>Beta</h4><ul>
 <li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
@@ -2106,12 +2135,12 @@ const HELP=[
 <li><b>Truhen auf der Weltkarte</b>: noch nicht möglich.</li>
 <li>Noch nicht im Baukasten: Gruppengespräche im Menü, ein eigener Dungeon-Editor.</li></ul>
 <p>Fehler gefunden? Schreib auf, in welcher Fassung (EU/US), an welchem Ort und was du getan hast, und häng wenn möglich dein Projekt (.json) an.</p>`],
- ['ed','🛠 Editoren',`<p>In der Silver-Dusk-App öffnest du über <b>☰ Menü → 🛠 Editoren</b> die Editoren von DawnLab (von NeomaMonroy) mit den Ergänzungen von Silver Dusk. <b>Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</b> Mit „← Baukasten“ kommst du zurück.</p>
+ ['ed','🛠 Editoren',`<p>Der Reiter <b>Editoren</b> (nur in der Silver-Dusk-App) enthält die Editoren von DawnLab (von NeomaMonroy) mit den Ergänzungen von Silver Dusk. <b>Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</b></p>
 <h4>Was es dort gibt</h4><ul>
 <li><b>Kämpfe</b>: Gegner, Formationen, Schwierigkeit und Begegnungen.</li>
 <li><b>Welt</b>: Kartenansicht, Karteneditor, Modelle, Figuren und Kamera. Im Karteneditor fügen die mit ✦ Silver Dusk markierten Karten jeder Feldkarte neue Böden, Wände, Rampen und Treppen hinzu und übernehmen Objekte und Texturen aus anderen Karten.</li>
-<li><b>Inhalt</b>: Texte, Gegenstände und Fähigkeiten, Musik.</li>
-<li><b>Spielablauf</b>: Start halten zum Vorspulen, schnellerer Vorspann.</li></ul>
+<li><b>Inhalt</b>: Texte, Gegenstände und Fähigkeiten, Musik.</li></ul>
+<p>Start halten zum Vorspulen und der schnellere Vorspann sind jetzt Einstellungen im Reiter <b>Projekt</b> (Spielablauf) und kommen beim Erstellen in die Mod.</p>
 <h4>Von Silver Dusk</h4><ul><li>Golden Sun: Dark Dawn Europa (alle fünf Sprachen) neben der US-Fassung</li><li>Oberfläche auf Deutsch und Englisch (folgt der Sprache des Baukastens)</li><li>Kollisionsdateien der Karten</li><li>Windows-Fassung</li></ul>
 <p>Die geänderte ROM speicherst du oben mit „ROM speichern ▾“ als ROM oder als Patch.</p>`],
  ['keys','⌨ Tasten',`<ul><li><b>Strg+Z / Strg+Y</b>: rückgängig / wiederholen</li><li><b>Entf</b>: Ausgewähltes löschen · <b>Strg+D</b>: kopieren · <b>R</b> oder Mausrad beim Bauen: drehen</li>
@@ -2136,7 +2165,7 @@ const HELP_EN=[
 <h4>With Silver Dawn</h4><p>Players using Silver Dawn simply drag the patch onto Silver Dawn's window. No patching tool is needed then.</p>
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
-<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the editors for enemies, texts, maps and more.</p>`],
+<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the Editors tab for enemies, texts, maps and more.</p>`],
  ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Beta</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
 <h4>Beta</h4><ul>
 <li><b>Bridges on the world map</b>: tested in a few spots.</li>
@@ -2156,12 +2185,12 @@ const HELP_EN=[
 <li><b>Chests on the world map</b>: not possible yet.</li>
 <li>Not in the builder yet: party talks from the menu, a dedicated dungeon editor.</li></ul>
 <p>Found a problem? Note the version (EU/US), the place and what you did, and attach your project (.json) if you can.</p>`],
- ['ed','🛠 Editors',`<p>In the Silver Dusk app, <b>☰ Menu → 🛠 Editors</b> opens the DawnLab editors (by NeomaMonroy) with Silver Dusk's additions. <b>Editors change the ROM directly; the builder builds on top of it.</b> “← Builder” takes you back.</p>
+ ['ed','🛠 Editors',`<p>The <b>Editors</b> tab (only in the Silver Dusk app) holds the DawnLab editors (by NeomaMonroy) with Silver Dusk's additions. <b>Editors change the ROM directly; the builder builds on top of it.</b></p>
 <h4>What is there</h4><ul>
 <li><b>Battles</b>: enemies, formations, difficulty and encounters.</li>
 <li><b>World</b>: map view, map editor, models, characters and camera. In the map editor the cards marked ✦ Silver Dusk add new floors, walls, ramps and stairs to any field map and paste objects and textures from other maps.</li>
-<li><b>Content</b>: text, items and moves, music.</li>
-<li><b>Gameplay</b>: hold Start to fast-forward, faster opening narration.</li></ul>
+<li><b>Content</b>: text, items and moves, music.</li></ul>
+<p>Holding Start to fast-forward and the faster opening are now settings in the <b>Project</b> tab (Gameplay) and go into the mod when it is built.</p>
 <h4>From Silver Dusk</h4><ul><li>Golden Sun: Dark Dawn Europe (all five languages) besides the US version</li><li>Interface in English and German (follows the builder's language)</li><li>Collision files of maps</li><li>Windows version</li></ul>
 <p>Save the changed ROM at the top with “Save ROM ▾”, as a ROM or as a patch.</p>`],
  ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
@@ -2432,12 +2461,22 @@ async function ddMapLoad(area){
 function romStep(n){ [1,2,3].forEach(k=>document.getElementById('st'+k).classList.toggle('now',k===n)); }
 function romLog(t){ const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function saveBytes(bytes,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes])); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+// ---------- Editoren tab (app only): the editors' page in a frame, without its own header ----------
+let dataReady=false;
+const edFrame=document.getElementById('edFrame');
+function edWin(){ try{ const w=edFrame.contentWindow; return w&&typeof w.tab==='function'?w:null; }catch(e){ return null; } }
+function edOpen(){ if(!edFrame.src) edFrame.src='/editor?embed=1'; }
+function edShow(t){ for(const b of document.querySelectorAll('#edTabs button')) b.classList.toggle('on',b.dataset.t===t); const w=edWin(); if(w) w.tab(t); }
+for(const b of document.querySelectorAll('#edTabs button')) b.onclick=()=>edShow(b.dataset.t);
+edFrame.addEventListener('load',()=>{ const on=document.querySelector('#edTabs button.on'); if(on) edShow(on.dataset.t); });
 // ---------- Projekt tab: mod name, build settings, checks of all tabs ----------
 function renderProj(){
   const nm=document.getElementById('pjName'); if(document.activeElement!==nm) nm.value=P.modName||'';
   document.getElementById('romAfterEnd').checked=!!P.nachEndeOffen;
   document.getElementById('romPlaceholder').checked=P.placeholderTextures!==false;
   document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
+  document.getElementById('pjFastText').checked=!!P.schnellerText;
+  document.getElementById('pjFastIntro').checked=!!P.schnellerVorspann;
   document.getElementById('pjDawn').classList.toggle('hide',!APP);  // placeholder textures: only the app builds them
   if(mode==='proj') renderAllChecks();
 }
@@ -2474,6 +2513,8 @@ function jumpCheck(k){
 let pjNameSnap=false;
 document.getElementById('pjName').onfocus=()=>{ pjNameSnap=false; };
 document.getElementById('pjName').oninput=e=>{ if(!pjNameSnap){ snapshot(); pjNameSnap=true; } const v=e.target.value.trim(); if(v) P.modName=v; else delete P.modName; changed(); };
+for(const [id,k] of [['pjFastText','schnellerText'],['pjFastIntro','schnellerVorspann']])
+  document.getElementById(id).onchange=e=>{ snapshot(); if(e.target.checked) P[k]=true; else delete P[k]; changed(); renderProj(); };
 for(const b of document.querySelectorAll('#pview .pmore')) b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const l=b.parentNode.nextElementSibling; l.classList.toggle('hide'); b.textContent=l.classList.contains('hide')?'Mehr …':'Weniger'; };
 // the build dialog names what the Projekt tab has set
 function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTML='';
@@ -2481,6 +2522,8 @@ function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTM
   add('Eingestellt:'); el.append(' ');
   const parts=[[P.nachEndeOffen?'Nach dem Ende offen':'Nach dem Ende wie im Original',!!P.nachEndeOffen]];
   if(APP) parts.push([P.placeholderTextures!==false?'Platzhalter an':'Platzhalter aus']);
+  if(P.schnellerText) parts.push(['schneller Text']);
+  if(P.schnellerVorspann) parts.push(['schneller Vorspann']);
   parts.push([P.ohneProjektInRom?'Projekt nicht in ROM':'Projekt in ROM']);
   parts.forEach(([x,b],i)=>{ if(i) el.append(' · '); add(x,b); }); }
 document.getElementById('romBtn').onclick=()=>{
@@ -2848,7 +2891,7 @@ function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='
 window.addEventListener('keydown',e=>{ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return; if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
-function gameDataReady(d){ ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
+function gameDataReady(d){ dataReady=true; document.getElementById('startDlg').classList.remove('behind'); ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
 async function startApp(){
   document.getElementById('startPick').classList.add('hide');
   document.getElementById('startText').textContent=T('Lese Häuser, Figuren und Weltkarte aus der ROM …');
@@ -2920,6 +2963,7 @@ document.getElementById('startGo').onclick=async()=>{
   busy.classList.add('hide');
 };
 function pickLang(l,keep){ for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l);
+  const ew=typeof edWin==='function'&&edWin(); if(ew&&ew.setUILang) ew.setUILang(l);
   if(APP&&!keep) fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uiLang:l})}).catch(()=>{}); }
 for(const b of document.querySelectorAll('.startLang button')) b.onclick=()=>pickLang(b.dataset.l);
 pickLang(LANG,true);
@@ -2927,7 +2971,9 @@ document.getElementById('startBetaHelp').onclick=e=>{ e.preventDefault(); openHe
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
 resize();
-if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang==='de'||j.uiLang==='en'){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+if(APP){ document.getElementById('tabEd').classList.remove('hide');
+  if(new URLSearchParams(location.search).has('editor')){ document.getElementById('startDlg').classList.add('behind'); setMode('ed'); }
+  fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang==='de'||j.uiLang==='en'){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>

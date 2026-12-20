@@ -698,7 +698,7 @@ func main() {
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
 	if editor {
-		url += "editor" // Silver Dawn's launcher opens the editors straight away
+		url += "?editor" // the builder opens on its Editoren tab (Silver Dawn's launcher)
 	}
 	go func() {
 		time.Sleep(15 * time.Second)

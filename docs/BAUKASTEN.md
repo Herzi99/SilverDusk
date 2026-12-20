@@ -95,5 +95,12 @@ braucht ihn nicht; Silver Dawn kann ihn später anzeigen. Ohne das Feld hat die 
 
 ## App command line
 `SilverDusk --lang de|en` starts the app in that interface language (until a language is chosen
-in the builder). `SilverDusk --editor [--lang de|en] <rom.nds>` opens the editors instead of the
-builder; "← Baukasten" leads back. Silver Dawn's launcher uses this from its Mods page.
+in the builder). `SilverDusk --editor [--lang de|en] <rom.nds>` opens the builder on its Editoren tab
+(the editors' pages as sub-tabs). Silver Dawn's launcher uses this from its Mods page.
+
+## Spielablauf (`schnellerText`, `schnellerVorspann`)
+`"schnellerText": true`: Start gedrückt halten bestätigt jedes Textfenster sofort.
+`"schnellerVorspann": true`: der Erzähltext am Anfang läuft mit Start etwa doppelt so schnell.
+Beim Erstellen setzt der Baukasten dieselben Patches wie früher die Editoren (skips.go). Sie
+schalten nur ein: Hat die Ausgangs-ROM sie schon, bleiben sie; ohne die Felder bleibt alles, wie
+es in der Ausgangs-ROM ist.

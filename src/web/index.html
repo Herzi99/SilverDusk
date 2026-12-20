@@ -207,6 +207,10 @@ header .ddmenu button.b{background:var(--parch2);color:var(--text);border:2px so
 .start h2{color:var(--parink);font-family:var(--round);font-weight:800}
 .mbox{background:var(--parch);border:3px solid var(--parline);border-radius:14px;box-shadow:0 0 0 10px var(--wood),0 0 0 13px var(--brass)}.mbox .mh{border-bottom-color:var(--line)}
 .modal{background:#0a0f1c99}
+.embed header .sdback,.embed header h1,.embed nav,.embed .edbanner{display:none}
+.embed header{background:#3a2412;border-bottom:2px solid var(--brass);padding:6px 14px;box-shadow:none}
+.embed body{background:transparent}
+.embed #dirty{color:var(--sun);font-size:12px}
 </style>
 </head>
 <body>
@@ -220,7 +224,6 @@ header .ddmenu button.b{background:var(--parch2);color:var(--text);border:2px so
 <span class="ngrp"><span class="nlab">Battles</span><button data-t="enemies" class="on">Enemies</button><button data-t="groups">Formations</button><button data-t="diff">Difficulty &amp; encounters</button></span>
 <span class="ngrp"><span class="nlab">World</span><button data-t="areas">Map View</button><button data-t="maps">Map Editor</button><button data-t="models">Models</button><button data-t="chars">Characters</button><button data-t="camera">Camera</button></span>
 <span class="ngrp"><span class="nlab">Content</span><button data-t="text">Text</button><button data-t="items">Items &amp; Moves</button><button data-t="music">Music</button></span>
-<span class="ngrp"><span class="nlab">Gameplay</span><button data-t="play">Speed-ups</button></span>
 <span class="dirty" id="dirty"></span>
 </nav>
 <main>
@@ -257,15 +260,6 @@ header .ddmenu button.b{background:var(--parch2);color:var(--text);border:2px so
 <p class="note" id="camState"></p>
 </div>
 </div></div></section>
-<section id="s-play"><div class="scroll"><div class="diff">
-<div class="card"><h3>Speed-ups</h3>
-<div class="grid">
-<div class="f"><label>Hold Start to fast-forward dialogue</label><select id="skFast"><option value="1">On</option><option value="0">Off</option></select></div>
-<div class="f"><label>Faster opening narration (hold Start)</label><select id="skIntro"><option value="1">On</option><option value="0">Off</option></select></div>
-</div>
-<p class="note">Fast-forward: while you hold Start, every text box is confirmed instantly so talking scenes race by until you can move. Start itself is then used only for this. The narration option makes the opening story text run about twice as fast while Start is held, it does not cut it completely.</p>
-<p class="note sdhint">In Silver Dawn, “Skip intro” is enough.</p>
-<div style="margin-top:8px"><button class="b gold" onclick="setSkips()">Apply speed-ups</button></div><p class="note" id="skState"></p></div></div></div></section>
 <section id="s-diff"><div class="scroll"><div class="diff">
 <div class="card"><h3>Bulk difficulty</h3>
 <p class="note">Percent values multiply the current numbers (100 = no change). Apply as many times as you like, then save the ROM.</p>
@@ -305,11 +299,13 @@ header .ddmenu button.b{background:var(--parch2);color:var(--text);border:2px so
 </main>
 <div class="modal" id="modal"><div class="mbox"><div class="mh"><b id="mtitle"></b><input id="mq" placeholder="Search" oninput="drawPicker()"><button class="b" onclick="closeModal()">Close</button></div><div class="mb" id="mbody"></div></div></div>
 <div id="toast"></div>
+<script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 <script src="/i18n.js"></script>
 <script>
 const AD=i=>{const d=S.abilityDesc[i]||'';return /^[？?\s]*$/.test(d)?'':d};let S=null,cur=12,dirty=false,pickCb=null,pickMode='',EL=['Venus','Mercury','Mars','Jupiter','Neutral'];
 const $=id=>document.getElementById(id);
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',err?7000:3500)}
+if(document.documentElement.classList.contains('embed'))addEventListener('DOMContentLoaded',()=>{const d=$('dirty');d.style.marginLeft='auto';document.querySelector('header .rom').after(d)});
 function setDirty(v){dirty=v;$('dirty').textContent=v?'● unsaved changes':''}
 async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'error');return j}
 setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
@@ -386,14 +382,11 @@ function presetDiff(p){const v=p==='hard'?{dHP:150,dPP:150,dAtk:130,dDef:125,dAg
 function applyDiff(){const sc=$('dScope').value;const p=id=>(parseFloat($(id).value)||0)/100;const m=(v,f,mx)=>Math.max(0,Math.min(mx,Math.round(v*f)));let n=0;for(const e of S.enemies){if(e.id===11)continue;const w=wild.has(e.id);if(sc==='wild'&&!w)continue;if(sc==='other'&&w)continue;n++;e.hp=m(e.hp,p('dHP'),65535);e.pp=m(e.pp,p('dPP'),65535);e.atk=m(e.atk,p('dAtk'),65535);e.def=m(e.def,p('dDef'),65535);e.agi=m(e.agi,p('dAgi'),65535);e.luck=m(e.luck,p('dLuck'),255);for(let k=0;k<4;k++){e.pow[k]=m(e.pow[k],p('dPow'),65535);e.res[k]=m(e.res[k],p('dRes'),65535)}e.exp=m(e.exp,p('dExp'),9999999);e.coins=m(e.coins,p('dCoins'),65535);e.turns=Math.max(1,Math.min(9,e.turns+(parseInt($('dTurns').value)||0)));if(e.rate>0)e.rate=Math.max(1,Math.min(10,e.rate+(parseInt($('dDrop').value)||0)));e.hpregen=Math.max(0,Math.min(255,e.hpregen+(parseInt($('dRegen').value)||0)))}setDirty(true);drawEnemyList();toast('Changed '+n+' enemies')}
 function applyEnc(){const r=(parseFloat($('dRate').value)||0)/100,c=parseInt($('dCount').value)||0;let n=0;for(const t of S.tables){if(t.rate>0)t.rate=Math.max(1,Math.min(255,Math.round(t.rate*r)))}const seen=new Set();for(const t of S.tables)t.groups.forEach((g,i)=>{if(g&&t.weights[i]>0&&!seen.has(g)&&S.groups[g].kind===0){seen.add(g);for(const s of S.groups[g].slots)if(s.enemy!==11&&s.max>0){s.max=Math.max(s.min,Math.min(9,s.max+c));n++}}});setDirty(true);toast('Encounter rates scaled, '+n+' formation slots changed')}
 
-function tabHook(t){if(t==='items')initItems();if(t==='chars')initChars();if(t==='camera')loadCam();if(t==='play')loadSk();if(t==='maps')initMaps();if(t==='models')initModels();if(t==='music')initMusic();if(t==='text')initText()}
+function tabHook(t){if(t==='items')initItems();if(t==='chars')initChars();if(t==='camera')loadCam();if(t==='maps')initMaps();if(t==='models')initModels();if(t==='music')initMusic();if(t==='text')initText()}
 async function loadCam(){try{showCam(await api('/api/camera'))}catch(e){toast(e.message,1)}}
-async function loadSk(){try{showSk(await api('/api/skips'))}catch(e){toast(e.message,1)}}
 function saveMenu(e){e.stopPropagation();$('saveMenu').classList.toggle('hide')}
 function closeSaveMenu(){$('saveMenu').classList.add('hide')}
 document.addEventListener('click',e=>{if(!e.target.closest('.ddwrap'))closeSaveMenu()});
-function showSk(k){$('skFast').value=k.fastText?'1':'0';$('skIntro').value=k.skipIntro?'1':'0';$('skState').textContent=(k.fastTextOk?'':'Fast-forward not available for this ROM. ')+(k.skipIntroOk?'':'Narration option not available for this ROM.')}
-async function setSkips(){try{showSk(await api('/api/skips',{fastText:$('skFast').value==='1',skipIntro:$('skIntro').value==='1'}));setDirty(true);toast('Speed-ups set, save the ROM to keep them')}catch(e){toast(e.message,1)}}
 function showCam(c){if(!c.supported){$('camState').textContent='This ROM has a camera routine the editors do not recognize.';return}$('camOn').value=c.enabled?'1':'0';$('camDist').value=c.dist;$('camTilt').value=c.tilt;$('camState').textContent=c.enabled?'Patch is on: max distance '+c.dist+', max tilt '+c.tilt+' degrees. Save the ROM to keep it.':'Original camera.'}
 function presetCam(d,t){$('camOn').value='1';$('camDist').value=d;$('camTilt').value=t}
 async function setCam(){try{const c=await api('/api/camera',{enabled:$('camOn').value==='1',dist:+$('camDist').value,tilt:+$('camTilt').value});showCam(c);setDirty(true);toast('Camera set, save the ROM to keep it')}catch(e){toast(e.message,1)}}
