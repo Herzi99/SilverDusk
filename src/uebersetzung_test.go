@@ -271,3 +271,82 @@ func TestTrAPI(t *testing.T) {
 		t.Fatalf("import: %v %s", err, rep)
 	}
 }
+
+// Silver Dusk's own after-the-end lines come in all five languages, fit the
+// text window, keep the German codes and use only characters the game's
+// font has; a project's own translation of one of them wins.
+func TestTrAfterEndBuiltin(t *testing.T) {
+	de, err := afterEndTalks(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, err := afterEndTr()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for f, m := range de {
+		n += len(m)
+		for c := range m {
+			if tr[f][c] == nil {
+				t.Errorf("%s/%s: no translations", f, c)
+			}
+		}
+	}
+	for f, m := range tr {
+		for c := range m {
+			if _, ok := de[f][c]; !ok {
+				t.Errorf("%s/%s: translated, but no German text", f, c)
+			}
+		}
+	}
+	if n != 178 {
+		t.Errorf("%d after-the-end lines, want 178", n)
+	}
+	// characters the EU font draws (checked against the ROM's texts)
+	font := charSet(" !\"'(),-.0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" +
+		"ÄÖÜäöüßÀÂÇÈÉÊÔàâçèéêëîïôùûœìòÌÒáíóúñÁÍÓÚÑ¡¿—…’«»")
+	pr := &Projekt{NachEndeOffen: true}
+	seen := 0
+	for _, e := range pr.textEntries(nil, font) {
+		if e.Kind != "nachEnde" {
+			continue
+		}
+		seen++
+		if e.Lang != "de" || len(e.Missing) > 0 {
+			t.Errorf("%s: language %s, missing %v", e.ID, e.Lang, e.Missing)
+		}
+		for _, w := range e.Warn {
+			t.Errorf("%s (%s): %s", e.ID, w.Lang, w.Msg)
+		}
+	}
+	if seen != n {
+		t.Errorf("%d after-the-end rows, want %d", seen, n)
+	}
+	talks, err := pr.afterEndTalksL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for f, m := range talks {
+		for c, lt := range m {
+			for _, l := range trLangs {
+				if strings.TrimSpace(lt[l]) == "" {
+					t.Errorf("%s/%s: no %s text for the build", f, c, l)
+				}
+			}
+		}
+	}
+	// a project's translation wins; a project's own German text drops ours
+	pr.NachEndeTr = map[string]map[string]trField{"ccho_1": {"397": {"fr": "Autre texte."}}}
+	pr.NachEndeTexte = map[string]map[string]string{"ccho_1": {"398": "Eigener Text."}}
+	talks, _ = pr.afterEndTalksL()
+	if got := talks["ccho_1"]["397"]["fr"]; got != "Autre texte." {
+		t.Errorf("project translation: %q", got)
+	}
+	if got := talks["ccho_1"]["397"]["it"]; got != tr["ccho_1"]["397"]["it"] {
+		t.Errorf("built-in translation next to the project's: %q", got)
+	}
+	if got := talks["ccho_1"]["398"]["en"]; got != "" {
+		t.Errorf("own German text keeps the old translation: %q", got)
+	}
+}

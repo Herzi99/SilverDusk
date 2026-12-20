@@ -550,6 +550,21 @@ func afterEndTalks(override map[string]map[string]string) (map[string]map[string
 	return t, nil
 }
 
+// afterEndTr: Silver Dusk's own after-the-end texts in the game's other
+// languages (moddata/nachende_tr.json: folder -> character -> language ->
+// text), made from the German ones in nachende_texte.json.
+func afterEndTr() (map[string]map[string]trField, error) {
+	raw, err := modData.ReadFile("moddata/nachende_tr.json")
+	if err != nil {
+		return nil, err
+	}
+	t := map[string]map[string]trField{}
+	if err := json.Unmarshal(raw, &t); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
 // applyAfterEndTalks puts a talk row with flag 0x711 in front of each plain
 // talk row (action 1) of these people, so after the end they say the new text.
 func (r *ROM) applyAfterEndTalks(talks map[string]map[string]langText, logf func(string, ...any)) error {
