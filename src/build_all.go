@@ -1044,6 +1044,16 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 	if err := r.writeTownTexts(); err != nil {
 		return nil, err
 	}
+	// the speed-ups of the Projekt tab (skips.go); read here, as the project
+	// type keeps the town plan's fields
+	var sp struct {
+		SchnellerText     bool `json:"schnellerText"`
+		SchnellerVorspann bool `json:"schnellerVorspann"`
+	}
+	if len(projJSON) > 0 && json.Unmarshal(projJSON, &sp) == nil && (sp.SchnellerText || sp.SchnellerVorspann) {
+		logf("Spielablauf …")
+		r.applySpeedUps(sp.SchnellerText, sp.SchnellerVorspann, logf)
+	}
 	out := r.Build()
 	var keep []byte
 	if len(projJSON) > 0 && !pr.OhneProjektInRom {
