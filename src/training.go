@@ -31,7 +31,7 @@ const (
 var (
 	trainingQuestion = langText{
 		"de": "Willkommen zurück! Ihr kennt das Trainingsgelände ja schon.{F001}Wollt ihr es noch einmal versuchen, oder in einem eigenen Kampf üben?",
-		"en": "Welcome back! You already know the training grounds.{F001}You can take the challenge again, or practice in a battle you put together yourselves.",
+		"en": "Welcome back! You already know the training grounds.{F001}You can take the challenge again, or practise in a battle you put together yourselves.",
 		"fr": "Bon retour! Vous connaissez déjà le parcours.{F001}Vous pouvez retenter votre chance, ou vous entraîner dans un combat que vous composez vous-mêmes.",
 		"it": "Bentornati! Conoscete già il campo di addestramento.{F001}Potete riprovare le prove, oppure allenarvi in una battaglia preparata da voi.",
 		"es": "¡Bienvenidos de nuevo! Ya conocéis la zona de entrenamiento.{F001}Podéis volver a intentarlo, o entrenar en un combate que preparéis vosotros mismos.",
@@ -59,7 +59,7 @@ var (
 	}
 	trainingLater = langText{
 		"de": "Kommt wieder, wenn ihr üben wollt!",
-		"en": "Come back whenever you want to practice!",
+		"en": "Come back whenever you want to practise!",
 		"fr": "Revenez quand vous voulez vous entraîner!",
 		"it": "Tornate quando volete allenarvi!",
 		"es": "¡Volved cuando queráis entrenar!",
