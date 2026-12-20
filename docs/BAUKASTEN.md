@@ -92,3 +92,8 @@ bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Be
 ## Name der Mod (`modName`)
 `"modName": "…"` im Projekt: der Name, den der Baukasten im Reiter „Projekt“ einträgt. Der Bau
 braucht ihn nicht; Silver Dawn kann ihn später anzeigen. Ohne das Feld hat die Mod keinen Namen.
+
+## App command line
+`SilverDusk --lang de|en` starts the app in that interface language (until a language is chosen
+in the builder). `SilverDusk --editor [--lang de|en] <rom.nds>` opens the editors instead of the
+builder; "← Baukasten" leads back. Silver Dawn's launcher uses this from its Mods page.

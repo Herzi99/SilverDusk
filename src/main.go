@@ -617,6 +617,22 @@ func openWindow(url string) {
 // wasmEntry is set by the browser build (wasm_main.go).
 var wasmEntry func()
 
+// takeFlag takes a flag without a value (such as --editor) out of the
+// command line and says whether it was there.
+func takeFlag(name string) bool {
+	found := false
+	args := os.Args[:1]
+	for _, arg := range os.Args[1:] {
+		if arg == name {
+			found = true
+			continue
+		}
+		args = append(args, arg)
+	}
+	os.Args = args
+	return found
+}
+
 // takeLangArg takes "--lang de" or "--lang=en" out of the command line and
 // returns the language ("" when none or an unknown one is given). The
 // builder and the editors start in it (see /api/settings).
@@ -654,6 +670,7 @@ func main() {
 		os.Exit(rebuildIfOld(os.Args[2]))
 	}
 	lang := takeLangArg()
+	editor := takeFlag("--editor")
 	if appLocked() && len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") {
 		fmt.Println("Silver Dusk (test version): command line tools are not available.")
 		return
@@ -680,6 +697,9 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
+	if editor {
+		url += "editor" // Silver Dawn's launcher opens the editors straight away
+	}
 	go func() {
 		time.Sleep(15 * time.Second)
 		for {
