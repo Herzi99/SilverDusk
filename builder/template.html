@@ -718,6 +718,18 @@ function blankRoom(name,w,h){
   p.marken=[{typ:'eingang',id:1,x:0,z:Math.floor(h/2)-4,dir:0},{typ:'ausgang',id:100,x:0,z:Math.floor(h/2)-2.5,w:2,d:1,ziel:{typ:'tuer'}}];
   return p;
 }
+// a new room for a house's door, made and linked in one go (named after
+// the house); afterwards "Diesen Raum bauen" opens it
+function newRoomFor(o,label){
+  if(P.staedte.length>=TOWN_SLOTS){ toast(T('Mehr Städte passen noch nicht ins Spiel')); return false; }
+  let base=T('Raum')+': '+label, name=base, k=2; while(P.staedte.some(c=>c.name===name)) name=base+' '+(k++);
+  snapshot(); const t=blankRoom(name,24,24); P.staedte.push(t); ensurePlaetze();
+  o.innen={typ:'stadt',stadt:name,eingang:1}; changed(); toast(T('Raum angelegt:')+' '+name); return true;
+}
+function doorOptions(first){ const rooms=P.staedte.filter(x=>x.name!==city().name);
+  return `<option value="">${first}</option>`+rooms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.art==='innen'?' ('+T('Raum')+')':''}</option>`).join('')+`<option value="__new__">${esc(T('+ Neuen Raum anlegen und selbst bauen'))}</option>`; }
+function doorChange(o,ts,label){ snapshot(); if(ts.value==='__new__'){ if(!newRoomFor(o,label)) ts.value=o.innen?o.innen.stadt:''; renderRight(); return; }
+  if(!ts.value) delete o.innen; else { const tc=P.staedte.find(x=>x.name===ts.value); const e=tc&&tc.marken.find(x=>x.typ==='eingang'); o.innen={typ:'stadt',stadt:ts.value,eingang:e?e.id:1}; } changed(); renderRight(); }
 // Figures of the GBA games that Dark Dawn does not have, 30 years older
 // (base figures in Dark Dawn's character numbers)
 function GBA_FIGUREN(){ return [
@@ -1457,9 +1469,8 @@ function hausPanel(R,o){
   // the door: into a room of the project, or none
   const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>${T('Tür führt in')}</label>`;
   const ts=document.createElement('select'); ts.style.flex='1';
-  const rooms=P.staedte.filter(x=>x.name!==city().name);
-  ts.innerHTML=`<option value="">${T('nirgendwohin (nur Kulisse)')}</option>`+rooms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.art==='innen'?' ('+T('Raum')+')':''}</option>`).join('');
-  ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>{ snapshot(); if(!ts.value) delete o.innen; else { const tc=P.staedte.find(x=>x.name===ts.value); const e=tc&&tc.marken.find(x=>x.typ==='eingang'); o.innen={typ:'stadt',stadt:ts.value,eingang:e?e.id:1}; } changed(); renderRight(); };
+  ts.innerHTML=doorOptions(T('nirgendwohin (nur Kulisse)'));
+  ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>doorChange(o,ts,T('Haus'));
   rr.appendChild(ts); R.appendChild(rr);
   if(o.innen){ const tc=P.staedte.find(x=>x.name===o.innen.stadt);
     const r3=document.createElement('div'); r3.className='row'; r3.innerHTML=`<label>${T('Eingang')}</label>`; const s3=document.createElement('select');
@@ -1522,8 +1533,8 @@ function renderRight(){
   const ml=musList(); mu.innerHTML=`<label>${T('Musik')}</label>`;
   const ms=document.createElement('select'); ms.style.flex='1';
   ms.innerHTML=`<option value="">${T('Dorf (Standard)')}</option>`+ml.map(m=>`<option value="${m.nr}">${esc(musLabel(m))}</option>`).join('');
-  ms.value=c.musik==null?'':String(c.musik); ms.onchange=()=>{ snapshot(); if(ms.value==='') delete c.musik; else c.musik=+ms.value; changed(); };
-  mu.appendChild(ms); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
+  ms.value=c.musik==null?'':String(c.musik); ms.onchange=()=>{ snapshot(); if(ms.value==='') delete c.musik; else c.musik=+ms.value; changed(); if(musPlaying!=null) musPlay(c.musik==null?SEQ_VILLAGE:c.musik); };
+  mu.appendChild(ms); mu.appendChild(musPlayBtn(()=>c.musik==null?SEQ_VILLAGE:c.musik)); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
   if(!ml.length) R.insertAdjacentHTML('beforeend','<div class="hint">'+T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.')+'</div>');
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
   if(P.staedte.length>1){ R.appendChild(delBtn('Diese Stadt löschen',()=>{ snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); })); }
@@ -1644,9 +1655,8 @@ function renderRight(){
     if(k&&k.tuer&&!city().dd){ // where the door leads: the game's own interior or a room of the project
       const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>${T('Tür führt in')}</label>`;
       const ts=document.createElement('select'); ts.style.flex='1';
-      const rooms=P.staedte.filter(x=>x.name!==city().name);
-      ts.innerHTML=`<option value="">${T('den Originalraum aus Dark Dawn')}</option>`+rooms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.art==='innen'?' ('+T('Raum')+')':''}</option>`).join('');
-      ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>{ snapshot(); if(!ts.value) delete o.innen; else { const tc=P.staedte.find(x=>x.name===ts.value); const e=tc&&tc.marken.find(x=>x.typ==='eingang'); o.innen={typ:'stadt',stadt:ts.value,eingang:e?e.id:1}; } changed(); renderRight(); };
+      ts.innerHTML=doorOptions(T('den Originalraum aus Dark Dawn'));
+      ts.value=o.innen?o.innen.stadt:''; ts.onchange=()=>doorChange(o,ts,(k&&k.name)?T(k.name):T('Haus'));
       rr.appendChild(ts); R.appendChild(rr);
       if(o.innen){ const tc=P.staedte.find(x=>x.name===o.innen.stadt);
         const r3=document.createElement('div'); r3.className='row'; r3.innerHTML=`<label>${T('Eingang')}</label>`; const s3=document.createElement('select');
@@ -2270,6 +2280,19 @@ function stilSelect(v,on){ const s=document.createElement('select'); s.style.fle
 function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
 function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const n=ortOf(f); if(!seen.includes(n)) seen.push(n); } return seen; }
 function musList(){ return (GEGNER.musik||[]).filter(m=>m.name); }
+// listening: the app renders a piece with the game's own instruments
+// (/api/music/play); one piece plays at a time
+const SEQ_VILLAGE=22; // the piece a town plays without its own (musik.go seqVillage)
+let musAudio=null, musPlaying=null;
+function musStop(){ if(musAudio){ musAudio.pause(); musAudio.removeAttribute('src'); } musPlaying=null; document.querySelectorAll('.musplay').forEach(b=>{ b.textContent='▶'; b.classList.remove('on'); }); }
+function musPlay(nr){
+  if(!APP){ toast(T('Anhören geht in der Silver-Dusk-App, nicht im Browser.')); return; }
+  musStop(); if(!musAudio){ musAudio=new Audio(); musAudio.onended=musStop; musAudio.onerror=()=>{ if(musPlaying!=null) toast(T('Das Stück ließ sich nicht abspielen')); musStop(); }; }
+  musPlaying=nr; musAudio.src='/api/music/play?id='+nr+'&t='+Date.now(); musAudio.play().catch(()=>{});
+  toast(T('Das Stück wird vorbereitet …'));
+  document.querySelectorAll('.musplay').forEach(b=>{ b.textContent='⏹'; b.classList.add('on'); });
+}
+function musPlayBtn(nrOf){ const b=btn(musPlaying!=null?'⏹':'▶',musPlaying!=null,()=>{ if(musPlaying!=null) musStop(); else musPlay(nrOf()); },T('Anhören')); b.classList.add('musplay'); return b; }
 // ---- register: every enemy type and every person of the game ----
 let regTab='gegner', regSel=null;
 const REG={q:'',el:-1,boss:false,lv:[0,99],sort:'lv',kultur:'',ort:''};
@@ -2335,6 +2358,7 @@ function regSide(){
   } else if(regTab==='musik') {
     const m=musList().find(x=>x.nr===regSel); if(!m) return; const pl=musPlaces(m); const c=city();
     S2.innerHTML=`<h3 style="margin-top:0">🎵 ${esc(musLabel(m))}</h3><table><tr><td>${T('Nummer')}</td><td>#${m.nr}</td></tr><tr><td>${T('Name im Spiel')}</td><td>${esc(m.name)}</td></tr></table><h3>${T('Läuft in')} (${pl.length})</h3>`+(pl.length?'<p style="font-size:12.5px">'+esc(pl.join(', '))+'</p>':'<p class="hint">'+T('Läuft in keinem Ort direkt (Kämpfe, Zwischensequenzen, Weltkarte …).')+'</p>');
+    { const bp=musPlayBtn(()=>m.nr); bp.textContent=(musPlaying!=null?'⏹ ':'▶ ')+T('Anhören'); bp.style.width='100%'; bp.style.marginBottom='6px'; S2.appendChild(bp); }
     if(c&&!ddOrt){ const b1=btn('🏘 '+T('Als Musik für')+' „'+c.name+'“',c.musik===m.nr,()=>{ snapshot(); c.musik=m.nr; changed(); regSide(); renderRight&&renderRight(); toast(T('Musik gewählt')); }); b1.style.width='100%'; S2.appendChild(b1); }
   } else {
     const p=PERSON[regSel]; if(!p) return; const g=LEUTE.find(x=>x.code===p.kultur); const pl=placesOf(p.char);
