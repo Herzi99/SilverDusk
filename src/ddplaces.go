@@ -449,6 +449,9 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				}
 				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "scene", Data: sc}}})
 			}
+			if sh, ok := r.figScript(f); ok { // a merchant: the game's shop script, run as a scene's
+				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "scene", Data: shopScript(sh)}}})
+			}
 			if f.Funktion != nil { // an own inn or healer (funktion.go)
 				fc, err := r.funktionCases(f, msgL)
 				if err != nil {

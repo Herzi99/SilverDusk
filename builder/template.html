@@ -1603,18 +1603,18 @@ function renderRight(){
       const h=sec('Funktion',!!kind); const hr=document.createElement('div'); hr.className='row';
       const ks=document.createElement('select'); ks.style.flex='1';
       const opts=[['',T('keine')],['gasthaus',T('Gasthaus (eigenes)')],['heiler',T('Heiler (eigener)')]];
-      if(!c.dd) opts.splice(1,0,['waren',T('Händler mit eigenen Waren')],['laden',T('Händler: Laden aus Dark Dawn')]);
+      opts.splice(1,0,['waren',T('Händler mit eigenen Waren')],['laden',T('Händler: Laden aus Dark Dawn')]);
       ks.innerHTML=opts.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join(''); ks.value=kind;
       ks.onchange=()=>{ snapshot(); delete f.laden; delete f.waren; delete f.funktion; const v=ks.value;
         if(v==='laden') f.laden=0; else if(v==='waren') f.waren=[]; else if(v==='gasthaus') f.funktion={art:'gasthaus',preis:20}; else if(v==='heiler') f.funktion={art:'heiler',preis:50};
         changed(); renderRight(); };
       hr.innerHTML=`<label>${T('Funktion')}</label>`; hr.appendChild(ks); h.appendChild(hr);
-      if(f.laden!=null&&!c.dd){ const r2=document.createElement('div'); r2.className='row'; const hs=document.createElement('select'); hs.style.flex='1';
+      if(f.laden!=null){ const r2=document.createElement('div'); r2.className='row'; const hs=document.createElement('select'); hs.style.flex='1';
         hs.innerHTML=LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(T(o))}: ${esc(T(k))}</option>`).join('');
         hs.value=String(f.laden); hs.onchange=()=>{ snapshot(); f.laden=+hs.value; changed(); };
         r2.innerHTML=`<label>${T('Laden')}</label>`; r2.appendChild(hs); h.appendChild(r2);
         h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
-      if(f.waren&&!c.dd){ const list=document.createElement('div');
+      if(f.waren){ const list=document.createElement('div');
         f.waren.forEach((id,i)=>{ const x=(GEGNER.items||[]).find(q=>q.id===id); const r3=document.createElement('div'); r3.className='row';
           r3.innerHTML=`<span style="flex:1;font-size:12.5px">${esc(x?itemName(x):'#'+id)}</span>`; r3.appendChild(btn('✕',false,()=>{ snapshot(); f.waren.splice(i,1); changed(); renderRight(); },T('Entfernen'))); list.appendChild(r3); });
         h.appendChild(list);
@@ -1637,7 +1637,7 @@ function renderRight(){
           h.appendChild(langField(fn,key,ta,()=>changed(),def)); h.appendChild(ta); }
         h.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+(fn.art==='gasthaus'?T('Ein eigenes Gasthaus: Übernachten kostet den Preis und füllt die KP und PP der ganzen Gruppe.'):T('Ein eigener Heiler: Für den Preis füllt er die KP und PP der Gruppe und holt Kampfunfähige zurück.'))+' '+T('Leere Felder nehmen die Worte in der Vorschau, in allen Sprachen. {preis} wird zum Preis.')+'</p>'); }
     }
-    if((f.laden!=null||(f.waren&&f.waren.length))&&!c.dd){ const row=document.createElement('div'); row.className='row';
+    if(f.laden!=null||(f.waren&&f.waren.length)){ const row=document.createElement('div'); row.className='row';
       row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
     // text
     const t=sec('Was sagt die Figur?');

@@ -461,8 +461,8 @@ func goodsKey(goods []int) string { return fmt.Sprint(goods) }
 func (r *ROM) collectOwnGoods(pr *Projekt) error {
 	r.ownGoods = map[string]int{}
 	var lists [][]int
-	for _, c := range pr.Staedte {
-		for _, f := range c.Figuren {
+	add := func(figs []PlanFigur) {
+		for _, f := range figs {
 			if len(f.Waren) == 0 {
 				continue
 			}
@@ -472,6 +472,13 @@ func (r *ROM) collectOwnGoods(pr *Projekt) error {
 				lists = append(lists, f.Waren)
 			}
 		}
+	}
+	for _, c := range pr.Staedte {
+		add(c.Figuren)
+	}
+	// and new merchants in Dark Dawn's own places (ddplaces.go)
+	for _, o := range pr.DDOrte {
+		add(o.Figuren)
 	}
 	return r.setOwnGoods(lists)
 }
