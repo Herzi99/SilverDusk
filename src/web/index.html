@@ -16,15 +16,20 @@ header .reg:empty{display:none}
 header select{max-width:120px}
 header .rom{color:var(--dim);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav{display:flex;gap:2px;padding:0 14px;background:#1a1722;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
-nav button{background:none;border:none;color:var(--dim);padding:9px 14px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
+nav button{background:none;border:none;color:var(--dim);padding:9px 11px;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav button.on{color:var(--gold2);border-bottom-color:var(--gold)}
 header .sdback{color:#d8c9ff;text-decoration:none;font-size:13px;font-weight:600;border:1px solid #a98bff66;border-radius:999px;padding:3px 10px;margin-right:6px;white-space:nowrap}header .sdback:hover{background:#a98bff22}
-nav button.sdtab{color:#c9b6ff;border-left:1px solid var(--line);margin-left:6px;padding-left:16px}
-nav button.sdtab.on{color:#e3d6ff;border-bottom-color:#a98bff}
 .sdmark{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:999px;background:#a98bff22;color:#d8c9ff;border:1px solid #a98bff66;margin-left:8px;vertical-align:middle;cursor:help}
-.sdhead{display:flex;align-items:baseline;gap:12px;margin:0 0 4px}.sdhead h2{margin:0;color:#e3d6ff;font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;font-size:24px}
-.sdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
-.sdgrid .card{border-color:#4a3f63}.sdgrid ul{margin:6px 0 10px;padding-left:18px;line-height:1.6;font-size:13px}
+nav .ngrp{display:flex;align-items:stretch;gap:0;border-left:1px solid var(--line);padding-left:6px;margin-left:4px;flex-shrink:0}
+nav .ngrp:first-child{border-left:none;margin-left:0;padding-left:0}
+nav .nlab{align-self:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7d7390;padding:0 6px 0 4px;white-space:nowrap}
+.edbanner{background:#2a2238;border-bottom:1px solid var(--line);color:#d8c9ff;font-size:12px;padding:5px 14px}
+.sdhint{color:#d8c9ff}
+.ddwrap{position:relative}
+.ddmenu{position:absolute;right:0;top:calc(100% + 6px);width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #000a;padding:10px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.ddmenu .row2{display:flex;gap:6px}.ddmenu .row2 input{flex:1}
+.ddmenu .note{margin:0}
+.hide{display:none!important}
 nav .dirty{margin-left:auto;align-self:center;color:var(--gold);font-size:12px;white-space:nowrap;padding-left:8px}
 main{flex:1;overflow:hidden;display:flex}
 section{display:none;flex:1;overflow:hidden}
@@ -159,22 +164,16 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 </head>
 <body>
 <div id="texpal"><div class="top"><b style="color:var(--gold2)">Texture palette</b><select id="tpk" onchange="PALKIND=this.value;drawPal()"><option value="floor">Floors</option><option value="wall">Walls</option></select><input id="tpq" placeholder="Search by texture or map name (e.g. road, wall, ccho)" oninput="drawPal()"><span id="tpn" class="hint"></span><button class="b" onclick="$('texpal').classList.remove('on')">Close</button></div><div class="grid" id="tpg"></div></div>
-<header><a href="/" class="sdback" title="Back to the Silver Dusk builder">← ✦ Silver Dusk</a><h1>DAWNLAB</h1><div class="rom" id="romName">No ROM loaded</div><span class="reg" id="regBadge" onclick="regionInfo()" title="Region and detection details"></span><select id="glang" title="Language for enemy, item and Psynergy names. German and English also switch the interface." onchange="setLang(this.value)" style="display:none"></select><button class="b" onclick="openRomDialog()">Open ROM</button><button class="b gold" onclick="tab('save')">Save ROM</button></header>
+<header><a href="/" class="sdback" title="Back to the Silver Dusk builder">← Builder</a><h1>DAWNLAB</h1><div class="rom" id="romName">No ROM loaded</div><span class="reg" id="regBadge" onclick="regionInfo()" title="Region and detection details"></span><select id="glang" title="Language for enemy, item and Psynergy names. German and English also switch the interface." onchange="setLang(this.value)" style="display:none"></select><button class="b" onclick="openRomDialog()">Open ROM</button><span class="ddwrap"><button class="b gold" id="saveBtn" onclick="saveMenu(event)" title="Save the edited game as a ROM or as a patch">Save ROM ▾</button>
+<div class="ddmenu hide" id="saveMenu"><p class="note">Writes a new file with your changes. The original ROM is never overwritten.</p>
+<div class="row2"><input id="outPath"><button class="b" onclick="browse('outPath',true)">Browse</button></div>
+<button class="b gold" onclick="closeSaveMenu();saveRom()">Save as ROM (.nds)</button><button class="b" onclick="closeSaveMenu();savePatch()">Save as patch (.xdelta)</button></div></span></header>
+<div class="edbanner">Editors change the ROM directly; the builder builds on top of it.</div>
 <nav id="nav">
-<button data-t="enemies" class="on">Enemies</button>
-<button data-t="areas">Map View</button>
-<button data-t="groups">Formations</button>
-<button data-t="maps">Map Editor</button>
-<button data-t="models">Models</button>
-<button data-t="music">Music</button>
-<button data-t="text">Text</button>
-<button data-t="items">Items &amp; Moves</button>
-<button data-t="chars">Characters</button>
-<button data-t="camera">Camera</button>
-<button data-t="diff">Difficulty</button>
-<button data-t="save">Save</button>
-<button data-t="sd" class="sdtab" title="Everything the Silver Dusk extension adds to DawnLab">✦ Silver Dusk</button>
-<button data-t="settings">Settings</button>
+<span class="ngrp"><span class="nlab">Battles</span><button data-t="enemies" class="on">Enemies</button><button data-t="groups">Formations</button><button data-t="diff">Difficulty &amp; encounters</button></span>
+<span class="ngrp"><span class="nlab">World</span><button data-t="areas">Map View</button><button data-t="maps">Map Editor</button><button data-t="models">Models</button><button data-t="chars">Characters</button><button data-t="camera">Camera</button></span>
+<span class="ngrp"><span class="nlab">Content</span><button data-t="text">Text</button><button data-t="items">Items &amp; Moves</button><button data-t="music">Music</button></span>
+<span class="ngrp"><span class="nlab">Gameplay</span><button data-t="play">Speed-ups</button></span>
 <span class="dirty" id="dirty"></span>
 </nav>
 <main>
@@ -210,12 +209,15 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <div style="margin-top:12px;display:flex;gap:8px"><button class="b gold" onclick="setCam()">Apply camera</button><button class="b" onclick="presetCam(18,21)">Town intro look</button><button class="b" onclick="presetCam(12,14)">Over the shoulder</button><button class="b" onclick="presetCam(26,21)">Normal town distance</button></div>
 <p class="note" id="camState"></p>
 </div>
+</div></div></section>
+<section id="s-play"><div class="scroll"><div class="diff">
 <div class="card"><h3>Speed-ups</h3>
 <div class="grid">
 <div class="f"><label>Hold Start to fast-forward dialogue</label><select id="skFast"><option value="1">On</option><option value="0">Off</option></select></div>
 <div class="f"><label>Faster opening narration (hold Start)</label><select id="skIntro"><option value="1">On</option><option value="0">Off</option></select></div>
 </div>
 <p class="note">Fast-forward: while you hold Start, every text box is confirmed instantly so talking scenes race by until you can move. Start itself is then used only for this. The narration option makes the opening story text run about twice as fast while Start is held, it does not cut it completely.</p>
+<p class="note sdhint">In Silver Dawn, “Skip intro” is enough.</p>
 <div style="margin-top:8px"><button class="b gold" onclick="setSkips()">Apply speed-ups</button></div><p class="note" id="skState"></p></div></div></div></section>
 <section id="s-diff"><div class="scroll"><div class="diff">
 <div class="card"><h3>Bulk difficulty</h3>
@@ -243,41 +245,15 @@ textarea{background:#0f0d14;color:var(--text);border:1px solid var(--line);borde
 <div class="f"><label>Encounter rate %</label><input type="number" id="dRate" value="125"></div>
 <div class="f"><label>Extra enemies per slot</label><input type="number" id="dCount" value="1"></div>
 </div>
+<p class="note sdhint">Silver Dawn also has “Random battles”; both work together.</p>
 <p class="note">Extra enemies raises the max count of every enemy in random formations (up to 9 total per slot). The battle screen still has a limit on how many enemies it can show.</p>
 <button class="b gold" onclick="applyEnc()">Apply to encounters</button>
-</div>
-<div class="card"><h3>Undo</h3><button class="b" onclick="reloadRom()">Reload everything from the ROM (drops unsaved edits)</button></div>
-</div></div></section>
-<section id="s-sd"><div class="scroll"><div class="savebox" style="max-width:1100px">
-<div class="sdhead"><h2>✦ Silver Dusk</h2><span class="note">Extension for DawnLab</span></div>
-<p class="note">Silver Dusk adds a town builder, map building and more to DawnLab. Everything marked <span class="sdmark">✦ Silver Dusk</span> in the other tabs also comes from it. DawnLab itself is by NeomaMonroy.</p>
-<div class="sdgrid">
-<div class="card"><h3>Town builder</h3>
-<p class="note">Build your own towns, world map places, bridges and missions, and give the result to others as a patch.</p>
-<ul><li>Towns: ground, heights, paths, buildings, people</li><li>World map: new places, links into your towns, bridges</li><li>Missions with talks, battles, riddles and rewards</li><li>Dark Dawn's own places: new people, buildings, movement</li><li>Own characters with the character designer</li><li>Patch (.xdelta) for players, EU and US</li></ul>
-<button class="b gold" onclick="location.href='/'">Open the town builder</button></div>
-<div class="card"><h3>Building on maps</h3>
-<p class="note">In the Map Editor, the cards marked ✦ Silver Dusk add new floors, walls, ramps and stairs to any field map, and paste objects and textures from other maps.</p>
-<button class="b" onclick="tab('maps')">Go to the Map Editor</button></div>
-<div class="card"><h3>More from Silver Dusk</h3>
-<ul><li>Golden Sun: Dark Dawn Europe (all five languages) besides the US version</li><li>Interface in English and German</li><li>Collision files of maps</li><li>Windows version (DawnLab.exe)</li></ul></div>
-</div>
-</div></div></section>
-<section id="s-settings"><div class="scroll"><div class="savebox">
-<div class="card"><h3>Interface language<span class="sdmark" title="From the Silver Dusk extension">✦ Silver Dusk</span></h3>
-<p class="note">Language of buttons, labels and messages in DawnLab. Names and game text come from the ROM; their language is chosen at the top right.</p>
-<div class="row2"><select id="uilang" onchange="setUILang(this.value,true).then(syncGameLang).then(()=>toast('Language changed'))"><option value="en">English</option><option value="de">Deutsch</option></select></div>
-</div>
-</div></div></section>
-<section id="s-save"><div class="scroll"><div class="savebox">
-<div class="card"><h3>Save edited ROM</h3>
-<p class="note">Writes a new .nds with your changes. The original ROM is never overwritten.</p>
-<div class="row2"><input id="outPath"><button class="b" onclick="browse('outPath',true)">Browse</button><button class="b gold" onclick="saveRom()">Save</button><button class="b" onclick="savePatch()">Export patch</button></div>
 </div>
 <div class="card"><h3>Notes</h3>
 <p class="note">Enemy pictures are rendered from the game's own 3D battle models. If a picture shows the wrong monster, pick the right model in the enemy page, the choice is remembered.</p>
 <p class="note">Drop chance is 1 in 2 to the power of (rate - 1): rate 1 = always, 4 = 1/8, 8 = 1/128.</p>
 </div>
+<div class="card"><h3>Undo</h3><button class="b" onclick="reloadRom()">Reload everything from the ROM (drops unsaved edits)</button></div>
 </div></div></section>
 </main>
 <div class="modal" id="modal"><div class="mbox"><div class="mh"><b id="mtitle"></b><input id="mq" placeholder="Search" oninput="drawPicker()"><button class="b" onclick="closeModal()">Close</button></div><div class="mb" id="mbody"></div></div></div>
@@ -291,7 +267,7 @@ function setDirty(v){dirty=v;$('dirty').textContent=v?'● unsaved changes':''}
 async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'error');return j}
 setInterval(()=>fetch('/api/ping').catch(()=>{}),10000);fetch('/api/ping');
 document.querySelectorAll('#nav button[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-function tab(t){if(!S&&t!=='start'&&t!=='settings'&&t!=='sd'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
+function tab(t){if(!S&&t!=='start'){t='start'}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='areas')drawAreas();if(t==='groups')drawGroups();if(t==='enemies'){drawEnemyList();drawEnemy()}tabHook(t)}
 function openRomDialog(){S=S;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-start'))}
 async function browse(id,save){try{toast('Opening the file dialog … (if you don\'t see it, look in the taskbar)');const j=await api('/api/browse?save='+(save?1:0)+'&start='+encodeURIComponent($(id).value||''));$(id).value=j.path;if(!save)openRom()}catch(e){toast(e.message,1)}}
 function langOpts(sel){return (S.languages||[]).map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('')}
@@ -363,8 +339,12 @@ function presetDiff(p){const v=p==='hard'?{dHP:150,dPP:150,dAtk:130,dDef:125,dAg
 function applyDiff(){const sc=$('dScope').value;const p=id=>(parseFloat($(id).value)||0)/100;const m=(v,f,mx)=>Math.max(0,Math.min(mx,Math.round(v*f)));let n=0;for(const e of S.enemies){if(e.id===11)continue;const w=wild.has(e.id);if(sc==='wild'&&!w)continue;if(sc==='other'&&w)continue;n++;e.hp=m(e.hp,p('dHP'),65535);e.pp=m(e.pp,p('dPP'),65535);e.atk=m(e.atk,p('dAtk'),65535);e.def=m(e.def,p('dDef'),65535);e.agi=m(e.agi,p('dAgi'),65535);e.luck=m(e.luck,p('dLuck'),255);for(let k=0;k<4;k++){e.pow[k]=m(e.pow[k],p('dPow'),65535);e.res[k]=m(e.res[k],p('dRes'),65535)}e.exp=m(e.exp,p('dExp'),9999999);e.coins=m(e.coins,p('dCoins'),65535);e.turns=Math.max(1,Math.min(9,e.turns+(parseInt($('dTurns').value)||0)));if(e.rate>0)e.rate=Math.max(1,Math.min(10,e.rate+(parseInt($('dDrop').value)||0)));e.hpregen=Math.max(0,Math.min(255,e.hpregen+(parseInt($('dRegen').value)||0)))}setDirty(true);drawEnemyList();toast('Changed '+n+' enemies')}
 function applyEnc(){const r=(parseFloat($('dRate').value)||0)/100,c=parseInt($('dCount').value)||0;let n=0;for(const t of S.tables){if(t.rate>0)t.rate=Math.max(1,Math.min(255,Math.round(t.rate*r)))}const seen=new Set();for(const t of S.tables)t.groups.forEach((g,i)=>{if(g&&t.weights[i]>0&&!seen.has(g)&&S.groups[g].kind===0){seen.add(g);for(const s of S.groups[g].slots)if(s.enemy!==11&&s.max>0){s.max=Math.max(s.min,Math.min(9,s.max+c));n++}}});setDirty(true);toast('Encounter rates scaled, '+n+' formation slots changed')}
 
-function tabHook(t){if(t==='items')initItems();if(t==='chars')initChars();if(t==='camera')loadCam();if(t==='maps')initMaps();if(t==='models')initModels();if(t==='music')initMusic();if(t==='text')initText()}
-async function loadCam(){try{const c=await api('/api/camera');showCam(c);showSk(await api('/api/skips'))}catch(e){toast(e.message,1)}}
+function tabHook(t){if(t==='items')initItems();if(t==='chars')initChars();if(t==='camera')loadCam();if(t==='play')loadSk();if(t==='maps')initMaps();if(t==='models')initModels();if(t==='music')initMusic();if(t==='text')initText()}
+async function loadCam(){try{showCam(await api('/api/camera'))}catch(e){toast(e.message,1)}}
+async function loadSk(){try{showSk(await api('/api/skips'))}catch(e){toast(e.message,1)}}
+function saveMenu(e){e.stopPropagation();$('saveMenu').classList.toggle('hide')}
+function closeSaveMenu(){$('saveMenu').classList.add('hide')}
+document.addEventListener('click',e=>{if(!e.target.closest('.ddwrap'))closeSaveMenu()});
 function showSk(k){$('skFast').value=k.fastText?'1':'0';$('skIntro').value=k.skipIntro?'1':'0';$('skState').textContent=(k.fastTextOk?'':'Fast-forward not available for this ROM. ')+(k.skipIntroOk?'':'Narration option not available for this ROM.')}
 async function setSkips(){try{showSk(await api('/api/skips',{fastText:$('skFast').value==='1',skipIntro:$('skIntro').value==='1'}));setDirty(true);toast('Speed-ups set, save the ROM to keep them')}catch(e){toast(e.message,1)}}
 function showCam(c){if(!c.supported){$('camState').textContent='This ROM has a camera routine DawnLab does not recognize.';return}$('camOn').value=c.enabled?'1':'0';$('camDist').value=c.dist;$('camTilt').value=c.tilt;$('camState').textContent=c.enabled?'Patch is on: max distance '+c.dist+', max tilt '+c.tilt+' degrees. Save the ROM to keep it.':'Original camera.'}

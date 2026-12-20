@@ -51,7 +51,7 @@ A Plan is a cell grid (`x0, z0, w, h`):
 with that character in the place's overlay moves that way.
 
 ## Sharing a mod
-"🎮 Build game" gives a ROM to play and an `.xdelta` patch. Only the patch is shared. Players
+"🎮 Build mod" gives a ROM to play and an `.xdelta` patch (its settings are in the Projekt tab). Only the patch is shared. Players
 apply it to their own unchanged dump of the same version (EU patch → European ROM, US patch →
 USA/Australia ROM) with Rom Patcher JS, Delta Patcher or xdelta; they need neither DawnLab nor
 the builder. Build once per version to offer both.
@@ -87,4 +87,8 @@ Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) 
 ## Nach dem Ende (`nachEndeOffen`)
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
 Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende
-bleibt alles wie im Original. Im Baukasten: Häkchen im Dialog „Spiel bauen“ (Beta).
+bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Beta).
+
+## Name der Mod (`modName`)
+`"modName": "…"` im Projekt: der Name, den der Baukasten im Reiter „Projekt“ einträgt. Der Bau
+braucht ihn nicht; Silver Dawn kann ihn später anzeigen. Ohne das Feld hat die Mod keinen Namen.

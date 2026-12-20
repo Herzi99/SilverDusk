@@ -1,12 +1,13 @@
 // DawnLab interface translation.
 //
-// The interface is written in English. When another language is chosen in
-// Settings, every visible text, tooltip, placeholder, message and question is
-// translated as it appears on screen (also text added later). Game data
+// The interface is written in English. When the builder runs in another
+// language (the app keeps it, see /api/settings), every visible text,
+// tooltip, placeholder, message and question is translated as it appears on
+// screen (also text added later). Game data
 // (enemy names, game text) is never touched: it comes from the ROM.
 //
-// To add a language: add a dictionary to I18N and patterns to I18P, and an
-// <option> in the Settings tab.
+// To add a language: add a dictionary to I18N and patterns to I18P, and the
+// language to the builder's menu.
 
 const I18N = {de: {
 "Back to the Silver Dusk builder": "Zurück zum Silver-Dusk-Baukasten",
@@ -440,6 +441,21 @@ const I18N = {de: {
 "the area is too small": "die Fläche ist zu klein",
 "no floor here": "hier ist kein Boden",
 "unknown interface language": "unbekannte Oberflächensprache",
+// grouped tabs, save menu and hints on Silver Dawn
+"← Builder": "← Baukasten",
+"Save the edited game as a ROM or as a patch": "Das geänderte Spiel als ROM oder als Patch speichern",
+"Save ROM ▾": "ROM speichern ▾",
+"Writes a new file with your changes. The original ROM is never overwritten.": "Schreibt eine neue Datei mit deinen Änderungen. Die Original-ROM wird nie überschrieben.",
+"Save as ROM (.nds)": "Als ROM speichern (.nds)",
+"Save as patch (.xdelta)": "Als Patch speichern (.xdelta)",
+"Editors change the ROM directly; the builder builds on top of it.": "Editoren ändern die ROM direkt; der Baukasten baut darauf auf.",
+"Battles": "Kämpfe",
+"World": "Welt",
+"Content": "Inhalt",
+"Gameplay": "Spielablauf",
+"Difficulty & encounters": "Schwierigkeit & Begegnungen",
+"In Silver Dawn, “Skip intro” is enough.": "In Silver Dawn reicht ‚Vorspann überspringen‘.",
+"Silver Dawn also has “Random battles”; both work together.": "Silver Dawn hat auch ‚Zufallskämpfe‘; beides wirkt zusammen."
 }};
 
 // Patterns for texts that are put together at run time.
