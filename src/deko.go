@@ -27,12 +27,18 @@ type dekoEntry struct {
 var dekoEntries []dekoEntry
 
 func init() {
-	raw, err := modData.ReadFile("moddata/deko.json")
-	if err != nil {
-		return
-	}
-	if err := json.Unmarshal(raw, &dekoEntries); err != nil {
-		panic("moddata/deko.json: " + err.Error())
+	// the town things, then the furniture of the game's inside maps
+	// (moddata/innen.json, ids i_: beds, tables, shelves, pots, stoves …)
+	for _, f := range []string{"moddata/deko.json", "moddata/innen.json"} {
+		raw, err := modData.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var l []dekoEntry
+		if err := json.Unmarshal(raw, &l); err != nil {
+			panic(f + ": " + err.Error())
+		}
+		dekoEntries = append(dekoEntries, l...)
 	}
 	nr := map[string]int{}
 	for _, d := range dekoEntries {
@@ -47,4 +53,4 @@ func init() {
 }
 
 // isDeko: a decoration piece (keeps all of itself: it is the small thing)
-func isDeko(id string) bool { return len(id) > 2 && id[:2] == "d_" }
+func isDeko(id string) bool { return len(id) > 2 && (id[:2] == "d_" || id[:2] == "i_") }

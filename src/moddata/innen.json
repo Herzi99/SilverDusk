@@ -1,0 +1,2623 @@
+[
+ {
+  "id": "i_brdr_ph_1_1",
+  "src": "brdr_ph_1",
+  "art": "Treppe",
+  "x0": -38.450390625,
+  "z0": -22.075390625,
+  "x1": -37.748828125,
+  "z1": -19.975390625,
+  "gy": -4.400390625,
+  "texs": [
+   "saha_stair"
+  ],
+  "from": "brdr_ph_1"
+ },
+ {
+  "id": "i_brdr_ph_ym_1",
+  "src": "brdr_ph_ym",
+  "art": "Treppe",
+  "x0": -38.450390625,
+  "z0": -22.075390625,
+  "x1": -37.850390625,
+  "z1": -19.975390625,
+  "gy": -4.400390625,
+  "texs": [
+   "saha_stair"
+  ],
+  "from": "brdr_ph_ym"
+ },
+ {
+  "id": "i_ccho_ph_l_2",
+  "src": "ccho_ph_l",
+  "art": "Schränkchen",
+  "x0": -10.85078125,
+  "z0": -36.899609375,
+  "x1": -8.549609375,
+  "z1": -35.89921875,
+  "gy": 0,
+  "texs": [
+   "ccho_r_closet2",
+   "ccho_r_komono"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_4",
+  "src": "ccho_ph_l",
+  "art": "Teetisch",
+  "x0": -6.067578125,
+  "z0": -35.06171875,
+  "x1": -3.897265625,
+  "z1": -32.89140625,
+  "gy": -0.005859375,
+  "texs": [
+   "ccho_r_komono",
+   "ccho_r_table1"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_7",
+  "src": "ccho_ph_l",
+  "art": "Wandschirm",
+  "x0": -11.1515625,
+  "z0": -31.93671875,
+  "x1": -8.522265625,
+  "z1": -30.951953125,
+  "gy": 0,
+  "texs": [
+   "ccho_r_byoubu1"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_8",
+  "src": "ccho_ph_l",
+  "art": "Wandschirm",
+  "x0": -8.614453125,
+  "z0": -31.9328125,
+  "x1": -7.764453125,
+  "z1": -30.991015625,
+  "gy": 0,
+  "texs": [
+   "ccho_r_byoubu1"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_11",
+  "src": "ccho_ph_l",
+  "art": "Tisch, niedrig",
+  "x0": -9.36640625,
+  "z0": -28.96796875,
+  "x1": -8.506640625,
+  "z1": -28.280078125,
+  "gy": 0.802734375,
+  "texs": [
+   "ccho_r_komono"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_12",
+  "src": "ccho_ph_l",
+  "art": "Bett",
+  "x0": -8.71015625,
+  "z0": -28.446484375,
+  "x1": -8.28984375,
+  "z1": -27.346484375,
+  "gy": 0.779296875,
+  "texs": [
+   "ccho_r_bed2"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_13",
+  "src": "ccho_ph_l",
+  "art": "Rundbogen",
+  "x0": -10.846875,
+  "z0": -3.1359375,
+  "x1": -7.924609375,
+  "z1": -2.8640625,
+  "gy": 0.240234375,
+  "texs": [
+   "cho_r_rack_a"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_14",
+  "src": "ccho_ph_l",
+  "art": "Schrank",
+  "x0": -13.05,
+  "z0": -3.10078125,
+  "x1": -10.748828125,
+  "z1": -2.100390625,
+  "gy": 0,
+  "texs": [
+   "ccho_r_closet2"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_15",
+  "src": "ccho_ph_l",
+  "art": "Regal, rund",
+  "x0": -10.846875,
+  "z0": -3.03046875,
+  "x1": -7.924609375,
+  "z1": -2.06328125,
+  "gy": -0.33203125,
+  "texs": [
+   "ccho_r_komono",
+   "cho_r_rack_a"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_16",
+  "src": "ccho_ph_l",
+  "art": "Kommode mit Geschirr",
+  "x0": -5.294140625,
+  "z0": -1.1671875,
+  "x1": -3.03203125,
+  "z1": 0.159375,
+  "gy": -0.072265625,
+  "texs": [
+   "ccho_c_closet1",
+   "ccho_r_komono",
+   "ccho_r_ramp01"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_17",
+  "src": "ccho_ph_l",
+  "art": "Tisch",
+  "x0": -8.05,
+  "z0": 0.95,
+  "x1": -5.959765625,
+  "z1": 3.05,
+  "gy": -0.07421875,
+  "texs": [
+   "ccho_c_table2"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_18",
+  "src": "ccho_ph_l",
+  "art": "Regal",
+  "x0": -13.1359375,
+  "z0": 1.9421875,
+  "x1": -10.803515625,
+  "z1": 3.079296875,
+  "gy": -0.01953125,
+  "texs": [
+   "ccho_r_komono",
+   "cho_r_rack_a"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_21",
+  "src": "ccho_ph_l",
+  "art": "Bücherregal",
+  "x0": 0.885546875,
+  "z0": 24.002734375,
+  "x1": 3.1671875,
+  "z1": 27.762890625,
+  "gy": -0.32421875,
+  "texs": [
+   "ccho_r_light1",
+   "cho_r_book_a"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_22",
+  "src": "ccho_ph_l",
+  "art": "Bücherregal",
+  "x0": 8.8328125,
+  "z0": 24.002734375,
+  "x1": 11.231640625,
+  "z1": 27.872265625,
+  "gy": -0.126953125,
+  "texs": [
+   "ccho_r_light1",
+   "cho_r_book_a"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_23",
+  "src": "ccho_ph_l",
+  "art": "Tisch, rot",
+  "x0": 4.908984375,
+  "z0": 24.95,
+  "x1": 7.091015625,
+  "z1": 26.05,
+  "gy": -0.068359375,
+  "texs": [
+   "ccho_c_table4"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_l_24",
+  "src": "ccho_ph_l",
+  "art": "Topf, groß",
+  "x0": 3.8015625,
+  "z0": 29.701953125,
+  "x1": 5.1984375,
+  "z1": 31.098828125,
+  "gy": 0,
+  "texs": [
+   "kabin"
+  ],
+  "from": "ccho_ph_l"
+ },
+ {
+  "id": "i_ccho_ph_r_2",
+  "src": "ccho_ph_r",
+  "art": "Schrank",
+  "x0": 17.737109375,
+  "z0": -49.899609375,
+  "x1": 19.821484375,
+  "z1": -48.89921875,
+  "gy": 0,
+  "texs": [
+   "ccho_r_closet1"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_3",
+  "src": "ccho_ph_r",
+  "art": "Schränkchen",
+  "x0": 19.686328125,
+  "z0": -49.899609375,
+  "x1": 22.03046875,
+  "z1": -48.89921875,
+  "gy": 0,
+  "texs": [
+   "ccho_r_closet2",
+   "ccho_r_komono"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_4",
+  "src": "ccho_ph_r",
+  "art": "Tisch mit Töpfen",
+  "x0": 13.94609375,
+  "z0": -48.05,
+  "x1": 16.05390625,
+  "z1": -45.95,
+  "gy": -0.07421875,
+  "texs": [
+   "ccho_c_table2",
+   "ccho_r_komono"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_5",
+  "src": "ccho_ph_r",
+  "art": "Krug",
+  "x0": 9.928515625,
+  "z0": -46.24921875,
+  "x1": 11.028515625,
+  "z1": -45.151171875,
+  "gy": 0,
+  "texs": [
+   "ccho_r_komono"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_6",
+  "src": "ccho_ph_r",
+  "art": "Regal",
+  "x0": 19.9109375,
+  "z0": -45.0578125,
+  "x1": 22.0265625,
+  "z1": -43.903125,
+  "gy": -0.01953125,
+  "texs": [
+   "ccho_r_komono",
+   "cho_r_rack_a"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_8",
+  "src": "ccho_ph_r",
+  "art": "Bett",
+  "x0": 19.3796875,
+  "z0": -44.38203125,
+  "x1": 22.09296875,
+  "z1": -39.95,
+  "gy": 0,
+  "texs": [
+   "ccho_r_bed1",
+   "ccho_r_bed2",
+   "ccho_r_komono",
+   "ccho_r_light1"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_9",
+  "src": "ccho_ph_r",
+  "art": "Kommode",
+  "x0": 19.932421875,
+  "z0": -13.10078125,
+  "x1": 22.067578125,
+  "z1": -12.100390625,
+  "gy": -0.072265625,
+  "texs": [
+   "ccho_c_closet1"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_10",
+  "src": "ccho_ph_r",
+  "art": "Regal",
+  "x0": 17.075,
+  "z0": -13.0578125,
+  "x1": 20.083203125,
+  "z1": -11.920703125,
+  "gy": -0.01953125,
+  "texs": [
+   "ccho_r_komono",
+   "cho_r_rack_a"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_11",
+  "src": "ccho_ph_r",
+  "art": "Teetisch",
+  "x0": 14.94609375,
+  "z0": -9.044140625,
+  "x1": 17.079296875,
+  "z1": -6.908984375,
+  "gy": 0.00390625,
+  "texs": [
+   "ccho_r_kabin",
+   "ccho_r_table1"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_13",
+  "src": "ccho_ph_r",
+  "art": "Bett",
+  "x0": 18.00078125,
+  "z0": -5.60078125,
+  "x1": 22.10078125,
+  "z1": -3.00078125,
+  "gy": 0,
+  "texs": [
+   "ccho_r_bed1",
+   "ccho_r_bed2"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_14",
+  "src": "ccho_ph_r",
+  "art": "Schrank",
+  "x0": 17.748828125,
+  "z0": 22.00078125,
+  "x1": 20.05,
+  "z1": 22.99921875,
+  "gy": 0,
+  "texs": [
+   "ccho_r_closet2"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_15",
+  "src": "ccho_ph_r",
+  "art": "Tisch",
+  "x0": -17.048046875,
+  "z0": 24.95,
+  "x1": -14.963671875,
+  "z1": 27.05,
+  "gy": -0.07421875,
+  "texs": [
+   "ccho_c_table2"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_16",
+  "src": "ccho_ph_r",
+  "art": "Bett",
+  "x0": 17.39921875,
+  "z0": 24.95,
+  "x1": 20.05,
+  "z1": 29.05,
+  "gy": 0,
+  "texs": [
+   "ccho_r_bed1",
+   "ccho_r_bed2"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_17",
+  "src": "ccho_ph_r",
+  "art": "Bücherregal",
+  "x0": -23.114453125,
+  "z0": 26.11796875,
+  "x1": -20.932421875,
+  "z1": 29.9875,
+  "gy": -0.072265625,
+  "texs": [
+   "ccho_r_light1",
+   "cho_r_book_a"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_ccho_ph_r_18",
+  "src": "ccho_ph_r",
+  "art": "Bücherregal",
+  "x0": -21.067578125,
+  "z0": 27.00078125,
+  "x1": -18.932421875,
+  "z1": 27.99921875,
+  "gy": -0.072265625,
+  "texs": [
+   "cho_r_book_a"
+  ],
+  "from": "ccho_ph_r"
+ },
+ {
+  "id": "i_cmpa_camp_ph_1",
+  "src": "cmpa_camp_ph",
+  "art": "Fass mit Schild",
+  "x0": -3.1173828125,
+  "z0": -4.1330078125,
+  "x1": -1.8826171875,
+  "z1": -2.8669921875,
+  "gy": 0,
+  "texs": [
+   "kanban",
+   "tnfn_komono"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph_2",
+  "src": "cmpa_camp_ph",
+  "art": "Kiste",
+  "x0": -1.055859375,
+  "z0": -4.055859375,
+  "x1": 0.055859375,
+  "z1": -2.944140625,
+  "gy": 0,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph_3",
+  "src": "cmpa_camp_ph",
+  "art": "Kiste",
+  "x0": 2.7947265625,
+  "z0": -3.2052734375,
+  "x1": 4.005078125,
+  "z1": -1.994921875,
+  "gy": 0,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph_4",
+  "src": "cmpa_camp_ph",
+  "art": "Krug",
+  "x0": 3.05009765625,
+  "z0": -1.05,
+  "x1": 4.149609375,
+  "z1": 0.05,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph_5",
+  "src": "cmpa_camp_ph",
+  "art": "Fass",
+  "x0": -4.1173828125,
+  "z0": 0.76689453125,
+  "x1": -2.8826171875,
+  "z1": 2.03291015625,
+  "gy": 0.1396484375,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph_6",
+  "src": "cmpa_camp_ph",
+  "art": "Kisten",
+  "x0": 1.8865234375,
+  "z0": 1.8005859375,
+  "x1": 4.2443359375,
+  "z1": 4.2443359375,
+  "gy": 0,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "cmpa_camp_ph"
+ },
+ {
+  "id": "i_cmpa_camp_ph2_1",
+  "src": "cmpa_camp_ph2",
+  "art": "Fass",
+  "x0": -18.1173828125,
+  "z0": -3.23359375,
+  "x1": -16.8826171875,
+  "z1": -1.9666015625,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "cmpa_camp_ph2"
+ },
+ {
+  "id": "i_cmpa_camp_ph2_2",
+  "src": "cmpa_camp_ph2",
+  "art": "Kiste",
+  "x0": 17.948046875,
+  "z0": -2.926953125,
+  "x1": 18.794140625,
+  "z1": -2.0818359375,
+  "gy": -0.0302734375,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "cmpa_camp_ph2"
+ },
+ {
+  "id": "i_cmpa_camp_ph2_3",
+  "src": "cmpa_camp_ph2",
+  "art": "Krug",
+  "x0": 14.850390625,
+  "z0": -0.05,
+  "x1": 15.9494140625,
+  "z1": 1.05,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "cmpa_camp_ph2"
+ },
+ {
+  "id": "i_cmpa_camp_ph2_4",
+  "src": "cmpa_camp_ph2",
+  "art": "Kiste",
+  "x0": -14.05,
+  "z0": 0.850390625,
+  "x1": -12.95,
+  "z1": 1.950390625,
+  "gy": 0,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "cmpa_camp_ph2"
+ },
+ {
+  "id": "i_cmpa_room_1f1_1",
+  "src": "cmpa_room_1f1",
+  "art": "Liege",
+  "x0": 15.9578125,
+  "z0": -2.040234375,
+  "x1": 18.0421875,
+  "z1": 0.610546875,
+  "gy": -0.031005859375,
+  "texs": [
+   "cmpa_bed"
+  ],
+  "from": "cmpa_room_1f1"
+ },
+ {
+  "id": "i_cmpa_room_1f1_2",
+  "src": "cmpa_room_1f1",
+  "art": "Feuer",
+  "x0": 23.54591293334961,
+  "z0": 1.8365509033203125,
+  "x1": 25.07127456665039,
+  "z1": 2.6340682983398436,
+  "gy": -0.3758673667907715,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom"
+  ],
+  "from": "cmpa_room_1f1"
+ },
+ {
+  "id": "i_cmpa_room_1f1_4",
+  "src": "cmpa_room_1f1",
+  "art": "Krug",
+  "x0": 21.959765625,
+  "z0": 3.95,
+  "x1": 23.0890625,
+  "z1": 5.05,
+  "gy": -0.000244140625,
+  "texs": [
+   "tubo_cmpa"
+  ],
+  "from": "cmpa_room_1f1"
+ },
+ {
+  "id": "i_cmpa_room_2f1_2",
+  "src": "cmpa_room_2f1",
+  "art": "Feuer",
+  "x0": 25.826953125,
+  "z0": -0.999951171875,
+  "x1": 27.05,
+  "z1": 0.100048828125,
+  "gy": -0.45703125,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom",
+   "komono_a"
+  ],
+  "from": "cmpa_room_2f1"
+ },
+ {
+  "id": "i_cmpa_room_2f1_4",
+  "src": "cmpa_room_2f1",
+  "art": "Feuerstelle",
+  "x0": 25.80546875,
+  "z0": -0.07298593521118164,
+  "x1": 28.05,
+  "z1": 1.100048828125,
+  "gy": -0.9140625,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom",
+   "komono_a"
+  ],
+  "from": "cmpa_room_2f1"
+ },
+ {
+  "id": "i_cmpa_room_2f1_5",
+  "src": "cmpa_room_2f1",
+  "art": "Feuerkorb",
+  "x0": -28.01484375,
+  "z0": 0.936328125,
+  "x1": -26.2859375,
+  "z1": 2.1671875,
+  "gy": -0.0546875,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom",
+   "tnfn_box"
+  ],
+  "from": "cmpa_room_2f1"
+ },
+ {
+  "id": "i_cmpa_room_2f1_7",
+  "src": "cmpa_room_2f1",
+  "art": "Feuerschale",
+  "x0": 20.323046875,
+  "z0": 0.95,
+  "x1": 24.497265625,
+  "z1": 3.05,
+  "gy": -0.458984375,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom",
+   "cmpa_table",
+   "tubo_cmpa"
+  ],
+  "from": "cmpa_room_2f1"
+ },
+ {
+  "id": "i_cmpa_room_2f1_8",
+  "src": "cmpa_room_2f1",
+  "art": "Feuerstelle",
+  "x0": -23.52265625,
+  "z0": 1.733203125,
+  "x1": -20.362109375,
+  "z1": 3.03046875,
+  "gy": -0.3359375,
+  "texs": [
+   "cmpa_big_fire",
+   "cmpa_bloom",
+   "tnfn_box"
+  ],
+  "from": "cmpa_room_2f1"
+ },
+ {
+  "id": "i_crid_room_1_1",
+  "src": "crid_room_1",
+  "art": "Bett",
+  "x0": -18.1583984375,
+  "z0": -24.0001953125,
+  "x1": -15.89140625,
+  "z1": -21.049609375,
+  "gy": 0,
+  "texs": [
+   "crd_bed01"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_2",
+  "src": "crid_room_1",
+  "art": "Krug",
+  "x0": -16.05,
+  "z0": -24.0001953125,
+  "x1": -14.95,
+  "z1": -22.9001953125,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_3",
+  "src": "crid_room_1",
+  "art": "Bücherregal",
+  "x0": -13.180859375,
+  "z0": -22.9484375,
+  "x1": -10.7947265625,
+  "z1": -21.9490234375,
+  "gy": 0,
+  "texs": [
+   "crd_books01"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_4",
+  "src": "crid_room_1",
+  "art": "Tisch",
+  "x0": -16.0998046875,
+  "z0": -20.05,
+  "x1": -13.9001953125,
+  "z1": -17.850390625,
+  "gy": 0,
+  "texs": [
+   "crd_rtable"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_5",
+  "src": "crid_room_1",
+  "art": "Stein",
+  "x0": -17.0314453125,
+  "z0": -20.028515625,
+  "x1": -16.0466796875,
+  "z1": -18.967578125,
+  "gy": 0,
+  "texs": [
+   "crd_d_gwall02"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_6",
+  "src": "crid_room_1",
+  "art": "Krüge",
+  "x0": 22.9138671875,
+  "z0": -20.0861328125,
+  "x1": 24.0861328125,
+  "z1": -17.9138671875,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_7",
+  "src": "crid_room_1",
+  "art": "Fässer",
+  "x0": 19.8630859375,
+  "z0": -17.0744140625,
+  "x1": 21.15546875,
+  "z1": -15.9412109375,
+  "gy": 0,
+  "texs": [
+   "taru"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_8",
+  "src": "crid_room_1",
+  "art": "Krug",
+  "x0": -20.08676676750183,
+  "z0": 8.913233232498168,
+  "x1": -18.91323323249817,
+  "z1": 10.086766767501832,
+  "gy": -0.000244140625,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_1_10",
+  "src": "crid_room_1",
+  "art": "Stein",
+  "x0": -17.174505281448365,
+  "z0": 11.694776487350463,
+  "x1": -15.975307178497314,
+  "z1": 12.943897533416749,
+  "gy": -0.999755859375,
+  "texs": [
+   "crd_d_g_edge03"
+  ],
+  "from": "crid_room_1"
+ },
+ {
+  "id": "i_crid_room_2_1",
+  "src": "crid_room_2",
+  "art": "Fass",
+  "x0": 26.1609375,
+  "z0": -22.07734375,
+  "x1": 27.25703125,
+  "z1": -20.93828125,
+  "gy": 0,
+  "texs": [
+   "taru"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_2",
+  "src": "crid_room_2",
+  "art": "Krüge",
+  "x0": 18.95,
+  "z0": -20.05,
+  "x1": 20.05,
+  "z1": -17.95,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_3",
+  "src": "crid_room_2",
+  "art": "Fass",
+  "x0": -18.087109375,
+  "z0": -18.0734375,
+  "x1": -16.79375,
+  "z1": -16.940234375,
+  "gy": 0,
+  "texs": [
+   "taru"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_4",
+  "src": "crid_room_2",
+  "art": "Stein",
+  "x0": -15.091015625,
+  "z0": -18.096875,
+  "x1": -13.862109375,
+  "z1": -16.88359375,
+  "gy": 0,
+  "texs": [
+   "crd_d_g_edge03"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_5",
+  "src": "crid_room_2",
+  "art": "Bücherregal",
+  "x0": -9.044140625,
+  "z0": -17.9484375,
+  "x1": -6.93046875,
+  "z1": -16.948046875,
+  "gy": 0,
+  "texs": [
+   "crd_books01"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_6",
+  "src": "crid_room_2",
+  "art": "Stein",
+  "x0": -17.03046875,
+  "z0": -17.028515625,
+  "x1": -16.045703125,
+  "z1": -15.967578125,
+  "gy": 0,
+  "texs": [
+   "crd_d_gwall02"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_7",
+  "src": "crid_room_2",
+  "art": "Tisch",
+  "x0": -9.10078125,
+  "z0": -16.05,
+  "x1": -6.89921875,
+  "z1": -13.850390625,
+  "gy": 0,
+  "texs": [
+   "crd_rtable"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_9",
+  "src": "crid_room_2",
+  "art": "Herd",
+  "x0": -15.188671875,
+  "z0": 15.823046875,
+  "x1": -12.811328125,
+  "z1": 17.079296875,
+  "gy": 0,
+  "texs": [
+   "kamado"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_10",
+  "src": "crid_room_2",
+  "art": "Krug",
+  "x0": -19.93671875,
+  "z0": 17.06328125,
+  "x1": -18.96171875,
+  "z1": 18.03828125,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_12",
+  "src": "crid_room_2",
+  "art": "Stein",
+  "x0": 14.7859375,
+  "z0": 26.23125,
+  "x1": 15.93671875,
+  "z1": 27.471875,
+  "gy": 0,
+  "texs": [
+   "crd_d_gwall02"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_13",
+  "src": "crid_room_2",
+  "art": "Bücherregal",
+  "x0": 25.71953125,
+  "z0": 27.951953125,
+  "x1": 28.1046875,
+  "z1": 28.950390625,
+  "gy": 0,
+  "texs": [
+   "crd_books01"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_14",
+  "src": "crid_room_2",
+  "art": "Krug",
+  "x0": 19.858203125,
+  "z0": 28.858203125,
+  "x1": 21.141796875,
+  "z1": 30.141796875,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_crid_room_2_15",
+  "src": "crid_room_2",
+  "art": "Bett",
+  "x0": 24.842578125,
+  "z0": 29.89921875,
+  "x1": 27.10859375,
+  "z1": 32.85078125,
+  "gy": 0,
+  "texs": [
+   "crd_bed01"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "i_gate_ph_4",
+  "src": "gate_ph",
+  "art": "Krug",
+  "x0": -0.042431640625,
+  "z0": -4.042431640625,
+  "x1": 1.042431640625,
+  "z1": -2.957568359375,
+  "gy": 0,
+  "texs": [
+   "gate_komono_a"
+  ],
+  "from": "gate_ph"
+ },
+ {
+  "id": "i_gate_ph_5",
+  "src": "gate_ph",
+  "art": "Fass mit Früchten",
+  "x0": 2.85380859375,
+  "z0": -3.066357421875,
+  "x1": 4.14619140625,
+  "z1": -1.933642578125,
+  "gy": 0,
+  "texs": [
+   "gate_komono_a"
+  ],
+  "from": "gate_ph"
+ },
+ {
+  "id": "i_gate_ph_7",
+  "src": "gate_ph",
+  "art": "Tisch mit Lampe",
+  "x0": -3.15009765625,
+  "z0": -0.15009765625,
+  "x1": -0.84990234375,
+  "z1": 2.15009765625,
+  "gy": 0,
+  "texs": [
+   "dust",
+   "gate_ph_table_b",
+   "komono_a"
+  ],
+  "from": "gate_ph"
+ },
+ {
+  "id": "i_goma_room_1b1_1",
+  "src": "goma_room_1b1",
+  "art": "Etagenbett",
+  "x0": -0.848095703125,
+  "z0": -5.5529296875,
+  "x1": 3.586865234375,
+  "z1": -1.139697265625,
+  "gy": 0,
+  "texs": [
+   "bed",
+   "huton",
+   "wood_pole"
+  ],
+  "from": "goma_room_1b1"
+ },
+ {
+  "id": "i_goma_room_1b1_5",
+  "src": "goma_room_1b1",
+  "art": "Etagenbett",
+  "x0": -1.98408203125,
+  "z0": -3.977734375,
+  "x1": 2.28828125,
+  "z1": 0.08759765625,
+  "gy": 0,
+  "texs": [
+   "bed",
+   "huton"
+  ],
+  "from": "goma_room_1b1"
+ },
+ {
+  "id": "i_goma_room_1b1_6",
+  "src": "goma_room_1b1",
+  "art": "Pflanze",
+  "x0": 2.748095703125,
+  "z0": -3.203076171875,
+  "x1": 4.14521484375,
+  "z1": -1.853076171875,
+  "gy": 0,
+  "texs": [
+   "kabin",
+   "table_b1"
+  ],
+  "from": "goma_room_1b1"
+ },
+ {
+  "id": "i_goma_room_1b1_8",
+  "src": "goma_room_1b1",
+  "art": "Nachttisch mit Lampe",
+  "x0": -3.962841796875,
+  "z0": -0.059765625,
+  "x1": -2.321337890625,
+  "z1": 1.58173828125,
+  "gy": -0.001220703125,
+  "texs": [
+   "chest_b1",
+   "syasintate",
+   "syoumei01"
+  ],
+  "from": "goma_room_1b1"
+ },
+ {
+  "id": "i_goma_room_1f1_2",
+  "src": "goma_room_1f1",
+  "art": "Schrank",
+  "x0": 1.23173828125,
+  "z0": -9.10908203125,
+  "x1": 3.524609375,
+  "z1": -6.8162109375,
+  "gy": -0.85009765625,
+  "texs": [
+   "hyouhounndana"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_goma_room_1f1_5",
+  "src": "goma_room_1f1",
+  "art": "Pult",
+  "x0": -0.5001953125,
+  "z0": -7.69404296875,
+  "x1": 1.9171875,
+  "z1": -5.170703125,
+  "gy": -0.85009765625,
+  "texs": [
+   "1fkomono",
+   "hondana01",
+   "mado_front",
+   "map"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_goma_room_1f1_7",
+  "src": "goma_room_1f1",
+  "art": "Tisch mit Geschirr",
+  "x0": 1.95439453125,
+  "z0": -6.04755859375,
+  "x1": 6.05439453125,
+  "z1": -2.94755859375,
+  "gy": -1,
+  "texs": [
+   "1fkomono",
+   "rasenkaidan",
+   "table"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_goma_room_1f1_8",
+  "src": "goma_room_1f1",
+  "art": "Bücherschrank",
+  "x0": -2.0509765625,
+  "z0": -5.88642578125,
+  "x1": 0.49140625,
+  "z1": -3.5330078125,
+  "gy": -0.85009765625,
+  "texs": [
+   "1fkomono",
+   "hondana02"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_goma_room_1f1_10",
+  "src": "goma_room_1f1",
+  "art": "Regalbank",
+  "x0": 7.52861328125,
+  "z0": -4.01435546875,
+  "x1": 9.036328125,
+  "z1": -2.50615234375,
+  "gy": -1,
+  "texs": [
+   "1fkomono",
+   "dai01"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_goma_room_1f1_12",
+  "src": "goma_room_1f1",
+  "art": "Bank",
+  "x0": 3.1931640625,
+  "z0": -1.36103515625,
+  "x1": 5.4640625,
+  "z1": 0.90986328125,
+  "gy": -1,
+  "texs": [
+   "dai01"
+  ],
+  "from": "goma_room_1f1"
+ },
+ {
+  "id": "i_hrpr_ph_4_1",
+  "src": "hrpr_ph_4",
+  "art": "Stuhl",
+  "x0": 1.9279930114746093,
+  "z0": -5.334473517909646,
+  "x1": 3.334473517909646,
+  "z1": -3.9279930114746096,
+  "gy": 0,
+  "texs": [
+   "gs_isu"
+  ],
+  "from": "hrpr_ph_4"
+ },
+ {
+  "id": "i_hrpr_ph_4_2",
+  "src": "hrpr_ph_4",
+  "art": "Becken",
+  "x0": 0.7433361530303955,
+  "z0": -4.008622932434082,
+  "x1": 2.0564685344696043,
+  "z1": -2.791181755065918,
+  "gy": 0.5998973846435547,
+  "texs": [
+   "hrp_suikyou",
+   "hrp_uranai03"
+  ],
+  "from": "hrpr_ph_4"
+ },
+ {
+  "id": "i_hrpr_ph_4_3",
+  "src": "hrpr_ph_4",
+  "art": "Kristallkugel",
+  "x0": -2.0564685344696043,
+  "z0": -3.9751718521118162,
+  "x1": -0.7433361530303955,
+  "z1": -2.8246328353881838,
+  "gy": 0.5998973846435547,
+  "texs": [
+   "hrp_uranai03"
+  ],
+  "from": "hrpr_ph_4"
+ },
+ {
+  "id": "i_hrpr_ph_4_4",
+  "src": "hrpr_ph_4",
+  "art": "Herd",
+  "x0": -2.800244140625,
+  "z0": -2.800244140625,
+  "x1": -1.899462890625,
+  "z1": -2.0994140625,
+  "gy": 0.60009765625,
+  "texs": [
+   "hrp_uranai06"
+  ],
+  "from": "hrpr_ph_4"
+ },
+ {
+  "id": "i_hrpr_ph_4_5",
+  "src": "hrpr_ph_4",
+  "art": "Tafel",
+  "x0": -2.015852087596431,
+  "z0": -0.0009608579683117596,
+  "x1": -0.9691935995244421,
+  "z1": 1.0167647440946894,
+  "gy": 0.0191650390625,
+  "texs": [
+   "hrp_uranai07"
+  ],
+  "from": "hrpr_ph_4"
+ },
+ {
+  "id": "i_tink_ph_2",
+  "src": "tink_ph",
+  "art": "Beistelltisch mit Lampe",
+  "x0": -13.1369140625,
+  "z0": -16.086865234375,
+  "x1": -11.8630859375,
+  "z1": -14.813037109375,
+  "gy": -0.00048828125,
+  "texs": [
+   "table03",
+   "tink_ph_kmn_alfa"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_3",
+  "src": "tink_ph",
+  "art": "Tisch mit Pflanzen",
+  "x0": 13.7009765625,
+  "z0": -16.049267578125,
+  "x1": 16.3,
+  "z1": -14.898486328125,
+  "gy": -0.000244140625,
+  "texs": [
+   "table03",
+   "tink_ph_kmn_alfa"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_4",
+  "src": "tink_ph",
+  "art": "Tisch",
+  "x0": -18.09931640625,
+  "z0": -15.048779296875,
+  "x1": -15.89970703125,
+  "z1": -12.948779296875,
+  "gy": 0.000244140625,
+  "texs": [
+   "table03",
+   "tana_table_etc2"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_6",
+  "src": "tink_ph",
+  "art": "Tisch",
+  "x0": -14.05,
+  "z0": 11.9509765625,
+  "x1": -11.95,
+  "z1": 13.10078125,
+  "gy": 0,
+  "texs": [
+   "tana_table_etc2",
+   "tink_bed"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_9",
+  "src": "tink_ph",
+  "art": "Bücherschrank",
+  "x0": 10.819140625,
+  "z0": 12.0515625,
+  "x1": 13.2052734375,
+  "z1": 13.0509765625,
+  "gy": 0,
+  "texs": [
+   "tink_ph_komono"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_10",
+  "src": "tink_ph",
+  "art": "Schrank",
+  "x0": 16.9373046875,
+  "z0": 12.03203125,
+  "x1": 19.087109375,
+  "z1": 12.969921875,
+  "gy": 0,
+  "texs": [
+   "tana_table_etc2"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_11",
+  "src": "tink_ph",
+  "art": "Tisch",
+  "x0": 17.87578125,
+  "z0": 13.9763671875,
+  "x1": 19.0255859375,
+  "z1": 16.0763671875,
+  "gy": 0,
+  "texs": [
+   "tana_table_etc2",
+   "tink_bed"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_13",
+  "src": "tink_ph",
+  "art": "Tisch mit Lampe",
+  "x0": -15.09931640625,
+  "z0": 14.951220703125,
+  "x1": -12.89970703125,
+  "z1": 17.051220703125,
+  "gy": 0.000244140625,
+  "texs": [
+   "table03",
+   "tana_table_etc2",
+   "tink_ph_kmn_alfa"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_14",
+  "src": "tink_ph",
+  "art": "Krug",
+  "x0": 10.9578125,
+  "z0": 14.9587890625,
+  "x1": 12.0431640625,
+  "z1": 16.0431640625,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_16",
+  "src": "tink_ph",
+  "art": "Bett",
+  "x0": -19.7716796875,
+  "z0": 15.912890625,
+  "x1": -16.9216796875,
+  "z1": 18.1291015625,
+  "gy": 0,
+  "texs": [
+   "tink_bed"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_ph_17",
+  "src": "tink_ph",
+  "art": "Fass",
+  "x0": 17.7634765625,
+  "z0": 15.9275390625,
+  "x1": 19.055859375,
+  "z1": 17.059765625,
+  "gy": 0,
+  "texs": [
+   "tink_ph_komono"
+  ],
+  "from": "tink_ph"
+ },
+ {
+  "id": "i_tink_room_1f1_1",
+  "src": "tink_room_1f1",
+  "art": "Herd",
+  "x0": 4.81181640625,
+  "z0": -4.17744140625,
+  "x1": 7.18916015625,
+  "z1": -2.92021484375,
+  "gy": -0.5,
+  "texs": [
+   "kamado",
+   "wood_komono"
+  ],
+  "from": "tink_room_1f1"
+ },
+ {
+  "id": "i_tink_room_1f1_3",
+  "src": "tink_room_1f1",
+  "art": "Krug",
+  "x0": 7.05791015625,
+  "z0": -4.0412109375,
+  "x1": 8.1427734375,
+  "z1": -2.95634765625,
+  "gy": -0.5,
+  "texs": [
+   "komono_kb01"
+  ],
+  "from": "tink_room_1f1"
+ },
+ {
+  "id": "i_tink_room_1f1_6",
+  "src": "tink_room_1f1",
+  "art": "Fass",
+  "x0": -2.13642578125,
+  "z0": -2.07294921875,
+  "x1": -0.84404296875,
+  "z1": -0.93974609375,
+  "gy": 0,
+  "texs": [
+   "wood_komono"
+  ],
+  "from": "tink_room_1f1"
+ },
+ {
+  "id": "i_tink_room_1f1_8",
+  "src": "tink_room_1f1",
+  "art": "Tisch",
+  "x0": 3.90068359375,
+  "z0": -0.0490234375,
+  "x1": 6.10029296875,
+  "z1": 2.0509765625,
+  "gy": -0.5,
+  "texs": [
+   "table02",
+   "tana_table_etc"
+  ],
+  "from": "tink_room_1f1"
+ },
+ {
+  "id": "i_tink_shop_3",
+  "src": "tink_shop",
+  "art": "Fass",
+  "x0": 5.9431640625,
+  "z0": -3.1037109375,
+  "x1": 7.07587890625,
+  "z1": -1.811328125,
+  "gy": 0,
+  "texs": [
+   "komono_all2"
+  ],
+  "from": "tink_shop"
+ },
+ {
+  "id": "i_tink_shop_10",
+  "src": "tink_shop",
+  "art": "Fässer",
+  "x0": 6.8630859375,
+  "z0": 4.87626953125,
+  "x1": 8.15546875,
+  "z1": 7.0587890625,
+  "gy": -0.5,
+  "texs": [
+   "komono_all2"
+  ],
+  "from": "tink_shop"
+ },
+ {
+  "id": "i_tnfn_ph_1_1",
+  "src": "tnfn_ph_1",
+  "art": "Herd",
+  "x0": -23.020703125,
+  "z0": -20.0998046875,
+  "x1": -20.643359375,
+  "z1": -18.7771484375,
+  "gy": 0.0302734375,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_komono",
+   "tnfn_t_lamp"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_2",
+  "src": "tnfn_ph_1",
+  "art": "Bild",
+  "x0": -18.9611328125,
+  "z0": -20.05,
+  "x1": -18.0388671875,
+  "z1": -19.850390625,
+  "gy": 0.869140625,
+  "texs": [
+   "tnfn_r_kazari"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_3",
+  "src": "tnfn_ph_1",
+  "art": "Bücherregal",
+  "x0": -15.0685546875,
+  "z0": -19.899609375,
+  "x1": -12.9314453125,
+  "z1": -18.9001953125,
+  "gy": -0.072265625,
+  "texs": [
+   "tnfn_c_book",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_4",
+  "src": "tnfn_ph_1",
+  "art": "Tisch",
+  "x0": -18.01484375,
+  "z0": -17.950390625,
+  "x1": -15.9744140625,
+  "z1": -15.877734375,
+  "gy": -0.0751953125,
+  "texs": [
+   "tnfn_c_table2",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_5",
+  "src": "tnfn_ph_1",
+  "art": "Wandschirm",
+  "x0": -21.5373046875,
+  "z0": -17.01484375,
+  "x1": -19.9890625,
+  "z1": -15.9490234375,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_6",
+  "src": "tnfn_ph_1",
+  "art": "Wandschirm",
+  "x0": -23.0685546875,
+  "z0": -16.9865234375,
+  "x1": -21.41484375,
+  "z1": -15.9861328125,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_7",
+  "src": "tnfn_ph_1",
+  "art": "Kiste",
+  "x0": 18.8865234375,
+  "z0": -16.1134765625,
+  "x1": 20.1134765625,
+  "z1": -14.8865234375,
+  "gy": 0,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_8",
+  "src": "tnfn_ph_1",
+  "art": "Bett",
+  "x0": 14.95,
+  "z0": -16.05,
+  "x1": 17.55,
+  "z1": -13.95,
+  "gy": 0,
+  "texs": [
+   "tnfn_c_bed_a",
+   "tnfn_r_bed_a"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_9",
+  "src": "tnfn_ph_1",
+  "art": "Kisten",
+  "x0": 19.95,
+  "z0": -16.05,
+  "x1": 23.05,
+  "z1": -12.850390625,
+  "gy": 0,
+  "texs": [
+   "tnfn_box",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_10",
+  "src": "tnfn_ph_1",
+  "art": "Krug",
+  "x0": -14.05,
+  "z0": -15.05,
+  "x1": -12.95,
+  "z1": -13.95,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_11",
+  "src": "tnfn_ph_1",
+  "art": "Bett",
+  "x0": -23.04609375,
+  "z0": -14.6037109375,
+  "x1": -18.94609375,
+  "z1": -11.9958984375,
+  "gy": 0,
+  "texs": [
+   "tnfn_c_bed_a",
+   "tnfn_r_bed_a",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_12",
+  "src": "tnfn_ph_1",
+  "art": "Schrank",
+  "x0": 14.78642578125,
+  "z0": -13.158154296875,
+  "x1": 17.0421875,
+  "z1": -9.95,
+  "gy": -0.52392578125,
+  "texs": [
+   "tnfn_c_clos_b",
+   "tnfn_komono",
+   "tnfn_light"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_13",
+  "src": "tnfn_ph_1",
+  "art": "Herd mit Töpfen",
+  "x0": -19.0587890625,
+  "z0": 14.9998046875,
+  "x1": -16.6287109375,
+  "z1": 16.5578125,
+  "gy": 0.0302734375,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_komono",
+   "tnfn_t_lamp"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_15",
+  "src": "tnfn_ph_1",
+  "art": "Wandschirm",
+  "x0": -14.0509765625,
+  "z0": 16.8611328125,
+  "x1": -13.104296875,
+  "z1": 18.5890625,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_18",
+  "src": "tnfn_ph_1",
+  "art": "Teetisch",
+  "x0": -17.051953125,
+  "z0": 18.971484375,
+  "x1": -14.948046875,
+  "z1": 21.075390625,
+  "gy": -0.01171875,
+  "texs": [
+   "tnfn_r_komono",
+   "tnfn_r_tabl_a"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_20",
+  "src": "tnfn_ph_1",
+  "art": "Schränkchen",
+  "x0": -10.0099609375,
+  "z0": 20.8474609375,
+  "x1": -8.928515625,
+  "z1": 23.149609375,
+  "gy": 0,
+  "texs": [
+   "tnfn_c_clos_c",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_1_21",
+  "src": "tnfn_ph_1",
+  "art": "Fass mit Sack",
+  "x0": -19.1388671875,
+  "z0": 21.8240234375,
+  "x1": -17.9470703125,
+  "z1": 23.04609375,
+  "gy": 0.0224609375,
+  "texs": [
+   "tnfn_komono",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_1"
+ },
+ {
+  "id": "i_tnfn_ph_2_4",
+  "src": "tnfn_ph_2",
+  "art": "Korb",
+  "x0": -25.1408203125,
+  "z0": -23.19453125,
+  "x1": -24.0876953125,
+  "z1": -22.059375,
+  "gy": 0.6484375,
+  "texs": [
+   "tnfn_obj_b",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_5",
+  "src": "tnfn_ph_2",
+  "art": "Tisch mit Geschirr",
+  "x0": 23.967578125,
+  "z0": -23.0607421875,
+  "x1": 26.1095703125,
+  "z1": -20.850390625,
+  "gy": -0.0751953125,
+  "texs": [
+   "tnfn_c_table2",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_6",
+  "src": "tnfn_ph_2",
+  "art": "Tisch, niedrig",
+  "x0": 18.5134765625,
+  "z0": -22.7208984375,
+  "x1": 19.37421875,
+  "z1": -22.03203125,
+  "gy": 0.802734375,
+  "texs": [
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_7",
+  "src": "tnfn_ph_2",
+  "art": "Mühlstein",
+  "x0": -24.9357421875,
+  "z0": -22.087109375,
+  "x1": -23.764453125,
+  "z1": -21.139453125,
+  "gy": 0.6845703125,
+  "texs": [
+   "tnfn_obj_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_8",
+  "src": "tnfn_ph_2",
+  "art": "Wandschirm",
+  "x0": 22.01640625,
+  "z0": -22.5119140625,
+  "x1": 23.0373046875,
+  "z1": -20.96171875,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_9",
+  "src": "tnfn_ph_2",
+  "art": "Pflanzkübel",
+  "x0": -19.923046875,
+  "z0": -21.7453125,
+  "x1": -19.00859375,
+  "z1": -20.7322265625,
+  "gy": 0.6396484375,
+  "texs": [
+   "tnfn_obj_b",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_11",
+  "src": "tnfn_ph_2",
+  "art": "Kiste",
+  "x0": -20.0353515625,
+  "z0": -19.1427734375,
+  "x1": -18.9548828125,
+  "z1": -17.959765625,
+  "gy": 0,
+  "texs": [
+   "tnfn_box2"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_12",
+  "src": "tnfn_ph_2",
+  "art": "Kiste",
+  "x0": -25.997265625,
+  "z0": -19.036328125,
+  "x1": -24.9255859375,
+  "z1": -17.963671875,
+  "gy": 0.04296875,
+  "texs": [
+   "tnfn_box2"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_13",
+  "src": "tnfn_ph_2",
+  "art": "Krug",
+  "x0": 17.9998046875,
+  "z0": -19.05,
+  "x1": 19.0998046875,
+  "z1": -17.95,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_14",
+  "src": "tnfn_ph_2",
+  "art": "Krug",
+  "x0": 18.9783203125,
+  "z0": -19.0216796875,
+  "x1": 20.0216796875,
+  "z1": -17.9783203125,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_15",
+  "src": "tnfn_ph_2",
+  "art": "Bild",
+  "x0": -4.98359375,
+  "z0": 5.897265625,
+  "x1": -4.01640625,
+  "z1": 6.102734375,
+  "gy": 0.9189453125,
+  "texs": [
+   "tnfn_r_kazari"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_16",
+  "src": "tnfn_ph_2",
+  "art": "Wandschirm",
+  "x0": 0.049609375,
+  "z0": 5.8611328125,
+  "x1": 0.9962890625,
+  "z1": 7.5890625,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_18",
+  "src": "tnfn_ph_2",
+  "art": "Herd",
+  "x0": 3.8787109375,
+  "z0": 5.9998046875,
+  "x1": 6.25703125,
+  "z1": 7.3234375,
+  "gy": 0.0302734375,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_komono",
+   "tnfn_t_lamp"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_19",
+  "src": "tnfn_ph_2",
+  "art": "Bett",
+  "x0": -5.721875,
+  "z0": 6.45,
+  "x1": -5.278125,
+  "z1": 7.55,
+  "gy": 0.7802734375,
+  "texs": [
+   "tnfn_c_bed_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_21",
+  "src": "tnfn_ph_2",
+  "art": "Tisch mit Blumen",
+  "x0": -5.9494140625,
+  "z0": 8.0046875,
+  "x1": -4.85625,
+  "z1": 10.1046875,
+  "gy": -0.0751953125,
+  "texs": [
+   "tnfn_c_table2",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_22",
+  "src": "tnfn_ph_2",
+  "art": "Wandschirm",
+  "x0": 0.0427734375,
+  "z0": 8.311328125,
+  "x1": 1.0568359375,
+  "z1": 9.055859375,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_24",
+  "src": "tnfn_ph_2",
+  "art": "Regal",
+  "x0": 4.9080078125,
+  "z0": 9.76640625,
+  "x1": 6.11640625,
+  "z1": 11.036328125,
+  "gy": -0.01953125,
+  "texs": [
+   "tnfn_r_komono",
+   "tnfn_r_rack_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_25",
+  "src": "tnfn_ph_2",
+  "art": "Kerzenständer",
+  "x0": -5.89765625,
+  "z0": 9.96171875,
+  "x1": -5.0076171875,
+  "z1": 10.8400390625,
+  "gy": 0,
+  "texs": [
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_27",
+  "src": "tnfn_ph_2",
+  "art": "Wandschirm",
+  "x0": -1.8146484375,
+  "z0": 10.64921875,
+  "x1": -1.00078125,
+  "z1": 12.5265625,
+  "gy": 0,
+  "texs": [
+   "tnfn_byoubu_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_28",
+  "src": "tnfn_ph_2",
+  "art": "Regal",
+  "x0": 4.98125,
+  "z0": 10.653125,
+  "x1": 6.1193359375,
+  "z1": 13.055859375,
+  "gy": -0.01953125,
+  "texs": [
+   "tnfn_komono",
+   "tnfn_maki",
+   "tnfn_r_komono",
+   "tnfn_r_rack_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_2_29",
+  "src": "tnfn_ph_2",
+  "art": "Bett",
+  "x0": -5.5470703125,
+  "z0": 12.28984375,
+  "x1": -4.4470703125,
+  "z1": 12.71015625,
+  "gy": 0.7802734375,
+  "texs": [
+   "tnfn_c_bed_a"
+  ],
+  "from": "tnfn_ph_2"
+ },
+ {
+  "id": "i_tnfn_ph_3_1",
+  "src": "tnfn_ph_3",
+  "art": "Bücherregal",
+  "x0": 4.9314453125,
+  "z0": -22.0001953125,
+  "x1": 7.0685546875,
+  "z1": -20.9998046875,
+  "gy": -0.072265625,
+  "texs": [
+   "tnfn_c_book"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_2",
+  "src": "tnfn_ph_3",
+  "art": "Tisch mit Blumen",
+  "x0": 6.91484375,
+  "z0": -20.0705078125,
+  "x1": 9.08515625,
+  "z1": -18.9294921875,
+  "gy": 0.025390625,
+  "texs": [
+   "tnfn_c_table4",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_3",
+  "src": "tnfn_ph_3",
+  "art": "Kerzenständer",
+  "x0": 8.7556640625,
+  "z0": -20.0392578125,
+  "x1": 9.6447265625,
+  "z1": -19.1609375,
+  "gy": 0,
+  "texs": [
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_4",
+  "src": "tnfn_ph_3",
+  "art": "Topf, groß",
+  "x0": 9.9470703125,
+  "z0": -17.2677734375,
+  "x1": 11.2033203125,
+  "z1": -16.010546875,
+  "gy": 0.0458984375,
+  "texs": [
+   "kabin"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_5",
+  "src": "tnfn_ph_3",
+  "art": "Krug",
+  "x0": -19.05,
+  "z0": -16.05,
+  "x1": -17.95,
+  "z1": -14.95,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_6",
+  "src": "tnfn_ph_3",
+  "art": "Herd",
+  "x0": -22.1505859375,
+  "z0": -15.899609375,
+  "x1": -19.72734375,
+  "z1": -14.5369140625,
+  "gy": 0.0302734375,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_komono",
+   "tnfn_t_lamp"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_7",
+  "src": "tnfn_ph_3",
+  "art": "Bett",
+  "x0": -16.05,
+  "z0": -15.9328125,
+  "x1": -13.95,
+  "z1": -13.299609375,
+  "gy": 0,
+  "texs": [
+   "tnfn_c_bed_a",
+   "tnfn_r_bed_a",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_8",
+  "src": "tnfn_ph_3",
+  "art": "Schränkchen",
+  "x0": -18.1505859375,
+  "z0": -15.899609375,
+  "x1": -15.8494140625,
+  "z1": -14.627734375,
+  "gy": -0.349609375,
+  "texs": [
+   "tnfn_c_clos_c",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_11",
+  "src": "tnfn_ph_3",
+  "art": "Herd",
+  "x0": 26.7791015625,
+  "z0": -2.06171875,
+  "x1": 29.020703125,
+  "z1": -0.7380859375,
+  "gy": 0.0302734375,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_12",
+  "src": "tnfn_ph_3",
+  "art": "Krüge",
+  "x0": 18.95,
+  "z0": -1.9494140625,
+  "x1": 21.05,
+  "z1": -0.850390625,
+  "gy": 0,
+  "texs": [
+   "tnfn_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_14",
+  "src": "tnfn_ph_3",
+  "art": "Teetisch",
+  "x0": 22.944140625,
+  "z0": -0.034375,
+  "x1": 25.034375,
+  "z1": 2.055859375,
+  "gy": 0.0009765625,
+  "texs": [
+   "tnfn_r_komono",
+   "tnfn_r_tabl_a"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_15",
+  "src": "tnfn_ph_3",
+  "art": "Schränkchen",
+  "x0": 26.8494140625,
+  "z0": 0.9998046875,
+  "x1": 29.17890625,
+  "z1": 2.0734375,
+  "gy": -0.349609375,
+  "texs": [
+   "tnfn_c_clos_c",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_16",
+  "src": "tnfn_ph_3",
+  "art": "Sack",
+  "x0": 18.998828125,
+  "z0": 2.5818359375,
+  "x1": 20.3830078125,
+  "z1": 3.8908203125,
+  "gy": 0.9560546875,
+  "texs": [
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_17",
+  "src": "tnfn_ph_3",
+  "art": "Bett",
+  "x0": 28.338671875,
+  "z0": 2.590625,
+  "x1": 28.7638671875,
+  "z1": 3.6095703125,
+  "gy": 0.9013671875,
+  "texs": [
+   "tnfn_c_bed_a"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_18",
+  "src": "tnfn_ph_3",
+  "art": "Tisch, niedrig",
+  "x0": 27.684375,
+  "z0": 3.7830078125,
+  "x1": 28.51484375,
+  "z1": 4.4162109375,
+  "gy": 0.802734375,
+  "texs": [
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_20",
+  "src": "tnfn_ph_3",
+  "art": "Herd",
+  "x0": 9.8259765625,
+  "z0": 20.940234375,
+  "x1": 12.0685546875,
+  "z1": 23.10859375,
+  "gy": -0.1142578125,
+  "texs": [
+   "tnfn_c_kichen",
+   "tnfn_r_yuka_a"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_21",
+  "src": "tnfn_ph_3",
+  "art": "Kisten",
+  "x0": 1.95,
+  "z0": 22.95,
+  "x1": 4.055859375,
+  "z1": 26.05,
+  "gy": -0.0048828125,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_22",
+  "src": "tnfn_ph_3",
+  "art": "Kiste",
+  "x0": 7.9822265625,
+  "z0": 22.9607421875,
+  "x1": 9.065625,
+  "z1": 24.044140625,
+  "gy": -0.0048828125,
+  "texs": [
+   "tnfn_box"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_23",
+  "src": "tnfn_ph_3",
+  "art": "Kisten mit Sack",
+  "x0": 7.93046875,
+  "z0": 24.8015625,
+  "x1": 12.21796875,
+  "z1": 27.1896484375,
+  "gy": 0,
+  "texs": [
+   "tnfn_box2",
+   "tnfn_r_komono"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_tnfn_ph_3_24",
+  "src": "tnfn_ph_3",
+  "art": "Kisten",
+  "x0": 1.95,
+  "z0": 26.7498046875,
+  "x1": 6.040234375,
+  "z1": 29.067578125,
+  "gy": -0.0048828125,
+  "texs": [
+   "tnfn_box",
+   "tnfn_box2"
+  ],
+  "from": "tnfn_ph_3"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_2",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Kommode mit Pflanze",
+  "x0": -19.485546875,
+  "z0": -19.0607421875,
+  "x1": -17.246875,
+  "z1": -17.9392578125,
+  "gy": -0.0009765625,
+  "texs": [
+   "entotsu_etc",
+   "wood_ph_alfa"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_3",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Bett",
+  "x0": -13.2541015625,
+  "z0": -19.087109375,
+  "x1": -10.97734375,
+  "z1": -16.186328125,
+  "gy": 0,
+  "texs": [
+   "woodman_bed"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_4",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Herd",
+  "x0": 16.7380859375,
+  "z0": -19.219921875,
+  "x1": 19.2375,
+  "z1": -17.6208984375,
+  "gy": 0,
+  "texs": [
+   "kamado"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_6",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Kommode",
+  "x0": 11.1560546875,
+  "z0": -19.0607421875,
+  "x1": 13.3947265625,
+  "z1": -17.9392578125,
+  "gy": -0.0009765625,
+  "texs": [
+   "entotsu_etc",
+   "ph_2_nabe"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_7",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Fass",
+  "x0": 15.7625,
+  "z0": -19.0783203125,
+  "x1": 16.934765625,
+  "z1": -17.7888671875,
+  "gy": 0,
+  "texs": [
+   "ph_2_tarunado"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_8",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Kommode mit Pflanze",
+  "x0": 13.1619140625,
+  "z0": -19.0216796875,
+  "x1": 15.1740234375,
+  "z1": -17.9783203125,
+  "gy": -0.0009765625,
+  "texs": [
+   "entotsu_etc",
+   "wood_ph_alfa"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_10",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Bett",
+  "x0": 10.934375,
+  "z0": -17.137890625,
+  "x1": 13.83515625,
+  "z1": -14.862109375,
+  "gy": 0,
+  "texs": [
+   "woodman_bed"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_11",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Tisch mit Lampe",
+  "x0": -13.212109375,
+  "z0": -15.63203125,
+  "x1": -10.965625,
+  "z1": -13.36796875,
+  "gy": 0,
+  "texs": [
+   "ph_2_table_",
+   "wood_ph_alfa"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_12",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Tisch, rund",
+  "x0": 10.9392578125,
+  "z0": -14.9884765625,
+  "x1": 12.0158203125,
+  "z1": -13.9119140625,
+  "gy": 0,
+  "texs": [
+   "ph_in_yuka_b"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_14",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Fässer",
+  "x0": -19.0724609375,
+  "z0": -13.1935546875,
+  "x1": -16.8728515625,
+  "z1": -11.8630859375,
+  "gy": 0,
+  "texs": [
+   "ph_2_tarunado"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_17",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Kommode",
+  "x0": 13.7947265625,
+  "z0": 10.9392578125,
+  "x1": 16.0333984375,
+  "z1": 12.0607421875,
+  "gy": -0.0009765625,
+  "texs": [
+   "entotsu_etc"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_18",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Kommode",
+  "x0": 16.9685546875,
+  "z0": 10.9783203125,
+  "x1": 18.8595703125,
+  "z1": 12.0216796875,
+  "gy": -0.0009765625,
+  "texs": [
+   "entotsu_etc"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_19",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Krug",
+  "x0": 18.944140625,
+  "z0": 12.8220703125,
+  "x1": 19.9962890625,
+  "z1": 13.87421875,
+  "gy": 0,
+  "texs": [
+   "tubo"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ },
+ {
+  "id": "i_wdmn_vlg_ph_2_20",
+  "src": "wdmn_vlg_ph_2",
+  "art": "Herd",
+  "x0": 18.5212890625,
+  "z0": 13.7498046875,
+  "x1": 20.1203125,
+  "z1": 16.2501953125,
+  "gy": 0,
+  "texs": [
+   "kamado",
+   "ph_2_table_"
+  ],
+  "from": "wdmn_vlg_ph_2"
+ }
+]
