@@ -76,6 +76,45 @@ func (pr *Projekt) writtenLang() string {
 	return "de"
 }
 
+// allLangs: the mod is made for every language of the game (missing
+// translations are named); else only for the written language (they are
+// not, and the build falls back as always). See Projekt.ModSprachen.
+func (pr *Projekt) allLangs() bool {
+	switch pr.ModSprachen {
+	case "alle":
+		return true
+	case "eigene":
+		return false
+	}
+	return pr.hasOwnTranslations()
+}
+
+// hasOwnTranslations: some text of the project has a translation written
+// for it (Silver Dusk's own translations do not count).
+func (pr *Projekt) hasOwnTranslations() bool {
+	some := func(f trField) bool {
+		for k, v := range f {
+			if k != "" && k[0] != '@' && strings.TrimSpace(v) != "" {
+				return true
+			}
+		}
+		return false
+	}
+	for _, m := range pr.NachEndeTr {
+		for _, f := range m {
+			if some(f) {
+				return true
+			}
+		}
+	}
+	for _, t := range pr.textRefs() {
+		if t.tr != nil && t.Kind != "nachEnde" && some(t.tr(false)) {
+			return true
+		}
+	}
+	return false
+}
+
 // mkLangText: a written text (language w) with its translations as a
 // message per language. langText.in falls back to English, then to the
 // written text.
@@ -604,8 +643,11 @@ func charSet(s string) map[rune]bool {
 // ---------------------------------------------------------------------
 // The build: which languages miss what
 
-// logTranslations names texts without a translation (they show English or
-// the written text) and texts that do not fit. Only a warning.
+// logTranslations warns about texts that do not fit (line length, control
+// codes, characters the font lacks) in every language they are written in,
+// and, when the mod is for every game language (allLangs), counts the texts
+// still missing a translation in one line (they show English or the
+// written text). Only warnings.
 func (pr *Projekt) logTranslations(r *ROM, logf func(string, ...any)) {
 	var langs []string
 	for _, c := range trLangs {
@@ -616,18 +658,20 @@ func (pr *Projekt) logTranslations(r *ROM, logf func(string, ...any)) {
 	if len(langs) < 2 {
 		return // one language: nothing to translate
 	}
-	chars := r.gameChars()
-	miss := map[string][]string{}
+	pr.logTranslationsL(langs, r.gameChars(), logf)
+}
+
+func (pr *Projekt) logTranslationsL(langs []string, chars map[rune]bool, logf func(string, ...any)) {
+	all := pr.allLangs()
+	missing := 0
 	warn := 0
 	var warnLines []string
-	n := 0
 	for _, e := range pr.textEntries(langs, chars) {
 		if e.Fixed {
 			continue
 		}
-		n++
-		for _, l := range e.Missing {
-			miss[l] = append(miss[l], e.Where)
+		if len(e.Missing) > 0 {
+			missing++
 		}
 		for _, x := range e.Warn {
 			warn++
@@ -636,30 +680,8 @@ func (pr *Projekt) logTranslations(r *ROM, logf func(string, ...any)) {
 			}
 		}
 	}
-	if n == 0 {
-		return
-	}
-	for _, l := range langs {
-		m := miss[l]
-		if len(m) == 0 {
-			continue
-		}
-		fb := "Englisch"
-		switch {
-		case l == "en":
-			fb = trLangDE[pr.writtenLang()]
-		case len(miss["en"]) > 0:
-			fb = "Englisch oder " + trLangDE[pr.writtenLang()]
-		}
-		show := m
-		if len(show) > 5 {
-			show = show[:5]
-		}
-		more := ""
-		if len(m) > 5 {
-			more = fmt.Sprintf(" … (+%d)", len(m)-5)
-		}
-		logf("⚠ Übersetzung fehlt: %d Texte auf %s (dort steht %s): %s%s", len(m), trLangDE[l], fb, strings.Join(show, "; "), more)
+	if all && missing > 0 {
+		logf("⚠ %d Texte noch nicht übersetzt – Projekt → Übersetzungen", missing)
 	}
 	for _, s := range warnLines {
 		logf("%s", s)
@@ -668,8 +690,6 @@ func (pr *Projekt) logTranslations(r *ROM, logf func(string, ...any)) {
 		logf("  ⚠ … und %d weitere Hinweise (Projekt → Übersetzungen)", warn-len(warnLines))
 	}
 }
-
-var trLangDE = map[string]string{"de": "Deutsch", "en": "Englisch", "fr": "Französisch", "it": "Italienisch", "es": "Spanisch"}
 
 // ---------------------------------------------------------------------
 // Export and import

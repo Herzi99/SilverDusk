@@ -243,6 +243,9 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .pchk input:checked+.box{background:var(--rib2)}.pchk input:checked+.box::after{content:"✓"}
 .pchk input:focus-visible+.box{outline:2px solid var(--rib2);outline-offset:2px}
 .pchk b{font-weight:800;font-size:16px}
+.pchk.prad .box{border-radius:50%}
+.trmode{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.trmode .trmh{font:800 14px var(--round);color:var(--pardim)}
 .pchk .beta,.romset .beta{background:var(--sun);color:var(--parink);border:none;border-radius:6px;font:800 11px/1.5 var(--round);letter-spacing:0;text-transform:none;padding:1px 6px}
 .pdesc{display:block;font-size:14px;color:#6a4a30;line-height:1.4;margin-top:2px}
 .plink{background:transparent!important;border:none!important;color:var(--rib2)!important;font-weight:700;font-size:14px;padding:0!important;font-family:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -438,8 +441,11 @@ a{color:var(--rib2)}
   <div class="pcard"><div class="ptitle">Weitergabe</div>
     <label class="pchk"><input type="checkbox" id="romKeepProj" checked><span class="box"></span><span><b>Projekt in die ROM legen</b><span class="pdesc">Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.</span></span></label></div>
   <div class="pcard" id="pjTr"><div class="ptitle">Übersetzungen</div>
+    <div class="trmode" id="trMode"><span class="trmh">Sprachen der Mod</span>
+      <label class="pchk prad"><input type="radio" name="trMode" value="eigene"><span class="box"></span><span><b>Nur die Sprache, in der ich schreibe</b><span class="pdesc">Für eine Mod, die du selbst spielst: keine Hinweise auf fehlende Übersetzungen. Die Sprachen über den Textfeldern kannst du trotzdem nutzen.</span></span></label>
+      <label class="pchk prad"><input type="radio" name="trMode" value="alle"><span class="box"></span><span><b>Alle Sprachen des Spiels</b><span class="pdesc">Für eine Mod, die andere spielen: Prüfung und Erstellen nennen Texte, die noch nicht übersetzt sind.</span></span></label></div>
     <div class="psub">Jeder Text, den das Projekt ins Spiel bringt, in jeder Sprache des Spiels: Spieler sehen ihn in der Sprache, auf die ihr Spiel eingestellt ist. Fehlt eine Übersetzung, steht dort Englisch, sonst der geschriebene Text. Zum Übersetzen außerhalb: fehlende Texte exportieren, Datei ausfüllen (lassen), wieder importieren.</div>
-    <div class="trbar"><span>Texte geschrieben auf</span><select id="trLang"></select><label class="trc"><input type="checkbox" id="trMiss">nur fehlende</label><label class="trc"><input type="checkbox" id="trFix">Texte von Silver Dusk</label><input type="search" id="trQ" placeholder="Suchen …" style="flex:1;min-width:120px"></div>
+    <div class="trbar"><span>Texte geschrieben auf</span><select id="trLang"></select><label class="trc" id="trMissL"><input type="checkbox" id="trMiss">nur fehlende</label><label class="trc"><input type="checkbox" id="trFix">Texte von Silver Dusk</label><input type="search" id="trQ" placeholder="Suchen …" style="flex:1;min-width:120px"></div>
     <div class="trbar"><select id="trFmt" title="Dateiformat"><option value="csv">CSV (Tabelle, UTF-8)</option><option value="json">JSON</option></select><button id="trExpMiss">Fehlende exportieren</button><button id="trExpAll">Alle exportieren</button><button id="trImp">Datei importieren …</button><input type="file" id="trFile" accept=".csv,.json,.txt,.tsv" class="hide"></div>
     <div id="trSum"></div><div id="trList"></div></div>
 </div>
@@ -736,11 +742,12 @@ function migrateProject(q){
   if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
   for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(!f.id) f.id=newFigId();
   if(!q.missionen) q.missionen=[];
+  if(q.modSprachen!=='eigene'&&q.modSprachen!=='alle') q.modSprachen=projHasOwnTr(q)?'alle':'eigene';
   return q;
 }
 function defaultProject(){
   // new projects start empty: no Kalay, no harbour; towns come with "+ Neue Stadt"
-  return {version:4, textSprache:LANG==='en'?'en':'de', figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
+  return {version:4, textSprache:LANG==='en'?'en':'de', modSprachen:'eigene', figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
 }
 let P = null;
 try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
@@ -2147,10 +2154,11 @@ const HELP=[
 <li>Unter „Prüfung“ (links bzw. rechts, alles zusammen im Reiter <b>Projekt</b>) steht, was noch fehlt oder im Spiel Probleme machen würde. Ein Klick darauf zeigt die Stelle.</li>
 <li>Rückgängig: Strg+Z, wiederholen: Strg+Y. Rechte Maustaste ziehen verschiebt die Ansicht, das Mausrad zoomt.</li></ul>`],
  ['tr','🌐 Übersetzungen',`<h4>Jeder Text in jeder Sprache</h4><p>Das Spiel hat mehrere Sprachen (Europa: Deutsch, Englisch, Französisch, Italienisch, Spanisch). Wer spielt, sieht den Text in der Sprache, auf die sein Spiel eingestellt ist. Deshalb gibt es jeden Text deiner Mod in jeder dieser Sprachen.</p>
+<p><b>Sprachen der Mod</b> (Projekt → Übersetzungen): Spielst du die Mod nur selbst, wähle „Nur die Sprache, in der ich schreibe“ (so beginnt jedes neue Projekt). Dann mahnt der Baukasten keine fehlenden Übersetzungen an. Für eine Mod, die andere spielen, wähle „Alle Sprachen des Spiels“: dann gilt alles Folgende.</p>
 <ul><li>Über jedem Textfeld (Figuren, Missionen) stehen die Sprachen: <b>✎</b> ist die, in der du schreibst, gestrichelt sind die, die noch fehlen. Ein Klick auf eine Sprache, und du schreibst den Text in ihr.</li>
 <li>Im Reiter <b>Projekt</b>, Karte <b>Übersetzungen</b>: alle Texte mit allen Sprachen, „nur fehlende“ zeigt, was noch zu tun ist. Du kannst dort direkt schreiben.</li>
 <li><b>Fehlende exportieren</b> gibt eine Datei (CSV für eine Tabelle oder JSON). Fülle die leeren Sprachspalten aus oder lass sie ausfüllen (z. B. von jemandem, der die Sprache kann, oder von einer KI im Chat) und lade sie mit <b>Datei importieren …</b> wieder: alles kommt an seine Stelle. Leere Felder ändern nichts.</li>
-<li>Fehlt eine Übersetzung, zeigt das Spiel dort Englisch, sonst deinen Text; beim Erstellen der Mod steht im Protokoll, was fehlt.</li>
+<li>Fehlt eine Übersetzung, zeigt das Spiel dort Englisch, sonst deinen Text; beim Erstellen der Mod steht im Protokoll, wie viele Texte noch fehlen.</li>
 <li>Codes wie <code>{F01C}¯</code> (ein Name) oder <code>{F001}</code> (neues Textfeld) bleiben in jeder Sprache gleich. Der Baukasten warnt, wenn eine Zeile nicht ins Textfenster passt, Codes fehlen oder eine Auswahl andere Antworten hat.</li>
 <li>Änderst du später deinen Text, werden seine Übersetzungen als <b>veraltet</b> markiert, bis du sie anpasst.</li></ul>`],
  ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur den <b>Patch</b> (<code>SilverDusk_EU.xdelta</code> oder <code>SilverDusk_US.xdelta</code>) aus „🎮 Mod erstellen“. Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p>
@@ -2204,10 +2212,11 @@ const HELP_EN=[
 <li>“Checks” (left or right, all together in the <b>Project</b> tab) lists what is missing or would cause trouble in the game. Click an entry to see the spot.</li>
 <li>Undo: Ctrl+Z, redo: Ctrl+Y. Drag with the right mouse button to move the view, the mouse wheel zooms.</li></ul>`],
  ['tr','🌐 Translations',`<h4>Every text in every language</h4><p>The game has several languages (Europe: German, English, French, Italian, Spanish). Players see the text in the language their game is set to, so every text of your mod exists in each of them.</p>
+<p><b>Languages of the mod</b> (Project → Translations): if you only play the mod yourself, choose “Only the language I write in” (every new project starts so). Then the builder does not point out missing translations. For a mod others play, choose “All game languages”: then all of the following applies.</p>
 <ul><li>Above every text field (people, missions) are the languages: <b>✎</b> marks the one you write in, dashed ones are still missing. Click a language to write the text in it.</li>
 <li>In the <b>Project</b> tab, card <b>Translations</b>: all texts with all languages; “missing only” shows what is left to do. You can write there directly.</li>
 <li><b>Export missing</b> gives a file (CSV for a spreadsheet, or JSON). Fill in the empty language columns or have them filled in (by someone who knows the language, or an AI in a chat) and load it with <b>Import file …</b>: everything goes back to its place. Empty cells change nothing.</li>
-<li>Where a translation is missing, the game shows English, else your text; when you build the mod, the log says what is missing.</li>
+<li>Where a translation is missing, the game shows English, else your text; when you build the mod, the log says how many texts are still missing.</li>
 <li>Codes such as <code>{F01C}¯</code> (a name) or <code>{F001}</code> (new text box) stay the same in every language. The builder warns when a line does not fit the text window, codes are missing or a choice has other answers.</li>
 <li>If you change your text later, its translations are marked <b>outdated</b> until you update them.</li></ul>`],
  ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patch</b> (<code>SilverDusk_EU.xdelta</code> or <code>SilverDusk_US.xdelta</code>) from “🎮 Build mod”. Never share the ROM itself.</p>
@@ -2542,10 +2551,10 @@ function allChecks(){
   if(missions().length) out.push({what:'Missionen',items:missionChecks().map(x=>({c:x,mi:x.mi,miss:true}))});
   const tc=typeof trCounts==='function'?trCounts():{n:0};
   if(tc.n&&trLangsShown().length>1){ const items=[], ml=trLangsShown().filter(l=>tc.miss[l]);
-    if(ml.length) items.push({c:{lvl:'warn',t:T('fehlt')+': '+ml.map(l=>l.toUpperCase()+' '+tc.miss[l]).join(', ')},tr:true});
+    if(ml.length&&trAll()) items.push({c:{lvl:'warn',t:T('fehlt')+': '+ml.map(l=>l.toUpperCase()+' '+tc.miss[l]).join(', ')},tr:true});
     if(tc.old) items.push({c:{lvl:'warn',t:tc.old+' '+T('Übersetzungen veraltet')},tr:true});
     if(tc.warn) items.push({c:{lvl:'warn',t:tc.warn+' '+T(tc.warn===1?'Hinweis zu Textlänge oder Steuercodes':'Hinweise zu Textlänge oder Steuercodes')},tr:true});
-    out.push({what:'Übersetzungen',items}); }
+    if(items.length||trAll()) out.push({what:'Übersetzungen',items}); }
   return out;
 }
 function renderAllChecks(){
@@ -2584,6 +2593,7 @@ function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTM
   if(APP) parts.push([P.placeholderTextures!==false?'Platzhalter an':'Platzhalter aus']);
   if(P.schnellerText) parts.push(['schneller Text']);
   if(P.schnellerVorspann) parts.push(['schneller Vorspann']);
+  if(trAll()) parts.push(['alle Sprachen']);
   parts.push([P.ohneProjektInRom?'Projekt nicht in ROM':'Projekt in ROM']);
   parts.forEach(([x,b],i)=>{ if(i) el.append(' · '); add(x,b); }); }
 // ---------- Übersetzungen: every text of the project in every language of the game (src/uebersetzung.go) ----------
@@ -2592,6 +2602,18 @@ function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTM
 let GAME_LANGS=['de','en','fr','it','es'], GAME_CHARS='';
 const LANG_NAMES={de:'Deutsch',en:'English',fr:'Français',it:'Italiano',es:'Español'};
 function wLang(){ return LANG_NAMES[P.textSprache]?P.textSprache:'de'; }
+// the project has a translation of one of its own texts (any "tr", or nachEndeTr)
+function projHasOwnTr(q){
+  const some=f=>f&&typeof f==='object'&&Object.keys(f).some(k=>k[0]!=='@'&&typeof f[k]==='string'&&f[k].trim());
+  const walk=o=>{ if(!o||typeof o!=='object') return false;
+    if(Array.isArray(o)) return o.some(walk);
+    for(const k of Object.keys(o)){ if(k==='tr'&&o.tr&&typeof o.tr==='object'&&Object.values(o.tr).some(some)) return true;
+      if(k!=='tr'&&walk(o[k])) return true; }
+    return false; };
+  return Object.values(q.nachEndeTr||{}).some(m=>Object.values(m||{}).some(some))||walk(q.staedte)||walk(q.ddOrte)||walk(q.missionen);
+}
+// the mod is for every language of the game: missing translations are named (src/uebersetzung.go allLangs)
+function trAll(){ return P.modSprachen==='alle'||(P.modSprachen!=='eigene'&&projHasOwnTr(P)); }
 // FNV-1a (32 bit) of the trimmed text, as trHash in Go
 function trHash(s){ const b=new TextEncoder().encode(String(s||'').replace(/\r/g,'').trim()); let h=0x811c9dc5; for(const x of b){ h^=x; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,'0'); }
 // access to one text: its written text and its translations
@@ -2634,7 +2656,7 @@ function langField(o,key,ta,after,ph){
   let cur=trEditLang&&langs.includes(trEditLang)?trEditLang:w, snap=false;
   const bar=document.createElement('div'); bar.className='ltabs';
   const val=()=>{ if(cur===w) return a.src(); const m=a.map(false); return (m&&m[cur])||''; };
-  const paint=()=>{ for(const b of bar.children){ const l=b.dataset.l, st=accState(a,l,w); b.className=(l===cur?'on ':'')+st; b.title=LANG_NAMES[l]+(st?' · '+T(TR_STATE[st]):''); }
+  const paint=()=>{ for(const b of bar.children){ const l=b.dataset.l, st0=accState(a,l,w), st=st0==='miss'&&!trAll()?'':st0; b.className=(l===cur?'on ':'')+st; b.title=LANG_NAMES[l]+(st?' · '+T(TR_STATE[st]):''); }
     ta.placeholder=cur===w?(ph||'…'):(a.src()||'…'); };
   for(const l of langs){ const b=document.createElement('button'); b.type='button'; b.dataset.l=l; b.textContent=l.toUpperCase();
     b.onclick=()=>{ cur=l; trEditLang=l===w?null:l; snap=false; ta.value=val(); paint(); ta.focus(); }; bar.appendChild(b); }
@@ -2693,9 +2715,16 @@ function renderTr(){
   const ae=document.activeElement, keep=ae&&ae.dataset&&ae.dataset.trid?{id:ae.dataset.trid,l:ae.dataset.trl,a:ae.selectionStart,b:ae.selectionEnd}:null;
   sum.innerHTML=''; box.innerHTML='';
   if(!trData) return;
-  const c=trCounts();
+  const c=trCounts(), all=trAll();
+  for(const r of document.querySelectorAll('#trMode input')) r.checked=r.value===(all?'alle':'eigene');
+  document.getElementById('trMode').classList.toggle('hide',langs.length<2);
+  document.getElementById('trMissL').classList.toggle('hide',!all);
+  document.getElementById('trExpMiss').classList.toggle('hide',!all);
+  if(!all) document.getElementById('trMiss').checked=false;
   if(langs.length<2) sum.append(T('Diese ROM hat nur eine Sprache: nichts zu übersetzen.'));
   else if(!c.n) sum.append(T('Noch keine Texte: was Figuren und Missionen sagen, steht dann hier.'));
+  else if(!all){ sum.append(c.n+' '+T(c.n===1?'Text in deiner Sprache':'Texte in deiner Sprache')+(c.old?' · '+T('veraltet')+': '+c.old:''));
+    if(c.warn) sum.append(' · ⚠ '+c.warn+' '+T(c.warn===1?'Hinweis':'Hinweise')); }
   else { const ml=langs.filter(l=>c.miss[l]);
     if(!ml.length&&!c.old){ const s=document.createElement('span'); s.className='ok'; s.textContent='✓ '+T('Alle Texte in allen Sprachen')+' ('+c.n+')'; sum.appendChild(s); }
     else { const s=document.createElement('span'); s.className='bad'; s.textContent=c.texts+' '+T('von')+' '+c.n+' '+T('Texten unvollständig'); sum.appendChild(s);
@@ -2718,7 +2747,7 @@ function renderTr(){
     const ro=e.fixed||!a;
     for(const l of [e.lang,...langs.filter(x=>x!==e.lang)]){
       if(!langs.includes(l)&&l!==e.lang) continue;
-      const st=l===e.lang?'src':(e.missing||[]).includes(l)?'miss':(e.old||[]).includes(l)?'old':'ok';
+      const st=l===e.lang?'src':(e.missing||[]).includes(l)?(all?'miss':'none'):(e.old||[]).includes(l)?'old':'ok';
       const r=document.createElement('div'); r.className='trr '+st;
       const lb=document.createElement('span'); lb.className='trl'; lb.textContent=l.toUpperCase(); lb.title=LANG_NAMES[l]; r.appendChild(lb);
       const ta=document.createElement('textarea'); ta.value=l===e.lang?e.src:(e.tr[l]||''); ta.dataset.trid=e.id; ta.dataset.trl=l;
@@ -2726,12 +2755,13 @@ function renderTr(){
       // the written text of Silver Dusk's own after-the-end lines is changed where they are made, not here
       if(ro||(l===e.lang&&e.kind==='nachEnde')) ta.readOnly=true;
       if(st==='miss') ta.placeholder=T('fehlt')+' – '+e.src.replace(/\n/g,' ').slice(0,90);
+      else if(st==='none') ta.placeholder=e.src.replace(/\n/g,' ').slice(0,90);
       let snap=false;
       ta.oninput=()=>{ if(!snap){ snapshot(); snap=true; } accWrite(a,l,ta.value,e.lang); if(l===e.lang) e.src=ta.value;
-        const ns=l===e.lang?'src':(ta.value.trim()?'ok':'miss'); r.className='trr '+ns; s.textContent=T(ns==='src'?'geschrieben':ns==='ok'?'übersetzt':'fehlt'); changed(); };
+        const ns=l===e.lang?'src':(ta.value.trim()?'ok':all?'miss':'none'); r.className='trr '+ns; s.textContent=ns==='none'?'':T(ns==='src'?'geschrieben':ns==='ok'?'übersetzt':'fehlt'); changed(); };
       ta.onchange=()=>{ snap=false; trRefresh(); };
       r.appendChild(ta);
-      const s=document.createElement('span'); s.className='trs'; s.textContent=T(st==='src'?'geschrieben':st==='ok'?'übersetzt':st==='old'?'veraltet':'fehlt'); s.title=T(TR_STATE[st]); r.appendChild(s);
+      const s=document.createElement('span'); s.className='trs'; s.textContent=st==='none'?'':T(st==='src'?'geschrieben':st==='ok'?'übersetzt':st==='old'?'veraltet':'fehlt'); s.title=st==='none'?'':T(TR_STATE[st]); r.appendChild(s);
       for(const x of (e.warn||[]).filter(x=>x.lang===l)){ const wv=document.createElement('div'); wv.className='trwarn'; wv.textContent='⚠ '+T(x.msg); r.appendChild(wv); }
       d.appendChild(r);
     }
@@ -2742,6 +2772,7 @@ function renderTr(){
   if(keep){ const t=[...box.querySelectorAll('textarea')].find(x=>x.dataset.trid===keep.id&&x.dataset.trl===keep.l); if(t){ t.focus(); try{ t.setSelectionRange(keep.a,keep.b); }catch(e){} } }
 }
 for(const id of ['trMiss','trFix']) document.getElementById(id).onchange=()=>renderTr();
+for(const r of document.querySelectorAll('#trMode input')) r.onchange=()=>{ if(!r.checked) return; snapshot(); P.modSprachen=r.value; changed(); renderTr(); renderAllChecks(); };
 document.getElementById('trQ').oninput=()=>renderTr();
 // the written language: a text with a translation into the new one swaps with it
 document.getElementById('trLang').onchange=e=>{

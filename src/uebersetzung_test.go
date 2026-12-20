@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -348,5 +349,50 @@ func TestTrAfterEndBuiltin(t *testing.T) {
 	}
 	if got := talks["ccho_1"]["398"]["en"]; got != "" {
 		t.Errorf("own German text keeps the old translation: %q", got)
+	}
+}
+
+// the languages of the mod: only the written one (no missing translations
+// named) or all (one line in the log); checks of written texts stay on
+func TestTrModLanguages(t *testing.T) {
+	logOf := func(pr *Projekt) string {
+		var b strings.Builder
+		pr.logTranslationsL(trLangs, nil, func(f string, a ...any) { b.WriteString(fmt.Sprintf(f, a...) + "\n") })
+		return b.String()
+	}
+	pr := loadProj(t, oldProj)
+	if pr.hasOwnTranslations() || pr.allLangs() {
+		t.Fatal("an old project without translations is for its own language")
+	}
+	if s := logOf(pr); s != "" {
+		t.Fatalf("own language: log\n%s", s)
+	}
+	pr.ModSprachen = "alle"
+	if s := logOf(pr); s != "⚠ 5 Texte noch nicht übersetzt – Projekt → Übersetzungen\n" {
+		t.Fatalf("all languages: log\n%s", s)
+	}
+	// a translation of its own: all languages unless set otherwise
+	pr.ModSprachen = ""
+	pr.Staedte[0].Figuren[0].Tr = trMap{"text": {"en": "Hello!", "@en": trHash(pr.Staedte[0].Figuren[0].Text)}}
+	if !pr.hasOwnTranslations() || !pr.allLangs() {
+		t.Fatal("a project with translations is for all languages")
+	}
+	if s := logOf(pr); !strings.Contains(s, "5 Texte noch nicht übersetzt") {
+		t.Fatalf("log\n%s", s)
+	}
+	pr.ModSprachen = "eigene"
+	if pr.allLangs() {
+		t.Fatal("set to own language")
+	}
+	// a line too long for the window is named in either mode
+	pr.Staedte[0].Figuren[1].Text = "Donaudampfschifffahrtsgesellschaftskapitän!"
+	s := logOf(pr)
+	if strings.Contains(s, "übersetzt") || !strings.Contains(s, "Zeile zu lang") {
+		t.Fatalf("own language, long line: log\n%s", s)
+	}
+	// stored in the project
+	b, _ := json.Marshal(pr)
+	if !strings.Contains(string(b), `"modSprachen":"eigene"`) {
+		t.Fatalf("not saved: %s", b)
 	}
 }

@@ -249,6 +249,11 @@ type Projekt struct {
 	// TextSprache: the language the project's texts are written in (""
 	// = "de"); the others are in the fields' "tr" (uebersetzung.go)
 	TextSprache string `json:"textSprache,omitempty"`
+	// ModSprachen: who the mod is for: "eigene" (only the written language:
+	// no missing translations named) or "alle" (every game language, for
+	// mods shared with others); "" = "alle" when the project already has
+	// translations of its own texts, else "eigene" (uebersetzung.go)
+	ModSprachen string `json:"modSprachen,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {

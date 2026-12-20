@@ -6,6 +6,14 @@ const EN = {
 "Übersetzungen":"Translations",
 "Jeder Text, den das Projekt ins Spiel bringt, in jeder Sprache des Spiels: Spieler sehen ihn in der Sprache, auf die ihr Spiel eingestellt ist. Fehlt eine Übersetzung, steht dort Englisch, sonst der geschriebene Text. Zum Übersetzen außerhalb: fehlende Texte exportieren, Datei ausfüllen (lassen), wieder importieren.":"Every text the project puts into the game, in every language of the game: players see it in the language their game is set to. Where a translation is missing, the game shows English, else the written text. To translate outside: export the missing texts, fill in the file (or have it filled in), import it again.",
 "Texte geschrieben auf":"Texts written in",
+"Sprachen der Mod":"Languages of the mod",
+"Nur die Sprache, in der ich schreibe":"Only the language I write in",
+"Für eine Mod, die du selbst spielst: keine Hinweise auf fehlende Übersetzungen. Die Sprachen über den Textfeldern kannst du trotzdem nutzen.":"For a mod you play yourself: no notes about missing translations. You can still use the languages above the text fields.",
+"Alle Sprachen des Spiels":"All game languages",
+"Für eine Mod, die andere spielen: Prüfung und Erstellen nennen Texte, die noch nicht übersetzt sind.":"For a mod others play: the checks and the build name texts that are not translated yet.",
+"Text in deiner Sprache":"text in your language",
+"Texte in deiner Sprache":"texts in your language",
+"alle Sprachen":"all languages",
 "nur fehlende":"missing only",
 "Texte von Silver Dusk":"Silver Dusk's own texts",
 "Dateiformat":"File format",
@@ -584,7 +592,7 @@ const ENP = [
  [/^Datei nicht lesbar: (.*)$/,'File not readable: $1'],
  [/^(.*): der Text wurde seit dem Export geändert$/,(m,a)=>trWhere(a)+': the text was changed since the export'],
  [/^(.*): nicht \(mehr\) im Projekt$/,(m,a)=>trWhere(a)+': not (or no longer) in the project'],
- [/^Übersetzung fehlt: (\d+) Texte auf (\S+) \(dort steht (.*)\): (.*)$/,(m,a,b,c,d)=>'Translation missing: '+a+' texts in '+trLangEN(b)+' (they show '+c.split(' oder ').map(trLangEN).join(' or ')+'): '+trWhere(d)],
+ [/^(\d+) Texte noch nicht übersetzt – Projekt → Übersetzungen$/,'$1 texts not translated yet – Projekt → Translations'],
  [/^… und (\d+) weitere Hinweise \(Projekt → Übersetzungen\)$/,'… and $1 more notes (Projekt → Translations)'],
  [/^(.*) \(([A-Z]{2})\): ([\s\S]*)$/,(m,a,b,c)=>trWhere(a)+' ('+b+'): '+T(c)],
  [/^Hinweis: Projekt nicht in der ROM gespeichert \((.*)\)$/,'Note: project not stored in the ROM ($1)'],
@@ -674,7 +682,6 @@ const ENP = [
 ];
 // places named in translation notes and log lines (uebersetzung.go)
 function trWhere(s){ return s.replace(/Stadt „([^“]*)“/g,'Town “$1”').replace(/Mission „([^“]*)“/g,'Mission “$1”').replace(/ · Figur /g,' · person ').replace(/ · Variante /g,' · variant ').replace(/ · Schritt (\d+) · Text/g,' · step $1 · text').replace(/ · Schritt (\d+) · danach/g,' · step $1 · afterwards').replace(/ · Schritt (\d+) · richtige Person/g,' · step $1 · right person').replace(/ · Schritt (\d+) · falsche Personen/g,' · step $1 · wrong people').replace(/^Ort /,'Place ').replace(/; Ort /g,'; Place ').replace(/Nach dem Ende · /g,'After the end · '); }
-function trLangEN(s){ return {Deutsch:'German',Englisch:'English','Französisch':'French',Italienisch:'Italian',Spanisch:'Spanish'}[s]||s; }
 function T(s){
   if(LANG!=='en'||typeof s!=='string') return s;
   if(s.includes('\n')) return s.split('\n').map(T).join('\n');

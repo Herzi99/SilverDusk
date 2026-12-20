@@ -117,8 +117,7 @@ changed later shows its translations as outdated):
 
 Mission steps use the field names (`text`, `danach`, `zielText`, `falschText`); after-the-end texts
 keep theirs in `"nachEndeTr": {folder: {person: {lang: text}}}`. When building, each language
-gets its text; a missing one falls back to English, else to the written text, and the log names
-what is missing (a warning). Silver Dusk's own lines (training ground keeper, chests, switches,
+gets its text; a missing one falls back to English, else to the written text. Silver Dusk's own lines (training ground keeper, chests, switches,
 reward texts with the item names of each language) come in all five languages.
 
 In the builder: every text field has language tabs (the written one ✎, missing ones dashed). The
@@ -130,3 +129,10 @@ when a line does not fit the text window (34 characters, a name code such as `{F
 as 8), when control codes differ from the written text, when a choice (`{F016}`) has another
 number of answers or an answer is longer than 40 characters, and when a character is not in the
 game's font.
+
+`"modSprachen"` says who the mod is for: `"eigene"` (only the written language; new projects) or
+`"alle"` (every game language, for mods shared with others). Only with `"alle"` do the builder's
+checks, the language tabs (dashed) and the build log (one line: „N Texte noch nicht übersetzt –
+Projekt → Übersetzungen“) name missing translations; the checks of texts that are written (line
+length, codes, font) and the fallback in the ROM are the same either way. Not set: `"alle"` when
+the project already has translations of its own texts, else `"eigene"`.
