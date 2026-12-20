@@ -574,6 +574,9 @@ type personInfo struct {
 	// the same skeleton has one to lend (walklend.go): the person can only
 	// stand; walking, it would lie on the ground and turn
 	Steht bool `json:"steht,omitempty"`
+	// Anims: the model's own animations a person can take as pose or
+	// gesture (pose.go)
+	Anims []string `json:"anims,omitempty"`
 }
 
 // personTags reads age and sex from model names like hrpr_old_f1.
@@ -834,6 +837,7 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		pi := personInfo{Char: ch, Model: b, Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), Pal: -1}
 		pi.Alter, pi.Geschl = personTags(b)
 		pi.Steht = !modelWalks(r, path) && walkDonor(r, path) == ""
+		pi.Anims = modelPoses(r, path)
 		pi.Haar = hairClass(png)
 		if ch >= 8 {
 			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {

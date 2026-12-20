@@ -1569,6 +1569,14 @@ function renderRight(){
       if(v==='weg'){ delete f.laeuft; figWegEdit=sel.i; }
       changed(); renderRight(); draw(); })); });
     b.appendChild(mv);
+    // pose and gesture: other animations of the model
+    { const an=(p&&p.anims)||[];
+      if(an.length){ const mk=(label,key,none)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T(label)}</label>`; const s=document.createElement('select'); s.style.flex='1';
+          s.innerHTML=`<option value="">${esc(T(none))}</option>`+an.map(a=>`<option value="${a}">${esc(animName(a))}</option>`).join(''); s.value=f[key]||'';
+          s.onchange=()=>{ snapshot(); if(s.value) f[key]=s.value; else delete f[key]; changed(); renderRight(); }; r.appendChild(s); b.appendChild(r); };
+        mk('Haltung','pose','Steht (wie im Spiel)'); mk('Beim Reden','geste','Redet (wie im Spiel)');
+        if(f.pose||f.geste) b.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Die Figur spielt diese Bewegungen ihres Modells: die Haltung, solange sie steht, die andere, wenn man sie anspricht.')+'</p>'); }
+    }
     if(onlyStands) b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Diese Figur hat im Spiel keine Laufbewegung: sie kann nur stehen.')+(f.laeuft||(f.weg&&f.weg.length)?' '+T('Im Spiel steht sie deshalb an ihrem Platz.'):'')+'</p>');
     if(mode==='umher') b.insertAdjacentHTML('beforeend','<p class="hint">'+T('Die Figur geht in der Nähe ihres Platzes umher und bleibt stehen, wenn man sie anspricht.')+'</p>');
     if(mode==='weg'){
@@ -2311,6 +2319,9 @@ function stilSelect(v,on){ const s=document.createElement('select'); s.style.fle
   s.value=v; s.onchange=()=>on(s.value); s.title=T('Mauerwerk aus einer Stadt des Spiels, damit die Mauer in ihre Häuser übergeht'); return s; }
 function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
 function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const n=ortOf(f); if(!seen.includes(n)) seen.push(n); } return seen; }
+// the animations of the game's models, in words
+const ANIM_DE={SIT_STAND:'Sitzt',SIT_TALK:'Sitzt und redet',SIT_TALK2:'Sitzt und redet 2',SIT_YES:'Sitzt und nickt',SIT_UP:'Richtet sich auf',SLEEP:'Schläft',WAKE_UP:'Wacht auf',PRAY:'Betet',YES:'Nickt',NO:'Schüttelt den Kopf',CLAP:'Klatscht',THANKS:'Bedankt sich',WINK:'Zwinkert',BYEBYE:'Winkt',ANGRY:'Ärgert sich',WORRY:'Macht sich Sorgen',PANICK:'Panik',SEEING:'Schaut sich um',PLAY:'Spielt',PLAYSTAND:'Spielt im Stehen',PLAY_P:'Spielt (Flöte)',PLAYSTAND_P:'Spielt im Stehen (Flöte)',PLAY_V:'Spielt (Geige)',PLAYSTAND_V:'Spielt im Stehen (Geige)',JUMP:'Springt',DOWN:'Liegt am Boden',DOWN_TALK:'Liegt und redet',AGURA:'Sitzt im Schneidersitz',KOSI:'Hält sich den Rücken',CHAIR:'Sitzt auf einem Stuhl',STAND_UP:'Steht auf',STAND_DOWN:'Setzt sich hin',GETUP:'Steht auf',IRAIRA:'Ungeduldig',GAKUBURU:'Zittert',LOSE:'Gibt auf',FALL:'Fällt hin',LAND:'Landet',FLY:'Fliegt',ITEM:'Hält etwas hoch',LETTER:'Liest einen Brief',CHECK:'Schaut nach',THROW:'Wirft',PUSH:'Schiebt',ATTACK:'Greift an',BATTLE:'Kampfhaltung',BATL:'Kampfhaltung',HAG:'Umarmt',SELECT:'Wählt aus',ACTION:'Macht etwas',ARNGA:'Arnga',KENA:'Kena',END:'Ende',WARP:'Verschwindet',EC_STAND:'Steht (Finsternis)',EC_TALK:'Redet (Finsternis)',ENG_STAND:'Steht (bereit)',ENG_ACT_PUSH:'Drückt',ENG_ACT_PULL:'Zieht',RESCUE:'Rettet',RESCUE_JUMP:'Springt zur Rettung',RESCUE_LAND:'Landet nach der Rettung',TSUTA:'Klettert',BLAKE:'Bremst'};
+function animName(a){ if(ANIM_DE[a]) return T(ANIM_DE[a]); const m=/^EVMOT_SPC(\d+)$/.exec(a); if(m) return T('Besondere Bewegung')+' '+m[1]; const m2=/^SPC(\d+)_(.*)$/.exec(a); if(m2) return T('Besondere Bewegung')+' '+m2[1]+' ('+a+')'; return a; }
 function musList(){ return (GEGNER.musik||[]).filter(m=>m.name); }
 // listening: the app renders a piece with the game's own instruments
 // (/api/music/play); one piece plays at a time

@@ -74,6 +74,11 @@ type PlanFigur struct {
 	// Waren: the person runs a shop of their own with these goods (item
 	// numbers, up to 24; shops.go)
 	Waren []int `json:"waren,omitempty"`
+	// Pose: an animation of the model the person plays while standing (in
+	// place of STAND, e.g. SIT_STAND, SLEEP, PRAY); Geste: one played when
+	// talked to (in place of TALK, e.g. YES, CLAP, THANKS) (pose.go)
+	Pose  string `json:"pose,omitempty"`
+	Geste string `json:"geste,omitempty"`
 	// Funktion: an inn or a healer of the person's own (funktion.go)
 	Funktion *FigFunktion `json:"funktion,omitempty"`
 	// Tr: Text in the game's other languages (uebersetzung.go)
