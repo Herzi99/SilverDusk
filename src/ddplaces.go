@@ -356,17 +356,18 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		first := r.Names[msgNr+mapFileFidBase]
 		base := -1
 		var terr error
-		msg := func(text string) int {
+		// msgL adds a message given per language, msg one for every language
+		msgL := func(text langText) int {
 			if base < 0 {
 				if base, terr = r.textBase(first); terr != nil {
 					base = -2
 				}
 				if r.areaTexts == nil {
-					r.areaTexts = map[string][]string{}
+					r.areaTexts = map[string][]langText{}
 				}
 			}
 			n := base + len(r.areaTexts[first])
-			r.areaTexts[first] = append(r.areaTexts[first], wrapMsg(text))
+			r.areaTexts[first] = append(r.areaTexts[first], text.wrapped())
 			return n
 		}
 		hcell := func(x, z float64) float64 {
@@ -378,7 +379,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			}
 			return best
 		}
-		mp, err := planMissions(r.missions, ddPrefix+strconv.Itoa(area), area, people, hcell, msg, r.missionItems())
+		mp, err := planMissions(r.missions, ddPrefix+strconv.Itoa(area), area, people, hcell, msgL, r.missionTexts())
 		if err != nil {
 			return err
 		}
@@ -392,7 +393,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		start = append(start, mp.start...)
 		if area == trainingArea {
 			if k, ok := charIdx[trainingKeeper]; ok {
-				cs, en := trainingCases(people[k], hcell, msg)
+				cs, en := trainingCases(people[k], hcell, msgL)
 				cases[k] = append(cs, cases[k]...)
 				ents = append(ents, en...)
 			}
@@ -404,10 +405,10 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
 					continue
 				}
-				cases[k] = append(cases[k], mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: msg(v.Text)}}, v.Danach...)})
+				cases[k] = append(cases[k], mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: msgL(r.lt(v.Text, v.Tr["text"]))}}, v.Danach...)})
 			}
 			if strings.TrimSpace(f.Text) != "" {
-				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "msg", A: msg(f.Text)}}})
+				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "msg", A: msgL(r.lt(f.Text, f.Tr["text"]))}}})
 			}
 		}
 		if base == -2 {

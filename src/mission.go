@@ -71,6 +71,8 @@ type MSchritt struct {
 	// story flags (see stepFlags)
 	Merker  int `json:"merker,omitempty"`
 	MerkerB int `json:"merkerB,omitempty"`
+	// Tr: the texts in the game's other languages (uebersetzung.go)
+	Tr trMap `json:"tr,omitempty"`
 }
 
 // Story flags: every step has a flag of its own (Merker), set when it is
@@ -539,34 +541,109 @@ type missionPlan struct {
 	shops []townShop      // shop scripts (talk rows with action 3)
 }
 
-// rewardText says what the player gets (EU ROM: German, US: English).
-func rewardText(coins int, item string) string {
-	de := ML.Code == "BO5P"
+// rewardWords: "You receive: X and N coins." in the game's languages.
+var rewardWords = map[string][4]string{
+	"de": {"Du erhältst: ", "%d Münzen", " und ", "."},
+	"en": {"You receive: ", "%d coins", " and ", "."},
+	"fr": {"Vous recevez: ", "%d pièces", " et ", "."},
+	"it": {"Ricevi: ", "%d monete", " e ", "."},
+	"es": {"Recibes: ", "%d monedas", " y ", "."},
+}
+
+// rewardText says what the player gets, in language code lang (item: the
+// item's name in that language).
+func rewardText(lang string, coins int, item string) string {
+	w, ok := rewardWords[lang]
+	if !ok {
+		w = rewardWords["en"]
+	}
 	var parts []string
 	if item != "" {
-		r := []rune(item)
-		parts = append(parts, strings.ToUpper(string(r[:1]))+string(r[1:]))
+		// a leading grammar code ({F1xx}) stays in front of the capital
+		pre, rest := "", item
+		for _, t := range msgTokens(item) {
+			if t.code == "" {
+				break
+			}
+			pre += t.s
+		}
+		rest = item[len(pre):]
+		r := []rune(rest)
+		if len(r) > 0 {
+			rest = strings.ToUpper(string(r[:1])) + string(r[1:])
+		}
+		parts = append(parts, pre+rest)
 	}
 	if coins > 0 {
-		if de {
-			parts = append(parts, fmt.Sprintf("%d Münzen", coins))
-		} else {
-			parts = append(parts, fmt.Sprintf("%d coins", coins))
-		}
+		parts = append(parts, fmt.Sprintf(w[1], coins))
 	}
 	if len(parts) == 0 {
 		return ""
 	}
-	if de {
-		return "Du erhältst: " + strings.Join(parts, " und ") + "."
+	return w[0] + strings.Join(parts, w[2]) + w[3]
+}
+
+// mTexts: what planMissions needs for texts: the game's items (by
+// number), a project text in every language, the reward text in every
+// language ("" in all: none).
+type mTexts struct {
+	items  []gameItem
+	lt     func(src string, tr trField) langText
+	reward func(coins, item int) langText
+}
+
+// missionTexts: mTexts of this ROM and project.
+func (r *ROM) missionTexts() mTexts {
+	return mTexts{items: r.missionItems(), lt: r.lt, reward: r.rewardLT}
+}
+
+// rewardLT: the reward text in each language of the ROM (item names from
+// that language's item list).
+func (r *ROM) rewardLT(coins, item int) langText {
+	t := langText{}
+	for _, l := range r.romLangs() {
+		name := ""
+		if item > 0 {
+			its := r.itemsIn(l.ID)
+			if item < len(its) {
+				name = its[item].Name
+			}
+		}
+		s := rewardText(l.Code, coins, name)
+		if s == "" {
+			return nil
+		}
+		t[l.Code] = s
+		if l.Code == "en" || t[""] == "" {
+			t[""] = s
+		}
 	}
-	return "You receive: " + strings.Join(parts, " and ") + "."
+	if len(t) == 0 {
+		return nil
+	}
+	return t
+}
+
+// itemsIn: the item list in a language of the ROM (read once).
+func (r *ROM) itemsIn(lang int) []gameItem {
+	if r.itemsByLang == nil {
+		r.itemsByLang = map[int][]gameItem{}
+	}
+	if its, ok := r.itemsByLang[lang]; ok {
+		return its
+	}
+	keep := r.Lang
+	its := gameItems(r, lang)
+	r.Lang = keep
+	r.itemsByLang[lang] = its
+	return its
 }
 
 // planMissions collects the steps that take place in town (area number area).
 // msg adds a text to the town's text file and returns its number; items
 // names the game's items (for the reward text).
-func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell func(x, z float64) float64, msg func(string) int, items []gameItem) (*missionPlan, error) {
+func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell func(x, z float64) float64, msg func(langText) int, tx mTexts) (*missionPlan, error) {
+	items := tx.items
 	// every flag once, all in the free ranges
 	used := map[int]string{}
 	for mi, m := range ms {
@@ -653,23 +730,21 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 			if s.Muenzen > 0 {
 				reward = append(reward, mOp{Kind: "coins", A: min(s.Muenzen, 999999)})
 			}
-			item := ""
 			if s.Gegenstand > 0 {
 				if s.Gegenstand >= len(items) || items[s.Gegenstand].Name == "" {
 					return nil, fmt.Errorf("%s: unknown item", where)
 				}
 				it := items[s.Gegenstand]
-				item = it.Name
 				st := 0
 				if it.Stacks {
 					st = 1
 				}
 				reward = append(reward, mOp{Kind: "item", A: s.Gegenstand, B: st})
 			}
-			if rt := rewardText(s.Muenzen, item); rt != "" {
+			if rt := tx.reward(s.Muenzen, s.Gegenstand); rt != nil {
 				reward = append(reward, mOp{Kind: "msg", A: msg(rt)})
 			}
-			ops := []mOp{{Kind: "msg", A: msg(text(s.Text))}}
+			ops := []mOp{{Kind: "msg", A: msg(tx.lt(text(s.Text), s.Tr["text"]))}}
 			switch s.Art {
 			case "reden":
 				ops = append(ops, mOp{Kind: "flag", A: done})
@@ -697,7 +772,7 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 					// handed over when talking to the person after the win
 					first := []mOp{}
 					if t := strings.TrimSpace(s.Danach); t != "" {
-						first = append(first, mOp{Kind: "msg", A: msg(t)})
+						first = append(first, mOp{Kind: "msg", A: msg(tx.lt(t, s.Tr["danach"]))})
 					}
 					first = append(first, mOp{Kind: "flag", A: claimed})
 					claims = append(claims, after{fig, []mCond{{Flag: done, Set: true}, {Flag: claimed}}, append(first, reward...)})
@@ -710,9 +785,9 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 				// the asker repeats the riddle while it is open
 				mp.cases[fig] = append(mp.cases[fig], mCase{Conds: open, Ops: ops})
 				fig = zi
-				ops = append([]mOp{{Kind: "msg", A: msg(text(s.ZielText))}, {Kind: "flag", A: done}}, reward...)
+				ops = append([]mOp{{Kind: "msg", A: msg(tx.lt(text(s.ZielText), s.Tr["zielText"]))}, {Kind: "flag", A: done}}, reward...)
 				if strings.TrimSpace(s.FalschText) != "" {
-					n := msg(s.FalschText)
+					n := msg(tx.lt(s.FalschText, s.Tr["falschText"]))
 					for _, w := range s.Falsche {
 						if wi := figIdx(w); wi >= 0 && wi != zi {
 							mp.cases[wi] = append(mp.cases[wi], mCase{Conds: open, Ops: []mOp{{Kind: "msg", A: n}}})
@@ -731,7 +806,7 @@ func planMissions(ms []Mission, town string, area int, people []PlanFigur, hcell
 						who = figIdx(s.FigurID)
 					}
 				}
-				afters = append(afters, after{who, []mCond{{Flag: done, Set: true}}, []mOp{{Kind: "msg", A: msg(t)}}})
+				afters = append(afters, after{who, []mCond{{Flag: done, Set: true}}, []mOp{{Kind: "msg", A: msg(tx.lt(t, s.Tr["danach"]))}}})
 			}
 		}
 	}

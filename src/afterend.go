@@ -550,9 +550,24 @@ func afterEndTalks(override map[string]map[string]string) (map[string]map[string
 	return t, nil
 }
 
+// afterEndTr: Silver Dusk's own after-the-end texts in the game's other
+// languages (moddata/nachende_tr.json: folder -> character -> language ->
+// text), made from the German ones in nachende_texte.json.
+func afterEndTr() (map[string]map[string]trField, error) {
+	raw, err := modData.ReadFile("moddata/nachende_tr.json")
+	if err != nil {
+		return nil, err
+	}
+	t := map[string]map[string]trField{}
+	if err := json.Unmarshal(raw, &t); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
 // applyAfterEndTalks puts a talk row with flag 0x711 in front of each plain
 // talk row (action 1) of these people, so after the end they say the new text.
-func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(string, ...any)) error {
+func (r *ROM) applyAfterEndTalks(talks map[string]map[string]langText, logf func(string, ...any)) error {
 	var folders []string
 	for f := range talks {
 		folders = append(folders, f)
@@ -581,7 +596,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 			return err
 		}
 		if r.areaTexts == nil {
-			r.areaTexts = map[string][]string{}
+			r.areaTexts = map[string][]langText{}
 		}
 		msgOf := map[uint16]uint32{}
 		front := map[uint16]bool{} // "!id": before every talk row, also scripted ones
@@ -599,7 +614,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 				return fmt.Errorf("%s: Figur %q", folder, cs)
 			}
 			msgOf[uint16(c)] = uint32(base + len(r.areaTexts[first]))
-			r.areaTexts[first] = append(r.areaTexts[first], wrapMsg(text))
+			r.areaTexts[first] = append(r.areaTexts[first], text.wrapped())
 		}
 		ov := append([]byte(nil), d.ov...)
 		for len(ov) < d.ram {

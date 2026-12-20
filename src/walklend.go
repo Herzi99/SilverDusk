@@ -106,19 +106,15 @@ func lendWalk(r *ROM, path string) bool {
 	dn, df := narcNames(raw), narcFiles(raw)
 	var walkFiles []string
 	var walkData [][]byte
-	standData := map[string][]byte{}
-	var entry, standEntry []byte
+	var entry, mdlr []byte
 	for i, n := range dn {
 		if strings.HasPrefix(n, "WALK.") {
 			walkFiles = append(walkFiles, n)
 			walkData = append(walkData, df[i])
 		}
-		if strings.HasPrefix(n, "STAND.") {
-			standData[n] = df[i]
-		}
 		if n == "mdl.mdlr" {
-			entry = anmcEntry(df[i], "WALK")
-			standEntry = anmcEntry(df[i], "STAND")
+			mdlr = df[i]
+			entry = anmcEntry(mdlr, "WALK")
 		}
 	}
 	if len(walkFiles) == 0 || entry == nil {
@@ -127,32 +123,58 @@ func lendWalk(r *ROM, path string) bool {
 	id := r.ByName[path]
 	own := r.File(id)
 	names, files := narcNames(own), narcFiles(own)
-	// A model without WALK is often one that sits or lies (its STAND is
-	// that pose): walking, it would lie down whenever it stops. Its STAND
-	// comes from the same look-alike, so it stands.
-	standLent := standEntry != nil && len(standData) > 0
+	// A model without WALK is often one that sits or lies: its STAND and
+	// its TALK are that pose. Walking, it would lie down whenever it stops,
+	// and talked to, it lay down and got up again. Both come from the same
+	// look-alike (lentPoses), so it stands and talks upright.
+	lent := map[string][]byte{}
+	posed := map[string]bool{}
 	for i, n := range names {
-		if n == "mdl.mdlr" {
-			m, ok := anmcAdd(files[i], entry)
-			if !ok {
-				return false
+		if n != "mdl.mdlr" {
+			continue
+		}
+		m, ok := anmcAdd(files[i], entry)
+		if !ok {
+			return false
+		}
+		for _, pose := range lentPoses {
+			e := anmcEntry(mdlr, pose)
+			if e == nil {
+				continue
 			}
-			if standLent {
-				if m2, ok := anmcReplace(m, "STAND", standEntry); ok {
-					m = m2
-				} else {
-					standLent = false
+			m2, ok := anmcReplace(m, pose, e)
+			if !ok {
+				continue
+			}
+			for k, dname := range dn {
+				if strings.HasPrefix(dname, pose+".") {
+					lent[dname] = df[k]
 				}
 			}
-			files[i] = m
+			m = m2
+			posed[pose] = true
 		}
+		files[i] = m
 	}
-	if standLent {
-		for i, n := range names {
-			if d, ok := standData[n]; ok {
-				files[i] = d
-			}
+	// the pose's files: the look-alike's in place of the model's own
+	// (those the look-alike has not are left out: an animation's parts
+	// belong together)
+	keep := names[:0:0]
+	var keepData [][]byte
+	for i, n := range names {
+		if d, ok := lent[n]; ok {
+			files[i] = d
+			delete(lent, n)
+		} else if posed[poseOf(n)] {
+			continue
 		}
+		keep = append(keep, n)
+		keepData = append(keepData, files[i])
+	}
+	names, files = keep, keepData
+	for n, d := range lent {
+		names = append(names, n)
+		files = append(files, d)
 	}
 	names = append(names, walkFiles...)
 	files = append(files, walkData...)
@@ -168,6 +190,22 @@ func lendWalk(r *ROM, path string) bool {
 	}
 	r.SetFile(id, narcBuildNamed(sn, sf))
 	return true
+}
+
+// lentPoses: the animations a person who borrows WALK also takes from the
+// look-alike: STAND (standing still) and TALK (talked to, the game plays it
+// by name from the model's list).
+var lentPoses = []string{"STAND", "TALK"}
+
+// poseOf: the lent pose an animation file belongs to ("TALK.nsbca":
+// "TALK"), "" for any other file.
+func poseOf(file string) string {
+	for _, p := range lentPoses {
+		if strings.HasPrefix(file, p+".") {
+			return p
+		}
+	}
+	return ""
 }
 
 // anmcEntry: the bytes of one animation's entry in a mdl.mdlr (u32 name

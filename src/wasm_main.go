@@ -81,7 +81,7 @@ func runWasm() {
 				}()
 				clean := make([]byte, romJS.Get("length").Int())
 				js.CopyBytesToGo(clean, romJS)
-				region, isClean, err := romBase(clean)
+				region, _, err := romBase(clean)
 				if err != nil {
 					reject.Invoke(err.Error())
 					return
@@ -91,9 +91,7 @@ func runWasm() {
 				} else {
 					logFn.Invoke("ROM erkannt: USA/Australien")
 				}
-				if !isClean {
-					logFn.Invoke("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab).")
-				}
+				// a changed ROM: the page says so itself (in the page's language)
 				logFn.Invoke("Bauteile und Weltkarte lesen …")
 				r, err := LoadROMBytes(clean)
 				if err != nil {
@@ -145,6 +143,25 @@ func runWasm() {
 			return nil
 		})
 		return js.Global().Get("Promise").New(handler)
+	}))
+	// silverDusk.texte(op, project, arg): the Übersetzungen page (list,
+	// export, import; uebersetzung.go). Needs no ROM; gives {data} or {error}.
+	api.Set("texte", js.FuncOf(func(this js.Value, args []js.Value) any {
+		res := js.Global().Get("Object").New()
+		func() {
+			defer func() {
+				if e := recover(); e != nil {
+					res.Set("error", fmt.Sprint("Interner Fehler: ", e))
+				}
+			}()
+			out, err := texteAPI(args[0].String(), []byte(args[1].String()), []byte(args[2].String()))
+			if err != nil {
+				res.Set("error", err.Error())
+				return
+			}
+			res.Set("data", string(out))
+		}()
+		return res
 	}))
 	api.Set("version", "2")
 	js.Global().Set("silverDusk", api)

@@ -20,11 +20,10 @@ import (
 var modData embed.FS
 
 // afterEndEnabled: the "Nach dem Ende wieder alles erreichbar" feature
-// (nachEndeOffen) is switched off for now. The open-paths/eclipse-over work
-// is only partly solved (Belinsk's farewell cutscene still ends the game and
-// the restored world is not reliably reachable), so it is kept out of the
-// patch until there is a working solution. Flip this back to true to re-enable
-// the build steps; the UI toggle was removed alongside it (see CHANGELOG).
+// (nachEndeOffen) is on: the project's option in the builder decides whether
+// its build steps run (after the end, the Grave Eclipse is over, Belinsk can be
+// left and the Konpa passage is open; see CHANGELOG 0.2.8). Set it to false
+// to leave those steps out whatever the projects say.
 const afterEndEnabled = true
 
 // LoadROMBytes reads a ROM image from memory.
@@ -924,6 +923,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			return nil, err
 		}
 		r.belinskEpAfterEnd = afterEndEnabled && pr.NachEndeOffen
+		r.textLang = pr.writtenLang()
 		if pr.needWideGrid() {
 			defer pr.sizeWMGrid()()
 			setEncCell()
@@ -978,7 +978,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 				return nil, err
 			}
 			if err := step("Nach dem Ende: was die Leute sagen", func() error {
-				t, err := afterEndTalks(pr.NachEndeTexte)
+				t, err := pr.afterEndTalksL()
 				if err != nil {
 					return err
 				}
@@ -1043,6 +1043,22 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {
 		return nil, err
+	}
+	// texts without a translation (from the project as written: the build
+	// adds chests and switches to it)
+	var prT Projekt
+	if len(projJSON) > 0 && json.Unmarshal(projJSON, &prT) == nil {
+		prT.logTranslations(r, logf)
+	}
+	// the speed-ups of the Projekt tab (skips.go); read here, as the project
+	// type keeps the town plan's fields
+	var sp struct {
+		SchnellerText     bool `json:"schnellerText"`
+		SchnellerVorspann bool `json:"schnellerVorspann"`
+	}
+	if len(projJSON) > 0 && json.Unmarshal(projJSON, &sp) == nil && (sp.SchnellerText || sp.SchnellerVorspann) {
+		logf("Spielablauf …")
+		r.applySpeedUps(sp.SchnellerText, sp.SchnellerVorspann, logf)
 	}
 	out := r.Build()
 	var keep []byte

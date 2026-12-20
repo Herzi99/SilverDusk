@@ -31,18 +31,14 @@ func (r *ROM) switchObjects(p *Plan) error {
 			if err != nil {
 				return err
 			}
-			done, click := "The switch has already been thrown.", "Click! Something moved somewhere."
-			if ML.Code == "BO5P" {
-				done, click = "Der Schalter ist schon umgelegt.", "Klick! Irgendwo hat sich etwas bewegt."
-			}
 			p.Raetsel = append(p.Raetsel, PlanRaetsel{Typ: switchModel, X: o.X, Z: o.Z, Rot: o.Rot})
 			// the unseen talker stands on the switch plate, which hides its shadow
 			rad := o.Rot * math.Pi / 180
 			fx, fz := o.X+swOff*math.Sin(rad), o.Z-swOff*math.Cos(rad)
 			p.Figuren = append(p.Figuren, PlanFigur{Char: ch, X: fx, Z: fz, Dir: o.Rot,
 				Varianten: []FigVariante{
-					{Flag: o.Merker, Gesetzt: true, Text: done},
-					{Flag: o.Merker, Gesetzt: false, Text: click, Danach: []mOp{{Kind: "flag", A: o.Merker}}},
+					{Flag: o.Merker, Gesetzt: true, Text: switchDoneText["en"], Tr: fixedTr(switchDoneText)},
+					{Flag: o.Merker, Gesetzt: false, Text: switchClickText["en"], Tr: fixedTr(switchClickText), Danach: []mOp{{Kind: "flag", A: o.Merker}}},
 				}})
 		case sperreModels[o.Typ] != "":
 			if o.Schalter > 0 && !missionFlagOK(o.Schalter) {

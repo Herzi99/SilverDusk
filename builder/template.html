@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<title>Silver Dusk – Stadtbaukasten (Beta)</title>
+<title>Silver Dusk – Baukasten (Beta)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -199,42 +199,266 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .hbody code{background:#0006;border-radius:4px;padding:1px 5px;font-size:12.5px}
 .steps{display:flex;gap:8px;margin:10px 0}.steps div{flex:1;background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--dim)}.steps b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
 .steps div.now{border-color:var(--gold);color:var(--ink)}
+
+/* ===== Dark Dawn look: wooden header, blue ribbon tabs, parchment cards ===== */
+:root{--round:"M PLUS Rounded 1c","Nunito","Varela Round","Segoe UI",system-ui,sans-serif;--wood:#4a2f17;--wood2:#6b4423;--brass:#c9a24a;--sun:#f2c94c;
+  --parch:#f4e8cc;--parch2:#fbf3df;--parline:#c68a63;--parink:#3a2a1c;--pardim:#7a5a40;--rib:#1d3f73;--rib2:#2f6db8;--ribline:#3f5f94}
+#top{height:64px;gap:12px;padding:0 18px;background:var(--wood);border-bottom:3px solid var(--brass);box-shadow:0 2px 12px #0009;font-family:var(--round)}
+#main{top:67px}
+#top h1{font-family:var(--round);font-weight:800;font-size:22px;color:#f6e7bd;letter-spacing:0;gap:8px;margin-right:4px;align-items:center}
+#top h1 .logo{color:var(--sun);font-size:22px;filter:none}
+#top .beta.preview{background:var(--sun);color:var(--parink);border:none;border-radius:8px;font:800 12px/1.5 var(--round);letter-spacing:0;text-transform:none;padding:1px 8px;margin-left:0}
+#top .tabs{background:none;border:none;padding:0;gap:8px}
+#top .tabs button{min-height:42px;padding:0 18px;border-radius:21px;background:var(--rib);border:2px solid var(--ribline);color:#fff;font:700 16px var(--round);
+  text-shadow:0 1px 0 #0d2a52,1px 0 0 #0d2a52,-1px 0 0 #0d2a52,0 -1px 0 #0d2a52}
+#top .tabs button:hover{background:#25508f;color:#fff}
+#top .tabs button.on{background:var(--rib2);border-color:var(--sun);font-weight:800;box-shadow:none;color:#fff}
+#top .tgroup{gap:6px}
+#top .tgroup button,#top .tgroup button:first-child,#top .tgroup button:last-child{width:44px;height:42px;border-radius:21px;background:transparent;border:2px solid #8a6a3c;color:#f6e7bd;font-size:18px;padding:0}
+#top .tgroup button:hover,#menuBtn:hover{background:#ffffff14;border-color:var(--sun)}
+#menuBtn{min-height:42px;padding:0 16px;border-radius:21px;background:transparent;border:2px solid #8a6a3c;color:#f6e7bd;font:700 15px var(--round)}
+#top #romBtn.primary{min-height:42px;padding:0 20px;border-radius:21px;background:var(--sun);border:2px solid var(--brass);color:var(--parink);font:800 16px var(--round);box-shadow:0 2px 8px #0006}
+#top #citySel,#top #cityNew{min-height:36px;border-radius:18px;background:#3a2412;border:2px solid #8a6a3c;color:#f6e7bd}
+#top #cityNew:hover{border-color:var(--sun)}
+#projMenu{min-width:290px;background:var(--wood);border:2px solid var(--brass);font-family:var(--round)}
+#projMenu button{color:#f6e7bd}#projMenu button small{color:#d9c39a}#projMenu button:hover{background:#ffffff18}
+#projMenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px;width:calc(100% - 12px)}
+.mlang{justify-content:flex-start;align-items:center;margin:2px 6px 4px}.mlang span{color:var(--dim);font-size:12px;margin-right:auto}
+.ddmenu .mlang button{display:inline-block;border:1px solid var(--line);padding:3px 12px}
+@media (max-width:1320px){#top{gap:8px;padding:0 10px}#top .tabs{gap:4px}#top .tabs button{padding:0 12px;font-size:15px}#top h1{font-size:19px}#top #romBtn.primary{padding:0 14px}}
+@media (max-width:1320px){#top #citySel{max-width:160px}#top .tgroup button,#top .tgroup button:first-child,#top .tgroup button:last-child{width:38px}#menuBtn{padding:0 12px}}
+@media (max-width:1220px){#top h1 .beta.preview{display:none}#top .tabs button{padding:0 9px;font-size:14px}#top #citySel{max-width:120px}}
+/* Projekt tab */
+#pview{position:absolute;inset:0;overflow:auto;background:repeating-linear-gradient(0deg,#7a4e2a 0 46px,var(--wood2) 46px 48px);padding:22px 26px;font-family:var(--round);color:var(--parink)}
+.pcols{display:flex;gap:20px;align-items:flex-start;max-width:1400px}
+.pmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.pcard{background:var(--parch);border:3px solid var(--parline);border-radius:16px;padding:18px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 3px 10px #0005}
+.pcard.pcheck{width:440px;flex:none;gap:10px;position:sticky;top:0}
+.ptitle{font-size:14px;font-weight:700;color:#9a6b4c;letter-spacing:.06em;text-transform:uppercase}
+.psub{font-size:13px;color:var(--pardim)}
+.pcard input.pname{width:100%;min-height:44px;border-radius:10px;border:2px solid var(--parline);background:var(--parch2);font:700 18px var(--round);padding:0 14px;color:var(--parink)}
+.pchk{display:flex;gap:12px;align-items:flex-start;cursor:pointer;color:var(--parink)}
+.pchk input{position:absolute;opacity:0;width:1px;height:1px}
+.pchk .box{width:26px;height:26px;flex:none;border-radius:6px;border:2px solid var(--parline);background:var(--parch2);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+.pchk input:checked+.box{background:var(--rib2)}.pchk input:checked+.box::after{content:"✓"}
+.pchk input:focus-visible+.box{outline:2px solid var(--rib2);outline-offset:2px}
+.pchk b{font-weight:800;font-size:16px}
+.pchk.prad .box{border-radius:50%}
+.trmode{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.trmode .trmh{font:800 14px var(--round);color:var(--pardim)}
+.pchk .beta,.romset .beta{background:var(--sun);color:var(--parink);border:none;border-radius:6px;font:800 11px/1.5 var(--round);letter-spacing:0;text-transform:none;padding:1px 6px}
+.pdesc{display:block;font-size:14px;color:#6a4a30;line-height:1.4;margin-top:2px}
+.plink{background:transparent!important;border:none!important;color:var(--rib2)!important;font-weight:700;font-size:14px;padding:0!important;font-family:inherit;text-decoration:underline;text-underline-offset:2px}
+.prow{display:flex;gap:10px;align-items:flex-start;background:var(--parch2);border:2px solid #5b9a4a;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.35}
+.prow .pi{font-weight:800;color:#3d8a35;flex:none;width:12px;text-align:center}
+.prow.warn{border-color:#d9a441}.prow.warn .pi{color:#b07a12}
+.prow.err{border-color:#c4513a}.prow.err .pi{color:#b03a24}
+.prow .pw{color:var(--pardim);font-weight:700}
+#allChecks{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 230px);overflow:auto}
+/* language tabs above a text field; Übersetzungen card */
+.ltabs{display:flex;gap:3px;margin:2px 0 3px;flex-wrap:wrap}
+.ltabs button{min-height:0;height:22px;padding:0 7px;border-radius:7px;font:800 11px/1 var(--round);letter-spacing:.04em;border:2px solid #e2bfa3;background:var(--parch2);color:var(--pardim);cursor:pointer}
+.ltabs button.src::after{content:" ✎";font-weight:400}
+.ltabs button.ok{color:#3d8a35;border-color:#8fc07f}
+.ltabs button.miss{color:#b03a24;border-color:#e0a090;border-style:dashed}
+.ltabs button.old{color:#b07a12;border-color:#d9a441}
+.ltabs button.on{background:var(--rib2);border-color:var(--rib2);color:#fff}
+.trbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.trbar select,.trbar input[type=search]{min-height:34px;border-radius:8px;font:600 14px var(--round);padding:0 8px}
+.trbar label.trc{display:flex;gap:6px;align-items:center;cursor:pointer}
+.trbar button{min-height:34px;padding:0 12px;border-radius:8px;font:700 14px var(--round);cursor:pointer}
+#trSum{font-size:14px;line-height:1.5}#trSum .bad{color:#b03a24;font-weight:700}#trSum .ok{color:#3d8a35;font-weight:700}
+#trSum ul{margin:4px 0 0 18px;padding:0;font-size:13px;color:var(--pardim)}
+#trList{display:flex;flex-direction:column;gap:10px}
+.tre{background:var(--parch2);border:2px solid #e2bfa3;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.tre .trw{font-size:13px;font-weight:700;color:var(--pardim)}
+.tre .trw .fix{background:var(--sun);color:var(--parink);border-radius:6px;font:800 11px/1.5 var(--round);padding:1px 6px;margin-left:6px}
+.trr{display:grid;grid-template-columns:40px 1fr 92px;gap:8px;align-items:start}
+.trr .trl{font:800 12px/30px var(--round);letter-spacing:.04em;color:var(--pardim);text-align:center;border-radius:7px;background:#e9dcbc}
+.trr textarea{width:100%;min-height:30px;resize:vertical;font:14px/1.35 var(--round);padding:4px 7px;border-radius:7px;border:2px solid #e2bfa3;background:#fffaf0;color:var(--parink);box-sizing:border-box}
+.trr textarea[readonly]{background:transparent;border-style:dotted}
+.trr .trs{font-size:12px;font-weight:700;line-height:30px}
+.trr.src .trl{background:var(--rib2);color:#fff}.trr.src .trs{color:var(--pardim)}
+.trr.miss textarea{border-color:#e0a090;border-style:dashed}.trr.miss .trs{color:#b03a24}
+.trr.old textarea{border-color:#d9a441}.trr.old .trs{color:#b07a12}
+.trr.ok .trs{color:#3d8a35}
+.trwarn{grid-column:2/4;font-size:12px;color:#b07a12;font-weight:700;margin-top:-2px}
+/* Mod erstellen dialog */
+#romDlg .dlg.wood{background:var(--wood);border:3px solid var(--brass);border-radius:18px;padding:16px;width:min(780px,95vw);box-shadow:0 20px 60px #000c}
+#romDlg .parch{background:var(--parch);border:3px solid var(--parline);border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px;color:var(--parink);font-family:var(--round)}
+#romDlg h2{font-family:var(--round);font-weight:800;font-size:26px;color:var(--parink);margin:0}
+#romDlg .steps{margin:0}
+#romDlg .steps div{background:var(--parch2);border:2px solid #e2bfa3;color:var(--pardim);font-size:14px}
+#romDlg .steps b{color:var(--parink);font-size:14px}
+#romDlg .steps div.now{background:var(--rib2);border-color:var(--sun);color:#fff}#romDlg .steps div.now b{color:#fff}
+#romDlg p,#romDlg .hint{color:#6a4a30;margin:0}
+#romDlg .tip{background:var(--parch2);border:1px solid #e2bfa3;border-left:3px solid var(--rib2)}
+#romDlg input[type=file]{background:var(--parch2);border:2px solid var(--parline);color:var(--parink)}
+.romset{display:flex;align-items:center;gap:10px;background:var(--parch2);border:2px solid #e2bfa3;border-radius:10px;padding:10px 14px;font-size:15px}
+.romset #romSet{flex:1}
+#romLog{background:#2a1a0c;color:#e9ddc4;border-radius:10px;min-height:110px;max-height:220px;font-size:13px;line-height:1.5;margin:0}
+#romDlg .romact{margin:0;gap:10px}#romDlg .romact .sp{flex:1}
+#romDlg .romact button{min-height:44px;padding:0 20px;border-radius:22px;background:transparent;border:2px solid var(--parline);font:700 15px var(--round);color:var(--parink)}
+#romDlg .romact #patchSave{background:var(--parch2);margin-right:10px}
+#romDlg .romact button.primary{background:var(--sun);border-color:var(--brass);font-weight:800;color:var(--parink)}
+#romDlg .romact button:hover{border-color:var(--rib2)}
+#romOut{display:inline-flex}
+
+/* ===== the whole builder in the Dark Dawn look: parchment on wood ===== */
+:root{--bg:#6b4423;--panel:#f4e8cc;--panel2:#fbf3df;--line:#d9b898;--ink:#3a2a1c;--dim:#7a5a40;--gold:#a8741a;--gold2:#8a5d12;
+  --sel:#2f6db8;--warn:#b03a24;--ok:#3d8a35;--accent:#2f6db8;--beta:#f2c94c;--woodbg:repeating-linear-gradient(0deg,#7a4e2a 0 46px,#6b4423 46px 48px)}
+html,body{font-family:var(--round);color:var(--ink);background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#7a5a4055;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:#7a5a4088}
+button,select,input,textarea{color:var(--ink);background:var(--parch2);border:2px solid #e2bfa3;border-radius:10px;font-family:var(--round)}
+button:hover{border-color:var(--rib2);background:#fff9ea}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--rib2)}
+button.on{background:var(--rib2);border-color:var(--sun);color:#fff;box-shadow:none}
+button.primary,button.primary:hover{background:var(--sun);border:2px solid var(--brass);color:var(--parink);box-shadow:0 2px 6px #0003}
+label,small,.hint{color:var(--dim)}
+#left,#right{background:var(--parch);color:var(--ink)}
+#left{border-right:3px solid var(--parline)}#right{border-left:3px solid var(--parline)}
+#view{background:#2a1a0c}
+h3{font-family:var(--round);font-size:12px;font-weight:800;color:#9a6b4c;letter-spacing:.06em;text-transform:uppercase}
+h3::after{background:linear-gradient(90deg,var(--parline),transparent)}
+.tgl{color:#9a6b4c;font-weight:700}
+#left p.hint,.tip{background:var(--parch2);border:1px solid #e2bfa3;border-left:3px solid var(--rib2);color:#6a4a30}
+.list{background:var(--parch2);border:2px solid #e2bfa3}
+.list div:hover{background:#2f6db814}.list div.on{background:linear-gradient(90deg,#2f6db83a,#2f6db808)}
+.pcell{background:#00000008;border:2px solid transparent}.pcell:hover{border-color:#2f6db866}.pcell.on{border-color:var(--rib2);background:#2f6db822}
+.pal button.on{outline-color:var(--rib2)}
+.chk{background:var(--parch2);border:2px solid #d9a441;border-left-width:4px;color:var(--ink)}.chk.err{border-color:#c4513a}.chk:hover{background:#fff9ea}
+#budget,#budget2{background:#00000014;border-color:#e2bfa3}
+details.sec>summary,.katgroup>summary{color:#9a6b4c}
+.katgroup{border-color:#e2bfa3;background:#ffffff40}
+.cat button{background:var(--parch2)}
+textarea.figtext,.mstep textarea{background:var(--parch2);color:var(--ink);border:2px solid #e2bfa3}
+.beta,.beta.preview{background:var(--sun);color:var(--parink);border:none;border-radius:6px;font-family:var(--round);letter-spacing:0;text-transform:none;font-size:10.5px;padding:0 6px}
+.wip{background:#f3b58a;color:var(--parink);border:none;border-radius:6px;font-family:var(--round);letter-spacing:0;text-transform:none;font-size:10.5px}
+.boss{color:#b03a24}
+#status{background:#2a1a0ce0;color:#f6e7bd;border:1px solid var(--brass)}
+#toast{background:var(--wood);color:#f6e7bd;border:2px solid var(--brass)}
+/* missions */
+#mview{background:var(--woodbg);color:var(--ink)}
+.mstep{background:var(--parch);border:3px solid var(--parline);border-radius:16px;box-shadow:0 3px 10px #0005}
+.mstep .mnum{background:var(--rib2);color:#fff}
+.mhead input.mname{background:var(--parch);border:3px solid var(--parline);font-weight:800}
+.mflow{background:var(--parch);border:2px solid var(--parline);border-left:4px solid var(--rib2);border-radius:10px;color:#6a4a30}
+.mfig img{background:#00000010}
+.mfoe{background:var(--parch2);border:1px solid #e2bfa3}
+#mview .hint,#mview small{color:#f6e7bd}#mview .mstep .hint,#mview .mstep small,#mview .mflow .hint{color:var(--dim)}
+/* dialogs: parchment inside a wooden frame */
+.dlg{background:var(--parch);color:var(--ink);border:3px solid var(--parline);border-radius:14px;box-shadow:0 0 0 13px var(--wood),0 0 0 16px var(--brass),0 24px 60px #000c;font-family:var(--round)}
+.dlg h2{font-family:var(--round);font-weight:800;font-size:24px;color:var(--parink)}
+#romDlg .dlg.wood{box-shadow:0 20px 60px #000c}
+#pickDlg,#figDlg,#foeDlg,#mfDlg,#ddmDlg,#helpDlg,#regDlg{background:#0a0f1c99}
+#startDlg{background:var(--woodbg)}
+#startLog{background:#2a1a0c;color:#e9ddc4}
+#startDrop{border-color:var(--parline);color:var(--ink)}#startDrop:hover,#startDrop.over{border-color:var(--rib2);background:#2f6db80d}
+.startLang button.on{background:var(--rib2);border-color:var(--sun);color:#fff}
+.ddmenu .mlang button.on{background:var(--rib2);border-color:var(--sun);color:#fff}
+.steps div{background:var(--parch2);border:2px solid #e2bfa3;color:var(--dim)}.steps b{color:var(--ink)}
+.steps div.now{background:var(--rib2);border-color:var(--sun);color:#fff}.steps div.now b{color:#fff}
+.foecell{background:var(--parch2);border:2px solid transparent}.foecell:hover{border-color:#2f6db866}.foecell.on{border-color:var(--rib2);background:#2f6db822}
+.fdprev{background:#00000010}.fdface img{background:#00000018}
+.regcard{background:var(--parch2);border:2px solid #e2bfa3}.regcard:hover{border-color:#2f6db866}.regcard.on{border-color:var(--rib2);background:#2f6db81a}
+.regside{background:var(--parch2);border:2px solid #e2bfa3}.regside td{border-bottom-color:#0000001a}
+.hbody h4{font-family:var(--round);color:#9a6b4c;font-weight:800}
+.hbody code{background:#0000000f}
+#helpTabs button.on,#regTabs button.on{background:var(--rib2);color:#fff}
+#mview label{color:#f6e7bd}#mview .mstep label,#mview .mflow label{color:var(--dim)}
+.dlg .tabs{background:#0000000d;border:1px solid #e2bfa3}.dlg .tabs button{color:var(--dim);border:none;background:transparent}.dlg .tabs button.on{background:var(--rib2);color:#fff}
+#startGo.on,#startGo{background:var(--sun);border-color:var(--brass);color:var(--parink);font-weight:800}
+#startLog:empty{display:none}
+a{color:var(--rib2)}
+/* narrow windows: the header shrinks instead of running out */
+@media (max-width:1180px){#top{gap:6px;padding:0 8px}#top h1{font-size:0;gap:0;margin:0}#top h1 .logo{font-size:22px}
+  #top .tabs button{padding:0 9px;font-size:14px;min-height:38px}#top .tgroup button,#top .tgroup button:first-child,#top .tgroup button:last-child{width:34px;height:38px}
+  #menuBtn{padding:0 10px;min-height:38px;font-size:14px}#top #romBtn.primary{padding:0 12px;min-height:38px;font-size:14px}#top #citySel{max-width:110px}#top #cityNew{padding:0 8px}}
+@media (max-width:980px){#top .tabs{gap:3px}#top .tabs button{padding:0 7px;font-size:13px}#top #cityNew{font-size:0;padding:0 11px}#top #cityNew::before{content:"+";font-size:18px}#top #citySel{max-width:96px}}
+
+/* Editoren tab: sub-tabs like the header's, the editors' page below */
+#eview{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--woodbg)}
+.edtabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:var(--wood);border-bottom:3px solid var(--brass);font-family:var(--round)}
+.egrp{display:inline-flex;gap:5px;align-items:center;padding-right:8px;border-right:2px solid #8a6a3c}
+.elab{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#d9c39a;margin-right:2px}
+.edtabs button{min-height:34px;padding:0 11px;border-radius:17px;background:var(--rib);border:2px solid var(--ribline);color:#fff;font:700 13px var(--round);text-shadow:0 1px 0 #0d2a52,1px 0 0 #0d2a52,-1px 0 0 #0d2a52,0 -1px 0 #0d2a52}
+.edtabs button:hover{background:#25508f;border-color:var(--ribline)}
+.edtabs button.on{background:var(--rib2);border-color:var(--sun)}
+.edhint{color:#f6e7bd;font-size:12px;margin-left:auto}
+#edFrame{flex:1;border:none;width:100%;background:transparent}
+#startDlg.behind{display:none}
+
+/* five tabs (with Editoren in the app): the header stays on one line */
+#top{gap:8px}
+#top .tabs{gap:6px}
+#top .tabs button{padding:0 13px;font-size:15px}
+#top #citySel{max-width:170px}
+@media (max-width:1400px){#top .tabs button{padding:0 10px;font-size:14.5px}#top #citySel{max-width:140px}}
+@media (max-width:1180px){#top .tabs button{padding:0 8px;font-size:13.5px}#top #citySel{max-width:100px}}
+@media (max-width:980px){#top .tabs button{padding:0 6px;font-size:12.5px}#top #citySel{max-width:76px}#top{gap:4px}#top .tabs{gap:3px}}
 </style>
 </head>
 <body>
 <div id="top">
-  <h1><span class="logo">✦</span>Silver Dusk <small>Baukasten</small> <span class="beta preview" id="previewTag" title="Beta-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ❓ Hilfe → Beta und in Arbeit.">Beta</span></h1>
-  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">🏘 Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">🗺 Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">📜 Missionen</button></span>
+  <h1><span class="logo">✦</span>Silver Dusk <span class="beta preview" id="previewTag" title="Beta-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ☰ Menü → Hilfe → Beta und in Arbeit.">Beta</span></h1>
+  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">Missionen</button><button id="tabProj" title="Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter">Projekt</button><button id="tabEd" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten">Editoren</button></span>
+  <span class="tgroup"><button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button></span>
   <span id="cityBar">
     <select id="citySel" title="Welche Stadt du gerade baust"></select>
     <button id="cityNew" title="Neue Stadt anlegen">+ Neue Stadt</button>
   </span>
   <span class="sp"></span>
-  <span class="tgroup"><button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button></span>
-  <span class="ddwrap"><button id="projBtn" title="Projekt speichern oder laden">📁 Projekt ▾</button>
+  <span class="ddwrap"><button id="menuBtn" title="Projekt speichern und laden, Register, Hilfe, Sprache">☰ Menü</button>
     <div id="projMenu" class="ddmenu hide">
       <button id="save">💾 Projekt speichern<small>Lädt eine .json-Datei herunter. Damit arbeitest du später weiter.</small></button>
       <button id="load">📂 Projekt laden<small>Eine gespeicherte .json-Datei öffnen.</small></button>
       <button id="copy">📋 In die Zwischenablage<small>Falls das Herunterladen nicht klappt.</small></button>
+      <hr>
+      <button id="regBtn">📖 Register<small>Alle Gegner und Bewohner des Spiels nachschlagen</small></button>
+      <button id="helpBtn">❓ Hilfe<small>Erste Schritte, Patch weitergeben, Beta und in Arbeit</small></button>
+      <hr>
+      <div class="startLang mlang"><span>Sprache</span><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
     </div></span>
-  <button id="regBtn" title="Alle Gegner und Bewohner des Spiels nachschlagen">📖 Register</button>
-  <button id="edBtn" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten (DawnLab)">🛠 Editoren</button>
-  <button id="helpBtn" title="Hilfe: erste Schritte, Patch weitergeben, Beta und in Arbeit">❓ Hilfe</button>
-  <button id="romBtn" class="primary" title="Aus deiner eigenen ROM das Spiel mit deinen Städten bauen">🎮 Spiel bauen</button>
-  <select id="langSel" title="Sprache / Language"><option value="de">DE</option><option value="en">EN</option></select>
+  <button id="romBtn" class="primary" title="Aus deiner eigenen ROM die Mod mit deinen Städten, Orten und Missionen erstellen">🎮 Mod erstellen</button>
   <input type="file" id="file" accept=".json" class="hide">
 </div>
 <div id="main">
   <div id="left"></div>
-  <div id="view"><canvas id="cv"></canvas><div id="mview" class="hide"></div><div id="status"></div><div id="toast"></div></div>
+  <div id="view"><canvas id="cv"></canvas><div id="mview" class="hide"></div><div id="eview" class="hide"><div class="edtabs" id="edTabs">
+  <span class="egrp"><span class="elab">Kämpfe</span><button data-t="enemies" class="on">Gegner</button><button data-t="groups">Formationen</button><button data-t="diff">Schwierigkeit & Begegnungen</button></span>
+  <span class="egrp"><span class="elab">Welt</span><button data-t="areas">Kartenansicht</button><button data-t="maps">Karteneditor</button><button data-t="models">Modelle</button><button data-t="chars">Charaktere</button><button data-t="camera">Kamera</button></span>
+  <span class="egrp"><span class="elab">Inhalt</span><button data-t="text">Texte</button><button data-t="items">Gegenstände & Fähigkeiten</button><button data-t="music">Musik</button></span>
+  <span class="edhint">Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</span></div>
+  <iframe id="edFrame" title="Editoren"></iframe></div><div id="pview" class="hide"><div class="pcols"><div class="pmain">
+  <div class="pcard"><div class="ptitle">Name der Mod</div><input id="pjName" class="pname" placeholder="Meine Mod" maxlength="60" spellcheck="false"><div class="psub">So heißt die Mod später in Silver Dawn.</div></div>
+  <div class="pcard"><div class="ptitle">Spielverlauf</div>
+    <label class="pchk"><input type="checkbox" id="romAfterEnd"><span class="box"></span><span><b>Nach dem Ende wieder alles erreichbar (Grabfinsternis aufheben)</b> <span class="beta" id="romAfterEndBeta">Beta</span><span class="pdesc">Mit einem Spielstand nach dem Abspann ist der violette Schleier weg, normale Gegner und Musik kehren zurück. Belinsk, der Konpa-Gang und die befreiten Orte sind wieder offen. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.</span></span></label></div>
+  <div class="pcard"><div class="ptitle">Spielablauf</div>
+    <label class="pchk"><input type="checkbox" id="pjFastText"><span class="box"></span><span><b>Start gedrückt halten = schneller Text</b><span class="pdesc">Solange du Start hältst, wird jedes Textfenster sofort bestätigt: Gespräche laufen durch, bis du dich wieder bewegen kannst. Start dient dann nur noch dazu.</span></span></label>
+    <label class="pchk"><input type="checkbox" id="pjFastIntro"><span class="box"></span><span><b>Schnellerer Vorspann</b><span class="pdesc">Der Erzähltext am Anfang läuft etwa doppelt so schnell, solange Start gehalten wird. In Silver Dawn reicht „Vorspann überspringen“.</span></span></label></div>
+  <div class="pcard" id="pjDawn"><div class="ptitle">Silver Dawn</div>
+    <label class="pchk"><input type="checkbox" id="romPlaceholder" checked><span class="box"></span><span><b>Platzhalter-Texturen</b><span class="pdesc">Spart in großen Orten Texturspeicher, damit mehr Bauteile hineinpassen. Silver Dawn zeigt trotzdem die vollen Bilder. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Spart Texturspeicher in gebauten Orten, damit mehr Bauteile hineinpassen: Große Texturen kommen als kleine Platzhalter in die ROM, die vollen Bilder in einen Ordner neben der ROM (Name der ROM mit „.textures“). Silver Dawn zeigt die vollen Bilder, andere Emulatoren und der DS nur die etwas unschärferen Platzhalter. Nur in der Desktop-Fassung von Silver Dusk.</span></span></label></div>
+  <div class="pcard"><div class="ptitle">Weitergabe</div>
+    <label class="pchk"><input type="checkbox" id="romKeepProj" checked><span class="box"></span><span><b>Projekt in die ROM legen</b><span class="pdesc">Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.</span></span></label></div>
+  <div class="pcard" id="pjTr"><div class="ptitle">Übersetzungen</div>
+    <div class="trmode" id="trMode"><span class="trmh">Sprachen der Mod</span>
+      <label class="pchk prad"><input type="radio" name="trMode" value="eigene"><span class="box"></span><span><b>Nur die Sprache, in der ich schreibe</b><span class="pdesc">Für eine Mod, die du selbst spielst: keine Hinweise auf fehlende Übersetzungen. Die Sprachen über den Textfeldern kannst du trotzdem nutzen.</span></span></label>
+      <label class="pchk prad"><input type="radio" name="trMode" value="alle"><span class="box"></span><span><b>Alle Sprachen des Spiels</b><span class="pdesc">Für eine Mod, die andere spielen: Prüfung und Erstellen nennen Texte, die noch nicht übersetzt sind.</span></span></label></div>
+    <div class="psub">Jeder Text, den das Projekt ins Spiel bringt, in jeder Sprache des Spiels: Spieler sehen ihn in der Sprache, auf die ihr Spiel eingestellt ist. Fehlt eine Übersetzung, steht dort Englisch, sonst der geschriebene Text. Zum Übersetzen außerhalb: fehlende Texte exportieren, Datei ausfüllen (lassen), wieder importieren.</div>
+    <div class="trbar"><span>Texte geschrieben auf</span><select id="trLang"></select><label class="trc" id="trMissL"><input type="checkbox" id="trMiss">nur fehlende</label><label class="trc"><input type="checkbox" id="trFix">Texte von Silver Dusk</label><input type="search" id="trQ" placeholder="Suchen …" style="flex:1;min-width:120px"></div>
+    <div class="trbar"><select id="trFmt" title="Dateiformat"><option value="csv">CSV (Tabelle, UTF-8)</option><option value="json">JSON</option></select><button id="trExpMiss">Fehlende exportieren</button><button id="trExpAll">Alle exportieren</button><button id="trImp">Datei importieren …</button><input type="file" id="trFile" accept=".csv,.json,.txt,.tsv" class="hide"></div>
+    <div id="trSum"></div><div id="trList"></div></div>
+</div>
+<div class="pcard pcheck"><div class="ptitle">Prüfung · alle Reiter</div><div id="allChecks"></div><div class="psub">Fehler (✕) in Missionen verhindern das Erstellen. Andere Fehler machen im Spiel Probleme, Hinweise (!) sind nur Tipps.</div></div>
+</div></div><div id="status"></div><div id="toast"></div></div>
   <div id="right"></div>
 </div>
 
 <div id="startDlg">
   <div class="dlg">
     <div class="startLang" title="Sprache / Language"><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
-    <h2>Silver Dusk · Stadtbaukasten <span class="beta preview">Beta</span></h2>
-    <p class="hint" id="startPreview">Beta-Version: Das meiste funktioniert, manches ist noch Beta (getestet, aber nicht überall) oder in Arbeit (noch nicht fertig). Das ist im Baukasten markiert und unter ❓ Hilfe → Beta und in Arbeit erklärt.</p>
+    <h2>Silver Dusk · Baukasten <span class="beta preview">Beta</span></h2>
+    <p class="hint" id="startPreview">Beta-Version: Manches ist noch nicht fertig. <a href="#" id="startBetaHelp">Mehr dazu in der Hilfe</a></p>
     <p id="startText">Der Baukasten zeigt Häuser, Palmen und die Weltkarte aus deinem eigenen Spiel. Wähle dazu die unveränderte ROM von <b>Golden Sun: Dark Dawn</b> (Europa oder USA/Australien). Sie bleibt auf deinem Rechner. Eine schon mit dem Baukasten gebaute ROM geht auch: Ihr Projekt wird dann geladen.</p>
     <div id="startPick">
       <label id="startDrop" for="startFile"><span id="startDropText">ROM hierher ziehen oder klicken, um sie auszuwählen</span><small id="startDropInfo">eine Datei, .nds</small></label>
@@ -327,22 +551,16 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   </div>
 </div>
 <div id="romDlg" class="hide">
-  <div class="dlg">
-    <h2>Spiel bauen</h2>
-    <div class="steps"><div class="now" id="st1"><b>1 · ROM wählen</b>deine eigene, unveränderte Sicherung</div><div id="st2"><b>2 · Bauen</b>dauert etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch zum Weitergeben, ROM zum Spielen</div></div>
+  <div class="dlg wood"><div class="parch">
+    <h2>🎮 Mod erstellen</h2>
+    <div class="steps"><div class="now" id="st1"><b>1 · ROM</b><span id="st1t">deine eigene Sicherung</span></div><div id="st2"><b>2 · Erstellen</b>etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch oder ROM</div></div>
     <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>. Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
-    <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romAfterEnd"> Nach dem Ende wieder alles erreichbar <span class="beta" id="romAfterEndBeta">Beta</span></label><span class="hint">Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.</span></div>
-    <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romPlaceholder" checked> Platzhalter-Texturen für Silver Dawn</label><span class="hint">Spart Texturspeicher in gebauten Orten, damit mehr Bauteile hineinpassen: Große Texturen kommen als kleine Platzhalter in die ROM, die vollen Bilder in einen Ordner neben der ROM (Name der ROM mit „.textures“). Silver Dawn zeigt die vollen Bilder, andere Emulatoren und der DS nur die etwas unschärferen Platzhalter. Nur in der Desktop-Fassung von Silver Dusk.</span></div>
-    <div class="row"><label style="width:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="romKeepProj" checked> Projekt in die ROM legen</label><span class="hint">Damit kannst du eine gebaute ROM später wieder im Baukasten öffnen und weiterbauen. Das Projekt steckt dann auch im Patch.</span></div>
-    <div class="row"><button id="romGo" class="primary" disabled>Bauen</button><button id="romClose">Schließen</button></div>
+    <div class="romset"><span id="romSet"></span><button class="plink" id="romSetChange" title="Einstellungen im Reiter „Projekt“ ändern">ändern</button></div>
     <pre id="romLog"></pre>
-    <div class="row hide" id="romOut">
-      <button id="patchSave" class="primary">📦 Patch speichern (.xdelta)</button>
-      <button id="romSave">💾 ROM speichern (.nds)</button>
-    </div>
-    <p class="hint tip">Weitergeben darfst du nur den <b>Patch</b>. Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ❓ Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
-  </div>
+    <div class="row romact"><button id="romClose">Schließen</button><span class="sp"></span><span id="romOut" class="hide"><button id="patchSave">📦 Patch speichern</button><button id="romSave" class="primary">💾 ROM speichern</button></span><button id="romGo" class="primary" disabled>Erstellen</button></div>
+    <p class="hint tip">Weitergeben darfst du nur den <b>Patch</b>. Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
+  </div></div>
 </div>
 <script type="text/plain" id="wasmExec">/*WASMEXEC*/</script>
 <script>
@@ -381,7 +599,7 @@ const PALETTE = [
 ];
 let KAT = {}, ICONS = {}, REGION = '', PERSON = {}, PICONS = {};
 function setGameData(d){
-  MAUERSTILE=d.mauerstile||[]; ORTE=d.orte||{}; KAT_OPEN={}; KATDATA=d.katalog; KATALOG=KATDATA.items; TEXSIZE=KATDATA.texsize; WELT=d.welt; BG=d.bg; REGION=d.region||'';
+  MAUERSTILE=d.mauerstile||[]; ORTE=d.orte||{}; KAT_OPEN={}; KATDATA=d.katalog; KATALOG=KATDATA.items; TEXSIZE=KATDATA.texsize; WELT=d.welt; BG=d.bg; REGION=d.region||''; if(d.sprachen&&d.sprachen.length) GAME_LANGS=d.sprachen; GAME_CHARS=d.zeichen||'';
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={}; if(typeof P!=='undefined'&&P) straightenFest();
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
@@ -473,7 +691,13 @@ function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; 
 function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
 const TOWN_SLOTS = 12; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
-  tinker:'Tüftlers Laden', woodman:'Platz der Holzfäller', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfan', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)'};
+  tinker:'Tüftlers Laden', woodman:'Platz der Holzfäller', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfan', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)',
+  // the other world map models, by the game's own German names (English through T)
+  gate:'Konpa-Tor', cave:'Höhle', gonpa_ruin:'Ruinen von Konpa', tongari_ruin:'Ruinen am Schroffgipfel', rock_mountain:'Felsenhort', kolyma_forest:'Wald von Kolima',
+  corridor_road:'Straße bei Passaj', vladivo:'Hafen von Rago', border:'Grenzstadt', verkhne:'Belinsk', tepe_ruin:'Ruinen von Tepe', tillya:'Te Rya', halin:'Harin',
+  oha_neos:'Oka-Ruinen', ryukou_island:'Außenposten am Eisberg', volcanic_island:'Vulkaninsel', treasure_island:'Pirateninsel', ghost_ship:'Geisterschiff',
+  banri:'Endloser Wall', apolo:'Apollo', bridge:'Brücke', uzusio:'Strudel',
+  drift_ice_a:'Packeis', drift_ice_b:'Packeis', drift_ice_c:'Packeis', drift_ice_d:'Packeis', drift_ice_e:'Packeis', drift_ice_f:'Packeis'};
 
 // ---------- project ----------
 function blankPlan(name,w,h){
@@ -518,11 +742,12 @@ function migrateProject(q){
   if(!q.figurDesigns) q.figurDesigns=GBA_FIGUREN();
   for(const c of q.staedte||[]) for(const f of c.figuren||[]) if(!f.id) f.id=newFigId();
   if(!q.missionen) q.missionen=[];
+  if(q.modSprachen!=='eigene'&&q.modSprachen!=='alle') q.modSprachen=projHasOwnTr(q)?'alle':'eigene';
   return q;
 }
 function defaultProject(){
   // new projects start empty: no Kalay, no harbour; towns come with "+ Neue Stadt"
-  return {version:4, figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
+  return {version:4, textSprache:LANG==='en'?'en':'de', modSprachen:'eigene', figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
 }
 let P = null;
 try { const s = localStorage.getItem('sd_baukasten3'); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
@@ -592,11 +817,11 @@ function buildGround(){
 
 // ---------- drawing: city ----------
 function drawCity(){
-  if(noCity()){ const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+  if(noCity()){ const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height);
     ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; return; }
   const c=city(); const dpr=devicePixelRatio;
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height);
   if(c.dd) drawDDBase(c); else {
   if(groundDirty) buildGround();
   ctx.imageSmoothingEnabled=false;
@@ -702,7 +927,9 @@ function drawDDBase(c){
     if(mv==='umher'&&view.s>4){ ctx.fillStyle='#fff'; ctx.font='11px system-ui'; ctx.fillText('↻',X+S2*0.35,Y-S2*0.8); } });
 }
 function label(x,y,t){ t=T(t); ctx.font='12px system-ui'; const w=ctx.measureText(t).width; ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x-w/2-4,y-13,w+8,16); ctx.fillStyle='#fff'; ctx.fillText(t,x-w/2,y); }
-function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+// the map keeps its own bright marks (the page's colours are for parchment)
+const CV_COL={'--gold':'#e9b955','--sel':'#ffd56a','--warn':'#f08a5d','--ok':'#79c98a'};
+function getCss(v){ return CV_COL[v]||getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function zielText(z){
   if(!z) return '?';
   if(z.typ==='welt'){ const i=WELT.inst.find(x=>x.idx===z.ort); return 'Weltkarte'+(i?' ('+placeName(i)+')':''); }
@@ -865,6 +1092,7 @@ cv.addEventListener('mousedown',e=>{
 window.addEventListener('mousemove',e=>{
   const {px,py}=evPos(e);
   if(mode==='welt') return worldMove(e,px,py);
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ view.x=panDrag.vx+px-panDrag.px; view.y=panDrag.vy+py-panDrag.py; draw(); return; }
   const inside = px>=0&&py>=0&&px<=viewEl.clientWidth&&py<=viewEl.clientHeight;
@@ -884,6 +1112,7 @@ window.addEventListener('mousemove',e=>{
 });
 window.addEventListener('mouseup',e=>{
   if(mode==='welt') return worldUp(e);
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ panDrag=null; return; }
   if(drag){ if(!drag.moved) undoS.pop(); drag=null; }
@@ -894,7 +1123,7 @@ cv.addEventListener('wheel',e=>{
   e.preventDefault(); const {px,py}=evPos(e);
   if(mode==='welt'){ const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(0.4,Math.min(8,wview.s*f)); const k=s/wview.s; wview.x=px-(px-wview.x)*k; wview.y=py-(py-wview.y)*k; wview.s=s; draw(); return; }
   if(mode==='stadt'&&noCity()) return;
-  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)) placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; draw(); return; }
+  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)){ placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; showPlaceRot(); } draw(); return; }
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
 },{passive:false});
@@ -916,7 +1145,7 @@ window.addEventListener('keydown',e=>{
   }
   if((e.key==='Delete'||e.key==='Backspace')&&sel){ deleteSel(); }
   if(e.key.toLowerCase()==='r'){
-    if(tool==='place'){ if(isFest(objType)) toast(T(FEST_HINT)); else placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; draw(); }
+    if(tool==='place'){ if(isFest(objType)) toast(T(FEST_HINT)); else { placeRot=(placeRot+(e.shiftKey?-15:15)+360)%360; showPlaceRot(); } draw(); }
     else if(sel&&sel.kind!=='line'){ snapshot(); const o=selArr(sel.kind)[sel.i]; if(sel.kind==='obj'&&isFest(o.typ)){ toast(T(FEST_HINT)); } else if('rot' in o||sel.kind==='obj'){o.rot=((o.rot||0)+(e.shiftKey?-15:15)+360)%360;} else {o.dir=((o.dir||0)+(e.shiftKey?-45:45)+360)%360;} changed(); renderRight(); }
   }
   if(e.key==='Escape'){ sel=null; tool='select'; renderLeft(); renderRight(); draw(); }
@@ -1079,6 +1308,7 @@ function btn(html,on,fn,title){ const b=document.createElement('button'); b.inne
 function delBtn(label,fn,title){ const b=btn(label,false,()=>{ if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent=T('Wirklich löschen? Nochmal klicken'); return; } fn(); },title); return b; }
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldLeft(L);
   if(mode==='miss') return renderMissLeft(L);
   if(noCity()){ L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')+'</p>'); return; }
@@ -1114,8 +1344,8 @@ function renderLeft(){
     h('Katalog');
     // turning what is placed next, above the long catalogue so it is seen
     if(!isFest(objType)&&objType!=='brunnen'){
-      const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T('Drehung')}</label><input type="range" min="0" max="345" step="15" value="${placeRot}" style="flex:1"><span>${placeRot}°</span>`;
-      const rg=r.querySelector('input'); rg.oninput=()=>{ placeRot=+rg.value; r.querySelector('span').textContent=placeRot+'°'; draw(); }; L.appendChild(r);
+      const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${T('Drehung')}</label><input type="range" class="placerot" min="0" max="345" step="15" value="${placeRot}" style="flex:1"><span>${placeRot}°</span>`;
+      const rg=r.querySelector('input'); rg.oninput=()=>{ placeRot=+rg.value; showPlaceRot(); draw(); }; L.appendChild(r);
     } else L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(FEST_HINT))+'</p>');
     const cg=document.createElement('div'); cg.className='cat';
     // pieces made for the town's kind of area first (caves: stalagmites …, ruins: columns)
@@ -1124,7 +1354,7 @@ function renderLeft(){
     // grouped by the place in Dark Dawn each piece comes from (puzzles last);
     // a group stays open or closed as left
     const groups=new Map();
-    for(const k of kat){ const g=k.art==='raetsel'?T('Rätsel'):(k.ort||'?'); if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(k); }
+    for(const k of kat){ const g=k.art==='raetsel'?T('Rätsel'):T(k.ort||'?'); if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(k); }
     const order=[...groups.keys()].sort((a,b)=>(a===T('Rätsel'))-(b===T('Rätsel'))||a.localeCompare(b,'de'));
     for(const g of order){
       const det=document.createElement('details'); det.className='katgroup'; det.open=KAT_OPEN[g]!==undefined?KAT_OPEN[g]:groups.get(g).some(k=>k.id===objType);
@@ -1136,7 +1366,7 @@ function renderLeft(){
     }
     cg.className='';
     L.appendChild(cg);
-    const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = setzen. <b>Mausrad</b> oder <b>R</b> = drehen (15°-Schritte). Drehung jetzt: '+placeRot+'°'; L.appendChild(p);
+    const p=document.createElement('p'); p.className='hint'; p.innerHTML=isFest(objType)?esc(T('Klicken = setzen.')):esc(T('Klicken = setzen.'))+' <b>'+esc(T('Mausrad'))+'</b> '+esc(T('oder'))+' <b>R</b> '+esc(T('= drehen (15°-Schritte). Drehung jetzt:'))+' <span class="placerotnow">'+placeRot+'°</span>'; L.appendChild(p);
   }
   if(tool==='select'){ const p=document.createElement('p'); p.className='hint'; p.innerHTML='Klicken = auswählen, ziehen = verschieben.<br>Bei Wegen und Mauern: Punkte ziehen, <b>Doppelklick</b> auf die Linie = neuer Punkt, Punkt + <b>Entf</b> = Punkt weg.<br><b>R</b> drehen · <b>Entf</b> löschen · <b>Strg+D</b> kopieren<br>Rechte Maustaste ziehen = Ansicht verschieben, Mausrad = zoomen.'; L.appendChild(p); }
   if(tool==='weg'||tool==='mauer'||tool==='platz'){
@@ -1250,6 +1480,7 @@ function colorRow(o,key,title){
 }
 function renderRight(){
   const R=document.getElementById('right'); R.innerHTML='';
+  if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
   if(noCity()){ document.getElementById('cityNew').onclick(); return; }
@@ -1344,7 +1575,7 @@ function renderRight(){
     // shop
     if(!c.dd){ const h=sec('Händler',f.laden!=null); const hr=document.createElement('div'); hr.className='row';
       const hs=document.createElement('select'); hs.style.flex='1';
-      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(o)}: ${esc(T(k))}</option>`).join('');
+      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(T(o))}: ${esc(T(k))}</option>`).join('');
       hs.value=f.laden==null?'':String(f.laden); hs.onchange=()=>{ snapshot(); if(hs.value==='') delete f.laden; else f.laden=+hs.value; changed(); renderRight(); };
       hr.innerHTML=`<label>${T('Laden')}</label>`; hr.appendChild(hs); h.appendChild(hr);
       h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
@@ -1352,8 +1583,8 @@ function renderRight(){
       row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
     // text
     const t=sec('Was sagt die Figur?');
-    const ta=document.createElement('textarea'); ta.className='figtext'; ta.value=f.text||''; ta.placeholder='…';
-    let tsnap=false; ta.oninput=()=>{ if(!tsnap){ snapshot(); tsnap=true; } f.text=ta.value; changed(); draw(); }; t.appendChild(ta);
+    const ta=document.createElement('textarea'); ta.className='figtext';
+    t.appendChild(langField(f,'text',ta,()=>{ changed(); draw(); },'…')); t.appendChild(ta);
     t.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
     const row=document.createElement('div'); row.className='row';
     row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row);
@@ -1544,7 +1775,7 @@ function bridges(){ if(!P.welt.bruecken) P.welt.bruecken=[]; return P.welt.bruec
 function brLen(b){ return Math.hypot(b.bx-b.ax,b.bz-b.az); }
 function catOf(i){ if(i.name==='bridge') return 'bruecke'; if(i.name==='cave') return 'hoehle'; if(i.name.startsWith('drift_ice')||i.name==='uzusio'||i.name.endsWith('_road')||i.name==='kolyma_forest') return 'landschaft'; return 'ort'; }
 const CATCOL={ort:'#ffd56a',hoehle:'#b08cff',bruecke:'#9ad0ff',landschaft:'#88c888',neu:'#ff8a5c'};
-function placeName(i){ const o=P.welt.orte[i.idx]; return (o&&o.label)||NAMES[i.name]||i.name; }
+function placeName(i){ const o=P.welt.orte[i.idx]; return (o&&o.label)||(NAMES[i.name]?T(NAMES[i.name]):i.name); }
 function instPos(i){ const o=P.welt.orte[i.idx]; return {x:o&&o.x!==undefined?o.x:i.x, z:o&&o.z!==undefined?o.z:i.z}; }
 function rowsOf(idx){ return WELT.rows.filter(r=>r.zone===idx+40); }
 function allPlaces(){
@@ -1834,7 +2065,7 @@ function renderWorldRight(R){
     const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(p.label||'')}" style="flex:1">`; n.querySelector('input').onchange=e=>{snapshot(); p.label=e.target.value; changed(); renderWorldLeft(document.getElementById('left'));}; R.appendChild(n);
     const m=document.createElement('div'); m.className='row'; m.innerHTML='<label>Aussehen</label>'; const s=document.createElement('select'); s.style.flex='1';
     const models=[...new Set(WELT.inst.filter(i=>catOf(i)!=='bruecke').map(i=>i.name))].sort();
-    s.innerHTML=models.map(x=>`<option value="${x}">${esc(NAMES[x]||x)}</option>`).join(''); s.value=p.modell; s.onchange=()=>{snapshot(); p.modell=s.value; changed();}; m.appendChild(s); R.appendChild(m);
+    s.innerHTML=models.map(x=>`<option value="${x}">${esc(NAMES[x]?T(NAMES[x]):x)}</option>`).join(''); s.value=p.modell; s.onchange=()=>{snapshot(); p.modell=s.value; changed();}; m.appendChild(s); R.appendChild(m);
     R.insertAdjacentHTML('beforeend','<p class="hint">Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.</p>');
     const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${p.rot||0}" style="flex:1"><span>${p.rot||0}°</span>`;
     const rg=rr.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{p.rot=+rg.value; rr.querySelector('span').textContent=p.rot+'°'; changed();}; R.appendChild(rr);
@@ -1845,7 +2076,7 @@ function renderWorldRight(R){
   }
   const i=WELT.inst.find(x=>x.idx===wsel.idx); const o=P.welt.orte[i.idx]||(P.welt.orte[i.idx]={});
   R.insertAdjacentHTML('beforeend',`<h3>${esc(placeName(i))}</h3><div class="hint">Modell „${esc(i.name)}“ · Nr. ${i.idx}</div>`);
-  const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(o.label||NAMES[i.name]||'')}" placeholder="${esc(i.name)}" style="flex:1">`;
+  const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(o.label||(NAMES[i.name]?T(NAMES[i.name]):''))}" placeholder="${esc(i.name)}" style="flex:1">`;
   n.querySelector('input').onchange=e=>{snapshot(); o.label=e.target.value; changed(); renderWorldLeft(document.getElementById('left'));}; R.appendChild(n);
   const p=instPos(i);
   const pr={x:p.x,z:p.z}; wPos(R,pr,()=>{ o.x=pr.x; o.z=pr.z; });
@@ -1891,12 +2122,14 @@ document.getElementById('cityNew').onclick=()=>{
     snapshot(); P.staedte.push(room?blankRoom(name,w,h):blankPlan(name,w,h)); ensurePlaetze(); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
-function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); }
+function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('tabProj').classList.toggle('on',m==='proj'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('pview').classList.toggle('hide',m!=='proj'); document.getElementById('tabEd').classList.toggle('on',m==='ed'); document.getElementById('eview').classList.toggle('hide',m!=='ed'); if(m==='ed') edOpen(); const full=m==='proj'||m==='ed'; document.getElementById('left').classList.toggle('hide',full); document.getElementById('right').classList.toggle('hide',full); if(m!=='ed'&&!dataReady&&APP) document.getElementById('startDlg').classList.remove('behind'); if(m==='proj') document.getElementById('pview').scrollTop=0; document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); if(m!=='proj'&&m!=='ed') resize(); }
 document.getElementById('tabMiss').onclick=()=>setMode('miss');
+document.getElementById('tabProj').onclick=()=>setMode('proj');
+document.getElementById('tabEd').onclick=()=>setMode('ed');
 document.getElementById('tabStadt').onclick=()=>setMode('stadt');
 document.getElementById('tabWelt').onclick=()=>setMode('welt');
 const projMenu=document.getElementById('projMenu');
-document.getElementById('projBtn').onclick=e=>{ e.stopPropagation(); projMenu.classList.toggle('hide'); };
+document.getElementById('menuBtn').onclick=e=>{ e.stopPropagation(); projMenu.classList.toggle('hide'); };
 document.addEventListener('click',e=>{ if(!e.target.closest('.ddwrap')) projMenu.classList.add('hide'); });
 projMenu.addEventListener('click',e=>{ if(e.target.closest('button')) projMenu.classList.add('hide'); });
 // ---- help ----
@@ -1914,19 +2147,29 @@ const HELP=[
 <li><b>Stadt</b>: Lege eine Stadt an und gestalte sie mit den Werkzeugen links (Boden, Höhe, Wege, Gebäude, Figuren). Rechts bearbeitest du, was du angeklickt hast.</li>
 <li><b>Weltkarte</b>: Setze einen Ort auf die Karte oder nimm einen vorhandenen und lege fest, in welche deiner Städte er führt.</li>
 <li><b>Missionen</b>: Erzähle deine Geschichte mit Gesprächen, Kämpfen und Rätseln, mit Belohnungen.</li>
-<li><b>🎮 Spiel bauen</b>: Aus deiner eigenen ROM entsteht das fertige Spiel und ein Patch zum Weitergeben.</li></ol>
+<li><b>Projekt</b>: Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter an einem Ort.</li>
+<li><b>🎮 Mod erstellen</b> (oben rechts): Ein Fenster, in dem aus deiner eigenen ROM die fertige Mod und ein Patch zum Weitergeben entstehen.</li></ol>
 <h4>Gut zu wissen</h4><ul>
-<li>Dein Projekt wird im Browser zwischengespeichert. Sichere es trotzdem regelmäßig über <b>📁 Projekt → Projekt speichern</b>.</li>
-<li>Unter „Prüfung“ (links bzw. rechts) steht, was noch fehlt oder im Spiel Probleme machen würde. Ein Klick darauf zeigt die Stelle.</li>
+<li>Dein Projekt wird im Browser zwischengespeichert. Sichere es trotzdem regelmäßig über <b>☰ Menü → Projekt speichern</b>. Im Menü findest du auch Register, Hilfe und Sprache.</li>
+<li>Unter „Prüfung“ (links bzw. rechts, alles zusammen im Reiter <b>Projekt</b>) steht, was noch fehlt oder im Spiel Probleme machen würde. Ein Klick darauf zeigt die Stelle.</li>
 <li>Rückgängig: Strg+Z, wiederholen: Strg+Y. Rechte Maustaste ziehen verschiebt die Ansicht, das Mausrad zoomt.</li></ul>`],
- ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur den <b>Patch</b> (<code>SilverDusk_EU.xdelta</code> oder <code>SilverDusk_US.xdelta</code>) aus „🎮 Spiel bauen“. Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p>
+ ['tr','🌐 Übersetzungen',`<h4>Jeder Text in jeder Sprache</h4><p>Das Spiel hat mehrere Sprachen (Europa: Deutsch, Englisch, Französisch, Italienisch, Spanisch). Wer spielt, sieht den Text in der Sprache, auf die sein Spiel eingestellt ist. Deshalb gibt es jeden Text deiner Mod in jeder dieser Sprachen.</p>
+<p><b>Sprachen der Mod</b> (Projekt → Übersetzungen): Spielst du die Mod nur selbst, wähle „Nur die Sprache, in der ich schreibe“ (so beginnt jedes neue Projekt). Dann mahnt der Baukasten keine fehlenden Übersetzungen an. Für eine Mod, die andere spielen, wähle „Alle Sprachen des Spiels“: dann gilt alles Folgende.</p>
+<ul><li>Über jedem Textfeld (Figuren, Missionen) stehen die Sprachen: <b>✎</b> ist die, in der du schreibst, gestrichelt sind die, die noch fehlen. Ein Klick auf eine Sprache, und du schreibst den Text in ihr.</li>
+<li>Im Reiter <b>Projekt</b>, Karte <b>Übersetzungen</b>: alle Texte mit allen Sprachen, „nur fehlende“ zeigt, was noch zu tun ist. Du kannst dort direkt schreiben.</li>
+<li><b>Fehlende exportieren</b> gibt eine Datei (CSV für eine Tabelle oder JSON). Fülle die leeren Sprachspalten aus oder lass sie ausfüllen (z. B. von jemandem, der die Sprache kann, oder von einer KI im Chat) und lade sie mit <b>Datei importieren …</b> wieder: alles kommt an seine Stelle. Leere Felder ändern nichts.</li>
+<li>Fehlt eine Übersetzung, zeigt das Spiel dort Englisch, sonst deinen Text; beim Erstellen der Mod steht im Protokoll, wie viele Texte noch fehlen.</li>
+<li>Codes wie <code>{F01C}¯</code> (ein Name) oder <code>{F001}</code> (neues Textfeld) bleiben in jeder Sprache gleich. Der Baukasten warnt, wenn eine Zeile nicht ins Textfenster passt, Codes fehlen oder eine Auswahl andere Antworten hat.</li>
+<li>Änderst du später deinen Text, werden seine Übersetzungen als <b>veraltet</b> markiert, bis du sie anpasst.</li></ul>`],
+ ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur den <b>Patch</b> (<code>SilverDusk_EU.xdelta</code> oder <code>SilverDusk_US.xdelta</code>) aus „🎮 Mod erstellen“. Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p>
 <h4>Was Spieler brauchen</h4><ol>
 <li>Ihre eigene, unveränderte Sicherung von Golden Sun: Dark Dawn in <b>derselben Fassung</b> wie der Patch (EU-Patch → europäische ROM, US-Patch → ROM aus USA/Australien).</li>
 <li>Ein Patch-Programm, zum Beispiel <b>Rom Patcher JS</b> (läuft im Browser, nichts installieren), Delta Patcher (Windows) oder xdelta.</li>
 <li>In Rom Patcher JS: links die ROM wählen, darunter den Patch, dann „Apply patch“. Heraus kommt die fertige .nds-Datei für Emulator oder Flashkarte.</li></ol>
+<h4>Mit Silver Dawn</h4><p>Wer mit Silver Dawn spielt, zieht den Patch einfach aufs Fenster von Silver Dawn. Ein Patch-Programm braucht es dann nicht.</p>
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
-<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich die Editoren für Gegner, Texte, Karten und mehr.</p>`],
+<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich den Reiter Editoren für Gegner, Texte, Karten und mehr.</p>`],
  ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Beta</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
 <h4>Beta</h4><ul>
 <li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
@@ -1938,14 +2181,22 @@ const HELP=[
 <li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Nach dem Öffnen steht die Truhe offen da, auch wenn man wiederkommt. Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
 <li><b>Rätsel mit Psynergy</b>: Fels zum Schieben (Move), Ranke zum Hochklettern (Growth) und Säule zum Zertrümmern (Crush, Eoleo), im Emulator getestet. Lift gibt es in Dark Dawn nicht; der Felsbrocken ist nur ein Hindernis.</li>
 <li><b>Schalter und Sperren</b> (Tor, Felsbrocken): getestet in einer gebauten Höhle. Setze Schalter nicht ganz an den Rand des Gebiets; dort ließ sich einer im Test nicht ansprechen.</li>
-<li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
+<li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tüftlers Laden und in Harapa.</li>
 <li><b>Bewohner aus Dark Dawn bewegen</b> und <b>Orte aus Dark Dawn bebauen</b>: geprüft in Harapa, auch in einem Haus von innen. In manchen Häusern ist der Speicher fast voll: dort passen keine Truhen oder neuen Figuren mehr (der Bau sagt es dann). Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li>
-<li><b>Nach dem Ende wieder alles erreichbar</b> (Reiter 🎮 Spiel bauen).</li></ul>
+<li><b>Nach dem Ende wieder alles erreichbar</b> (Reiter Projekt).</li></ul>
 <h4>In Arbeit</h4><ul>
 <li><b>Obere Karte (oberer Bildschirm)</b> in gebauten Gebieten: zeigt noch die zuletzt besuchte Karte des Spiels.</li>
 <li><b>Truhen auf der Weltkarte</b>: noch nicht möglich.</li>
 <li>Noch nicht im Baukasten: Gruppengespräche im Menü, ein eigener Dungeon-Editor.</li></ul>
 <p>Fehler gefunden? Schreib auf, in welcher Fassung (EU/US), an welchem Ort und was du getan hast, und häng wenn möglich dein Projekt (.json) an.</p>`],
+ ['ed','🛠 Editoren',`<p>Der Reiter <b>Editoren</b> (nur in der Silver-Dusk-App) enthält die Editoren von DawnLab (von NeomaMonroy) mit den Ergänzungen von Silver Dusk. <b>Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</b></p>
+<h4>Was es dort gibt</h4><ul>
+<li><b>Kämpfe</b>: Gegner, Formationen, Schwierigkeit und Begegnungen.</li>
+<li><b>Welt</b>: Kartenansicht, Karteneditor, Modelle, Figuren und Kamera. Im Karteneditor fügen die mit ✦ Silver Dusk markierten Karten jeder Feldkarte neue Böden, Wände, Rampen und Treppen hinzu und übernehmen Objekte und Texturen aus anderen Karten.</li>
+<li><b>Inhalt</b>: Texte, Gegenstände und Fähigkeiten, Musik.</li></ul>
+<p>Start halten zum Vorspulen und der schnellere Vorspann sind jetzt Einstellungen im Reiter <b>Projekt</b> (Spielablauf) und kommen beim Erstellen in die Mod.</p>
+<h4>Von Silver Dusk</h4><ul><li>Golden Sun: Dark Dawn Europa (alle fünf Sprachen) neben der US-Fassung</li><li>Oberfläche auf Deutsch und Englisch (folgt der Sprache des Baukastens)</li><li>Kollisionsdateien der Karten</li><li>Windows-Fassung</li></ul>
+<p>Die geänderte ROM speicherst du oben mit „ROM speichern ▾“ als ROM oder als Patch.</p>`],
  ['keys','⌨ Tasten',`<ul><li><b>Strg+Z / Strg+Y</b>: rückgängig / wiederholen</li><li><b>Entf</b>: Ausgewähltes löschen · <b>Strg+D</b>: kopieren · <b>R</b> oder Mausrad beim Bauen: drehen</li>
 <li><b>Umschalt + Ziehen</b> beim Malen: Rechteck füllen</li><li>Wege und Mauern: <b>Doppelklick</b> oder <b>Enter</b> = fertig, <b>Rücktaste</b> = letzter Punkt weg, <b>Esc</b> = abbrechen</li>
 <li><b>Rechte Maustaste ziehen</b>: Ansicht verschieben · <b>Mausrad</b>: zoomen</li></ul>`]];
@@ -1954,19 +2205,29 @@ const HELP_EN=[
 <li><b>Town</b>: create a town and shape it with the tools on the left (ground, height, paths, buildings, people). On the right you edit whatever you clicked.</li>
 <li><b>World map</b>: place a new spot on the map or take an existing one and choose which of your towns it leads into.</li>
 <li><b>Missions</b>: tell your story with talks, battles and riddles, with rewards.</li>
-<li><b>🎮 Build game</b>: your own ROM becomes the finished game plus a patch to share.</li></ol>
+<li><b>Project</b>: the mod's name, the build settings and the checks of all tabs in one place.</li>
+<li><b>🎮 Build mod</b> (top right): a window in which your own ROM becomes the finished mod plus a patch to share.</li></ol>
 <h4>Good to know</h4><ul>
-<li>Your project is kept in the browser. Still save it now and then with <b>📁 Project → Save project</b>.</li>
-<li>“Checks” lists what is missing or would cause trouble in the game. Click an entry to see the spot.</li>
+<li>Your project is kept in the browser. Still save it now and then with <b>☰ Menu → Save project</b>. The menu also has the register, the help and the language.</li>
+<li>“Checks” (left or right, all together in the <b>Project</b> tab) lists what is missing or would cause trouble in the game. Click an entry to see the spot.</li>
 <li>Undo: Ctrl+Z, redo: Ctrl+Y. Drag with the right mouse button to move the view, the mouse wheel zooms.</li></ul>`],
- ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patch</b> (<code>SilverDusk_EU.xdelta</code> or <code>SilverDusk_US.xdelta</code>) from “🎮 Build game”. Never share the ROM itself.</p>
+ ['tr','🌐 Translations',`<h4>Every text in every language</h4><p>The game has several languages (Europe: German, English, French, Italian, Spanish). Players see the text in the language their game is set to, so every text of your mod exists in each of them.</p>
+<p><b>Languages of the mod</b> (Project → Translations): if you only play the mod yourself, choose “Only the language I write in” (every new project starts so). Then the builder does not point out missing translations. For a mod others play, choose “All game languages”: then all of the following applies.</p>
+<ul><li>Above every text field (people, missions) are the languages: <b>✎</b> marks the one you write in, dashed ones are still missing. Click a language to write the text in it.</li>
+<li>In the <b>Project</b> tab, card <b>Translations</b>: all texts with all languages; “missing only” shows what is left to do. You can write there directly.</li>
+<li><b>Export missing</b> gives a file (CSV for a spreadsheet, or JSON). Fill in the empty language columns or have them filled in (by someone who knows the language, or an AI in a chat) and load it with <b>Import file …</b>: everything goes back to its place. Empty cells change nothing.</li>
+<li>Where a translation is missing, the game shows English, else your text; when you build the mod, the log says how many texts are still missing.</li>
+<li>Codes such as <code>{F01C}¯</code> (a name) or <code>{F001}</code> (new text box) stay the same in every language. The builder warns when a line does not fit the text window, codes are missing or a choice has other answers.</li>
+<li>If you change your text later, its translations are marked <b>outdated</b> until you update them.</li></ul>`],
+ ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patch</b> (<code>SilverDusk_EU.xdelta</code> or <code>SilverDusk_US.xdelta</code>) from “🎮 Build mod”. Never share the ROM itself.</p>
 <h4>What players need</h4><ol>
 <li>Their own unchanged dump of Golden Sun: Dark Dawn in the <b>same version</b> as the patch (EU patch → European ROM, US patch → USA/Australia ROM).</li>
 <li>A patching tool, for example <b>Rom Patcher JS</b> (runs in the browser, nothing to install), Delta Patcher (Windows) or xdelta.</li>
 <li>In Rom Patcher JS: pick the ROM, then the patch, then “Apply patch”. Out comes the finished .nds file for an emulator or flash card.</li></ol>
+<h4>With Silver Dawn</h4><p>Players using Silver Dawn simply drag the patch onto Silver Dawn's window. No patching tool is needed then.</p>
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
-<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the editors for enemies, texts, maps and more.</p>`],
+<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the Editors tab for enemies, texts, maps and more.</p>`],
  ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Beta</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
 <h4>Beta</h4><ul>
 <li><b>Bridges on the world map</b>: tested in a few spots.</li>
@@ -1978,14 +2239,22 @@ const HELP_EN=[
 <li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area. After opening, the chest stays open, also when you come back.</li>
 <li><b>Psynergy puzzles</b>: rock to push (Move), vine to climb (Growth) and pillar to smash (Crush, Eoleo), tested in the emulator. Dark Dawn has no Lift; the boulder is just an obstacle.</li>
 <li><b>Switches and barriers</b> (gate, boulder): tested in a built cave. Don't put switches right at the edge of the area; in a test one could not be talked to there.</li>
-<li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
+<li><b>Missions in Dark Dawn's own places</b>: checked in Patcher's Place and in Harapa.</li>
 <li><b>Moving people from Dark Dawn</b> and <b>building in Dark Dawn's places</b>: checked in Harapa, also inside a house. Some houses are nearly full: no chests or new people fit there (the build says so). Big buildings can overfill a map; test the place in the game afterwards.</li>
-<li><b>Change the lead character</b>, <b>party walks behind Matthew</b>, <b>everything reachable again after the ending</b> (🎮 Build game tab).</li></ul>
+<li><b>Everything reachable again after the end</b> (Project tab).</li></ul>
 <h4>In progress</h4><ul>
 <li><b>Top-screen map</b> in built areas: still shows the game's last visited map.</li>
 <li><b>Chests on the world map</b>: not possible yet.</li>
 <li>Not in the builder yet: party talks from the menu, a dedicated dungeon editor.</li></ul>
 <p>Found a problem? Note the version (EU/US), the place and what you did, and attach your project (.json) if you can.</p>`],
+ ['ed','🛠 Editors',`<p>The <b>Editors</b> tab (only in the Silver Dusk app) holds the DawnLab editors (by NeomaMonroy) with Silver Dusk's additions. <b>Editors change the ROM directly; the builder builds on top of it.</b></p>
+<h4>What is there</h4><ul>
+<li><b>Battles</b>: enemies, formations, difficulty and encounters.</li>
+<li><b>World</b>: map view, map editor, models, characters and camera. In the map editor the cards marked ✦ Silver Dusk add new floors, walls, ramps and stairs to any field map and paste objects and textures from other maps.</li>
+<li><b>Content</b>: text, items and moves, music.</li></ul>
+<p>Holding Start to fast-forward and the faster opening are now settings in the <b>Project</b> tab (Gameplay) and go into the mod when it is built.</p>
+<h4>From Silver Dusk</h4><ul><li>Golden Sun: Dark Dawn Europe (all five languages) besides the US version</li><li>Interface in English and German (follows the builder's language)</li><li>Collision files of maps</li><li>Windows version</li></ul>
+<p>Save the changed ROM at the top with “Save ROM ▾”, as a ROM or as a patch.</p>`],
  ['keys','⌨ Keys',`<ul><li><b>Ctrl+Z / Ctrl+Y</b>: undo / redo</li><li><b>Del</b>: delete selection · <b>Ctrl+D</b>: copy · <b>R</b> or mouse wheel while building: rotate</li>
 <li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
 <li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
@@ -1998,7 +2267,7 @@ function musLabel(m){ if(!m) return ''; const n=(m.name||'').replace(/^SEQ_/,'')
 function stilSelect(v,on){ const s=document.createElement('select'); s.style.flex='1';
   s.innerHTML=`<option value="">Harapa (${T('Sandstein')})</option>`+MAUERSTILE.map(m=>`<option value="${m.id}">${esc(m.ort)}</option>`).join('');
   s.value=v; s.onchange=()=>on(s.value); s.title=T('Mauerwerk aus einer Stadt des Spiels, damit die Mauer in ihre Häuser übergeht'); return s; }
-function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n||folder||'?'; }
+function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
 function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const n=ortOf(f); if(!seen.includes(n)) seen.push(n); } return seen; }
 function musList(){ return (GEGNER.musik||[]).filter(m=>m.name); }
 // ---- register: every enemy type and every person of the game ----
@@ -2009,7 +2278,7 @@ function enemyName(t){ return LANG==='de'&&t.de?t.de:t.en; }
 function placesOf(ch){ return DDORTE.filter(o=>o.chars.includes(ch)); }
 function openRegister(tab,selId){ if(tab) regTab=tab; regSel=selId===undefined?regSel:selId;
   const tb=document.getElementById('regTabs'); tb.innerHTML='';
-  [['gegner','⚔ '+T('Gegner')],['leute','👤 '+T('Bewohner')],['musik','🎵 '+T('Musik')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
+  [['gegner',T('⚔ Gegner')],['leute',T('👤 Bewohner')],['musik','🎵 '+T('Musik')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
   const bar=document.getElementById('regBar'); bar.innerHTML='';
   const q=document.createElement('input'); q.type='search'; q.placeholder=T('Suchen …'); q.value=REG.q; q.oninput=()=>{ REG.q=q.value; regFill(); }; bar.appendChild(q);
   if(regTab==='gegner'){
@@ -2254,14 +2523,298 @@ async function ddMapLoad(area){
 function romStep(n){ [1,2,3].forEach(k=>document.getElementById('st'+k).classList.toggle('now',k===n)); }
 function romLog(t){ const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function saveBytes(bytes,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes])); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+// ---------- Editoren tab (app only): the editors' page in a frame, without its own header ----------
+let dataReady=false;
+const edFrame=document.getElementById('edFrame');
+function edWin(){ try{ const w=edFrame.contentWindow; return w&&typeof w.tab==='function'?w:null; }catch(e){ return null; } }
+function edOpen(){ if(!edFrame.src) edFrame.src='/editor?embed=1'; }
+function edShow(t){ for(const b of document.querySelectorAll('#edTabs button')) b.classList.toggle('on',b.dataset.t===t); const w=edWin(); if(w) w.tab(t); }
+for(const b of document.querySelectorAll('#edTabs button')) b.onclick=()=>edShow(b.dataset.t);
+edFrame.addEventListener('load',()=>{ const on=document.querySelector('#edTabs button.on'); if(on) edShow(on.dataset.t); });
+// ---------- Projekt tab: mod name, build settings, checks of all tabs ----------
+function renderProj(){
+  const nm=document.getElementById('pjName'); if(document.activeElement!==nm) nm.value=P.modName||'';
+  document.getElementById('romAfterEnd').checked=!!P.nachEndeOffen;
+  document.getElementById('romPlaceholder').checked=P.placeholderTextures!==false;
+  document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
+  document.getElementById('pjFastText').checked=!!P.schnellerText;
+  document.getElementById('pjFastIntro').checked=!!P.schnellerVorspann;
+  document.getElementById('pjDawn').classList.toggle('hide',!APP);  // placeholder textures: only the app builds them
+  if(mode==='proj'){ renderAllChecks(); trRefresh(); }
+}
+// every place and the missions: one group each, ✓ when nothing is to do
+function allChecks(){
+  const out=[];
+  P.staedte.forEach((c,i)=>out.push({what:'Stadt',name:c.name,items:runChecks(c).map(x=>({c:x,i}))}));
+  (P.ddOrte||[]).forEach(e=>{ if(!(e.figuren||[]).length&&!(e.objekte||[]).length) return;
+    out.push({what:'Ort',name:placeLabel(e.ort),items:ddChecks(makeDDView(e)).map(x=>({c:x,ort:e.ort}))}); });
+  if(missions().length) out.push({what:'Missionen',items:missionChecks().map(x=>({c:x,mi:x.mi,miss:true}))});
+  const tc=typeof trCounts==='function'?trCounts():{n:0};
+  if(tc.n&&trLangsShown().length>1){ const items=[], ml=trLangsShown().filter(l=>tc.miss[l]);
+    if(ml.length&&trAll()) items.push({c:{lvl:'warn',t:T('fehlt')+': '+ml.map(l=>l.toUpperCase()+' '+tc.miss[l]).join(', ')},tr:true});
+    if(tc.old) items.push({c:{lvl:'warn',t:tc.old+' '+T('Übersetzungen veraltet')},tr:true});
+    if(tc.warn) items.push({c:{lvl:'warn',t:tc.warn+' '+T(tc.warn===1?'Hinweis zu Textlänge oder Steuercodes':'Hinweise zu Textlänge oder Steuercodes')},tr:true});
+    if(items.length||trAll()) out.push({what:'Übersetzungen',items}); }
+  return out;
+}
+function renderAllChecks(){
+  const box=document.getElementById('allChecks'); box.innerHTML='';
+  const row=(lvl,what,name,text,k)=>{ const d=document.createElement('div'); d.className='prow '+lvl;
+    const i=document.createElement('span'); i.className='pi'; i.textContent=lvl==='err'?'✕':lvl==='warn'?'!':'✓'; d.appendChild(i);
+    const s=document.createElement('span'); const w=document.createElement('span'); w.className='pw'; w.append(document.createTextNode(what)); if(name) w.append(document.createTextNode(LANG==='en'?' “'+name+'”':' „'+name+'“'));
+    s.append(w,document.createTextNode(': ')); const tx=document.createElement('span'); tx.textContent=text; s.appendChild(tx);
+    if(k){ s.append(' '); const b=document.createElement('button'); b.className='plink'; b.textContent='Hinspringen'; b.onclick=()=>jumpCheck(k); s.appendChild(b); }
+    d.appendChild(s); box.appendChild(d); };
+  const gs=allChecks(); if(!gs.length) box.insertAdjacentHTML('beforeend','<div class="psub">'+T('Noch nichts zu prüfen: lege eine Stadt oder eine Mission an.')+'</div>');
+  for(const g of gs){
+    if(!g.items.length){ row('ok',g.what,g.name,'alles in Ordnung'); continue; }
+    g.items.slice(0,30).forEach(k=>row(k.c.lvl,g.what,g.name,k.c.t,k));
+  }
+}
+function jumpCheck(k){
+  if(k.miss){ if(k.mi!==undefined) missIdx=k.mi; setMode('miss'); return; }
+  if(k.tr){ document.getElementById('trMiss').checked=true; renderTr(); document.getElementById('pjTr').scrollIntoView({behavior:'smooth'}); return; }
+  const go=()=>{ const c=k.c; if(c.x!==undefined){ view.x+=viewEl.clientWidth/2-sx(c.x); view.y+=viewEl.clientHeight/2-sy(c.z); }
+    if(c.sel){ sel=c.sel; tool='select'; renderLeft(); renderRight(); } flash=c; draw(); };
+  if(k.ort){ openDD(k.ort).then(go); return; }
+  ddOrt=null; ddView=null; cityIdx=k.i; sel=null; groundDirty=true; setMode('stadt'); fitCity(); go();
+}
+let pjNameSnap=false;
+document.getElementById('pjName').onfocus=()=>{ pjNameSnap=false; };
+document.getElementById('pjName').oninput=e=>{ if(!pjNameSnap){ snapshot(); pjNameSnap=true; } const v=e.target.value.trim(); if(v) P.modName=v; else delete P.modName; changed(); };
+for(const [id,k] of [['pjFastText','schnellerText'],['pjFastIntro','schnellerVorspann']])
+  document.getElementById(id).onchange=e=>{ snapshot(); if(e.target.checked) P[k]=true; else delete P[k]; changed(); renderProj(); };
+for(const b of document.querySelectorAll('#pview .pmore')) b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const l=b.parentNode.nextElementSibling; l.classList.toggle('hide'); b.textContent=l.classList.contains('hide')?'Mehr …':'Weniger'; };
+// the build dialog names what the Projekt tab has set
+function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTML='';
+  const add=(txt,bold)=>{ const s=document.createElement(bold?'b':'span'); s.textContent=txt; el.appendChild(s); };
+  add('Eingestellt:'); el.append(' ');
+  const parts=[[P.nachEndeOffen?'Nach dem Ende offen':'Nach dem Ende wie im Original',!!P.nachEndeOffen]];
+  if(APP) parts.push([P.placeholderTextures!==false?'Platzhalter an':'Platzhalter aus']);
+  if(P.schnellerText) parts.push(['schneller Text']);
+  if(P.schnellerVorspann) parts.push(['schneller Vorspann']);
+  if(trAll()) parts.push(['alle Sprachen']);
+  parts.push([P.ohneProjektInRom?'Projekt nicht in ROM':'Projekt in ROM']);
+  parts.forEach(([x,b],i)=>{ if(i) el.append(' · '); add(x,b); }); }
+// ---------- Übersetzungen: every text of the project in every language of the game (src/uebersetzung.go) ----------
+// A text field keeps the text in the written language (P.textSprache, 'de' when not set);
+// the others are in the object's tr: {field: {lang: text, '@lang': trHash of the text it was made from}}.
+let GAME_LANGS=['de','en','fr','it','es'], GAME_CHARS='';
+const LANG_NAMES={de:'Deutsch',en:'English',fr:'Français',it:'Italiano',es:'Español'};
+function wLang(){ return LANG_NAMES[P.textSprache]?P.textSprache:'de'; }
+// the project has a translation of one of its own texts (any "tr", or nachEndeTr)
+function projHasOwnTr(q){
+  const some=f=>f&&typeof f==='object'&&Object.keys(f).some(k=>k[0]!=='@'&&typeof f[k]==='string'&&f[k].trim());
+  const walk=o=>{ if(!o||typeof o!=='object') return false;
+    if(Array.isArray(o)) return o.some(walk);
+    for(const k of Object.keys(o)){ if(k==='tr'&&o.tr&&typeof o.tr==='object'&&Object.values(o.tr).some(some)) return true;
+      if(k!=='tr'&&walk(o[k])) return true; }
+    return false; };
+  return Object.values(q.nachEndeTr||{}).some(m=>Object.values(m||{}).some(some))||walk(q.staedte)||walk(q.ddOrte)||walk(q.missionen);
+}
+// the mod is for every language of the game: missing translations are named (src/uebersetzung.go allLangs)
+function trAll(){ return P.modSprachen==='alle'||(P.modSprachen!=='eigene'&&projHasOwnTr(P)); }
+// FNV-1a (32 bit) of the trimmed text, as trHash in Go
+function trHash(s){ const b=new TextEncoder().encode(String(s||'').replace(/\r/g,'').trim()); let h=0x811c9dc5; for(const x of b){ h^=x; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,'0'); }
+// access to one text: its written text and its translations
+function accOf(o,key){ return {
+  src:()=>o[key]||'', setSrc:v=>{ o[key]=v; },
+  map:create=>{ if(!o.tr){ if(!create) return null; o.tr={}; } if(!o.tr[key]){ if(!create) return null; o.tr[key]={}; } return o.tr[key]; },
+  done:()=>{ if(o.tr&&o.tr[key]&&!Object.keys(o.tr[key]).length) delete o.tr[key]; if(o.tr&&!Object.keys(o.tr).length) delete o.tr; } }; }
+function trAcc(id){ // by the text's path in the project (the list's id)
+  const p=id.split('/');
+  if(p[0]==='silverdusk') return null;
+  if(p[0]==='nachEndeTexte'){ const f=p[1], c=p.slice(2).join('/');
+    return { src:()=>{ const o=((P.nachEndeTexte||{})[f]||{})[c]; return o!==undefined?o:((trData&&trData.entries.find(e=>e.id===id))||{}).src||''; },
+      setSrc:v=>{ P.nachEndeTexte=P.nachEndeTexte||{}; (P.nachEndeTexte[f]=P.nachEndeTexte[f]||{})[c]=v; },
+      map:create=>{ const t=P.nachEndeTr; if(!create) return t&&t[f]&&t[f][c]||null; P.nachEndeTr=P.nachEndeTr||{}; const mf=P.nachEndeTr[f]=P.nachEndeTr[f]||{}; return mf[c]=mf[c]||{}; },
+      done:()=>{ const t=P.nachEndeTr; if(!t||!t[f]) return; if(t[f][c]&&!Object.keys(t[f][c]).length) delete t[f][c]; if(!Object.keys(t[f]).length) delete t[f]; if(!Object.keys(t).length) delete P.nachEndeTr; } }; }
+  let o=P; for(let i=0;i<p.length-1&&o;i++) o=o[/^\d+$/.test(p[i])?+p[i]:p[i]];
+  return o?accOf(o,p[p.length-1]):null;
+}
+function accWrite(a,lang,v,srcLang,hash){
+  if(lang===srcLang){ a.setSrc(v); return; }
+  const m=a.map(!!v.trim()); if(!m) return;
+  if(v.trim()){ m[lang]=v; m['@'+lang]=hash||trHash(a.src()); } else { delete m[lang]; delete m['@'+lang]; }
+  a.done();
+}
+// 'src' written · 'ok' · 'miss' missing · 'old' made from an earlier text · '' no text
+function accState(a,lang,srcLang){
+  if(lang===srcLang) return 'src';
+  const s=a.src(); if(!String(s).trim()) return '';
+  const m=a.map(false), v=m&&m[lang];
+  if(!v||!v.trim()) return 'miss';
+  if(m['@'+lang]&&m['@'+lang]!==trHash(s)) return 'old';
+  return 'ok';
+}
+const TR_STATE={src:'geschrieben',ok:'übersetzt',miss:'fehlt: im Spiel steht dort Englisch, sonst der geschriebene Text',old:'veraltet: der Text wurde nach dem Übersetzen geändert','':''};
+function trLangsShown(){ const all=Object.keys(LANG_NAMES); return GAME_LANGS.length?all.filter(l=>GAME_LANGS.includes(l)):all; }
+// language tabs above a text field of the editors: the written language first, missing ones marked
+let trEditLang=null;   // the language being edited (null: the written one); stays when another person is chosen
+function langField(o,key,ta,after,ph){
+  const a=accOf(o,key), w=wLang(), langs=trLangsShown().slice().sort((x,y)=>(y===w)-(x===w));
+  let cur=trEditLang&&langs.includes(trEditLang)?trEditLang:w, snap=false;
+  const bar=document.createElement('div'); bar.className='ltabs';
+  const val=()=>{ if(cur===w) return a.src(); const m=a.map(false); return (m&&m[cur])||''; };
+  const paint=()=>{ for(const b of bar.children){ const l=b.dataset.l, st0=accState(a,l,w), st=st0==='miss'&&!trAll()?'':st0; b.className=(l===cur?'on ':'')+st; b.title=LANG_NAMES[l]+(st?' · '+T(TR_STATE[st]):''); }
+    ta.placeholder=cur===w?(ph||'…'):(a.src()||'…'); };
+  for(const l of langs){ const b=document.createElement('button'); b.type='button'; b.dataset.l=l; b.textContent=l.toUpperCase();
+    b.onclick=()=>{ cur=l; trEditLang=l===w?null:l; snap=false; ta.value=val(); paint(); ta.focus(); }; bar.appendChild(b); }
+  ta.value=val();
+  ta.oninput=()=>{ if(!snap){ snapshot(); snap=true; } accWrite(a,cur,ta.value,w); paint(); if(after) after(); };
+  paint();
+  if(langs.length<2) bar.classList.add('hide');
+  return bar;
+}
+// the engine's text functions: WebAssembly in a worker (browser) or the app
+const TEXTW_SRC = `
+let ready=null;
+self.onmessage = async (e) => {
+  const d=e.data;
+  if (d.op === 'init') {
+    ready=(async()=>{ const ds=new Blob([d.gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const wasm=await new Response(ds).arrayBuffer(); const go=new Go();
+      const r=new Promise(res=>self.addEventListener('silverdusk-ready',res,{once:true}));
+      const {instance}=await WebAssembly.instantiate(wasm, go.importObject); go.run(instance); await r; })();
+    ready.catch(()=>{});
+    return;
+  }
+  try { await ready; const r=self.silverDusk.texte(d.op, d.proj, d.arg);
+    self.postMessage(r.error!==undefined?{id:d.id, error:r.error}:{id:d.id, data:r.data}); }
+  catch (err) { self.postMessage({id:d.id, error:String(err)}); }
+};`;
+let textWorker=null, textReq=0; const textWait={};
+async function textCall(op,arg){
+  const a=typeof arg==='string'?arg:JSON.stringify(arg||{});
+  if(APP){ const r=await fetch('/api/bk/texte',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,proj:P,arg:a})});
+    const j=await r.json(); if(!r.ok||j.error) throw j.error||('Fehler '+r.status); return j.data; }
+  if(!textWorker){ const gz=(await engineBytes()).slice();
+    textWorker=new Worker(URL.createObjectURL(new Blob([document.getElementById('wasmExec').textContent+'\n'+TEXTW_SRC],{type:'text/javascript'})));
+    textWorker.onmessage=e=>{ const w=textWait[e.data.id]; if(!w) return; delete textWait[e.data.id]; e.data.error!==undefined?w.reject(e.data.error):w.resolve(e.data.data); };
+    textWorker.postMessage({op:'init',gz},[gz.buffer]); }
+  const id=++textReq, proj=JSON.stringify(P);
+  return new Promise((resolve,reject)=>{ textWait[id]={resolve,reject}; textWorker.postMessage({op,proj,arg:a,id}); });
+}
+// ---- the Übersetzungen card (Projekt tab) ----
+let trData=null, trTimer=null, trNote=null;
+function trRefresh(){ clearTimeout(trTimer); trTimer=setTimeout(trLoad,120); }
+async function trLoad(){
+  if(mode!=='proj') return;
+  try{ trData=JSON.parse(await textCall('list',{langs:trLangsShown(),chars:GAME_CHARS})); }
+  catch(err){ document.getElementById('trSum').textContent=T('Die Übersetzungen ließen sich nicht lesen')+': '+T(String(err)); return; }
+  renderTr(); renderAllChecks();
+}
+function trCounts(){ const c={n:0,miss:{},old:0,warn:0,texts:0}; if(!trData) return c;
+  for(const e of trData.entries){ if(e.fixed) continue; c.n++; if((e.missing||[]).length||(e.old||[]).length) c.texts++;
+    for(const l of e.missing||[]) c.miss[l]=(c.miss[l]||0)+1; c.old+=(e.old||[]).length; c.warn+=(e.warn||[]).length; } return c; }
+function renderTr(){
+  const sel=document.getElementById('trLang'), langs=trLangsShown(), w=wLang();
+  sel.innerHTML=Object.keys(LANG_NAMES).map(l=>`<option value="${l}">${LANG_NAMES[l]}</option>`).join(''); sel.value=w;
+  const sum=document.getElementById('trSum'), box=document.getElementById('trList');
+  // keep the field being typed in
+  const ae=document.activeElement, keep=ae&&ae.dataset&&ae.dataset.trid?{id:ae.dataset.trid,l:ae.dataset.trl,a:ae.selectionStart,b:ae.selectionEnd}:null;
+  sum.innerHTML=''; box.innerHTML='';
+  if(!trData) return;
+  const c=trCounts(), all=trAll();
+  for(const r of document.querySelectorAll('#trMode input')) r.checked=r.value===(all?'alle':'eigene');
+  document.getElementById('trMode').classList.toggle('hide',langs.length<2);
+  document.getElementById('trMissL').classList.toggle('hide',!all);
+  document.getElementById('trExpMiss').classList.toggle('hide',!all);
+  if(!all) document.getElementById('trMiss').checked=false;
+  if(langs.length<2) sum.append(T('Diese ROM hat nur eine Sprache: nichts zu übersetzen.'));
+  else if(!c.n) sum.append(T('Noch keine Texte: was Figuren und Missionen sagen, steht dann hier.'));
+  else if(!all){ sum.append(c.n+' '+T(c.n===1?'Text in deiner Sprache':'Texte in deiner Sprache')+(c.old?' · '+T('veraltet')+': '+c.old:''));
+    if(c.warn) sum.append(' · ⚠ '+c.warn+' '+T(c.warn===1?'Hinweis':'Hinweise')); }
+  else { const ml=langs.filter(l=>c.miss[l]);
+    if(!ml.length&&!c.old){ const s=document.createElement('span'); s.className='ok'; s.textContent='✓ '+T('Alle Texte in allen Sprachen')+' ('+c.n+')'; sum.appendChild(s); }
+    else { const s=document.createElement('span'); s.className='bad'; s.textContent=c.texts+' '+T('von')+' '+c.n+' '+T('Texten unvollständig'); sum.appendChild(s);
+      if(ml.length) sum.append(' · '+T('fehlen')+': '+ml.map(l=>l.toUpperCase()+' '+c.miss[l]).join(', '));
+      if(c.old) sum.append(' · '+T('veraltet')+': '+c.old); }
+    if(c.warn) sum.append(' · ⚠ '+c.warn+' '+T(c.warn===1?'Hinweis':'Hinweise')); }
+  if(trNote){ const ul=document.createElement('ul'); for(const t of trNote){ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); } sum.appendChild(ul); }
+  const onlyMiss=document.getElementById('trMiss').checked, fix=document.getElementById('trFix').checked, q=document.getElementById('trQ').value.trim().toLowerCase();
+  let shown=0;
+  for(const e of trData.entries){
+    if(e.fixed&&!fix) continue;
+    if(onlyMiss&&!(e.missing||[]).length&&!(e.old||[]).length&&!(e.warn||[]).length) continue;
+    if(q&&![e.where,e.whereEn,e.src,...Object.values(e.tr||{})].some(x=>String(x||'').toLowerCase().includes(q))) continue;
+    if(++shown>400) break;
+    const d=document.createElement('div'); d.className='tre';
+    const h=document.createElement('div'); h.className='trw'; h.textContent=LANG==='en'?e.whereEn:e.where;
+    if(e.fixed){ const f=document.createElement('span'); f.className='fix'; f.textContent='Silver Dusk'; f.title=T('Text von Silver Dusk selbst, in allen Sprachen'); h.appendChild(f); }
+    d.appendChild(h);
+    const a=e.fixed?null:trAcc(e.id);
+    const ro=e.fixed||!a;
+    for(const l of [e.lang,...langs.filter(x=>x!==e.lang)]){
+      if(!langs.includes(l)&&l!==e.lang) continue;
+      const st=l===e.lang?'src':(e.missing||[]).includes(l)?(all?'miss':'none'):(e.old||[]).includes(l)?'old':'ok';
+      const r=document.createElement('div'); r.className='trr '+st;
+      const lb=document.createElement('span'); lb.className='trl'; lb.textContent=l.toUpperCase(); lb.title=LANG_NAMES[l]; r.appendChild(lb);
+      const ta=document.createElement('textarea'); ta.value=l===e.lang?e.src:(e.tr[l]||''); ta.dataset.trid=e.id; ta.dataset.trl=l;
+      ta.rows=Math.min(6,Math.max(1,ta.value.split('\n').length, Math.ceil(ta.value.length/70)));
+      // the written text of Silver Dusk's own after-the-end lines is changed where they are made, not here
+      if(ro||(l===e.lang&&e.kind==='nachEnde')) ta.readOnly=true;
+      if(st==='miss') ta.placeholder=T('fehlt')+' – '+e.src.replace(/\n/g,' ').slice(0,90);
+      else if(st==='none') ta.placeholder=e.src.replace(/\n/g,' ').slice(0,90);
+      let snap=false;
+      ta.oninput=()=>{ if(!snap){ snapshot(); snap=true; } accWrite(a,l,ta.value,e.lang); if(l===e.lang) e.src=ta.value;
+        const ns=l===e.lang?'src':(ta.value.trim()?'ok':all?'miss':'none'); r.className='trr '+ns; s.textContent=ns==='none'?'':T(ns==='src'?'geschrieben':ns==='ok'?'übersetzt':'fehlt'); changed(); };
+      ta.onchange=()=>{ snap=false; trRefresh(); };
+      r.appendChild(ta);
+      const s=document.createElement('span'); s.className='trs'; s.textContent=st==='none'?'':T(st==='src'?'geschrieben':st==='ok'?'übersetzt':st==='old'?'veraltet':'fehlt'); s.title=st==='none'?'':T(TR_STATE[st]); r.appendChild(s);
+      for(const x of (e.warn||[]).filter(x=>x.lang===l)){ const wv=document.createElement('div'); wv.className='trwarn'; wv.textContent='⚠ '+T(x.msg); r.appendChild(wv); }
+      d.appendChild(r);
+    }
+    box.appendChild(d);
+  }
+  if(shown>400) box.insertAdjacentHTML('beforeend','<div class="psub">'+T('Weitere Texte: Suche oder Filter nutzen.')+'</div>');
+  else if(!shown&&c.n) box.insertAdjacentHTML('beforeend','<div class="psub">'+T('Nichts zu zeigen.')+'</div>');
+  if(keep){ const t=[...box.querySelectorAll('textarea')].find(x=>x.dataset.trid===keep.id&&x.dataset.trl===keep.l); if(t){ t.focus(); try{ t.setSelectionRange(keep.a,keep.b); }catch(e){} } }
+}
+for(const id of ['trMiss','trFix']) document.getElementById(id).onchange=()=>renderTr();
+for(const r of document.querySelectorAll('#trMode input')) r.onchange=()=>{ if(!r.checked) return; snapshot(); P.modSprachen=r.value; changed(); renderTr(); renderAllChecks(); };
+document.getElementById('trQ').oninput=()=>renderTr();
+// the written language: a text with a translation into the new one swaps with it
+document.getElementById('trLang').onchange=e=>{
+  const nl=e.target.value, ol=wLang(); if(nl===ol) return;
+  const es=((trData&&trData.entries)||[]).filter(x=>!x.fixed&&x.lang===ol);
+  const sw=es.filter(x=>x.tr&&x.tr[nl]).length;
+  if(es.length&&!confirm(T('Texte geschrieben auf')+' '+LANG_NAMES[nl]+'?\n\n'+(sw?sw+' '+T('Texte haben schon eine Übersetzung in diese Sprache: sie wird zum geschriebenen Text, der bisherige bleibt als Übersetzung.')+'\n':'')+(es.length-sw?(es.length-sw)+' '+T('Texte haben keine: sie gelten dann als in dieser Sprache geschrieben.'):''))){ e.target.value=ol; return; }
+  snapshot();
+  for(const x of es){ const a=trAcc(x.id); if(!a) continue; const m=a.map(false), nv=m&&m[nl];
+    if(!nv||!nv.trim()) continue;
+    const old=a.src(); a.setSrc(nv); delete m[nl]; delete m['@'+nl]; m[ol]=old; const h=trHash(nv); for(const k of Object.keys(m)) if(k[0]==='@'||k===ol) m['@'+(k[0]==='@'?k.slice(1):k)]=h; }
+  P.textSprache=nl; changed(); trLoad();
+};
+async function trExport(missing){
+  const fmt=document.getElementById('trFmt').value;
+  try{ const data=await textCall('export',{format:fmt,missing,langs:trLangsShown(),en:LANG==='en'});
+    const base=(P.modName||'projekt').replace(/[^\w\-äöüÄÖÜß]+/g,'_');
+    saveBytes(new TextEncoder().encode(data), base+(missing?'_texte_fehlend':'_texte')+'.'+fmt); }
+  catch(err){ toast(T('Export ging nicht')+': '+T(String(err))); }
+}
+document.getElementById('trExpMiss').onclick=()=>trExport(true);
+document.getElementById('trExpAll').onclick=()=>trExport(false);
+document.getElementById('trImp').onclick=()=>document.getElementById('trFile').click();
+document.getElementById('trFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const rep=JSON.parse(await textCall('import',await f.text()));
+    if(rep.changes.length) snapshot();
+    let n=0; for(const c of rep.changes){ const a=trAcc(c.id); if(!a) continue; accWrite(a,c.lang,c.text,null,c.hash); n++; }
+    if(n) changed();
+    trNote=[T('Importiert')+': '+n+' '+T('Übersetzungen')+(rep.same?' · '+rep.same+' '+T('schon so'):'')+(rep.moved?' · '+rep.moved+' '+T('an neuer Stelle gefunden'):'')].concat((rep.skipped||[]).slice(0,20).map(s=>T('Übersprungen')+': '+T(s)));
+    toast(T('Importiert')+': '+n+' '+T('Übersetzungen')); trLoad(); }
+  catch(err){ trNote=[T('Import ging nicht')+': '+T(String(err))]; renderTr(); }
+};
 document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
   document.getElementById('romPick').classList.toggle('hide', APP||!!romData);
   if(romData) document.getElementById('romGo').disabled=false;
-  romStep(romData||APP?2:1); document.getElementById('romKeepProj').checked=!P.ohneProjektInRom; document.getElementById('romPlaceholder').checked=P.placeholderTextures!==false; document.getElementById('romAfterEnd').checked=!!P.nachEndeOffen;
+  romStep(romData||APP?2:1); document.getElementById('st1').classList.toggle('hide',APP); renderRomSet();
   if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent=T('Silver Dusk baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt Silver Dusk die ROM, aus der sie entstanden ist.'); }
 };
 document.getElementById('romClose').onclick=()=>document.getElementById('romDlg').classList.add('hide');
+document.getElementById('romSetChange').onclick=()=>{ document.getElementById('romDlg').classList.add('hide'); setMode('proj'); };
 document.getElementById('romFile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   document.getElementById('romInfo').textContent=`${f.name} · ${(f.size/1048576).toFixed(0)} MB`;
@@ -2270,16 +2823,16 @@ document.getElementById('romFile').onchange=async e=>{
   catch(err){ romData=null; document.getElementById('romGo').disabled=true;
     romLog('⛔ '+(err&&err.needBase?T('Diese ROM wurde mit dem Baukasten gebaut. Wähle die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung).'):err)); }
 };
-document.getElementById('romPlaceholder').onchange=e=>{ snapshot(); if(e.target.checked) delete P.placeholderTextures; else P.placeholderTextures=false; changed(); };
-document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); };
-document.getElementById('romAfterEnd').onchange=e=>{ snapshot(); if(e.target.checked) P.nachEndeOffen=true; else delete P.nachEndeOffen; changed(); };
+document.getElementById('romPlaceholder').onchange=e=>{ snapshot(); if(e.target.checked) delete P.placeholderTextures; else P.placeholderTextures=false; changed(); renderProj(); };
+document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); renderProj(); };
+document.getElementById('romAfterEnd').onchange=e=>{ snapshot(); if(e.target.checked) P.nachEndeOffen=true; else delete P.nachEndeOffen; changed(); renderProj(); };
 document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
   try{
     ensureFlags();
     const me=missionChecks().filter(c=>c.lvl==='err');
-    if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“)'; }
+    if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“ oder „Projekt“)'; }
     if(APP){
       romLog(T('Silver Dusk baut das Spiel …'));
       const r=await fetch('/api/bk/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)});
@@ -2389,6 +2942,12 @@ const FEST_HINT='Gebäude aus den Orten von Dark Dawn sind nur von vorn gebaut (
 // trees: only the trunk counts for overlaps and walls (TRUNK: its half width, in units)
 const TREES=new Set(['palme','tanne','tanne_schnee','laubbaum','baum_kahl','baum_kahl_schnee']), TRUNK=0.35;
 function isTree(typ){ return TREES.has(typ); }
+// the turn of the next piece, shown on the dial and in the hint (R and the
+// mouse wheel change it too)
+function showPlaceRot(){
+  document.querySelectorAll('#left input.placerot').forEach(rg=>{ rg.value=placeRot; if(rg.nextElementSibling) rg.nextElementSibling.textContent=placeRot+'°'; });
+  document.querySelectorAll('#left .placerotnow').forEach(x=>{ x.textContent=placeRot+'°'; });
+}
 function isFest(typ){ const k=KAT[typ]; return !!(k&&k.fest); }
 function straightenFest(){ (P.staedte||[]).forEach(c=>(c.objekte||[]).forEach(o=>{ if(isFest(o.typ)&&o.rot) o.rot=0; })); }
 function ensurePlaetze(){ const used=new Set(); P.staedte.forEach(c=>{ if(c.platz>=1&&c.platz<=TOWN_SLOTS&&!used.has(c.platz)) used.add(c.platz); else delete c.platz; });
@@ -2553,7 +3112,7 @@ function stepCard(m,s,k){
   }
   const cols=document.createElement('div'); cols.className='mcols';
   const figLabel=f2=>{ const p=figPerson(f2), ic=figIcon(f2); return `<span class="mfig"><img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${esc(f2.design&&figDesign(f2.design)?figDesign(f2.design).name:(p?p.model:''))}</small></span>`; };
-  const ta=(label,key,ph)=>{ const w=document.createElement('div'); w.innerHTML=`<label>${label}</label>`; const t=document.createElement('textarea'); t.value=s[key]||''; t.placeholder=ph; let sn=false; t.oninput=()=>{ if(!sn){snapshot(); sn=true;} s[key]=t.value; changed(); }; t.onchange=()=>renderRight(); w.appendChild(t); return w; };
+  const ta=(label,key,ph)=>{ const w=document.createElement('div'); w.innerHTML=`<label>${label}</label>`; const t=document.createElement('textarea'); w.appendChild(langField(s,key,t,()=>changed(),ph)); t.onchange=()=>renderRight(); w.appendChild(t); return w; };
   cols.appendChild(ta(s.art==='kampf'?T('Was die Figur vor dem Kampf sagt'):s.art==='raten'?T('Die Rätselfrage'):T('Was die Figur sagt'),'text',s.art==='kampf'?T('z. B. Zeig mir, was du kannst!'):s.art==='raten'?T('z. B. Wer von euch hat meinen Schlüssel?'):T('z. B. Bring diesen Brief nach Kalay.')));
   cols.appendChild(ta(T('Danach sagt die Figur (leer: ihr normaler Text)'),'danach',s.art==='kampf'?T('z. B. Du bist stärker, als ich dachte.'):'…'));
   d.appendChild(cols);
@@ -2614,11 +3173,11 @@ function pickFoe(s){
   q.oninput=fill; bo.onchange=fill; lv.oninput=fill; fill(); dlg.classList.remove('hide'); q.focus();
   document.getElementById('foeClose').onclick=()=>dlg.classList.add('hide');
 }
-function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); groundDirty=true; draw(); updateBudget(); }
+function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); if(mode==='proj') renderProj(); groundDirty=true; draw(); updateBudget(); }
 window.addEventListener('keydown',e=>{ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return; if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
-function gameDataReady(d){ ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
+function gameDataReady(d){ dataReady=true; document.getElementById('startDlg').classList.remove('behind'); ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
 async function startApp(){
   document.getElementById('startPick').classList.add('hide');
   document.getElementById('startText').textContent=T('Lese Häuser, Figuren und Weltkarte aus der ROM …');
@@ -2689,13 +3248,18 @@ document.getElementById('startGo').onclick=async()=>{
   }catch(err){ startLog('⛔ '+err); go.disabled=!startFileObj; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
   busy.classList.add('hide');
 };
-function pickLang(l){ document.getElementById('langSel').value=l; for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l); }
+function pickLang(l,keep){ for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l);
+  const ew=typeof edWin==='function'&&edWin(); if(ew&&ew.setUILang) ew.setUILang(l);
+  if(APP&&!keep) fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uiLang:l})}).catch(()=>{}); }
 for(const b of document.querySelectorAll('.startLang button')) b.onclick=()=>pickLang(b.dataset.l);
-document.getElementById('langSel').value=LANG; document.getElementById('langSel').onchange=e=>pickLang(e.target.value); pickLang(LANG);
+pickLang(LANG,true);
+document.getElementById('startBetaHelp').onclick=e=>{ e.preventDefault(); openHelp('beta'); };
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
 resize();
-if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang&&(j.uiLang==='de'||j.uiLang==='en')&&j.uiLang!==LANG){ pickLang(j.uiLang); } }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+if(APP){ document.getElementById('tabEd').classList.remove('hide');
+  if(new URLSearchParams(location.search).has('editor')){ document.getElementById('startDlg').classList.add('behind'); setMode('ed'); }
+  fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang==='de'||j.uiLang==='en'){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>

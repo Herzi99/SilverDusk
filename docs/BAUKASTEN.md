@@ -51,7 +51,7 @@ A Plan is a cell grid (`x0, z0, w, h`):
 with that character in the place's overlay moves that way.
 
 ## Sharing a mod
-"🎮 Build game" gives a ROM to play and an `.xdelta` patch. Only the patch is shared. Players
+"🎮 Build mod" gives a ROM to play and an `.xdelta` patch (its settings are in the Projekt tab). Only the patch is shared. Players
 apply it to their own unchanged dump of the same version (EU patch → European ROM, US patch →
 USA/Australia ROM) with Rom Patcher JS, Delta Patcher or xdelta; they need neither DawnLab nor
 the builder. Build once per version to offer both.
@@ -87,4 +87,52 @@ Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) 
 ## Nach dem Ende (`nachEndeOffen`)
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
 Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende
-bleibt alles wie im Original. Im Baukasten: Häkchen im Dialog „Spiel bauen“ (Beta).
+bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Beta).
+
+## Name der Mod (`modName`)
+`"modName": "…"` im Projekt: der Name, den der Baukasten im Reiter „Projekt“ einträgt. Der Bau
+braucht ihn nicht; Silver Dawn kann ihn später anzeigen. Ohne das Feld hat die Mod keinen Namen.
+
+## App command line
+`SilverDusk --lang de|en` starts the app in that interface language (until a language is chosen
+in the builder). `SilverDusk --editor [--lang de|en] <rom.nds>` opens the builder on its Editoren tab
+(the editors' pages as sub-tabs). Silver Dawn's launcher uses this from its Mods page.
+
+## Spielablauf (`schnellerText`, `schnellerVorspann`)
+`"schnellerText": true`: Start gedrückt halten bestätigt jedes Textfenster sofort.
+`"schnellerVorspann": true`: der Erzähltext am Anfang läuft mit Start etwa doppelt so schnell.
+Beim Erstellen setzt der Baukasten dieselben Patches wie früher die Editoren (skips.go). Sie
+schalten nur ein: Hat die Ausgangs-ROM sie schon, bleiben sie; ohne die Felder bleibt alles, wie
+es in der Ausgangs-ROM ist.
+
+## Übersetzungen (`textSprache`, `tr`, `nachEndeTr`)
+Every text a project puts into the game exists in every language of the game (EU ROM: German,
+English, French, Italian, Spanish; one text file per language, `.dat2` German, `.dat3` French,
+`.dat4` Italian, `.dat6` English, `.dat7` Spanish). A text field keeps the text in the language it
+was written in, `"textSprache"` (`"de"` when not set, so old projects read as before); the others
+sit in the same object under `tr`, with the hash of the written text each was made from (a text
+changed later shows its translations as outdated):
+
+`{"text": "Hallo!", "tr": {"text": {"en": "Hello!", "@en": "1a2b3c4d", "fr": "Salut !", "@fr": "1a2b3c4d"}}}`
+
+Mission steps use the field names (`text`, `danach`, `zielText`, `falschText`); after-the-end texts
+keep theirs in `"nachEndeTr": {folder: {person: {lang: text}}}`. When building, each language
+gets its text; a missing one falls back to English, else to the written text. Silver Dusk's own lines (training ground keeper, chests, switches,
+reward texts with the item names of each language) come in all five languages.
+
+In the builder: every text field has language tabs (the written one ✎, missing ones dashed). The
+Projekt tab's card „Übersetzungen“ lists all texts × languages (filter „nur fehlende“), edits
+them in place, exports the missing (or all) texts as CSV (semicolons, UTF-8) or JSON — columns
+`id`, `wo`, `sprache`, `quelle`, `de`, `en`, `fr`, `it`, `es` — and imports the filled file again
+(by `id`; a text that moved is found by its `quelle`; empty cells change nothing). It also warns
+when a line does not fit the text window (34 characters, a name code such as `{F01C}¯` counting
+as 8), when control codes differ from the written text, when a choice (`{F016}`) has another
+number of answers or an answer is longer than 40 characters, and when a character is not in the
+game's font.
+
+`"modSprachen"` says who the mod is for: `"eigene"` (only the written language; new projects) or
+`"alle"` (every game language, for mods shared with others). Only with `"alle"` do the builder's
+checks, the language tabs (dashed) and the build log (one line: „N Texte noch nicht übersetzt –
+Projekt → Übersetzungen“) name missing translations; the checks of texts that are written (line
+length, codes, font) and the fallback in the ROM are the same either way. Not set: `"alle"` when
+the project already has translations of its own texts, else `"eigene"`.

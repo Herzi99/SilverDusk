@@ -17,7 +17,6 @@ package main
 import (
 	"errors"
 	"strings"
-	"unicode/utf8"
 )
 
 const litActors = 300
@@ -68,17 +67,48 @@ func walkScript(pts [][3]float64, wait int) []byte {
 	return append(out, cmd(0x19)...)
 }
 
-// wrapMsg breaks a text into lines of at most 34 characters and boxes of
-// three lines; an empty line in the text starts a new box.
+// wrapMsg breaks a text into lines of at most msgWidth characters and boxes
+// of msgLines lines; an empty line or {F001} in the text starts a new box.
+// Control codes count as wide as they show (a name as about 8 letters) and
+// are never split from their parameters. A choice ({F016}) stays as it is:
+// its lines are the answers.
 func wrapMsg(text string) string {
-	const width, lines = 34, 3
+	text = strings.ReplaceAll(text, "\r", "")
+	if isChoice(text) {
+		return strings.TrimSpace(text)
+	}
+	// each code (with its parameters) becomes one private-use character
+	var codes []msgTok
+	var sb strings.Builder
+	for _, t := range msgTokens(text) {
+		switch {
+		case t.code == "F001":
+			sb.WriteString("\n\n")
+		case t.code != "":
+			sb.WriteRune(rune(0xE000 + len(codes)))
+			codes = append(codes, t)
+		default:
+			sb.WriteString(t.s)
+		}
+	}
+	width := func(s string) int {
+		n := 0
+		for _, c := range s {
+			if i := int(c) - 0xE000; i >= 0 && i < len(codes) {
+				n += msgCodeWidth(codes[i].code)
+			} else {
+				n++
+			}
+		}
+		return n
+	}
 	var boxes []string
-	for _, para := range strings.Split(strings.ReplaceAll(strings.TrimSpace(text), "\r", ""), "\n\n") {
+	for _, para := range strings.Split(strings.TrimSpace(sb.String()), "\n\n") {
 		var ls []string
 		for _, src := range strings.Split(para, "\n") {
 			cur := ""
 			for _, w := range strings.Fields(src) {
-				if cur != "" && utf8.RuneCountInString(cur)+1+utf8.RuneCountInString(w) > width {
+				if cur != "" && width(cur)+1+width(w) > msgWidth {
 					ls = append(ls, cur)
 					cur = w
 				} else if cur == "" {
@@ -91,11 +121,23 @@ func wrapMsg(text string) string {
 				ls = append(ls, cur)
 			}
 		}
-		for i := 0; i < len(ls); i += lines {
-			boxes = append(boxes, strings.Join(ls[i:min(i+lines, len(ls))], "\n"))
+		for i := 0; i < len(ls); i += msgLines {
+			boxes = append(boxes, strings.Join(ls[i:min(i+msgLines, len(ls))], "\n"))
 		}
 	}
-	return strings.Join(boxes, "{F001}")
+	out := strings.Join(boxes, "{F001}")
+	if len(codes) == 0 {
+		return out
+	}
+	var ob strings.Builder
+	for _, c := range out {
+		if i := int(c) - 0xE000; i >= 0 && i < len(codes) {
+			ob.WriteString(codes[i].s)
+		} else {
+			ob.WriteRune(c)
+		}
+	}
+	return ob.String()
 }
 
 // msgFile builds a text file of the game from plain strings.
@@ -164,17 +206,17 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 		return fail(errors.New("more than 80 people in one town"))
 	}
 	base := -1
-	msg := func(text string) int {
+	msg := func(text langText) int {
 		if base < 0 {
 			if base, err = r.townTextBase(); err != nil {
 				base = -2
 			}
 		}
 		n := base + len(r.townTexts)
-		r.townTexts = append(r.townTexts, wrapMsg(text))
+		r.townTexts = append(r.townTexts, text.wrapped())
 		return n
 	}
-	mp, err = planMissions(r.missions, pt.p.Name, area, pt.p.Figuren, pt.hcell, msg, r.missionItems())
+	mp, err = planMissions(r.missions, pt.p.Name, area, pt.p.Figuren, pt.hcell, msg, r.missionTexts())
 	if err != nil {
 		return fail(err)
 	}
@@ -229,7 +271,7 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 			if strings.TrimSpace(v.Text) == "" || v.Flag <= 0 || v.Flag >= 0x2000 {
 				continue
 			}
-			n := msg(v.Text)
+			n := msg(r.lt(v.Text, v.Tr["text"]))
 			if code {
 				cases = append(cases, mCase{Conds: []mCond{{Flag: v.Flag, Set: v.Gesetzt}}, Ops: append([]mOp{{Kind: "msg", A: n}}, v.Danach...)})
 				continue
@@ -241,7 +283,7 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 			talk = append(talk, areaEvent{Type: 4, ID: id, Flag: fl, Facing: -1, Action: 1, Param: 0x2000000 | uint32(n)})
 		}
 		if strings.TrimSpace(f.Text) != "" {
-			n := msg(f.Text)
+			n := msg(r.lt(f.Text, f.Tr["text"]))
 			if code {
 				cases = append(cases, mCase{Ops: []mOp{{Kind: "msg", A: n}}})
 			} else {
@@ -283,6 +325,43 @@ func (r *ROM) writeTownTexts() error {
 	return nil
 }
 
+// langText: one message in several languages, by language code ("en", "de",
+// "fr", "it", "es"); the key "" holds a text for every language (what users
+// write comes in one language only and goes into every file, so the numbers
+// stay the same in all of them).
+type langText map[string]string
+
+func anyLang(s string) langText { return langText{"": s} }
+
+// in: the text for language code; English if that language has none.
+func (t langText) in(code string) string {
+	if s, ok := t[code]; ok {
+		return s
+	}
+	if s, ok := t["en"]; ok {
+		return s
+	}
+	return t[""]
+}
+
+// wrapped: every language's text wrapped into boxes (wrapMsg).
+func (t langText) wrapped() langText {
+	out := langText{}
+	for k, s := range t {
+		out[k] = wrapMsg(s)
+	}
+	return out
+}
+
+// fileLangCode: the language of the text files .dat<lang> ("" for the empty
+// stubs, which then get the English text).
+func (r *ROM) fileLangCode(lang int) string {
+	if l, ok := r.langInfo(lang); ok {
+		return l.Code
+	}
+	return ""
+}
+
 // textFileName: language version lang of a text file (.dat, .dat1 …).
 func textFileName(first string, lang int) string {
 	if lang == 0 {
@@ -309,7 +388,7 @@ func (r *ROM) textBase(first string) (int, error) {
 	return base, nil
 }
 
-func (r *ROM) appendTexts(first string, add []string) error {
+func (r *ROM) appendTexts(first string, add []langText) error {
 	base, err := r.textBase(first)
 	if err != nil {
 		return err
@@ -326,8 +405,10 @@ func (r *ROM) appendTexts(first string, add []string) error {
 			sp := " "
 			strs = append(strs, &sp)
 		}
-		for k := range add {
-			strs = append(strs, &add[k])
+		code := r.fileLangCode(i)
+		for _, t := range add {
+			s := t.in(code)
+			strs = append(strs, &s)
 		}
 		strs = append(strs, nil) // end marker
 		d, err := msgRebuild(raw, strs)

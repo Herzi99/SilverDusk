@@ -114,3 +114,39 @@ func (g *Game) SetSkipIntro(on bool) error {
 	g.narDirty = true
 	return nil
 }
+
+// applySpeedUps puts the two speed-ups of a project into a ROM being built
+// (Projekt tab: schnellerText, schnellerVorspann): the same patches the
+// editors set. They only switch on; a base ROM that already has them (set
+// in the editors) keeps them, and as every build starts from the base ROM,
+// building again never patches twice.
+func (r *ROM) applySpeedUps(fast, intro bool, logf func(string, ...any)) {
+	var notes []string
+	if fast {
+		if off := detectFastText(r, &notes); off < 0 {
+			logf("  Schneller Text: Tastencode dieser ROM nicht gefunden, übersprungen")
+		} else if r.newArm9 != nil {
+			copy(r.newArm9[off:], ffPatch)
+			logf("  Schneller Text: an")
+		} else {
+			r.SetRaw(r.arm9Off()+off, ffPatch)
+			logf("  Schneller Text: an")
+		}
+	}
+	if intro {
+		ovl, off := detectNarration(r, &notes)
+		d, err := r.overlay(ovl)
+		switch {
+		case ovl < 0 || off < 0 || err != nil || off+len(narOrig) > len(d):
+			logf("  Schnellerer Vorspann: Code dieser ROM nicht gefunden, übersprungen")
+		case bytes.Equal(d[off:off+len(narPatch)], narPatch):
+			logf("  Schnellerer Vorspann: schon an")
+		case bytes.Equal(d[off:off+len(narOrig)], narOrig):
+			copy(d[off:], narPatch)
+			r.setOverlay(ovl, d)
+			logf("  Schnellerer Vorspann: an")
+		default:
+			logf("  Schnellerer Vorspann: Code dieser ROM unbekannt, übersprungen")
+		}
+	}
+}

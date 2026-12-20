@@ -117,6 +117,24 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		base, proj, ok := sdMarkRead(d)
 		writeJSON(w, map[string]any{"built": ok, "base": base, "project": string(proj)})
 	})
+	// the Übersetzungen page: list, export, import (uebersetzung.go)
+	mux.HandleFunc("/api/bk/texte", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Op   string          `json:"op"`
+			Proj json.RawMessage `json:"proj"`
+			Arg  string          `json:"arg"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			fail(w, err)
+			return
+		}
+		out, err := texteAPI(req.Op, req.Proj, []byte(req.Arg))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, map[string]string{"data": string(out)})
+	})
 	mux.HandleFunc("/api/bk/build", func(w http.ResponseWriter, r *http.Request) {
 		proj, _ := io.ReadAll(r.Body)
 		path, clean, err := a.cleanROMFile()
