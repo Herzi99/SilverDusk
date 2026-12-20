@@ -24,7 +24,10 @@ package main
 //	0x30 (w, frames, 1)               camera back to the area's own
 //	0x17 (-1, who, 0x2000000|msg)     who says a message of the area
 //	0x1e (-1, who, whom)              who turns to whom
-//	0x16 (-1, who, bubble)            a bubble over who
+//	0x16 (-1, who, bubble)            a bubble over who (1 !, 2 ?, 3 heart,
+//	                                  4 angry, 5 idea, 6 furious, 7 …, 8 happy,
+//	                                  9 sad, 10 grumpy, 11 worried, 12 laughs,
+//	                                  13 embarrassed, 14 grins)
 //	0x01 (frames)                     wait
 //	0x27 (-1, 0, frames)              fade the screen in (a scene on entering
 //	                                  starts with it, as the game's do)

@@ -1497,7 +1497,14 @@ function renderRight(){
   if(noCity()){ document.getElementById('cityNew').onclick(); return; }
   const c=city();
   if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
-    if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>'); return; }
+    if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>');
+      const d=document.createElement('details'); d.className='sec'; d.open=!!(c.e.szene&&c.e.szene.length); d.innerHTML=`<summary>${esc(T('Szene beim Betreten'))}</summary>`; R.appendChild(d);
+      const who=(c.figuren||[]).filter(q=>q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(i+1)+')']; });
+      sceneEditor(d,c.e,who,null);
+      if(c.e.szene&&c.e.szene.length){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Nur einmal'))}</label><input type="number" min="0" max="8191" value="${c.e.szeneMerker||0}" style="width:90px"> <span class="hint">${esc(T('Merker (0 = jedes Mal)'))}</span>`;
+        const mi=r.querySelector('input'); mi.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+mi.value||0))); if(v) c.e.szeneMerker=v; else delete c.e.szeneMerker; mi.value=v; changed(); }; d.appendChild(r);
+        d.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Szene läuft, wenn Matthew den Ort durch einen Eingang betritt (nicht beim Laden eines Spielstands). Mit einem Merker läuft sie nur, solange er nicht gesetzt ist, und setzt ihn dann.'))+'</p>'); }
+      return; }
     if(sel.kind==='ddp'){ const p=(c.map.people||[])[sel.i]; if(!p){ sel=null; return renderRight(); }
       const pp=PERSON[p.char]||{}; const cur=ddMoveOf(c.e.ort,p.char);
       R.insertAdjacentHTML('beforeend',`<h3>${esc(T('Bewohner'))}</h3><div class="mfig"><img src="${pp.icon||''}"><span>${esc(pp.model||'?')}<br><small>#${p.char} · ${esc(T('im Spiel'))}: ${esc(T(p.move==='umher'?'läuft umher':p.move==='weg'?'läuft einen Weg':'steht'))}</small></span></div><h3>${esc(T('Bewegung'))}</h3>`);
@@ -1637,6 +1644,10 @@ function renderRight(){
     const ta=document.createElement('textarea'); ta.className='figtext';
     t.appendChild(langField(f,'text',ta,()=>{ changed(); draw(); },'…')); t.appendChild(ta);
     t.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
+    { const sz=sec('Szene beim Ansprechen',!!(f.szene&&f.szene.length));
+      const who=figs().filter(q=>q!==f&&q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; });
+      sceneEditor(sz,f,who,[f.x,f.z]);
+      if(f.szene&&f.szene.length) sz.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Spricht man die Figur an, läuft die Szene statt ihres Textes.'))+'</p>'); }
     const row=document.createElement('div'); row.className='row';
     row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row);
     return;
@@ -2722,6 +2733,55 @@ const TR_STATE={src:'geschrieben',ok:'übersetzt',miss:'fehlt: im Spiel steht do
 function trLangsShown(){ const all=Object.keys(LANG_NAMES); return GAME_LANGS.length?all.filter(l=>GAME_LANGS.includes(l)):all; }
 // language tabs above a text field of the editors: the written language first, missing ones marked
 let trEditLang=null;   // the language being edited (null: the written one); stays when another person is chosen
+// scenes: steps of a cutscene (szene.go). obj.szene is the list; who: the
+// people a step can name ([id,label]); here: [x,z] for "look at this person"
+const SZ_ARTEN=[['sagen','💬 Sagt etwas'],['kamera','🎥 Kamera schaut auf einen Punkt'],['folgen','🎥 Kamera folgt einer Person'],['abstand','🎥 Kamera näher oder weiter weg'],['drehen','🎥 Kamera dreht sich'],['hoehe','🎥 Kamera schaut steiler oder flacher'],['zurueck','🎥 Kamera zurück'],['blick','👀 Dreht sich zu jemandem'],['blase','❗ Gefühlsblase'],['warten','⏳ Warten']];
+const SZ_BLASEN=[[1,'! Überrascht'],[2,'? Verwirrt'],[3,'♥ Verliebt'],[4,'Wütend'],[5,'Idee'],[6,'Sehr wütend'],[7,'… Schweigen'],[8,'Fröhlich'],[9,'Traurig'],[10,'Mürrisch'],[11,'Besorgt'],[12,'Lacht'],[13,'Verlegen'],[14,'Grinst']];
+function sceneEditor(box,obj,who,here){
+  const steps=obj.szene=obj.szene||[];
+  const list=document.createElement('div'); box.appendChild(list);
+  const redo=()=>{ if(!steps.length) delete obj.szene; changed(); renderRight(); };
+  const num=(label,st,key,min,max,step,def,unit)=>{ const r=document.createElement('div'); r.className='row'; const v=st[key]!=null?st[key]:def;
+    r.innerHTML=`<label>${esc(T(label))}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="flex:1"><span>${v}${unit||''}</span>`;
+    const i=r.querySelector('input'); i.oninput=()=>{ st[key]=+i.value; r.querySelector('span').textContent=i.value+(unit||''); }; i.onchange=()=>{ snapshot(); changed(); }; return r; };
+  const person=(label,st,key,self)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T(label))}</label>`; const s=document.createElement('select'); s.style.flex='1';
+    const opts=(self?[['',T(self)]]:[]).concat([['matthew','Matthew']],who); s.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join(''); s.value=st[key]||'';
+    s.onchange=()=>{ snapshot(); if(s.value) st[key]=s.value; else delete st[key]; changed(); }; r.appendChild(s); return r; };
+  const dauer=(st)=>num('Dauer',st,'dauer',0,240,10,60,' F');
+  const together=(st)=>{ const l=document.createElement('label'); l.className='row'; l.innerHTML=`<input type="checkbox" ${st.zugleich?'checked':''}> <span>${esc(T('Gleichzeitig mit dem nächsten Schritt'))}</span>`;
+    l.querySelector('input').onchange=e=>{ snapshot(); if(e.target.checked) st.zugleich=true; else delete st.zugleich; changed(); }; return l; };
+  steps.forEach((st,i)=>{
+    const d=document.createElement('div'); d.className='szstep'; d.style.cssText='border:1px solid var(--line,#444);border-radius:6px;padding:6px;margin:6px 0';
+    const head=document.createElement('div'); head.className='row'; head.style.flexWrap='nowrap';
+    const ks=document.createElement('select'); ks.style.cssText='flex:1;min-width:0'; ks.innerHTML=SZ_ARTEN.map(([v,n])=>`<option value="${v}">${i+1}. ${esc(T(n))}</option>`).join(''); ks.value=st.art;
+    ks.onchange=()=>{ snapshot(); steps[i]={art:ks.value}; redo(); }; head.appendChild(ks);
+    const sb=(h,f,t)=>{ const b=btn(h,false,f,t); b.style.cssText='padding:2px 7px;flex:none'; return b; };
+    head.appendChild(sb('↑',()=>{ if(!i) return; snapshot(); [steps[i-1],steps[i]]=[steps[i],steps[i-1]]; redo(); },T('Nach oben')));
+    head.appendChild(sb('↓',()=>{ if(i===steps.length-1) return; snapshot(); [steps[i+1],steps[i]]=[steps[i],steps[i+1]]; redo(); },T('Nach unten')));
+    head.appendChild(sb('✕',()=>{ snapshot(); steps.splice(i,1); redo(); },T('Entfernen')));
+    d.appendChild(head);
+    const a=st.art, cam=['kamera','folgen','abstand','drehen','hoehe'].includes(a);
+    if(a==='sagen'){ d.appendChild(person('Wer',st,'wer',here?'Diese Figur':null)); const ta=document.createElement('textarea'); ta.className='figtext'; ta.rows=2; d.appendChild(langField(st,'text',ta,()=>changed(),'…')); d.appendChild(ta); }
+    if(a==='kamera'){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Punkt'))}</label>x <input type="number" step="0.5" value="${st.x||0}" style="width:58px"> z <input type="number" step="0.5" value="${st.z||0}" style="width:58px">`;
+      const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); st.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); st.z=+iz.value; changed(); };
+      d.appendChild(r);
+      if(here){ const r2=document.createElement('div'); r2.className='row'; r2.appendChild(btn('📍 '+T('Auf diese Figur'),false,()=>{ snapshot(); st.x=here[0]; st.z=here[1]; redo(); })); d.appendChild(r2); } }
+    if(a==='folgen') d.appendChild(person('Wem',st,'wer',here?'Diese Figur':null));
+    if(a==='abstand') d.appendChild(num('Abstand',st,'wert',0.3,2,0.05,1,' ×'));
+    if(a==='drehen') d.appendChild(num('Drehung',st,'wert',-180,180,5,0,'°'));
+    if(a==='hoehe') d.appendChild(num('Blick von oben',st,'wert',10,85,5,45,'°'));
+    if(a==='blick'){ d.appendChild(person('Wer',st,'wer',here?'Diese Figur':null)); d.appendChild(person('Zu wem',st,'wen',here?'Diese Figur':null)); }
+    if(a==='blase'){ d.appendChild(person('Über wem',st,'wer',here?'Diese Figur':null)); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Blase'))}</label>`; const s=document.createElement('select'); s.style.flex='1';
+      s.innerHTML=SZ_BLASEN.map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join(''); s.value=String(st.blase||1); if(!st.blase) st.blase=1; s.onchange=()=>{ snapshot(); st.blase=+s.value; changed(); }; r.appendChild(s); d.appendChild(r); }
+    if(cam||a==='zurueck'||a==='warten') d.appendChild(dauer(st));
+    if(cam) d.appendChild(together(st));
+    list.appendChild(d);
+  });
+  const add=document.createElement('div'); add.className='row'; const as=document.createElement('select'); as.style.cssText='flex:1;min-width:0';
+  as.innerHTML=`<option value="">${esc(T('+ Schritt hinzufügen …'))}</option>`+SZ_ARTEN.map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join('');
+  as.onchange=()=>{ if(!as.value) return; snapshot(); const st={art:as.value}; if(st.art==='kamera'&&here){ st.x=here[0]; st.z=here[1]; } steps.push(st); redo(); }; add.appendChild(as); box.appendChild(add);
+  box.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+esc(T('Die Schritte laufen nacheinander; 60 F sind eine Sekunde. Kamera-Schritte mit „Gleichzeitig“ laufen zusammen mit dem nächsten. Die Kamera beginnt beim üblichen Blick und fährt am Ende von selbst zurück, wenn kein Schritt „Kamera zurück“ sie zurückholt.'))+'</p>');
+}
 function langField(o,key,ta,after,ph){
   const a=accOf(o,key), w=wLang(), langs=trLangsShown().slice().sort((x,y)=>(y===w)-(x===w));
   let cur=trEditLang&&langs.includes(trEditLang)?trEditLang:w, snap=false;
