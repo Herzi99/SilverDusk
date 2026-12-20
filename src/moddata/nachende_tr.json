@@ -8,7 +8,7 @@
   },
   "353": {
    "en": "The darkness is gone, and the fields around Harapa are green like before. I think you had something to do with that, didn't you?",
-   "fr": "Les ténèbres ont disparu, et les champs autour de Harpa reverdissent comme avant. Vous y êtes pour quelque chose, je me trompe?",
+   "fr": "Les ténèbres ont disparu, et les champs autour d'Harpa reverdissent comme avant. Vous y êtes pour quelque chose, je me trompe?",
    "it": "L'oscurità se n'è andata e i campi intorno a Reyong sono di nuovo verdi come prima. Credo che voi c'entriate qualcosa, vero?",
    "es": "La oscuridad se ha ido y los campos de Jarapa vuelven a estar verdes como antes. Algo habréis tenido que ver vosotros, ¿a que sí?"
   },
@@ -37,8 +37,8 @@
    "es": "Los soldados se han retirado de la zona. Después del Eclipse Maldito, supongo que a nadie le quedan ganas de guerra."
   },
   "352": {
-   "en": "My mistresses saw the darkness coming, but not how it would end. That part, I believe, you wrote all on your own.",
-   "fr": "Mes maîtresses avaient vu venir les ténèbres, mais pas leur fin. Cette partie-là, vous l'avez écrite vous-mêmes.",
+   "en": "My teachers saw the darkness coming, but not how it would end. That part, I believe, you wrote all on your own.",
+   "fr": "Mes patronnes avaient vu venir les ténèbres, mais pas leur fin. Cette partie-là, vous l'avez écrite vous-mêmes.",
    "it": "Le mie maestre avevano previsto l'oscurità, ma non la sua fine. Quella parte l'avete scritta voi, da soli.",
    "es": "Mis maestras vieron venir la oscuridad, pero no cómo acabaría. Ese final lo habéis escrito vosotros solos."
   }
@@ -69,13 +69,13 @@
    "es": "He dejado mi receta para hacer oro. Después de todo lo que ha provocado la Alquimia, ahora solo preparo infusiones."
   },
   "337": {
-   "en": "Alchemy machines? I never want to hear about those again. The ruins of Harapa can sleep forever for all I care.",
-   "fr": "Des machines alchimiques? Je ne veux plus jamais en entendre parler. Les ruines de Harpa peuvent dormir pour toujours.",
+   "en": "Alchemy machines? I never want to hear about those again. The Harapa Ruins can sleep forever for all I care.",
+   "fr": "Des machines alchimiques? Je ne veux plus jamais en entendre parler. Les ruines d'Harpa peuvent dormir pour toujours.",
    "it": "Macchine alchemiche? Non ne voglio più sentir parlare. Le rovine di Reyong possono dormire per sempre.",
    "es": "¿Artefactos alquímicos? No quiero volver a oír hablar de ellos. Por mí, las ruinas de Jarapa pueden dormir para siempre."
   },
   "361": {
-   "en": "The scratches have healed. Only sometimes at night I wake with a start and check whether there's still light outside.",
+   "en": "The scratches have healed. It's just that sometimes I wake with a start at night and check whether there's still light outside.",
    "fr": "Les égratignures ont guéri. Mais parfois, la nuit, je me réveille en sursaut et je vérifie qu'il y a encore de la lumière dehors.",
    "it": "I graffi sono guariti. Solo che a volte, di notte, mi sveglio di soprassalto e controllo se fuori c'è ancora luce.",
    "es": "Los arañazos se han curado. Solo que, a veces, me despierto de golpe por la noche y miro si aún hay luz fuera."
@@ -111,8 +111,8 @@
    "es": "La gente vuelve a querer saber qué le depara el futuro. Buena señal, ¿no os parece?"
   },
   "349": {
-   "en": "Since it ended, my mistress sees nothing but fine weather in her crystal again. At last!",
-   "fr": "Depuis que c'est fini, ma maîtresse ne voit plus que du beau temps dans sa boule de cristal. Enfin!",
+   "en": "Since it ended, my teacher sees nothing but fine weather in her crystal again. At last!",
+   "fr": "Depuis que c'est fini, ma patronne ne voit plus que du beau temps dans sa boule de cristal. Enfin!",
    "it": "Da quando è finita, la mia maestra vede di nuovo solo bel tempo nella sua sfera di cristallo. Finalmente!",
    "es": "Desde que todo acabó, mi maestra solo ve buen tiempo en su bola de cristal. ¡Por fin!"
   }
@@ -178,7 +178,7 @@
    "en": "Our walls saw us through the eclipse. The elders want to leave them standing, just in case.",
    "fr": "Nos murailles nous ont protégés pendant l'éclipse. Les doyens veulent les garder, au cas où.",
    "it": "Le nostre mura ci hanno protetti durante l'eclissi. Gli anziani vogliono lasciarle in piedi, non si sa mai.",
-   "es": "Nuestras murallas nos protegieron durante el eclipse. Los Ancianos quieren dejarlas en pie, por si acaso."
+   "es": "Nuestras murallas nos protegieron durante el eclipse. Los ancianos quieren dejarlas en pie, por si acaso."
   },
   "10": {
    "en": "Back then, in the dark, we told each other stories about the ancients. Now the children are already telling stories about you.",
@@ -201,28 +201,28 @@
    "es": "Bassai está en deuda con vosotros. Ahora la fragua sirve para reconstruir, no para la guerra. Nosotros nos encargaremos de ello."
   },
   "389": {
-   "en": "I'm meditating right now... on the light. You only miss it once it's gone.",
-   "fr": "Je médite en ce moment... sur la lumière. On ne sait ce qu'elle vaut qu'une fois qu'elle a disparu.",
+   "en": "I am meditating upon... the light. You only miss it once it's gone.",
+   "fr": "Je médite à présent... sur la lumière. On ne sait ce qu'elle vaut qu'une fois qu'elle a disparu.",
    "it": "Sto meditando... sulla luce. Ti manca solo quando non c'è più.",
    "es": "Estoy meditando... sobre la luz. Uno no la echa de menos hasta que desaparece."
   },
   "390": {
-   "en": "I'm thinking right now... about Alchemy. It gave us wonders and nearly took everything from us.",
-   "fr": "Je réfléchis en ce moment... à l'Alchimie. Elle nous a offert des merveilles et a failli tout nous prendre.",
+   "en": "I am ruminating upon... Alchemy. It gave us wonders and nearly took everything from us.",
+   "fr": "Je contemple à présent... l'Alchimie. Elle nous a offert des merveilles et a failli tout nous prendre.",
    "it": "Sto riflettendo... sull'Alchimia. Ci ha donato meraviglie e per poco non ci ha tolto tutto.",
    "es": "Estoy reflexionando... sobre la Alquimia. Nos ha dado maravillas y casi nos lo quita todo."
   },
   "391": {
-   "en": "I'm pondering right now... the clouds. Since the eclipse ended, they drift peacefully over the mountain again.",
-   "fr": "Je songe en ce moment... aux nuages. Depuis la fin de l'éclipse, ils passent de nouveau paisiblement sur la montagne.",
+   "en": "I am contemplating... the clouds. Since the eclipse ended, they drift peacefully over the mountain again.",
+   "fr": "Je songe à présent... aux nuages. Depuis la fin de l'éclipse, ils passent de nouveau paisiblement sur la montagne.",
    "it": "Sto pensando... alle nuvole. Da quando l'eclissi è finita, passano di nuovo tranquille sopra la montagna.",
-   "es": "Estoy cavilando... sobre las nubes. Desde que acabó el eclipse, vuelven a pasar tranquilas sobre la montaña."
+   "es": "Estoy pensando en... las nubes. Desde que acabó el eclipse, vuelven a pasar tranquilas sobre la montaña."
   },
   "392": {
-   "en": "I'm puzzling right now... over how to keep anything like this from ever happening again. No answer yet.",
-   "fr": "Je me creuse la tête en ce moment... pour empêcher qu'une telle chose se reproduise. Sans résultat pour l'instant.",
+   "en": "I am pondering... how to keep anything like this from ever happening again. No answer yet.",
+   "fr": "Je réfléchis à présent... à un moyen d'empêcher qu'une telle chose se reproduise. Sans résultat pour l'instant.",
    "it": "Mi sto scervellando... su come impedire che una cosa simile accada di nuovo. Per ora senza risultato.",
-   "es": "Me estoy devanando los sesos... para que algo así no vuelva a pasar jamás. De momento, sin éxito."
+   "es": "Estoy cavilando sobre... cómo evitar que algo así vuelva a pasar jamás. De momento, sin éxito."
   },
   "375": {
    "en": "These past weeks my hammer has forged more doors and bolts than in all the years before.",
@@ -314,7 +314,7 @@
    "en": "The elder is in the great hall. He often talks about you, did you know?",
    "fr": "Le doyen est dans la grande salle. Il parle souvent de vous, vous savez?",
    "it": "L'anziano è nella sala grande. Parla spesso di voi, lo sapevate?",
-   "es": "El Anciano está en el gran salón. Habla mucho de vosotros, ¿lo sabíais?"
+   "es": "El anciano está en el gran salón. Habla mucho de vosotros, ¿lo sabíais?"
   },
   "12": {
    "en": "Alchemy has found its way back into the world. Let's hope that this time we learn to handle it well.",
@@ -380,8 +380,8 @@
   },
   "10": {
    "en": "From the platform on the summit, you can now see far across Ei-Jei. They're building everywhere.",
-   "fr": "Depuis la plateforme au sommet, on voit maintenant loin au-delà d'Eiji. On construit partout.",
-   "it": "Dalla piattaforma sulla vetta ora si vede fin oltre l'Eiji. Si costruisce dappertutto.",
+   "fr": "Depuis la plateforme au sommet, on voit maintenant loin à travers Eiji. On construit partout.",
+   "it": "Dalla piattaforma sulla vetta ora si vede lontano, su tutta la regione di Eiji. Si costruisce dappertutto.",
    "es": "Desde la plataforma de la cima ahora se ve hasta muy lejos en Eiji. Se está construyendo por todas partes."
   },
   "11": {
@@ -476,13 +476,13 @@
    "en": "The dumplings are back! In the palace there was nothing but dry rice for weeks.",
    "fr": "Les boulettes sont de retour! Au palais, on n'a mangé que du riz sec pendant des semaines.",
    "it": "Sono tornati i ravioli! Nel palazzo per settimane c'era solo riso secco.",
-   "es": "¡Vuelve a haber empanadas! En el palacio solo hubo arroz seco durante semanas."
+   "es": "¡Vuelve a haber empanadillas! En el palacio solo hubo arroz seco durante semanas."
   },
   "795": {
    "en": "Today I'm eating rice AND dumplings. After those dark days, I'm treating myself.",
    "fr": "Aujourd'hui, je mange du riz ET des boulettes. Après ces jours sombres, je me fais plaisir.",
    "it": "Oggi mangio riso E ravioli. Dopo quei giorni bui, me lo concedo.",
-   "es": "Hoy como arroz Y empanadas. Después de aquellos días oscuros, me lo he ganado."
+   "es": "Hoy como arroz Y empanadillas. Después de aquellos días oscuros, me lo he ganado."
   },
   "799": {
    "en": "Can't... talk... Catching up... on the eclipse.",
@@ -661,7 +661,7 @@
   "435": {
    "en": "The generals went home without a harsh word. The eclipse has made everyone a little humbler.",
    "fr": "Les généraux sont rentrés chez eux sans un mot méchant. L'éclipse a rendu tout le monde un peu plus humble.",
-   "it": "I generali sono tornati a casa senza una parola cattiva. L'eclissi ha reso tutti un po' più umili.",
+   "it": "I generali sono tornati a casa senza una parola di rancore. L'eclissi ha reso tutti un po' più umili.",
    "es": "Los generales se han ido a casa sin una mala palabra. El eclipse nos ha vuelto a todos un poco más humildes."
   },
   "443": {
@@ -988,7 +988,7 @@
   },
   "14": {
    "en": "Life has been so much fun since you came. You absolutely have to come back!",
-   "fr": "La vie est tellement drôle depuis que vous êtes là. Il faut absolument que vous reveniez!",
+   "fr": "La vie est tellement plus gaie depuis que vous êtes là. Il faut absolument que vous reveniez!",
    "it": "La nostra vita è così divertente da quando ci siete voi. Dovete assolutamente tornare!",
    "es": "Nuestra vida es mucho más divertida desde que llegasteis. ¡Tenéis que volver sin falta!"
   },
@@ -1014,7 +1014,7 @@
   },
   "441": {
    "en": "The generals we once held prisoner? They fought at our side during the eclipse. Funny how things turn out.",
-   "fr": "Les généraux que nous retenions prisonniers? Ils ont combattu à nos côtés pendant l'éclipse. Drôle de tournure.",
+   "fr": "Les généraux que nous retenions prisonniers? Ils ont combattu à nos côtés pendant l'éclipse. Etrange, comme les choses tournent.",
    "it": "I generali che un tempo tenevamo prigionieri? Hanno combattuto al nostro fianco durante l'eclissi. Strano come vanno le cose.",
    "es": "¿Los generales que tuvimos prisioneros? Lucharon a nuestro lado durante el eclipse. Qué vueltas da la vida."
   },
@@ -1095,7 +1095,7 @@
    "es": "Sois vosotros, Adeptos. Un día os mandamos arrojar al laberinto y, aun así, habéis sacado al mundo del eclipse. Kaocho está en deuda con vosotros. Nuestro palacio siempre estará abierto para vosotros."
   },
   "+124": {
-   "en": "I never trusted Chalis, I'll say that openly. Now she's gone, and His Majesty listens to his own advisers again.",
+   "en": "I never trusted Lady Chalis, I'll say that openly. Now she's gone, and His Majesty listens to his own advisors again.",
    "fr": "Kier ne m'a jamais inspiré confiance, je le dis franchement. Maintenant, elle est partie, et Sa Majesté écoute de nouveau ses propres conseillers.",
    "it": "Shar non mi ha mai convinto, lo dico apertamente. Ora se n'è andata, e Sua Maestà ascolta di nuovo i suoi consiglieri.",
    "es": "Nunca me fié de Cora, lo digo bien claro. Ahora ya no está, y Su Majestad vuelve a escuchar a sus propios consejeros."

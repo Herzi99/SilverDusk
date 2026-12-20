@@ -979,9 +979,9 @@ func texteAPI(op string, proj, arg []byte) ([]byte, error) {
 var (
 	chestEmptyText = langText{
 		"de": "Die Truhe ist leer.",
-		"en": "The chest is empty.",
+		"en": "This chest is empty.",
 		"fr": "Le coffre est vide.",
-		"it": "Lo scrigno è vuoto.",
+		"it": "Il forziere è vuoto.",
 		"es": "El cofre está vacío.",
 	}
 	switchDoneText = langText{
