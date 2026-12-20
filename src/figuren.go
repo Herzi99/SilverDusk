@@ -73,6 +73,8 @@ func walkScript(pts [][3]float64, wait int) []byte {
 func wrapMsg(text string) string {
 	const width, lines = 34, 3
 	var boxes []string
+	// {F001} (next box) in the text is a paragraph break like an empty line
+	text = strings.ReplaceAll(text, "{F001}", "\n\n")
 	for _, para := range strings.Split(strings.ReplaceAll(strings.TrimSpace(text), "\r", ""), "\n\n") {
 		var ls []string
 		for _, src := range strings.Split(para, "\n") {
@@ -271,7 +273,11 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 // behind the files' own messages and before the end marker.
 func (r *ROM) writeTownTexts() error {
 	if len(r.townTexts) > 0 {
-		if err := r.appendTexts(townTextFile, r.townTexts); err != nil {
+		ts := make([]langText, len(r.townTexts))
+		for i, t := range r.townTexts {
+			ts[i] = anyLang(t)
+		}
+		if err := r.appendTexts(townTextFile, ts); err != nil {
 			return err
 		}
 	}
@@ -281,6 +287,43 @@ func (r *ROM) writeTownTexts() error {
 		}
 	}
 	return nil
+}
+
+// langText: one message in several languages, by language code ("en", "de",
+// "fr", "it", "es"); the key "" holds a text for every language (what users
+// write comes in one language only and goes into every file, so the numbers
+// stay the same in all of them).
+type langText map[string]string
+
+func anyLang(s string) langText { return langText{"": s} }
+
+// in: the text for language code; English if that language has none.
+func (t langText) in(code string) string {
+	if s, ok := t[code]; ok {
+		return s
+	}
+	if s, ok := t["en"]; ok {
+		return s
+	}
+	return t[""]
+}
+
+// wrapped: every language's text wrapped into boxes (wrapMsg).
+func (t langText) wrapped() langText {
+	out := langText{}
+	for k, s := range t {
+		out[k] = wrapMsg(s)
+	}
+	return out
+}
+
+// fileLangCode: the language of the text files .dat<lang> ("" for the empty
+// stubs, which then get the English text).
+func (r *ROM) fileLangCode(lang int) string {
+	if l, ok := r.langInfo(lang); ok {
+		return l.Code
+	}
+	return ""
 }
 
 // textFileName: language version lang of a text file (.dat, .dat1 …).
@@ -309,7 +352,7 @@ func (r *ROM) textBase(first string) (int, error) {
 	return base, nil
 }
 
-func (r *ROM) appendTexts(first string, add []string) error {
+func (r *ROM) appendTexts(first string, add []langText) error {
 	base, err := r.textBase(first)
 	if err != nil {
 		return err
@@ -326,8 +369,10 @@ func (r *ROM) appendTexts(first string, add []string) error {
 			sp := " "
 			strs = append(strs, &sp)
 		}
-		for k := range add {
-			strs = append(strs, &add[k])
+		code := r.fileLangCode(i)
+		for _, t := range add {
+			s := t.in(code)
+			strs = append(strs, &s)
 		}
 		strs = append(strs, nil) // end marker
 		d, err := msgRebuild(raw, strs)

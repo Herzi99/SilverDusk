@@ -652,7 +652,13 @@ function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; 
 function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
 const TOWN_SLOTS = 12; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
-  tinker:'Tüftlers Laden', woodman:'Platz der Holzfäller', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfan', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)'};
+  tinker:'Tüftlers Laden', woodman:'Platz der Holzfäller', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfan', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)',
+  // the other world map models, by the game's own German names (English through T)
+  gate:'Konpa-Tor', cave:'Höhle', gonpa_ruin:'Ruinen von Konpa', tongari_ruin:'Ruinen am Schroffgipfel', rock_mountain:'Felsenhort', kolyma_forest:'Wald von Kolima',
+  corridor_road:'Straße bei Passaj', vladivo:'Hafen von Rago', border:'Grenzstadt', verkhne:'Belinsk', tepe_ruin:'Ruinen von Tepe', tillya:'Te Rya', halin:'Harin',
+  oha_neos:'Oka-Ruinen', ryukou_island:'Außenposten am Eisberg', volcanic_island:'Vulkaninsel', treasure_island:'Pirateninsel', ghost_ship:'Geisterschiff',
+  banri:'Endloser Wall', apolo:'Apollo', bridge:'Brücke', uzusio:'Strudel',
+  drift_ice_a:'Packeis', drift_ice_b:'Packeis', drift_ice_c:'Packeis', drift_ice_d:'Packeis', drift_ice_e:'Packeis', drift_ice_f:'Packeis'};
 
 // ---------- project ----------
 function blankPlan(name,w,h){
@@ -1308,7 +1314,7 @@ function renderLeft(){
     // grouped by the place in Dark Dawn each piece comes from (puzzles last);
     // a group stays open or closed as left
     const groups=new Map();
-    for(const k of kat){ const g=k.art==='raetsel'?T('Rätsel'):(k.ort||'?'); if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(k); }
+    for(const k of kat){ const g=k.art==='raetsel'?T('Rätsel'):T(k.ort||'?'); if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(k); }
     const order=[...groups.keys()].sort((a,b)=>(a===T('Rätsel'))-(b===T('Rätsel'))||a.localeCompare(b,'de'));
     for(const g of order){
       const det=document.createElement('details'); det.className='katgroup'; det.open=KAT_OPEN[g]!==undefined?KAT_OPEN[g]:groups.get(g).some(k=>k.id===objType);
@@ -1529,7 +1535,7 @@ function renderRight(){
     // shop
     if(!c.dd){ const h=sec('Händler',f.laden!=null); const hr=document.createElement('div'); hr.className='row';
       const hs=document.createElement('select'); hs.style.flex='1';
-      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(o)}: ${esc(T(k))}</option>`).join('');
+      hs.innerHTML=`<option value="">${T('kein Laden')}</option>`+LAEDEN.map(([i,o,k])=>`<option value="${i}">${esc(T(o))}: ${esc(T(k))}</option>`).join('');
       hs.value=f.laden==null?'':String(f.laden); hs.onchange=()=>{ snapshot(); if(hs.value==='') delete f.laden; else f.laden=+hs.value; changed(); renderRight(); };
       hr.innerHTML=`<label>${T('Laden')}</label>`; hr.appendChild(hs); h.appendChild(hr);
       h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
@@ -1729,7 +1735,7 @@ function bridges(){ if(!P.welt.bruecken) P.welt.bruecken=[]; return P.welt.bruec
 function brLen(b){ return Math.hypot(b.bx-b.ax,b.bz-b.az); }
 function catOf(i){ if(i.name==='bridge') return 'bruecke'; if(i.name==='cave') return 'hoehle'; if(i.name.startsWith('drift_ice')||i.name==='uzusio'||i.name.endsWith('_road')||i.name==='kolyma_forest') return 'landschaft'; return 'ort'; }
 const CATCOL={ort:'#ffd56a',hoehle:'#b08cff',bruecke:'#9ad0ff',landschaft:'#88c888',neu:'#ff8a5c'};
-function placeName(i){ const o=P.welt.orte[i.idx]; return (o&&o.label)||NAMES[i.name]||i.name; }
+function placeName(i){ const o=P.welt.orte[i.idx]; return (o&&o.label)||(NAMES[i.name]?T(NAMES[i.name]):i.name); }
 function instPos(i){ const o=P.welt.orte[i.idx]; return {x:o&&o.x!==undefined?o.x:i.x, z:o&&o.z!==undefined?o.z:i.z}; }
 function rowsOf(idx){ return WELT.rows.filter(r=>r.zone===idx+40); }
 function allPlaces(){
@@ -2019,7 +2025,7 @@ function renderWorldRight(R){
     const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(p.label||'')}" style="flex:1">`; n.querySelector('input').onchange=e=>{snapshot(); p.label=e.target.value; changed(); renderWorldLeft(document.getElementById('left'));}; R.appendChild(n);
     const m=document.createElement('div'); m.className='row'; m.innerHTML='<label>Aussehen</label>'; const s=document.createElement('select'); s.style.flex='1';
     const models=[...new Set(WELT.inst.filter(i=>catOf(i)!=='bruecke').map(i=>i.name))].sort();
-    s.innerHTML=models.map(x=>`<option value="${x}">${esc(NAMES[x]||x)}</option>`).join(''); s.value=p.modell; s.onchange=()=>{snapshot(); p.modell=s.value; changed();}; m.appendChild(s); R.appendChild(m);
+    s.innerHTML=models.map(x=>`<option value="${x}">${esc(NAMES[x]?T(NAMES[x]):x)}</option>`).join(''); s.value=p.modell; s.onchange=()=>{snapshot(); p.modell=s.value; changed();}; m.appendChild(s); R.appendChild(m);
     R.insertAdjacentHTML('beforeend','<p class="hint">Das Aussehen ist das Modell eines vorhandenen Ortes auf der Weltkarte. Der Ort muss auf begehbarem Land stehen, mit etwas Abstand zu anderen Orten.</p>');
     const rr=document.createElement('div'); rr.className='row'; rr.innerHTML=`<label>Drehung</label><input type="range" min="0" max="345" step="15" value="${p.rot||0}" style="flex:1"><span>${p.rot||0}°</span>`;
     const rg=rr.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{p.rot=+rg.value; rr.querySelector('span').textContent=p.rot+'°'; changed();}; R.appendChild(rr);
@@ -2030,7 +2036,7 @@ function renderWorldRight(R){
   }
   const i=WELT.inst.find(x=>x.idx===wsel.idx); const o=P.welt.orte[i.idx]||(P.welt.orte[i.idx]={});
   R.insertAdjacentHTML('beforeend',`<h3>${esc(placeName(i))}</h3><div class="hint">Modell „${esc(i.name)}“ · Nr. ${i.idx}</div>`);
-  const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(o.label||NAMES[i.name]||'')}" placeholder="${esc(i.name)}" style="flex:1">`;
+  const n=document.createElement('div'); n.className='row'; n.innerHTML=`<label>Name</label><input value="${esc(o.label||(NAMES[i.name]?T(NAMES[i.name]):''))}" placeholder="${esc(i.name)}" style="flex:1">`;
   n.querySelector('input').onchange=e=>{snapshot(); o.label=e.target.value; changed(); renderWorldLeft(document.getElementById('left'));}; R.appendChild(n);
   const p=instPos(i);
   const pr={x:p.x,z:p.z}; wPos(R,pr,()=>{ o.x=pr.x; o.z=pr.z; });
@@ -2127,7 +2133,7 @@ const HELP=[
 <li><b>Truhen</b> in gebauten Gebieten und in Orten von Dark Dawn (getestet in Ayuthays Wald). Nach dem Öffnen steht die Truhe offen da, auch wenn man wiederkommt. Truhen und Schalter zählen als Figuren: höchstens 80 pro Gebiet.</li>
 <li><b>Rätsel mit Psynergy</b>: Fels zum Schieben (Move), Ranke zum Hochklettern (Growth) und Säule zum Zertrümmern (Crush, Eoleo), im Emulator getestet. Lift gibt es in Dark Dawn nicht; der Felsbrocken ist nur ein Hindernis.</li>
 <li><b>Schalter und Sperren</b> (Tor, Felsbrocken): getestet in einer gebauten Höhle. Setze Schalter nicht ganz an den Rand des Gebiets; dort ließ sich einer im Test nicht ansprechen.</li>
-<li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tinkers Werkstatt und in Harapa.</li>
+<li><b>Missionen in Orten von Dark Dawn</b>: geprüft in Tüftlers Laden und in Harapa.</li>
 <li><b>Bewohner aus Dark Dawn bewegen</b> und <b>Orte aus Dark Dawn bebauen</b>: geprüft in Harapa, auch in einem Haus von innen. In manchen Häusern ist der Speicher fast voll: dort passen keine Truhen oder neuen Figuren mehr (der Bau sagt es dann). Große Gebäude können eine Karte überfüllen; teste den Ort danach im Spiel.</li>
 <li><b>Nach dem Ende wieder alles erreichbar</b> (Reiter Projekt).</li></ul>
 <h4>In Arbeit</h4><ul>
@@ -2177,7 +2183,7 @@ const HELP_EN=[
 <li><b>Chests</b> in built areas and in Dark Dawn's places (tested in Ayuthay's forest). Chests and switches count as people: at most 80 per area. After opening, the chest stays open, also when you come back.</li>
 <li><b>Psynergy puzzles</b>: rock to push (Move), vine to climb (Growth) and pillar to smash (Crush, Eoleo), tested in the emulator. Dark Dawn has no Lift; the boulder is just an obstacle.</li>
 <li><b>Switches and barriers</b> (gate, boulder): tested in a built cave. Don't put switches right at the edge of the area; in a test one could not be talked to there.</li>
-<li><b>Missions in Dark Dawn's own places</b>: checked in Tinker's workshop and in Harapa.</li>
+<li><b>Missions in Dark Dawn's own places</b>: checked in Patcher's Place and in Harapa.</li>
 <li><b>Moving people from Dark Dawn</b> and <b>building in Dark Dawn's places</b>: checked in Harapa, also inside a house. Some houses are nearly full: no chests or new people fit there (the build says so). Big buildings can overfill a map; test the place in the game afterwards.</li>
 <li><b>Everything reachable again after the end</b> (Project tab).</li></ul>
 <h4>In progress</h4><ul>
@@ -2205,7 +2211,7 @@ function musLabel(m){ if(!m) return ''; const n=(m.name||'').replace(/^SEQ_/,'')
 function stilSelect(v,on){ const s=document.createElement('select'); s.style.flex='1';
   s.innerHTML=`<option value="">Harapa (${T('Sandstein')})</option>`+MAUERSTILE.map(m=>`<option value="${m.id}">${esc(m.ort)}</option>`).join('');
   s.value=v; s.onchange=()=>on(s.value); s.title=T('Mauerwerk aus einer Stadt des Spiels, damit die Mauer in ihre Häuser übergeht'); return s; }
-function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n||folder||'?'; }
+function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
 function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const n=ortOf(f); if(!seen.includes(n)) seen.push(n); } return seen; }
 function musList(){ return (GEGNER.musik||[]).filter(m=>m.name); }
 // ---- register: every enemy type and every person of the game ----
@@ -2216,7 +2222,7 @@ function enemyName(t){ return LANG==='de'&&t.de?t.de:t.en; }
 function placesOf(ch){ return DDORTE.filter(o=>o.chars.includes(ch)); }
 function openRegister(tab,selId){ if(tab) regTab=tab; regSel=selId===undefined?regSel:selId;
   const tb=document.getElementById('regTabs'); tb.innerHTML='';
-  [['gegner','⚔ '+T('Gegner')],['leute','👤 '+T('Bewohner')],['musik','🎵 '+T('Musik')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
+  [['gegner',T('⚔ Gegner')],['leute',T('👤 Bewohner')],['musik','🎵 '+T('Musik')]].forEach(([k,n])=>{ const b=document.createElement('button'); b.textContent=n; b.className=regTab===k?'on':''; b.onclick=()=>{ regTab=k; regSel=null; openRegister(); }; tb.appendChild(b); });
   const bar=document.getElementById('regBar'); bar.innerHTML='';
   const q=document.createElement('input'); q.type='search'; q.placeholder=T('Suchen …'); q.value=REG.q; q.oninput=()=>{ REG.q=q.value; regFill(); }; bar.appendChild(q);
   if(regTab==='gegner'){

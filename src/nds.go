@@ -42,10 +42,10 @@ type ROM struct {
 	townTexts         []string // what people in Baukasten towns say (one shared text file)
 	chestCharNr       int      // the character with the chest model (truhe.go), once used
 	missions          []Mission
-	ddOrte            []DDOrt             // additions to Dark Dawn's own places
-	ddBarriers        []ddBarrier         // chests and barriers there, for their frame routines
-	townDoors         []townDoor          // doors of built towns (tueren.go)
-	areaTexts         map[string][]string // texts added to Dark Dawn's own text files (by first file name)
+	ddOrte            []DDOrt               // additions to Dark Dawn's own places
+	ddBarriers        []ddBarrier           // chests and barriers there, for their frame routines
+	townDoors         []townDoor            // doors of built towns (tueren.go)
+	areaTexts         map[string][]langText // texts added to Dark Dawn's own text files (by first file name)
 	items             []gameItem
 }
 

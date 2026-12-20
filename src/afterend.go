@@ -581,7 +581,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 			return err
 		}
 		if r.areaTexts == nil {
-			r.areaTexts = map[string][]string{}
+			r.areaTexts = map[string][]langText{}
 		}
 		msgOf := map[uint16]uint32{}
 		front := map[uint16]bool{} // "!id": before every talk row, also scripted ones
@@ -599,7 +599,7 @@ func (r *ROM) applyAfterEndTalks(talks map[string]map[string]string, logf func(s
 				return fmt.Errorf("%s: Figur %q", folder, cs)
 			}
 			msgOf[uint16(c)] = uint32(base + len(r.areaTexts[first]))
-			r.areaTexts[first] = append(r.areaTexts[first], wrapMsg(text))
+			r.areaTexts[first] = append(r.areaTexts[first], anyLang(wrapMsg(text)))
 		}
 		ov := append([]byte(nil), d.ov...)
 		for len(ov) < d.ram {

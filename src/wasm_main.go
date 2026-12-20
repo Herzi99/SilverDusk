@@ -81,7 +81,7 @@ func runWasm() {
 				}()
 				clean := make([]byte, romJS.Get("length").Int())
 				js.CopyBytesToGo(clean, romJS)
-				region, isClean, err := romBase(clean)
+				region, _, err := romBase(clean)
 				if err != nil {
 					reject.Invoke(err.Error())
 					return
@@ -91,9 +91,7 @@ func runWasm() {
 				} else {
 					logFn.Invoke("ROM erkannt: USA/Australien")
 				}
-				if !isClean {
-					logFn.Invoke("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab).")
-				}
+				// a changed ROM: the page says so itself (in the page's language)
 				logFn.Invoke("Bauteile und Weltkarte lesen …")
 				r, err := LoadROMBytes(clean)
 				if err != nil {

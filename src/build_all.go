@@ -20,11 +20,10 @@ import (
 var modData embed.FS
 
 // afterEndEnabled: the "Nach dem Ende wieder alles erreichbar" feature
-// (nachEndeOffen) is switched off for now. The open-paths/eclipse-over work
-// is only partly solved (Belinsk's farewell cutscene still ends the game and
-// the restored world is not reliably reachable), so it is kept out of the
-// patch until there is a working solution. Flip this back to true to re-enable
-// the build steps; the UI toggle was removed alongside it (see CHANGELOG).
+// (nachEndeOffen) is on: the project's option in the builder decides whether
+// its build steps run (after the end, the Grave Eclipse is over, Belinsk can be
+// left and the Konpa passage is open; see CHANGELOG 0.2.8). Set it to false
+// to leave those steps out whatever the projects say.
 const afterEndEnabled = true
 
 // LoadROMBytes reads a ROM image from memory.

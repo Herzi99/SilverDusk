@@ -356,19 +356,21 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		first := r.Names[msgNr+mapFileFidBase]
 		base := -1
 		var terr error
-		msg := func(text string) int {
+		// msgL adds a message given per language, msg one for every language
+		msgL := func(text langText) int {
 			if base < 0 {
 				if base, terr = r.textBase(first); terr != nil {
 					base = -2
 				}
 				if r.areaTexts == nil {
-					r.areaTexts = map[string][]string{}
+					r.areaTexts = map[string][]langText{}
 				}
 			}
 			n := base + len(r.areaTexts[first])
-			r.areaTexts[first] = append(r.areaTexts[first], wrapMsg(text))
+			r.areaTexts[first] = append(r.areaTexts[first], text.wrapped())
 			return n
 		}
+		msg := func(text string) int { return msgL(anyLang(text)) }
 		hcell := func(x, z float64) float64 {
 			best, bd := 0.0, 1e9
 			for k, y := range heightOf {
@@ -392,7 +394,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		start = append(start, mp.start...)
 		if area == trainingArea {
 			if k, ok := charIdx[trainingKeeper]; ok {
-				cs, en := trainingCases(people[k], hcell, msg)
+				cs, en := trainingCases(people[k], hcell, msgL)
 				cases[k] = append(cs, cases[k]...)
 				ents = append(ents, en...)
 			}
