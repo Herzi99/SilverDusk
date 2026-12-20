@@ -71,6 +71,12 @@ type PlanFigur struct {
 	// Laden: the person runs one of the game's shops (0..35); Text is the
 	// greeting before the shop opens
 	Laden *int `json:"laden,omitempty"`
+	// Gasthaus: the person runs one of the game's inns (shops.go gameInns);
+	// Heiler: the person heals like the game's healers; Waren: the person
+	// sells these goods (item numbers), in the shop the game leaves unused
+	Gasthaus *int  `json:"gasthaus,omitempty"`
+	Heiler   bool  `json:"heiler,omitempty"`
+	Waren    []int `json:"waren,omitempty"`
 	// Tr: Text in the game's other languages (uebersetzung.go)
 	Tr trMap `json:"tr,omitempty"`
 }
@@ -87,13 +93,13 @@ type FigVariante struct {
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.
 type PlanLine struct {
-	Typ    string       `json:"typ"`   // "weg" | "mauer"
-	Belag  string       `json:"belag"` // path: ground char (p, e, g, h, .)
-	Breite float64      `json:"breite"`
-	Hoehe  float64      `json:"hoehe,omitempty"` // wall height (0: 2.5)
+	Typ    string  `json:"typ"`   // "weg" | "mauer"
+	Belag  string  `json:"belag"` // path: ground char (p, e, g, h, .)
+	Breite float64 `json:"breite"`
+	Hoehe  float64 `json:"hoehe,omitempty"` // wall height (0: 2.5)
 	// Stil: a wall's masonry, one of a town of the game (mauerstil.go;
 	// "": Harapa's sandstone)
-	Stil string `json:"stil,omitempty"`
+	Stil   string       `json:"stil,omitempty"`
 	Punkte [][2]float64 `json:"punkte"`
 }
 

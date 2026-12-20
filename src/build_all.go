@@ -962,6 +962,9 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		}
 		r.missions = pr.Missionen
 		r.ddOrte = pr.DDOrte
+		if err := step("Eigene Waren der Händler", func() error { return r.collectOwnGoods(&pr) }); err != nil {
+			return nil, err
+		}
 		slots := pr.slotOf()
 		for i := range pr.Staedte {
 			if slots[i] < 0 {

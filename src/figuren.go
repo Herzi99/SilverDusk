@@ -16,6 +16,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -255,9 +256,9 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 		// talk to the k-th person: people take the actor slots from 8 on in
 		// list order, and an event id below 100 means a slot
 		id := uint16(8 + k)
-		if f.Laden != nil { // a merchant: the shop greets and opens (own texts are not used)
+		if sh, ok := r.figScript(f); ok { // a merchant, innkeeper or healer: the game greets and opens (own texts are not used)
 			talk = append(talk, areaEvent{Type: 4, ID: id, Facing: -1, Action: 3, Param: uint32(shopScriptFirst + len(mp.shops))})
-			mp.shops = append(mp.shops, townShop{Shop: *f.Laden, Char: f.Char})
+			mp.shops = append(mp.shops, sh)
 			continue
 		}
 		cases := mp.cases[k]
@@ -418,4 +419,42 @@ func (r *ROM) appendTexts(first string, add []langText) error {
 		r.SetFile(fid, d)
 	}
 	return nil
+}
+
+// figScript: the script of a person with a function (shop, own goods, inn,
+// healer), if they have one
+func (r *ROM) figScript(f PlanFigur) (townShop, bool) {
+	switch {
+	case len(f.Waren) > 0:
+		return townShop{Shop: ownShopID(r.ownGoods[goodsKey(f.Waren)]), Char: f.Char}, true
+	case f.Laden != nil:
+		return townShop{Shop: *f.Laden, Char: f.Char}, true
+	case f.Gasthaus != nil:
+		return townShop{Kind: 1, Shop: *f.Gasthaus, Char: f.Char}, true
+	case f.Heiler:
+		return townShop{Kind: 2, Char: f.Char}, true
+	}
+	return townShop{}, false
+}
+
+func goodsKey(goods []int) string { return fmt.Sprint(goods) }
+
+// collectOwnGoods gives every different own goods list of the project's
+// towns a shop (the same list twice shares one) and writes them.
+func (r *ROM) collectOwnGoods(pr *Projekt) error {
+	r.ownGoods = map[string]int{}
+	var lists [][]int
+	for _, c := range pr.Staedte {
+		for _, f := range c.Figuren {
+			if len(f.Waren) == 0 {
+				continue
+			}
+			k := goodsKey(f.Waren)
+			if _, ok := r.ownGoods[k]; !ok {
+				r.ownGoods[k] = len(lists)
+				lists = append(lists, f.Waren)
+			}
+		}
+	}
+	return r.setOwnGoods(lists)
 }
