@@ -71,6 +71,8 @@ type PlanFigur struct {
 	// Laden: the person runs one of the game's shops (0..35); Text is the
 	// greeting before the shop opens
 	Laden *int `json:"laden,omitempty"`
+	// Tr: Text in the game's other languages (uebersetzung.go)
+	Tr trMap `json:"tr,omitempty"`
 }
 
 // FigVariante is a text shown while Flag is set (Gesetzt) or clear.
@@ -80,6 +82,7 @@ type FigVariante struct {
 	Text    string `json:"text"`
 	// Danach: steps after the text (set flags, start a battle …)
 	Danach []mOp `json:"danach,omitempty"`
+	Tr     trMap `json:"tr,omitempty"` // Text in other languages
 }
 
 // PlanLine: a path or a wall drawn as a line through points; smoothed.
@@ -240,6 +243,12 @@ type Projekt struct {
 	// NachEndeTexte: changes to what people say after the end (map folder ->
 	// character -> text; empty text: the game's own words), afterend.go
 	NachEndeTexte map[string]map[string]string `json:"nachEndeTexte,omitempty"`
+	// NachEndeTr: those texts (and Silver Dusk's own) in the game's other
+	// languages (folder -> person -> language), uebersetzung.go
+	NachEndeTr map[string]map[string]trField `json:"nachEndeTr,omitempty"`
+	// TextSprache: the language the project's texts are written in (""
+	// = "de"); the others are in the fields' "tr" (uebersetzung.go)
+	TextSprache string `json:"textSprache,omitempty"`
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {

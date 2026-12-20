@@ -3,6 +3,47 @@
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Übersetzungen":"Translations",
+"Jeder Text, den das Projekt ins Spiel bringt, in jeder Sprache des Spiels: Spieler sehen ihn in der Sprache, auf die ihr Spiel eingestellt ist. Fehlt eine Übersetzung, steht dort Englisch, sonst der geschriebene Text. Zum Übersetzen außerhalb: fehlende Texte exportieren, Datei ausfüllen (lassen), wieder importieren.":"Every text the project puts into the game, in every language of the game: players see it in the language their game is set to. Where a translation is missing, the game shows English, else the written text. To translate outside: export the missing texts, fill in the file (or have it filled in), import it again.",
+"Texte geschrieben auf":"Texts written in",
+"nur fehlende":"missing only",
+"Texte von Silver Dusk":"Silver Dusk's own texts",
+"Dateiformat":"File format",
+"CSV (Tabelle, UTF-8)":"CSV (spreadsheet, UTF-8)",
+"Fehlende exportieren":"Export missing",
+"Alle exportieren":"Export all",
+"Datei importieren …":"Import file …",
+"geschrieben":"written",
+"übersetzt":"translated",
+"fehlt":"missing",
+"veraltet":"outdated",
+"fehlt: im Spiel steht dort Englisch, sonst der geschriebene Text":"missing: the game shows English there, else the written text",
+"veraltet: der Text wurde nach dem Übersetzen geändert":"outdated: the text was changed after it was translated",
+"Die Übersetzungen ließen sich nicht lesen":"The translations could not be read",
+"Diese ROM hat nur eine Sprache: nichts zu übersetzen.":"This ROM has one language only: nothing to translate.",
+"Noch keine Texte: was Figuren und Missionen sagen, steht dann hier.":"No texts yet: what people and missions say will be listed here.",
+"Alle Texte in allen Sprachen":"All texts in all languages",
+"von":"of",
+"Texten unvollständig":"texts incomplete",
+"fehlen":"missing",
+"Hinweise":"notes",
+"Hinweis":"note",
+"Hinweis zu Textlänge oder Steuercodes":"note on text length or control codes",
+"Text von Silver Dusk selbst, in allen Sprachen":"Silver Dusk's own text, in all languages",
+"Weitere Texte: Suche oder Filter nutzen.":"More texts: use the search or the filters.",
+"Nichts zu zeigen.":"Nothing to show.",
+"Texte haben schon eine Übersetzung in diese Sprache: sie wird zum geschriebenen Text, der bisherige bleibt als Übersetzung.":"texts already have a translation into this language: it becomes the written text, the old one stays as a translation.",
+"Texte haben keine: sie gelten dann als in dieser Sprache geschrieben.":"texts have none: they then count as written in this language.",
+"Export ging nicht":"Export failed",
+"Importiert":"Imported",
+"schon so":"already so",
+"an neuer Stelle gefunden":"found at a new place",
+"Übersprungen":"Skipped",
+"Import ging nicht":"Import failed",
+"Übersetzungen veraltet":"translations outdated",
+"Hinweise zu Textlänge oder Steuercodes":"notes on text length or control codes",
+"Auswahl: {F016} fehlt oder ist zu viel":"Choice: {F016} missing or extra",
+"Keine Zeile passt zu diesem Projekt (Spalten id und quelle?)":"No row fits this project (columns id and quelle?)",
 "Silver Dusk baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt Silver Dusk die ROM, aus der sie entstanden ist.":"Silver Dusk builds the game from the opened ROM and puts ROM and patch next to it. If the opened ROM was already built with the builder, Silver Dusk uses the ROM it came from.",
 "Silver Dusk baut das Spiel …":"Silver Dusk is building the game …",
 "🛠 Editoren":"🛠 Editors",
@@ -533,6 +574,19 @@ const EN = {
 "schneller Vorspann":"faster opening"
 };
 const ENP = [
+ [/^Steuercodes fehlen: (.*)$/,'Control codes missing: $1'],
+ [/^Steuercodes zu viel: (.*)$/,'Control codes not in the written text: $1'],
+ [/^Auswahl: (\d+) statt (\d+) Antworten$/,'Choice: $1 answers instead of $2'],
+ [/^Auswahl: (\d+) Antworten, höchstens (\d+)$/,'Choice: $1 answers, at most $2'],
+ [/^Antwort zu lang \((\d+) Zeichen, höchstens (\d+)\): ([\s\S]*)$/,'Answer too long ($1 characters, at most $2): $3'],
+ [/^Zeile zu lang für das Textfenster \((\d+) Zeichen, höchstens (\d+)\): ([\s\S]*)$/,'Line too long for the text window ($1 characters, at most $2): $3'],
+ [/^Zeichen, die das Spiel nicht hat: (.*)$/,'Characters the game does not have: $1'],
+ [/^Datei nicht lesbar: (.*)$/,'File not readable: $1'],
+ [/^(.*): der Text wurde seit dem Export geändert$/,(m,a)=>trWhere(a)+': the text was changed since the export'],
+ [/^(.*): nicht \(mehr\) im Projekt$/,(m,a)=>trWhere(a)+': not (or no longer) in the project'],
+ [/^Übersetzung fehlt: (\d+) Texte auf (\S+) \(dort steht (.*)\): (.*)$/,(m,a,b,c,d)=>'Translation missing: '+a+' texts in '+trLangEN(b)+' (they show '+c.split(' oder ').map(trLangEN).join(' or ')+'): '+trWhere(d)],
+ [/^… und (\d+) weitere Hinweise \(Projekt → Übersetzungen\)$/,'… and $1 more notes (Projekt → Translations)'],
+ [/^(.*) \(([A-Z]{2})\): ([\s\S]*)$/,(m,a,b,c)=>trWhere(a)+' ('+b+'): '+T(c)],
  [/^Hinweis: Projekt nicht in der ROM gespeichert \((.*)\)$/,'Note: project not stored in the ROM ($1)'],
  [/^ROM erkannt: Golden Sun – Die dunkle Dämmerung \(Europa\)$/,'ROM recognised: Golden Sun – Dark Dawn (Europe)'],
  [/^Tüftlers Laden: Westausgang …$/,"Patcher's Place: west exit …"],
@@ -618,6 +672,9 @@ const ENP = [
  [/^Die geöffnete ROM ist verändert\. (.*)$/,'The opened ROM has been changed. The builder needs the unchanged dump (Europe or USA/Australia)'],
  [/^Öffne in DawnLab zuerst die ROM \(Golden Sun: Dark Dawn, Europa oder USA\) und lade diese Seite neu\.$/,'Open the ROM in DawnLab first (Golden Sun: Dark Dawn, Europe or USA) and reload this page.'],
 ];
+// places named in translation notes and log lines (uebersetzung.go)
+function trWhere(s){ return s.replace(/Stadt „([^“]*)“/g,'Town “$1”').replace(/Mission „([^“]*)“/g,'Mission “$1”').replace(/ · Figur /g,' · person ').replace(/ · Variante /g,' · variant ').replace(/ · Schritt (\d+) · Text/g,' · step $1 · text').replace(/ · Schritt (\d+) · danach/g,' · step $1 · afterwards').replace(/ · Schritt (\d+) · richtige Person/g,' · step $1 · right person').replace(/ · Schritt (\d+) · falsche Personen/g,' · step $1 · wrong people').replace(/^Ort /,'Place ').replace(/; Ort /g,'; Place ').replace(/Nach dem Ende · /g,'After the end · '); }
+function trLangEN(s){ return {Deutsch:'German',Englisch:'English','Französisch':'French',Italienisch:'Italian',Spanisch:'Spanish'}[s]||s; }
 function T(s){
   if(LANG!=='en'||typeof s!=='string') return s;
   if(s.includes('\n')) return s.split('\n').map(T).join('\n');

@@ -104,3 +104,29 @@ in the builder). `SilverDusk --editor [--lang de|en] <rom.nds>` opens the builde
 Beim Erstellen setzt der Baukasten dieselben Patches wie früher die Editoren (skips.go). Sie
 schalten nur ein: Hat die Ausgangs-ROM sie schon, bleiben sie; ohne die Felder bleibt alles, wie
 es in der Ausgangs-ROM ist.
+
+## Übersetzungen (`textSprache`, `tr`, `nachEndeTr`)
+Every text a project puts into the game exists in every language of the game (EU ROM: German,
+English, French, Italian, Spanish; one text file per language, `.dat2` German, `.dat3` French,
+`.dat4` Italian, `.dat6` English, `.dat7` Spanish). A text field keeps the text in the language it
+was written in, `"textSprache"` (`"de"` when not set, so old projects read as before); the others
+sit in the same object under `tr`, with the hash of the written text each was made from (a text
+changed later shows its translations as outdated):
+
+`{"text": "Hallo!", "tr": {"text": {"en": "Hello!", "@en": "1a2b3c4d", "fr": "Salut !", "@fr": "1a2b3c4d"}}}`
+
+Mission steps use the field names (`text`, `danach`, `zielText`, `falschText`); after-the-end texts
+keep theirs in `"nachEndeTr": {folder: {person: {lang: text}}}`. When building, each language
+gets its text; a missing one falls back to English, else to the written text, and the log names
+what is missing (a warning). Silver Dusk's own lines (training ground keeper, chests, switches,
+reward texts with the item names of each language) come in all five languages.
+
+In the builder: every text field has language tabs (the written one ✎, missing ones dashed). The
+Projekt tab's card „Übersetzungen“ lists all texts × languages (filter „nur fehlende“), edits
+them in place, exports the missing (or all) texts as CSV (semicolons, UTF-8) or JSON — columns
+`id`, `wo`, `sprache`, `quelle`, `de`, `en`, `fr`, `it`, `es` — and imports the filled file again
+(by `id`; a text that moved is found by its `quelle`; empty cells change nothing). It also warns
+when a line does not fit the text window (34 characters, a name code such as `{F01C}¯` counting
+as 8), when control codes differ from the written text, when a choice (`{F016}`) has another
+number of answers or an answer is longer than 40 characters, and when a character is not in the
+game's font.

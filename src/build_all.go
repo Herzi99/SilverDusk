@@ -923,6 +923,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			return nil, err
 		}
 		r.belinskEpAfterEnd = afterEndEnabled && pr.NachEndeOffen
+		r.textLang = pr.writtenLang()
 		if pr.needWideGrid() {
 			defer pr.sizeWMGrid()()
 			setEncCell()
@@ -977,7 +978,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 				return nil, err
 			}
 			if err := step("Nach dem Ende: was die Leute sagen", func() error {
-				t, err := afterEndTalks(pr.NachEndeTexte)
+				t, err := pr.afterEndTalksL()
 				if err != nil {
 					return err
 				}
@@ -1042,6 +1043,12 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {
 		return nil, err
+	}
+	// texts without a translation (from the project as written: the build
+	// adds chests and switches to it)
+	var prT Projekt
+	if len(projJSON) > 0 && json.Unmarshal(projJSON, &prT) == nil {
+		prT.logTranslations(r, logf)
 	}
 	// the speed-ups of the Projekt tab (skips.go); read here, as the project
 	// type keeps the town plan's fields
