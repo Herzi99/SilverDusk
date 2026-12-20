@@ -13,7 +13,9 @@ package main
 //	{"text": "Hallo!", "tr": {"text": {"en": "Hello!", "@en": "1c2d3e4f"}}}
 //
 // After-the-end texts (a map, no object to hang "tr" on) keep theirs in
-// Projekt.NachEndeTr (folder -> person -> language -> text).
+// Projekt.NachEndeTr (folder -> person -> language -> text); Silver Dusk's
+// own after-the-end lines come in every language (moddata/nachende_tr.json),
+// and a project's translation of one of them wins.
 //
 // When building, each game language gets its text; a missing translation
 // falls back to English, else to the written text, and the log names the
@@ -242,6 +244,7 @@ func (pr *Projekt) textRefs() []textRef {
 	}
 	if afterEndEnabled && pr.NachEndeOffen {
 		base, _ := afterEndTalks(nil)
+		builtin, _ := afterEndTr()
 		folders := map[string]bool{}
 		for f := range base {
 			folders[f] = true
@@ -271,16 +274,20 @@ func (pr *Projekt) textRefs() []textRef {
 			})
 			for _, c := range cl {
 				src, lang := base[f][c], "de" // Silver Dusk's own after-the-end texts are German
+				own := builtin[f][c]          // … with their translations
 				if s, ok := pr.NachEndeTexte[f][c]; ok {
 					if strings.TrimSpace(s) == "" {
 						continue // the game's own words
 					}
-					src, lang = s, w
+					src, lang, own = s, w, nil
 				}
 				f, c := f, c
 				out = append(out, textRef{ID: "nachEndeTexte/" + f + "/" + c, Kind: "nachEnde",
 					Where: "Nach dem Ende · " + f + " · Figur " + strings.TrimLeft(c, "!+"), WhereEN: "After the end · " + f + " · person " + strings.TrimLeft(c, "!+"),
 					Lang: lang, Src: src, tr: func(create bool) trField {
+						if !create && own != nil {
+							return mergeTr(own, pr.NachEndeTr[f][c])
+						}
 						if pr.NachEndeTr == nil {
 							if !create {
 								return nil
@@ -304,6 +311,21 @@ func (pr *Projekt) textRefs() []textRef {
 		}
 	}
 	return append(out, builtinTexts()...)
+}
+
+// mergeTr: Silver Dusk's own translations of a text with the project's
+// (which win where they are not empty).
+func mergeTr(own, proj trField) trField {
+	out := trField{}
+	for k, v := range own {
+		out[k] = v
+	}
+	for k, v := range proj {
+		if k != "" && k[0] == '@' || strings.TrimSpace(v) != "" {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 func charKeyNum(c string) int {
@@ -979,9 +1001,14 @@ var (
 )
 
 // afterEndTalksL: what people say after the end, in every language (Silver
-// Dusk's own texts are German; a project's own in its written language).
+// Dusk's own texts are German, with their translations in nachende_tr.json;
+// a project's own in its written language).
 func (pr *Projekt) afterEndTalksL() (map[string]map[string]langText, error) {
 	t, err := afterEndTalks(pr.NachEndeTexte)
+	if err != nil {
+		return nil, err
+	}
+	builtin, err := afterEndTr()
 	if err != nil {
 		return nil, err
 	}
@@ -989,11 +1016,11 @@ func (pr *Projekt) afterEndTalksL() (map[string]map[string]langText, error) {
 	for f, m := range t {
 		out[f] = map[string]langText{}
 		for c, s := range m {
-			lang := "de"
+			lang, tr := "de", mergeTr(builtin[f][c], pr.NachEndeTr[f][c])
 			if o := pr.NachEndeTexte[f][c]; strings.TrimSpace(o) != "" {
-				lang = pr.writtenLang()
+				lang, tr = pr.writtenLang(), pr.NachEndeTr[f][c]
 			}
-			out[f][c] = mkLangText(lang, s, pr.NachEndeTr[f][c])
+			out[f][c] = mkLangText(lang, s, tr)
 		}
 	}
 	return out, nil
