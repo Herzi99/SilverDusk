@@ -262,6 +262,20 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 			continue
 		}
 		cases := mp.cases[k]
+		if len(f.Szene) > 0 { // a scene when talked to (szene.go)
+			sc, err := r.sceneScript(f.Szene, f.Char, func(id string) (int, error) {
+				for _, q := range pt.p.Figuren {
+					if q.ID == id {
+						return q.Char, nil
+					}
+				}
+				return 0, errors.New("scene: no person " + id + " in the town")
+			}, msg, pt.hcell)
+			if err != nil {
+				return fail(err)
+			}
+			cases = append(cases, mCase{Ops: []mOp{{Kind: "scene", Data: sc}}})
+		}
 		if f.Funktion != nil { // an inn or healer: their offer before everything else they say
 			fc, err := r.funktionCases(f, msg)
 			if err != nil {

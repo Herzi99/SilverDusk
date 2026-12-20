@@ -121,6 +121,7 @@ type engineFns struct {
 	Battle                      uint32 // Thumb: (field, group, mode, win area|ent<<16, [sp] loss area|ent<<16)
 	Save                        uint32 // returns the save block (+0x2be8 coins, +0xda Matthew's 15 item slots)
 	Dispatch                    uint32 // runs one event row: (field, row)
+	RunScript                   uint32 // Thumb: starts a script of commands (field, script), as an event row's action 3 does
 	Player                      uint32 // returns Matthew's actor (+0x5c position, +0x112 facing)
 	Encounter                   uint32 // Thumb: random battle request (field, 10, group, -1, [sp] 0)
 	// EntRows: addresses of the area's entrance rows by number (filled in
@@ -132,9 +133,9 @@ type engineFns struct {
 func (r *ROM) engine() (engineFns, error) {
 	switch ML.Code {
 	case "BO5P":
-		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, Dispatch: 0x2147900, Player: 0x21462c8, Encounter: 0x21673b9, AreaInit: 0x21ee2f0}, nil
+		return engineFns{FlagSet: 0x2007964, FlagClear: 0x200797c, FlagGet: 0x200793c, Msg: 0x2161984, Battle: 0x2167495, Save: 0x2003fc4, Dispatch: 0x2147900, RunScript: 0x216504d, Player: 0x21462c8, Encounter: 0x21673b9, AreaInit: 0x21ee2f0}, nil
 	case "BO5E":
-		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, Dispatch: 0x2147834, Player: 0x21461fc, Encounter: 0x21672ed, AreaInit: 0x21ee150}, nil
+		return engineFns{FlagSet: 0x2007928, FlagClear: 0x2007940, FlagGet: 0x2007900, Msg: 0x21618b8, Battle: 0x21673c9, Save: 0x2003f88, Dispatch: 0x2147834, RunScript: 0x2164f81, Player: 0x21461fc, Encounter: 0x21672ed, AreaInit: 0x21ee150}, nil
 	}
 	return engineFns{}, errors.New("unknown game version")
 }
@@ -148,6 +149,9 @@ type mOp struct {
 	// "ask": message A is a choice; Arms[i] runs for answer i (nil: the
 	// person's original rows)
 	Arms [][]mCase `json:"-"`
+	// "scene": a script of the game's own commands, run by the game's script
+	// routine (szene.go)
+	Data []byte `json:"-"`
 }
 
 // mCond: a flag that must be set (or clear), or Ent > 0: the entrance the
@@ -374,6 +378,34 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		a.w(0xE1A00004) // mov r0, r4
 		a.ldr(1, uint32(op.A))
 		a.bl(e.Dispatch)
+	case "scene":
+		// the script lies in the code, the routine gets its address:
+		// b over it, then r1 = its start (pc-relative)
+		if e.RunScript == 0 {
+			return errors.New("scenes are not known for this game version yet")
+		}
+		if len(op.Data) == 0 || len(op.Data)%4 != 0 || len(op.Data) > 0x3000 {
+			return errors.New("bad scene")
+		}
+		skip := a.branch(condAL)
+		start := len(a.code)
+		for o := 0; o < len(op.Data); o += 4 {
+			a.w(le.Uint32(op.Data[o:]))
+		}
+		a.here(skip)
+		// pc reads 8 ahead: back from here+8 to the start
+		back := uint32(4*(len(a.code)-start) + 8)
+		a.w(0xE1A0100F) // mov r1, pc
+		for back > 0 {
+			step := back
+			if step > 0x3FC {
+				step = 0x3FC
+			}
+			a.w(0xE2411F00 | step>>2) // sub r1, r1, #step (rotated by 30: step/4 << 2)
+			back -= step
+		}
+		a.w(0xE1A00004) // mov r0, r4
+		a.bl(e.RunScript)
 	case "pay":
 		// pay A coins: Arms[0] when the party has them (they are taken),
 		// else Arms[1] (funktion.go)

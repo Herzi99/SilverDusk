@@ -79,6 +79,8 @@ type PlanFigur struct {
 	// talked to (in place of TALK, e.g. YES, CLAP, THANKS) (pose.go)
 	Pose  string `json:"pose,omitempty"`
 	Geste string `json:"geste,omitempty"`
+	// Szene: a scene played when the person is talked to (szene.go)
+	Szene []SzeneSchritt `json:"szene,omitempty"`
 	// Funktion: an inn or a healer of the person's own (funktion.go)
 	Funktion *FigFunktion `json:"funktion,omitempty"`
 	// Tr: Text in the game's other languages (uebersetzung.go)

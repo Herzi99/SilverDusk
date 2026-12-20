@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -229,7 +230,7 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 		}
 	}
 	for _, o := range r.ddOrte {
-		if len(o.Figuren) == 0 {
+		if len(o.Figuren) == 0 && len(o.Szene) == 0 {
 			continue
 		}
 		area, err := strconv.Atoi(strings.TrimPrefix(o.Ort, ddPrefix))
@@ -345,6 +346,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	cases := map[int][]mCase{}
 	var ents []areaEntrance
 	var start []mCase
+	var arrive []mCase // scenes on entering (DDOrt.Szene)
 	for _, area := range areas {
 		_, msgNr, err := r.ddAreaRow(area)
 		if err != nil {
@@ -391,6 +393,38 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		}
 		ents = append(ents, mp.ents...)
 		start = append(start, mp.start...)
+		for _, o := range r.ddOrte {
+			if o.Ort != ddPrefix+strconv.Itoa(area) || len(o.Szene) == 0 {
+				continue
+			}
+			sc, err := r.sceneScript(o.Szene, 0, func(id string) (int, error) {
+				for _, q := range people {
+					if q.ID == id {
+						return q.Char, nil
+					}
+				}
+				return 0, fmt.Errorf("scene: no person %q here", id)
+			}, msgL, hcell)
+			if err != nil {
+				return err
+			}
+			// an arrival script fades the screen in itself, as the game's do
+			// (0x27: -1, 0, frames)
+			fade := make([]byte, 32)
+			le.PutUint32(fade, 0x27)
+			le.PutUint32(fade[4:], 0xffffffff)
+			le.PutUint32(fade[12:], 30)
+			sc = append(fade, sc...)
+			c := mCase{Ops: []mOp{{Kind: "scene", Data: sc}}}
+			if o.SzeneMerker > 0 && o.SzeneMerker < 0x2000 {
+				c.Conds = []mCond{{Flag: o.SzeneMerker}}
+				c.Ops = append([]mOp{{Kind: "flag", A: o.SzeneMerker}}, c.Ops...)
+			}
+			// not from the start routine (the field is not up yet there: the
+			// screen stays black), but from an arrival event row, as the game's
+			// own scenes on entering are run (type 0x0d, below)
+			arrive = append(arrive, c)
+		}
 		if area == trainingArea {
 			if k, ok := charIdx[trainingKeeper]; ok {
 				cs, en := trainingCases(people[k], hcell, msgL)
@@ -401,6 +435,20 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		// new people: their texts as callback cases behind the mission cases
 		for _, k := range extraOf[area] {
 			f := people[k]
+			if len(f.Szene) > 0 { // a scene when talked to (szene.go)
+				sc, err := r.sceneScript(f.Szene, f.Char, func(id string) (int, error) {
+					for _, q := range people {
+						if q.ID == id {
+							return q.Char, nil
+						}
+					}
+					return 0, fmt.Errorf("scene: no person %q here", id)
+				}, msgL, hcell)
+				if err != nil {
+					return err
+				}
+				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "scene", Data: sc}}})
+			}
 			if f.Funktion != nil { // an own inn or healer (funktion.go)
 				fc, err := r.funktionCases(f, msgL)
 				if err != nil {
@@ -422,7 +470,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			return terr
 		}
 	}
-	if len(cases) == 0 && len(extraOf) == 0 {
+	if len(cases) == 0 && len(extraOf) == 0 && len(start) == 0 && len(arrive) == 0 {
 		return nil
 	}
 	if len(ents) > 0 && len(d.ents) == 0 {
@@ -505,10 +553,48 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			cbAddr[cbKey{k, ti}] = at
 		}
 	}
+	// scenes on entering: one callback, run by an arrival row (type 0x0d,
+	// param the entrance) for each entrance of the area
+	var arriveAt uint32
+	var entNrs []int
+	if len(arrive) > 0 {
+		seen := map[int]bool{}
+		for _, t := range d.ents {
+			for o := d.at(t); o+32 <= len(d.ov) && le.Uint32(d.ov[o:]) != 0xffff; o += 32 {
+				if n := int(le.Uint32(d.ov[o:])); !seen[n] && n < 0x8000 {
+					seen[n] = true
+					entNrs = append(entNrs, n)
+				}
+			}
+		}
+		if len(entNrs) == 0 {
+			return fmt.Errorf("Gebiet %d: keine Eingänge gefunden (Szene beim Betreten geht dort nicht)", areas[0])
+		}
+		arriveAt = ML.FieldBase + uint32(len(ov))
+		c, err := callbackCode(e, arriveAt, arrive)
+		if err != nil {
+			return err
+		}
+		ov = append(ov, c...)
+	}
 	// new event tables: our rows first
 	newEv := make([]uint32, len(d.events))
 	for ti, t := range d.events {
 		newEv[ti] = ML.FieldBase + uint32(len(ov))
+		for _, n := range entNrs {
+			row := make([]byte, 16)
+			le.PutUint32(row[0:], 0x0d)
+			le.PutUint16(row[4:], uint16(n))
+			if len(arrive) == 1 && len(arrive[0].Conds) == 1 {
+				// the row itself only while the flag is clear, so that the
+				// area's own arrival rows still run once the scene was seen
+				le.PutUint16(row[6:], uint16(arrive[0].Conds[0].Flag))
+			}
+			le.PutUint16(row[8:], 0xffff)
+			le.PutUint16(row[10:], 2)
+			le.PutUint32(row[12:], arriveAt)
+			ov = append(ov, row...)
+		}
 		for _, k := range persons {
 			row := make([]byte, 16)
 			le.PutUint32(row[0:], 4)
@@ -561,8 +647,26 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			return err
 		}
 		var rows, scripts []byte
+		// the floor the area's own people stand on, so that a figure in a
+		// room under a gallery or beside stairs is not put on the floor above
+		hint := math.NaN()
+		var ys []float64
+		for _, t := range d.people {
+			for _, p := range d.peopleRows(t) {
+				if _, _, ok := floorAt(col, p.X, p.Y, p.Z); ok {
+					ys = append(ys, p.Y)
+				}
+			}
+		}
+		if len(ys) > 0 {
+			sort.Float64s(ys)
+			hint = ys[len(ys)/2]
+		}
 		floor := func(x, z float64) float64 {
-			y, _, _ := floorAt(col, x, math.NaN(), z)
+			y, _, ok := floorAt(col, x, hint, z)
+			if !ok {
+				y, _, _ = floorAt(col, x, math.NaN(), z)
+			}
 			return y
 		}
 		type pend struct{ row, script int }
@@ -959,6 +1063,11 @@ type DDOrt struct {
 	Ort     string      `json:"ort"` // "dd:69"
 	Figuren []PlanFigur `json:"figuren,omitempty"`
 	Objekte []PlanObj   `json:"objekte,omitempty"`
+	// Szene: a scene played when the party comes into the place (szene.go);
+	// with SzeneMerker > 0 only while that story flag is clear (it is set
+	// when the scene starts), so once
+	Szene       []SzeneSchritt `json:"szene,omitempty"`
+	SzeneMerker int            `json:"szeneMerker,omitempty"`
 }
 
 // buildDDObjects pastes the project's catalogue objects into the maps of
