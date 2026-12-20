@@ -690,6 +690,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 		tPlank
 		tLWall
 		tLTop
+		tCurb
 	)
 	attr := uint32(0)
 	if c, err := r.LoadCol("hrpr_town_1a"); err == nil {
@@ -730,7 +731,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 		Texs: []terrTex{
 			{"hrpr_town_1a", 5122}, // sand
 			{"hrpr_town_1a", 255},  // town ground
-			{"hrpr_town_1a", 4361}, // paving
+			{"hrpr_town_1a", 255},  // paving: Harapa's roads (as its town ground)
 			{"hrpr_town_1a", 5735}, // wall face
 			{"urgo_town", 114},     // sea
 			{"hrpr_town_1a", 6126}, // bank
@@ -740,6 +741,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			{"urgo_town", 2990},    // planks
 			{"hrpr_town_1a", 3829}, // sandstone wall with battlements (walls drawn as lines)
 			{"hrpr_town_1a", 4772}, // its top: cream stones
+			{"hrpr_town_1a", 216},  // curb of the paths: Harapa's row of orange stones
 		},
 		Tex: func(c, n Vec) int {
 			x, z := c.X, c.Z
@@ -848,7 +850,13 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 		}
 		return best
 	}
-	spec.Extra = append(spec.Extra, t.roundGround(cellTexOf, prio)...)
+	// paths get a curb as Harapa's roads (in towns; caves and ruins keep
+	// their floors plain)
+	curb := map[int]int{}
+	if p.Art == "" || p.Art == "stadt" {
+		curb[tPave] = tCurb
+	}
+	spec.Extra = append(spec.Extra, t.roundGround(cellTexOf, prio, curb)...)
 	ground := map[string]int{"p": tPave, "e": tEarth, "g": tGround, "h": tPlank, ".": tSand}
 	// paths and squares leave out water, walls and fountains under them
 	wet := func(v [3]Vec) bool {
@@ -885,11 +893,18 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			r0 := 0.0
 			for _, f := range t.fs {
 				if math.Hypot(f.X-c[0], f.Z-c[1]) < 0.6 {
-					r0 = f.R + 0.05
+					r0 = f.R * 0.9 // inside the octagon's sides (its corners are at R)
 				}
 			}
-			nr := int(math.Max(1, math.Ceil((r-r0)/2.5)))
-			seg := 32
+			// a paved square gets a curb round it, open where a path comes in
+			cb, hasCurb := curb[tex]
+			hasCurb = hasCurb && r-r0 > 2*roundCurb
+			rc := r
+			if hasCurb {
+				rc = r - roundCurb
+			}
+			nr := int(math.Max(1, math.Ceil((rc-r0)/2.5)))
+			seg := 48
 			pt := func(rr, a float64) Vec {
 				q := [2]float64{c[0] + math.Cos(a)*rr, c[1] + math.Sin(a)*rr}
 				return Vec{q[0], y(q), q[1]}
@@ -897,13 +912,19 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			for k := 0; k < seg; k++ {
 				a1, a2 := 2*math.Pi*float64(k)/float64(seg), 2*math.Pi*float64(k+1)/float64(seg)
 				for ri := 0; ri < nr; ri++ {
-					ra, rb := r0+(r-r0)*float64(ri)/float64(nr), r0+(r-r0)*float64(ri+1)/float64(nr)
+					ra, rb := r0+(rc-r0)*float64(ri)/float64(nr), r0+(rc-r0)*float64(ri+1)/float64(nr)
 					if ra < 1e-6 {
 						spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{pt(0, 0), pt(rb, a1), pt(rb, a2)}, Tex: tex, Up: true})
 						continue
 					}
 					A, B, C, D := pt(ra, a1), pt(rb, a1), pt(rb, a2), pt(ra, a2)
 					spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, Up: true})
+				}
+				if hasCurb {
+					am := (a1 + a2) / 2
+					o := pt(r+0.35, am)
+					s1, s2 := a1*(r-roundCurb/2)*curbTexel/roundCurb, a2*(r-roundCurb/2)*curbTexel/roundCurb
+					spec.Extra = append(spec.Extra, curbQuad(pt(r, a1), pt(r, a2), pt(rc, a2), pt(rc, a1), s1, s2, tex, cb, t.ground(o.X, o.Z) == gPflast)...)
 				}
 			}
 		case "weg":
@@ -915,12 +936,32 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 			if !ok {
 				tex = tPave
 			}
-			l, r := lineSides(q, w/2)
+			// a paved path gets a curb on both sides (open where it meets
+			// paving of the ground)
+			cb, hasCurb := curb[tex]
+			hasCurb = hasCurb && w > 4*roundCurb
+			wc := w
+			if hasCurb {
+				wc = w - 2*roundCurb
+			}
+			l, r := lineSides(q, wc/2)
+			lo, ro := lineSides(q, w/2)
 			y := func(c [2]float64) float64 { return t.height(c[0], c[1]) + 0.06 }
+			v := func(c [2]float64) Vec { return Vec{c[0], y(c), c[1]} }
+			sc := curbTexel / roundCurb
+			along := 0.0
 			for i := 0; i+1 < len(q); i++ {
 				a, b, c, d := l[i], r[i], r[i+1], l[i+1]
-				A, B, C, D := Vec{a[0], y(a), a[1]}, Vec{b[0], y(b), b[1]}, Vec{c[0], y(c), c[1]}, Vec{d[0], y(d), d[1]}
+				A, B, C, D := v(a), v(b), v(c), v(d)
 				spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{A, B, C}, Tex: tex, Up: true}, extraTri{V: [3]Vec{A, C, D}, Tex: tex, Up: true})
+				n := along + math.Hypot(q[i+1][0]-q[i][0], q[i+1][1]-q[i][1])
+				if hasCurb {
+					for _, sd := range [][4][2]float64{{lo[i], lo[i+1], l[i+1], l[i]}, {ro[i], ro[i+1], r[i+1], r[i]}} {
+						m := [2]float64{(sd[0][0]+sd[1][0])/2*1.8 - (sd[2][0]+sd[3][0])/2*0.8, (sd[0][1]+sd[1][1])/2*1.8 - (sd[2][1]+sd[3][1])/2*0.8}
+						spec.Extra = append(spec.Extra, curbQuad(v(sd[0]), v(sd[1]), v(sd[2]), v(sd[3]), along*sc, n*sc, tex, cb, t.ground(m[0], m[1]) == gPflast)...)
+					}
+				}
+				along = n
 			}
 			// round ends
 			for _, e := range [][2]int{{0, 1}, {len(q) - 1, len(q) - 2}} {
@@ -928,11 +969,16 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 				dx, dz := c[0]-o[0], c[1]-o[1]
 				a0 := math.Atan2(dz, dx) - math.Pi/2
 				C := Vec{c[0], y(c), c[1]}
+				at := func(a, rr float64) Vec {
+					return v([2]float64{c[0] + math.Cos(a)*rr, c[1] + math.Sin(a)*rr})
+				}
 				for k := 0; k < 6; k++ {
 					a1, a2 := a0+math.Pi*float64(k)/6, a0+math.Pi*float64(k+1)/6
-					p1 := [2]float64{c[0] + math.Cos(a1)*w/2, c[1] + math.Sin(a1)*w/2}
-					p2 := [2]float64{c[0] + math.Cos(a2)*w/2, c[1] + math.Sin(a2)*w/2}
-					spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{C, {p1[0], y(p1), p1[1]}, {p2[0], y(p2), p2[1]}}, Tex: tex, Up: true})
+					spec.Extra = append(spec.Extra, extraTri{V: [3]Vec{C, at(a1, wc/2), at(a2, wc/2)}, Tex: tex, Up: true})
+					if hasCurb {
+						rm := (w - roundCurb) / 2
+						spec.Extra = append(spec.Extra, curbQuad(at(a1, w/2), at(a2, w/2), at(a2, wc/2), at(a1, wc/2), a1*rm*sc, a2*rm*sc, tex, cb, false)...)
+					}
 				}
 			}
 		case "mauer":
@@ -996,7 +1042,7 @@ func planSpec(r *ROM, p *Plan) (terrSpec, *planTerr) {
 	// drop path triangles over water
 	keep := spec.Extra[:nExtra]
 	for _, e := range spec.Extra[nExtra:] {
-		if e.Tex != tLWall && e.Tex != tLTop && e.Tex <= tLTop && wet(e.V) {
+		if e.Tex != tLWall && e.Tex != tLTop && (e.Tex <= tLTop || e.Tex == tCurb) && wet(e.V) {
 			continue
 		}
 		keep = append(keep, e)
@@ -1110,6 +1156,18 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 		ps = append(ps, ps2)
 	}
 	return ps
+}
+
+// curbQuad: a piece of curb, outer edge A–B, inner edge C–D (C at B's
+// end); s1, s2: the texture along it at A and B. open: a path comes in
+// there, so it is paving (tex) instead.
+func curbQuad(A, B, C, D Vec, s1, s2 float64, tex, cb int, open bool) []extraTri {
+	if open {
+		return []extraTri{{V: [3]Vec{A, B, C}, Tex: tex, Up: true}, {V: [3]Vec{A, C, D}, Tex: tex, Up: true}}
+	}
+	sa, sb, sc, sd := [2]float64{s1, 0}, [2]float64{s2, 0}, [2]float64{s2, curbTexel}, [2]float64{s1, curbTexel}
+	return []extraTri{{V: [3]Vec{A, B, C}, Tex: cb, Up: true, ST: &[3][2]float64{sa, sb, sc}},
+		{V: [3]Vec{A, C, D}, Tex: cb, Up: true, ST: &[3][2]float64{sa, sc, sd}}}
 }
 
 // Ayuthay's fountain basin in ayty_center_a: centre, ground height, radius

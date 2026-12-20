@@ -45,6 +45,9 @@ func (a *App) placeFountains(folder string, objs []PlanObj, ground func(x, z flo
 	if err != nil {
 		return err
 	}
+	if err := a.fountainWaterLook(folder); err != nil {
+		return err
+	}
 	path := "mapdata/flmap/" + folder + "/" + folder + ".inst"
 	fid, d, comp, ok := a.rom.loadPlain(path)
 	if !ok {
@@ -124,8 +127,18 @@ func animNames(r *ROM, folder, ext string) []string {
 // fountainSurface gives the map a texture animation of its own (named as
 // its model 0) that moves the basins' water like Ayuthay's: Ayuthay's
 // entry, its materials named as the pasted ones. Reports whether the map
-// has one now.
+// has one now. Model 0 is named as the map's folder first, as in the
+// game's maps (a built town's keeps the name of the map it was made from).
 func (a *App) fountainSurface(folder string) (bool, error) {
+	if mid, md, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder)); ok && len(folder) <= 16 {
+		if mf, err := parseNFile(md); err == nil && len(mf.Blocks) > 0 {
+			if mdl, err := parseNBlock(mf.Blocks[0], 0); err == nil && len(mdl.Dict.Names) > 0 && mdl.Dict.Names[0] != folder && mdl.item(folder) == nil {
+				mdl.Dict.Names[0] = folder
+				mf.Blocks[0] = mdl.build()
+				a.rom.storePlain(mid, mf.build(), comp)
+			}
+		}
+	}
 	_, md, _, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
 	if !ok {
 		return false, nil
@@ -215,8 +228,8 @@ func (a *App) fountainSurface(folder string) (bool, error) {
 	}
 	if b.item(model0) == nil {
 		// the map's own entry comes first (the object list's header says
-		// only that there is one; the game takes the first), the objects'
-		// after it (found by their kind's index, set after this)
+		// only that there is one), the objects' after it (found by their
+		// kind's index, set after this)
 		b.add(model0, item)
 		n := len(b.Dict.Names) - 1
 		b.Dict.Names = append([]string{b.Dict.Names[n]}, b.Dict.Names[:n]...)
@@ -228,10 +241,11 @@ func (a *App) fountainSurface(folder string) (bool, error) {
 	return true, nil
 }
 
-// fountainSprayAlpha: the spray's crown (a white disc and a ring of
-// drops, materials lambert9 and lambert8 of ayty_fountain) is see-through,
-// as fine spray: drawn solid in a built town (a white plate with black
-// spikes over the jet).
+// fountainSprayAlpha: the jet (material lambert9 of ayty_fountain: a
+// column white to light blue by its vertex colours, ayty_plane) and its
+// crown (lambert8, et_fountain_c) are drawn see-through, as water; the
+// drops falling round it (lambert5) a little. The crown only faintly: drawn
+// more solid it shows as a dark glassy ring over the jet in a built town.
 func (a *App) fountainSprayAlpha(folder string) error {
 	fid, d, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
 	if !ok {
@@ -259,9 +273,11 @@ func (a *App) fountainSprayAlpha(folder string) error {
 		alpha := -1
 		switch n {
 		case "lambert9":
-			alpha = 6
+			alpha = 18
 		case "lambert8":
-			alpha = 10
+			alpha = 6
+		case "lambert5":
+			alpha = 24
 		}
 		if alpha < 0 || len(mb.Records[i]) < 16 {
 			continue
@@ -277,6 +293,61 @@ func (a *App) fountainSprayAlpha(folder string) error {
 	nb := append([]byte(nil), blob...)
 	copy(nb[matB:], nm)
 	b.replaceItem(fountainObj, nb)
+	f.Blocks[0] = b.build()
+	a.rom.storePlain(fid, f.build(), comp)
+	return nil
+}
+
+// Water in the basin: Ayuthay's water_ref is a white texture of streaks
+// (alpha), laid over the blue basin floor (ayty_hunsui01, blue by its
+// vertex colours); drawn solid it covered the basin like a pale floor. Less
+// of it lets the deep blue show, with the streaks moving over it.
+const fountainWaterAlpha = 17 // of 31
+
+func (a *App) fountainWaterLook(folder string) error {
+	fid, d, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
+	if !ok {
+		return nil
+	}
+	f, err := parseNFile(d)
+	if err != nil || len(f.Blocks) == 0 {
+		return err
+	}
+	b, err := parseNBlock(f.Blocks[0], 0)
+	if err != nil || len(b.Dict.Names) == 0 {
+		return err
+	}
+	model0 := b.Dict.Names[0]
+	blob := b.item(model0)
+	if blob == nil {
+		return nil
+	}
+	matB := int(le.Uint32(blob[8:]))
+	shpB := int(le.Uint32(blob[12:]))
+	mb, err := parseMatBlock(blob, matB)
+	if err != nil {
+		return err
+	}
+	found := false
+	for i, n := range mb.Names {
+		if len(n) < 13 || n[:13] != "dl_lambert162" || len(mb.Records[i]) < 16 {
+			continue
+		}
+		found = true
+		rec := mb.Records[i]
+		pa := le.Uint32(rec[12:])
+		le.PutUint32(rec[12:], pa&^(31<<16)|uint32(fountainWaterAlpha)<<16)
+	}
+	if !found {
+		return nil
+	}
+	nm := mb.build()
+	if len(nm) != shpB-matB {
+		return errors.New("Brunnen: Materialblock hat eine andere Größe")
+	}
+	nb := append([]byte(nil), blob...)
+	copy(nb[matB:], nm)
+	b.replaceItem(model0, nb)
 	f.Blocks[0] = b.build()
 	a.rom.storePlain(fid, f.build(), comp)
 	return nil
