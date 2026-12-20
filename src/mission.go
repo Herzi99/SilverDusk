@@ -143,6 +143,9 @@ type mOp struct {
 	A    int    `json:"wert"`
 	B    int    `json:"b,omitempty"`
 	C    int    `json:"c,omitempty"`
+	// "ask": message A is a choice; Arms[i] runs for answer i (nil: the
+	// person's original rows)
+	Arms [][]mCase `json:"-"`
 }
 
 // mCond: a flag that must be set (or clear), or Ent > 0: the entrance the
@@ -294,6 +297,34 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		a.w(0xE3A03000) // mov r3, #0
 		a.w(0xE58D3000) // str r3, [sp]
 		a.bl(e.Msg)
+	case "ask":
+		if e.Msg == 0 {
+			return errors.New("missions are not known for this game version yet")
+		}
+		a.w(0xE1A00004) // mov r0, r4
+		a.w(0xE1A01005) // mov r1, r5
+		a.ldr(2, 0x2000000|uint32(op.A))
+		a.w(0xE3A03000) // mov r3, #0
+		a.w(0xE58D3000) // str r3, [sp]
+		a.bl(e.Msg)
+		a.w(0xE58D0004) // str r0, [sp, #4]  (the answer; cancel is 1)
+		var ends []int
+		for i, arm := range op.Arms {
+			if i > 255 {
+				return errors.New("too many answers")
+			}
+			a.w(0xE59D0004)             // ldr r0, [sp, #4]
+			a.w(0xE3500000 | uint32(i)) // cmp r0, #i
+			next := a.branch(condNE)
+			if err := a.cases(e, arm); err != nil {
+				return err
+			}
+			ends = append(ends, a.branch(condAL))
+			a.here(next)
+		}
+		for _, n := range ends {
+			a.here(n)
+		}
 	case "flag", "unflag":
 		if op.A <= 0 || op.A >= 0x2000 {
 			return errors.New("bad flag")
