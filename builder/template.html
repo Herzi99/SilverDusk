@@ -272,6 +272,78 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #romDlg .romact button.primary{background:var(--sun);border-color:var(--brass);font-weight:800;color:var(--parink)}
 #romDlg .romact button:hover{border-color:var(--rib2)}
 #romOut{display:inline-flex}
+
+/* ===== the whole builder in the Dark Dawn look: parchment on wood ===== */
+:root{--bg:#6b4423;--panel:#f4e8cc;--panel2:#fbf3df;--line:#d9b898;--ink:#3a2a1c;--dim:#7a5a40;--gold:#a8741a;--gold2:#8a5d12;
+  --sel:#2f6db8;--warn:#b03a24;--ok:#3d8a35;--accent:#2f6db8;--beta:#f2c94c;--woodbg:repeating-linear-gradient(0deg,#7a4e2a 0 46px,#6b4423 46px 48px)}
+html,body{font-family:var(--round);color:var(--ink);background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#7a5a4055;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:#7a5a4088}
+button,select,input,textarea{color:var(--ink);background:var(--parch2);border:2px solid #e2bfa3;border-radius:10px;font-family:var(--round)}
+button:hover{border-color:var(--rib2);background:#fff9ea}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--rib2)}
+button.on{background:var(--rib2);border-color:var(--sun);color:#fff;box-shadow:none}
+button.primary,button.primary:hover{background:var(--sun);border:2px solid var(--brass);color:var(--parink);box-shadow:0 2px 6px #0003}
+label,small,.hint{color:var(--dim)}
+#left,#right{background:var(--parch);color:var(--ink)}
+#left{border-right:3px solid var(--parline)}#right{border-left:3px solid var(--parline)}
+#view{background:#2a1a0c}
+h3{font-family:var(--round);font-size:12px;font-weight:800;color:#9a6b4c;letter-spacing:.06em;text-transform:uppercase}
+h3::after{background:linear-gradient(90deg,var(--parline),transparent)}
+.tgl{color:#9a6b4c;font-weight:700}
+#left p.hint,.tip{background:var(--parch2);border:1px solid #e2bfa3;border-left:3px solid var(--rib2);color:#6a4a30}
+.list{background:var(--parch2);border:2px solid #e2bfa3}
+.list div:hover{background:#2f6db814}.list div.on{background:linear-gradient(90deg,#2f6db83a,#2f6db808)}
+.pcell{background:#00000008;border:2px solid transparent}.pcell:hover{border-color:#2f6db866}.pcell.on{border-color:var(--rib2);background:#2f6db822}
+.pal button.on{outline-color:var(--rib2)}
+.chk{background:var(--parch2);border:2px solid #d9a441;border-left-width:4px;color:var(--ink)}.chk.err{border-color:#c4513a}.chk:hover{background:#fff9ea}
+#budget,#budget2{background:#00000014;border-color:#e2bfa3}
+details.sec>summary,.katgroup>summary{color:#9a6b4c}
+.katgroup{border-color:#e2bfa3;background:#ffffff40}
+.cat button{background:var(--parch2)}
+textarea.figtext,.mstep textarea{background:var(--parch2);color:var(--ink);border:2px solid #e2bfa3}
+.beta,.beta.preview{background:var(--sun);color:var(--parink);border:none;border-radius:6px;font-family:var(--round);letter-spacing:0;text-transform:none;font-size:10.5px;padding:0 6px}
+.wip{background:#f3b58a;color:var(--parink);border:none;border-radius:6px;font-family:var(--round);letter-spacing:0;text-transform:none;font-size:10.5px}
+.boss{color:#b03a24}
+#status{background:#2a1a0ce0;color:#f6e7bd;border:1px solid var(--brass)}
+#toast{background:var(--wood);color:#f6e7bd;border:2px solid var(--brass)}
+/* missions */
+#mview{background:var(--woodbg);color:var(--ink)}
+.mstep{background:var(--parch);border:3px solid var(--parline);border-radius:16px;box-shadow:0 3px 10px #0005}
+.mstep .mnum{background:var(--rib2);color:#fff}
+.mhead input.mname{background:var(--parch);border:3px solid var(--parline);font-weight:800}
+.mflow{background:var(--parch);border:2px solid var(--parline);border-left:4px solid var(--rib2);border-radius:10px;color:#6a4a30}
+.mfig img{background:#00000010}
+.mfoe{background:var(--parch2);border:1px solid #e2bfa3}
+#mview .hint,#mview small{color:#f6e7bd}#mview .mstep .hint,#mview .mstep small,#mview .mflow .hint{color:var(--dim)}
+/* dialogs: parchment inside a wooden frame */
+.dlg{background:var(--parch);color:var(--ink);border:3px solid var(--parline);border-radius:14px;box-shadow:0 0 0 13px var(--wood),0 0 0 16px var(--brass),0 24px 60px #000c;font-family:var(--round)}
+.dlg h2{font-family:var(--round);font-weight:800;font-size:24px;color:var(--parink)}
+#romDlg .dlg.wood{box-shadow:0 20px 60px #000c}
+#pickDlg,#figDlg,#foeDlg,#mfDlg,#ddmDlg,#helpDlg,#regDlg{background:#0a0f1c99}
+#startDlg{background:var(--woodbg)}
+#startLog{background:#2a1a0c;color:#e9ddc4}
+#startDrop{border-color:var(--parline);color:var(--ink)}#startDrop:hover,#startDrop.over{border-color:var(--rib2);background:#2f6db80d}
+.startLang button.on{background:var(--rib2);border-color:var(--sun);color:#fff}
+.ddmenu .mlang button.on{background:var(--rib2);border-color:var(--sun);color:#fff}
+.steps div{background:var(--parch2);border:2px solid #e2bfa3;color:var(--dim)}.steps b{color:var(--ink)}
+.steps div.now{background:var(--rib2);border-color:var(--sun);color:#fff}.steps div.now b{color:#fff}
+.foecell{background:var(--parch2);border:2px solid transparent}.foecell:hover{border-color:#2f6db866}.foecell.on{border-color:var(--rib2);background:#2f6db822}
+.fdprev{background:#00000010}.fdface img{background:#00000018}
+.regcard{background:var(--parch2);border:2px solid #e2bfa3}.regcard:hover{border-color:#2f6db866}.regcard.on{border-color:var(--rib2);background:#2f6db81a}
+.regside{background:var(--parch2);border:2px solid #e2bfa3}.regside td{border-bottom-color:#0000001a}
+.hbody h4{font-family:var(--round);color:#9a6b4c;font-weight:800}
+.hbody code{background:#0000000f}
+#helpTabs button.on,#regTabs button.on{background:var(--rib2);color:#fff}
+#mview label{color:#f6e7bd}#mview .mstep label,#mview .mflow label{color:var(--dim)}
+.dlg .tabs{background:#0000000d;border:1px solid #e2bfa3}.dlg .tabs button{color:var(--dim);border:none;background:transparent}.dlg .tabs button.on{background:var(--rib2);color:#fff}
+#startGo.on,#startGo{background:var(--sun);border-color:var(--brass);color:var(--parink);font-weight:800}
+#startLog:empty{display:none}
+a{color:var(--rib2)}
+/* narrow windows: the header shrinks instead of running out */
+@media (max-width:1180px){#top{gap:6px;padding:0 8px}#top h1{font-size:0;gap:0;margin:0}#top h1 .logo{font-size:22px}
+  #top .tabs button{padding:0 9px;font-size:14px;min-height:38px}#top .tgroup button,#top .tgroup button:first-child,#top .tgroup button:last-child{width:34px;height:38px}
+  #menuBtn{padding:0 10px;min-height:38px;font-size:14px}#top #romBtn.primary{padding:0 12px;min-height:38px;font-size:14px}#top #citySel{max-width:110px}#top #cityNew{padding:0 8px}}
+@media (max-width:980px){#top .tabs{gap:3px}#top .tabs button{padding:0 7px;font-size:13px}#top #cityNew{font-size:0;padding:0 11px}#top #cityNew::before{content:"+";font-size:18px}#top #citySel{max-width:96px}}
 </style>
 </head>
 <body>
@@ -671,11 +743,11 @@ function buildGround(){
 
 // ---------- drawing: city ----------
 function drawCity(){
-  if(noCity()){ const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+  if(noCity()){ const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height);
     ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; return; }
   const c=city(); const dpr=devicePixelRatio;
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#111'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height);
   if(c.dd) drawDDBase(c); else {
   if(groundDirty) buildGround();
   ctx.imageSmoothingEnabled=false;
@@ -781,7 +853,9 @@ function drawDDBase(c){
     if(mv==='umher'&&view.s>4){ ctx.fillStyle='#fff'; ctx.font='11px system-ui'; ctx.fillText('↻',X+S2*0.35,Y-S2*0.8); } });
 }
 function label(x,y,t){ t=T(t); ctx.font='12px system-ui'; const w=ctx.measureText(t).width; ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x-w/2-4,y-13,w+8,16); ctx.fillStyle='#fff'; ctx.fillText(t,x-w/2,y); }
-function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+// the map keeps its own bright marks (the page's colours are for parchment)
+const CV_COL={'--gold':'#e9b955','--sel':'#ffd56a','--warn':'#f08a5d','--ok':'#79c98a'};
+function getCss(v){ return CV_COL[v]||getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function zielText(z){
   if(!z) return '?';
   if(z.typ==='welt'){ const i=WELT.inst.find(x=>x.idx===z.ort); return 'Weltkarte'+(i?' ('+placeName(i)+')':''); }
