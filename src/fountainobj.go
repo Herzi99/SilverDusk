@@ -124,9 +124,8 @@ func animNames(r *ROM, folder, ext string) []string {
 // fountainSprayAlpha: the jet (material lambert9 of ayty_fountain: a
 // column white to light blue by its vertex colours, ayty_plane) and its
 // crown (lambert8, et_fountain_c) are drawn see-through, as water; the
-// drops falling round it (lambert5) a little. The jet opens wide at its top,
-// seen from the town's camera a pale plate over the basin, and the crown
-// shows as a dark glassy ring when drawn more solid: both only faintly.
+// drops falling round it (lambert5) a little (the jet's flat top and the
+// crown are not drawn: fountainWater).
 func (a *App) fountainSprayAlpha(folder string) error {
 	fid, d, comp, ok := a.rom.loadPlain(a.rom.mapModelPath(folder))
 	if !ok {
@@ -154,9 +153,9 @@ func (a *App) fountainSprayAlpha(folder string) error {
 		alpha := -1
 		switch n {
 		case "lambert9":
-			alpha = 11
+			alpha = 14
 		case "lambert8":
-			alpha = 6
+			alpha = 8
 		case "lambert5":
 			alpha = 20
 		}
@@ -339,24 +338,56 @@ func (a *App) fountainWater(folder string) error {
 	}
 	shp := len(shapes)
 	shapes = append(shapes, shapeRec{"sd_water", append([]byte(nil), shapes[0].Head...), dl})
-	// render commands: last (over the jets' foot), with the root's matrix
+	// render commands: last (over the jets' foot), with the root's matrix.
+	// The jet's flat top (polygon2, a white hexagon of lambert9 closing the
+	// column at its widest) and the crown sloping down from it (lambert8)
+	// are left out: seen from a town's camera, high over the basin, the one
+	// is a pale plate and the other a dark glassy fan, not water. The column
+	// and the drops falling round it stay.
+	capShp := -1
+	for i, s := range shapes {
+		if s.Name == "polygon2" {
+			capShp = i
+		}
+	}
+	jetMat, crownMat := -1, -1
+	for i, n := range mb.Names {
+		switch n {
+		case "lambert9":
+			jetMat = i
+		case "lambert8":
+			crownMat = i
+		}
+	}
 	sbc := blob[sbcO:matB]
-	end := -1
+	var ns []byte
+	end := false
+	cur := -1
 	for q := 0; q < len(sbc); {
 		n := sbcLen(sbc, q)
 		if n <= 0 {
 			break
 		}
-		if sbc[q]&0x1F == 0x01 {
-			end = q
+		switch op := sbc[q] & 0x1F; {
+		case op == 0x01:
+			ns = append(ns, 0x03, 0x00, 0x04, byte(mat), 0x05, byte(shp))
+			ns = append(ns, sbc[q:]...)
+			end = true
+		case op == 0x04:
+			cur = int(sbc[q+1])
+		case op == 0x05 && (int(sbc[q+1]) == capShp && cur == jetMat && jetMat >= 0 || cur == crownMat && crownMat >= 0):
+			q += n
+			continue
+		}
+		if end {
 			break
 		}
+		ns = append(ns, sbc[q:q+n]...)
 		q += n
 	}
-	if end < 0 || mat > 255 || shp > 255 {
+	if !end || mat > 255 || shp > 255 {
 		return errors.New("Brunnen: Zeichenbefehle des Wasserspiels nicht lesbar")
 	}
-	ns := append(append(append([]byte(nil), sbc[:end]...), 0x03, 0x00, 0x04, byte(mat), 0x05, byte(shp)), sbc[end:]...)
 	// the model anew: its head, render commands, materials, shapes, the rest
 	nm := append([]byte(nil), blob[:sbcO]...)
 	nm = append(nm, ns...)
