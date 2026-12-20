@@ -21,7 +21,7 @@ import (
 )
 
 // buildRevision: raise it with every change that changes what is built.
-const buildRevision = 9 // 2: the market stand and the tent without the wall behind them; 3: set houses without the loose things around them; 4: people without a walk of their own stand as their look-alike; 5: walls along the real outline of houses, trees and things, the fountain with flowing water, houses without loose things; 6: houses block under their eaves, trees under their crown, the fountain's spray see-through; 7: no floor cells taken away around houses (only their outline); 8: softer, hand-laid path outlines, outlines with fewer corners; 9: people with a borrowed walk also talk as their look-alike
+const buildRevision = 10 // 2: the market stand and the tent without the wall behind them; 3: set houses without the loose things around them; 4: people without a walk of their own stand as their look-alike; 5: walls along the real outline of houses, trees and things, the fountain with flowing water, houses without loose things; 6: houses block under their eaves, trees under their crown, the fountain's spray see-through; 7: no floor cells taken away around houses (only their outline); 8: softer, hand-laid path outlines, outlines with fewer corners; 9: people with a borrowed walk also talk as their look-alike; 10: the fountain basin's water moves, a fainter spray, paths with curbs
 
 // withRevision puts the builder's revision into a project.
 func withRevision(proj []byte) []byte {
