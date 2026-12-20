@@ -12,6 +12,10 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - **Weltkarte:** Wer eine Stadt verlässt, kommt auf der Seite heraus, auf der er sie verlassen hat; neue Orte betritt man an ihrem Rand.
 - **Figuren:** Wer keine Laufanimation hat, leiht sich eine; laufende Figuren stehen auch als Doppelgänger.
 - **Trainingsgelände (Tüftlers Laden):** Nach den Grundprüfungen bietet der Mann am Tor auch eigene Kämpfe an (mit Silver Dawn: Gegner, Stärke und Gruppe frei wählbar).
+- **Übersichtlicher Baukasten:** Stadt, Weltkarte, Missionen, Projekt und alle Editoren an einem Ort, mit schlankerem Kopf und gruppierten Editoren.
+- **Übersetzungsseite:** jeder Text der Mod in jeder Spielsprache, geprüft gegen die offiziellen Namen; Übersetzungen werden nur verlangt, wenn die Mod für andere ist („Sprachen der Mod“).
+- **Platzwart und Stadtleute:** Texte des Platzwarts in allen Spielsprachen; Stadtleute bleiben stehen, wenn man sie anspricht.
+- **Drehen:** Der Drehregler folgt R und dem Mausrad, auch für Stände, Zelte und den Ziehbrunnen.
 
 ## 0.2.8 Beta (2026-12-11)
 - **„Nach dem Ende wieder alles erreichbar" ist zurück – und funktioniert.** Die Bau-Option ist wieder im Baukasten anklickbar (pro Projekt). Mit einem Spielstand nach dem Abspann von Dark Dawn: Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster (auch in Gebieten wie dem Kanal von Port Rago), und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj-Bergweg) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen auf der Goma-Seite, so erreichst du wieder Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und das wiederhergestellte (goldene) Belinsk frei begehen; über das Südtor geht es zurück auf die Weltkarte, und das Schloss ist über die Haupthalle betretbar. Die Abschieds-Cutscene beim Verlassen entfällt. Vor dem Ende bleibt alles wie im Original.
