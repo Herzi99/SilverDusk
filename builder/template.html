@@ -2851,7 +2851,7 @@ document.getElementById('startBetaHelp').onclick=e=>{ e.preventDefault(); openHe
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
 resize();
-if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang&&(j.uiLang==='de'||j.uiLang==='en')&&j.uiLang!==LANG){ pickLang(j.uiLang,true); } }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+if(APP){ document.getElementById('edBtn').classList.remove('hide'); document.getElementById('edBtn').onclick=()=>{ location.href='/editor'; }; fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang==='de'||j.uiLang==='en'){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>

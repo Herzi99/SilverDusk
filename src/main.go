@@ -55,6 +55,9 @@ type App struct {
 	texPNG    map[string][]byte
 	maxBudget *budget
 	objSrc    map[string]string
+	// langArg: interface language from the command line (--lang de/en);
+	// it wins over the saved one until the language is chosen in the page
+	langArg string
 }
 
 func (a *App) loadConfig() {
@@ -356,8 +359,13 @@ func (a *App) routes() *http.ServeMux {
 			}
 			a.cfg.UILang = req.UILang
 			a.saveConfig()
+			a.langArg = ""
 		}
-		writeJSON(w, map[string]string{"uiLang": a.cfg.UILang})
+		lang := a.cfg.UILang
+		if a.langArg != "" {
+			lang = a.langArg
+		}
+		writeJSON(w, map[string]string{"uiLang": lang})
 	})
 	mux.HandleFunc("/api/region", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -609,6 +617,32 @@ func openWindow(url string) {
 // wasmEntry is set by the browser build (wasm_main.go).
 var wasmEntry func()
 
+// takeLangArg takes "--lang de" or "--lang=en" out of the command line and
+// returns the language ("" when none or an unknown one is given). The
+// builder and the editors start in it (see /api/settings).
+func takeLangArg() string {
+	lang := ""
+	args := os.Args[:1]
+	for i := 1; i < len(os.Args); i++ {
+		arg := os.Args[i]
+		switch {
+		case arg == "--lang" && i+1 < len(os.Args):
+			lang = os.Args[i+1]
+			i++
+		case strings.HasPrefix(arg, "--lang="):
+			lang = strings.TrimPrefix(arg, "--lang=")
+		default:
+			args = append(args, arg)
+		}
+	}
+	os.Args = args
+	lang = strings.ToLower(lang)
+	if lang != "de" && lang != "en" {
+		return ""
+	}
+	return lang
+}
+
 func main() {
 	if wasmEntry != nil {
 		wasmEntry()
@@ -619,6 +653,7 @@ func main() {
 	if len(os.Args) > 2 && os.Args[1] == "--rebuild-if-old" {
 		os.Exit(rebuildIfOld(os.Args[2]))
 	}
+	lang := takeLangArg()
 	if appLocked() && len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") {
 		fmt.Println("Silver Dusk (test version): command line tools are not available.")
 		return
@@ -626,7 +661,7 @@ func main() {
 	if runDevTool() {
 		return
 	}
-	a := &App{sprites: map[string][]byte{}, mapViews: map[string]mapView{}, lastPing: time.Now()}
+	a := &App{sprites: map[string][]byte{}, mapViews: map[string]mapView{}, lastPing: time.Now(), langArg: lang}
 	a.loadConfig()
 	a.unlocked = appLocked() && codeOK(a.cfg.AccessCode)
 	for _, arg := range os.Args[1:] {
