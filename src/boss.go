@@ -98,7 +98,7 @@ type BossGegner struct {
 	Chance     int  `json:"chance,omitempty"`
 	// Wirbel: the enemy is a Psynergy vortex: it takes no turns, and as long
 	// as it stands the party cannot use Psynergy (boss_kampf.go); its name in
-	// the battle is „Psynergie-Wirbel“. ("versiegeln"; older projects: "pp")
+	// the battle is „Psynergie-Vortex“. ("versiegeln"; older projects: "pp")
 	Wirbel        string `json:"wirbel,omitempty"`
 	WirbelStaerke int    `json:"wirbelStaerke,omitempty"` // no longer used
 }
@@ -110,10 +110,10 @@ const enemyTurnsOff = 0x11
 // wirbelNames: the vortex's name in the battle, per text language (a
 // fighter's name has room for 20 characters).
 var wirbelNames = map[string]string{
-	"de": "Psynergie-Wirbel",
+	"de": "Psynergie-Vortex",
 	"en": "Psynergy Vortex",
-	"fr": "Vortex psynergique",
-	"it": "Vortice psichico",
+	"fr": "Vortex de psynergie",
+	"it": "Vortice psinergico",
 	"es": "Vórtice psinérgico",
 }
 
@@ -606,14 +606,14 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 			}
 			seen[g.Gegner] = true
 			if g.Gegner == wirbelEnemy && g.Wirbel == "" {
-				return fmt.Errorf("Boss %q: Gegner %d ist dem Psynergie-Wirbel vorbehalten", b.label(), g.Gegner)
+				return fmt.Errorf("Boss %q: Gegner %d ist dem Psynergie-Vortex vorbehalten", b.label(), g.Gegner)
 			}
 			if g.Gegenstand != nil && *g.Gegenstand > 0 && (*g.Gegenstand >= len(items) || items[*g.Gegenstand].Name == "") {
 				return fmt.Errorf("Boss %q: unbekannter Gegenstand %d", b.label(), *g.Gegenstand)
 			}
 			if g.Wirbel != "" {
 				if k.Vortex != 0 {
-					return fmt.Errorf("Boss %q: nur eine Art Psynergie-Wirbel in einem Kampf", b.label())
+					return fmt.Errorf("Boss %q: nur eine Art Psynergie-Vortex in einem Kampf", b.label())
 				}
 				k.Vortex = wirbelEnemy
 				vortex = true
@@ -638,7 +638,7 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 			return err
 		}
 		r.SetFile(r.ByName[wirbelModel], c)
-		logf("  Psynergie-Wirbel: Feldmodell als Kampfmodell (%d Bytes)", len(c))
+		logf("  Psynergie-Vortex: Feldmodell als Kampfmodell (%d Bytes)", len(c))
 	}
 	// the routines in ITCM, at an address known only once arm9 is read
 	a9, pp, err := r.arm9Dec()

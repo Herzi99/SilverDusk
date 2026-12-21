@@ -18,14 +18,18 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 )
 
-// wirbelEnemy: Thunder Ball (smballbl), an enemy no group of the game uses,
-// whose model no other enemy shares.
+// wirbelEnemy: an enemy no group of the game uses, whose battle model
+// (rock_boss_r, the red Rock Golem) no other enemy loads. (A card-read trace
+// of a battle with the unused enemies 198, 201, 205, 209 and 220 read
+// rock_boss_r, spade2, heart2 and smballr: from about 199 on the enemies'
+// models are not those of models.go.)
 const (
-	wirbelEnemy = 219
-	wirbelModel = "model/btlchr/en/smballbl/smballbl.cbarc"
+	wirbelEnemy = 198
+	wirbelModel = "model/btlchr/en/rock_boss_r/rock_boss_r.cbarc"
 	wirbelPlace = "kym_cave_3"
 	wirbelObj   = "kym_eh"
 )
@@ -347,15 +351,79 @@ func narcOf(like []byte, files [][]byte) ([]byte, error) {
 
 // wirbelCbarc: the battle model of the Psynergy vortex, in the place of
 // the model of wirbelEnemy (whose names and motions it keeps).
-func (r *ROM) wirbelCbarc() ([]byte, error) {
-	fid, ok := r.ByName[wirbelModel]
+func (r *ROM) wirbelCbarc() ([]byte, error) { return r.wirbelCbarcOpt(wirbelModel, wirbelOpt{}) }
+
+// wirbelOpt: ways of packing the vortex (tried while looking for the right one).
+type wirbelOpt struct {
+	noMatAnims bool              // without BTA0 and BMA0
+	stillJoint bool              // joints in their rest pose
+	fix        func(blob []byte) // changes to the model
+	scale      float64
+}
+
+// wirbelScale: the field vortex is small beside the battle's enemies (about
+// 4 units across, a will-o'-wisp is 20 high).
+const wirbelScale = 7.0
+
+// wirbelLift: how far the vortex floats, in its own units before the scale
+// (the whole sphere floats above the ground, its lowest point about as high
+// as a will-o'-wisp floats; in the field it sits half in the ground).
+const wirbelLift = 2.7
+
+// jntLift: the joint animation with its first joint (the root) moved up by
+// y: a new record for it at the end of the item.
+func jntLift(it []byte, y float64) []byte {
+	out := append([]byte(nil), it...)
+	for len(out)%4 != 0 {
+		out = append(out, 0)
+	}
+	if len(out) > 0xfff0 {
+		return it
+	}
+	le.PutUint16(out[20:], uint16(len(out)))
+	rec := make([]byte, 16)
+	le.PutUint16(rec, 0x0278) // translation constant; rotation and scale none
+	le.PutUint32(rec[8:], uint32(int32(math.Round(y*4096))))
+	return append(out, rec...)
+}
+
+// scaleModel: the model drawn s times larger: its position scale (model
+// info +8, and its inverse at +12) with the command that applies it
+// (POSSCALE, 0x0b) put first in its node commands; the blocks behind them
+// move by 4 bytes.
+func scaleModel(blob []byte, s float64) ([]byte, error) {
+	if len(blob) < 0x24 {
+		return nil, errors.New("Modell zu kurz")
+	}
+	sbc := int(le.Uint32(blob[4:]))
+	if sbc < 0x24 || sbc > len(blob) {
+		return nil, errors.New("Modell unbekannt")
+	}
+	ps := float64(le.Uint32(blob[0x1c:])) / 4096
+	out := make([]byte, 0, len(blob)+4)
+	out = append(out, blob[:sbc]...)
+	out = append(out, 0x0b, 0, 0, 0) // POSSCALE, then three NOPs
+	out = append(out, blob[sbc:]...)
+	for _, o := range []int{8, 12, 16} {
+		if v := int(le.Uint32(out[o:])); v > sbc {
+			le.PutUint32(out[o:], uint32(v+4))
+		}
+	}
+	le.PutUint32(out, uint32(len(out)))
+	le.PutUint32(out[0x1c:], uint32(math.Round(ps*s*4096)))
+	le.PutUint32(out[0x20:], uint32(math.Round(4096/(ps*s))))
+	return out, nil
+}
+
+func (r *ROM) wirbelCbarcOpt(model string, opt wirbelOpt) ([]byte, error) {
+	fid, ok := r.ByName[model]
 	if !ok {
-		return nil, errors.New("Kampfmodell für den Psynergie-Wirbel fehlt")
+		return nil, errors.New("Kampfmodell für den Psynergie-Vortex fehlt")
 	}
 	orig := r.File(fid)
 	mem := narcFiles(orig)
 	if len(mem) < 2 {
-		return nil, errors.New("Kampfmodell für den Psynergie-Wirbel unbekannt")
+		return nil, errors.New("Kampfmodell für den Psynergie-Vortex unbekannt")
 	}
 	c0, err := lz40Decode(mem[0])
 	if err != nil {
@@ -370,7 +438,7 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 			end = int(le.Uint32(c0[8+4*i:]) & 0xffffff)
 		}
 		if o > end || end > len(c0) {
-			return nil, errors.New("Kampfmodell für den Psynergie-Wirbel unbekannt")
+			return nil, errors.New("Kampfmodell für den Psynergie-Vortex unbekannt")
 		}
 		switch v >> 24 {
 		case 0:
@@ -381,22 +449,22 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 	}
 	names := motionNames(motions)
 	if bmd == nil || len(names) == 0 {
-		return nil, errors.New("Kampfmodell für den Psynergie-Wirbel unbekannt")
+		return nil, errors.New("Kampfmodell für den Psynergie-Vortex unbekannt")
 	}
 	// the model and its textures
 	bf, err := parseNFile(bmd)
 	if err != nil || len(bf.Blocks) < 2 {
-		return nil, errors.New("Kampfmodell für den Psynergie-Wirbel unbekannt")
+		return nil, errors.New("Kampfmodell für den Psynergie-Vortex unbekannt")
 	}
 	mdl, err := parseNBlock(bf.Blocks[0], 0)
 	if err != nil || len(mdl.Dict.Names) == 0 {
-		return nil, errors.New("Kampfmodell für den Psynergie-Wirbel unbekannt")
+		return nil, errors.New("Kampfmodell für den Psynergie-Vortex unbekannt")
 	}
 	mname := mdl.Dict.Names[0]
 	place := "mapdata/flmap/" + wirbelPlace + "/" + wirbelPlace
 	_, sd, _, ok := r.loadPlain(place + ".nsbmd")
 	if !ok {
-		return nil, errors.New("Feldmodell des Psynergie-Wirbels fehlt")
+		return nil, errors.New("Feldmodell des Psynergie-Vortex fehlt")
 	}
 	sf, err := parseNFile(sd)
 	if err != nil {
@@ -408,7 +476,7 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 	}
 	blob := append([]byte(nil), smdl.item(wirbelObj)...)
 	if len(blob) < 0x40 {
-		return nil, errors.New("Feldmodell des Psynergie-Wirbels fehlt")
+		return nil, errors.New("Feldmodell des Psynergie-Vortex fehlt")
 	}
 	blob = blob[:min(len(blob), int(le.Uint32(blob)))]
 	sm, err := r.LoadMapModel(wirbelPlace)
@@ -456,6 +524,29 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 	if len(mb.build()) != shpB-matB {
 		return nil, errors.New("Materialblock unerwartet")
 	}
+	scale := opt.scale
+	if scale == 0 {
+		scale = wirbelScale
+	}
+	if blob, err = scaleModel(blob, scale); err != nil {
+		return nil, err
+	}
+	// the floor glow under the vortex (texture hall_base): in the field it
+	// lies on the ground, in the air it is a white bowl under the sphere
+	drop := map[int]bool{}
+	for _, b := range mb.TexBinds {
+		if b.Name == "hall_base" {
+			for _, id := range b.IDs {
+				drop[int(id)] = true
+			}
+		}
+	}
+	if err := sbcDropMats(blob, drop); err != nil {
+		return nil, err
+	}
+	if opt.fix != nil {
+		opt.fix(blob)
+	}
 	mdl.Dict = &NDict{Unit: 4}
 	mdl.Items, mdl.Of = nil, nil
 	mdl.add(mname, blob)
@@ -466,7 +557,7 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 	anim := func(ext, magic string) ([]byte, int, error) {
 		_, d, _, ok := r.loadPlain(place + ext)
 		if !ok {
-			return nil, 0, errors.New("Animation des Psynergie-Wirbels fehlt")
+			return nil, 0, errors.New("Animation des Psynergie-Vortex fehlt")
 		}
 		f, err := parseNFile(d)
 		if err != nil {
@@ -478,12 +569,25 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 		}
 		it := b.itemToEnd(wirbelObj)
 		if it == nil {
-			return nil, 0, errors.New("Animation des Psynergie-Wirbels fehlt")
+			return nil, 0, errors.New("Animation des Psynergie-Vortex fehlt")
 		}
 		if magic == "JNT0" {
 			if it, err = jntAlone(it); err != nil {
 				return nil, 0, err
 			}
+			if opt.stillJoint {
+				n := int(le.Uint16(it[6:]))
+				st := append([]byte(nil), it[:20+2*n]...)
+				for len(st)%4 != 0 {
+					st = append(st, 0)
+				}
+				for k := 0; k < n; k++ {
+					le.PutUint16(st[20+2*k:], uint16(len(st)))
+					st = append(st, 1, 0, 0, byte(k))
+				}
+				it = st
+			}
+			it = jntLift(it, wirbelLift)
 		}
 		out, err := oneItemFile(d, magic, mname, it)
 		return out, int(le.Uint16(it[4:])), err
@@ -504,14 +608,16 @@ func (r *ROM) wirbelCbarc() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	parts := []struct {
+	type part struct {
 		kind int
 		data []byte
-	}{
-		{0, newBMD}, {2, bta}, {4, bma},
-		{8, frameTable(names, wirbelMotions(names, frames), 0)},
-		{15, frameTable([]string{"00"}, [][2]int{{1, frames}}, 2)},
 	}
+	parts := []part{{0, newBMD}, {2, bta}, {4, bma}}
+	if opt.noMatAnims {
+		parts = parts[:1]
+	}
+	parts = append(parts, part{8, frameTable(names, wirbelMotions(names, frames), 0)},
+		part{15, frameTable([]string{"00"}, [][2]int{{1, frames}}, 2)})
 	head := 4 + 4*len(parts)
 	tab := make([]byte, head)
 	le.PutUint32(tab, uint32(len(parts)))
@@ -538,4 +644,63 @@ func oneItemFileRename(file []byte, name string) ([]byte, error) {
 	b.Dict.Names[0] = name
 	f.Blocks[0] = b.build()
 	return f.build(), nil
+}
+
+// sbcDropMats: the model without the shapes drawn with the materials mats
+// (their MAT and SHP commands turned into NOPs).
+func sbcDropMats(blob []byte, mats map[int]bool) error {
+	p, end := int(le.Uint32(blob[4:])), int(le.Uint32(blob[8:]))
+	if p > end || end > len(blob) {
+		return errors.New("Modell unbekannt")
+	}
+	drop := false
+	for p < end {
+		op := blob[p]
+		n := 1
+		switch op & 0x1f {
+		case 0x00, 0x01, 0x0b:
+		case 0x02, 0x0c, 0x0d:
+			n = 3
+		case 0x03, 0x04, 0x05, 0x08:
+			n = 2
+		case 0x07:
+			n = 2
+			if op&0x60 != 0 {
+				n = 3
+			}
+		case 0x06:
+			n = 4
+			if op&0x20 != 0 {
+				n++
+			}
+			if op&0x40 != 0 {
+				n++
+			}
+		case 0x09:
+			if p+2 >= end {
+				return errors.New("Modell unbekannt")
+			}
+			n = 3 + 3*int(blob[p+2])
+		case 0x0a:
+			n = 9
+		default:
+			return fmt.Errorf("Modellbefehl %#x unbekannt", op)
+		}
+		if p+n > end {
+			return errors.New("Modell unbekannt")
+		}
+		switch op & 0x1f {
+		case 0x04:
+			drop = mats[int(blob[p+1])]
+			if drop {
+				blob[p], blob[p+1] = 0, 0
+			}
+		case 0x05:
+			if drop {
+				blob[p], blob[p+1] = 0, 0
+			}
+		}
+		p += n
+	}
+	return nil
 }

@@ -568,7 +568,11 @@ Addresses EU (the US ones are found by the same byte patterns).
   each NitroFS read) shows the battle reading the FAT entry of the enemy's model/btlchr/en/<name>/<name>.cbarc
   straight after overlays 337/340; the reads run on the file thread, so the caller is not on its stack. The
   enemy number decides the model (models.go), so a different look is given by replacing the model file of an
-  enemy the game does not use (boss_wirbel.go: the Psynergy vortex as enemy 219, smballbl).
+  enemy the game does not use (boss_wirbel.go: the Psynergy vortex as enemy 198, rock_boss_r). models.go is
+  wrong from about enemy 199 on: a trace of a battle with 198, 201, 205, 209 and 220 read rock_boss_r,
+  spade2, heart2 and smballr (219 shows smballp, 220 smballr). A field model is much smaller than the battle's
+  (kym_eh about 4 units across, a will-o'-wisp 20 high): its position scale (model info +8, applied by
+  the node command POSSCALE 0x0b put first) makes it larger.
 - Battle model (.cbarc, NARC, members LZ-compressed): member 0 a table (u32 count, u32 offset|type<<24:
   0 BMD0 with TEX0, 2 BTA0, 3 BVA0, 4 BMA0, 6 ?, 8 motions, 15 animation files), members 1.. one BCA0
   each with one JNT0 animation "00", "01", …. Motions: entries (u32 name length, u32 name offset from that

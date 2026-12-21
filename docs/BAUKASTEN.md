@@ -49,12 +49,14 @@ A Plan is a cell grid (`x0, z0, w, h`):
 ## Szenen (`szene`) und Auslöser (`ausloeser`)
 A scene is a list of steps (`art`): `sagen` (`wer` says `text`; several in a row are a
 conversation), `kamera` (looks at `x, z`), `folgen` (follows `wer`), `abstand`, `drehen`, `hoehe`,
-`zurueck` (camera), `gehen` (`wer` walks to `x, z`), `richtung` (`wer` turns to `wert` degrees,
+`zurueck` (camera), `gehen` (`wer` walks to `x, z`; with `weg: [[x, z], …]` first through
+those points in order, one walk command each, waiting at each point), `richtung` (`wer` turns to `wert` degrees,
 0 north), `blick` (`wer` turns to `wen`), `blase` (bubble `blase` over `wer`), `musik` (piece
 `musik` of the sound archive, faded in over `dauer` frames), `ortsmusik` (the place's own music
 again), `musikaus` (fades the music out), `merker` (sets the story flag `merker`, with
 `loeschen` clears it) and `warten`. `dauer` is in frames (60 a second); camera, walking and
-turning steps with `zugleich` run together with the next step. `wer`: a person's `id`,
+turning steps with `zugleich` run together with the next step (a walk with a `weg`: the next
+step starts with its last part, from the last point to `x, z`). `wer`: a person's `id`,
 `matthew`, `gruppe1`–`gruppe3` (the party behind Matthew) or empty (the person the scene
 belongs to). People have a scene when talked to, Dark Dawn places one on entering, and
 towns, rooms and Dark Dawn places have triggers:
@@ -393,7 +395,7 @@ its exe). It keeps its settings and the open project in its own folder, never in
 the browser version keeps its project under its own key. Projects and packages move between the two
 programs as files (the project file and `.sdszene` packages).
 
-## Psynergie-Wirbel (`r:wirbel`)
+## Psynergie-Vortex (`r:wirbel`)
 A Psynergy Vortex of Dark Dawn for towns, rooms and Dark Dawn's own places: an object of the
 catalogue („Rätsel“) with `"wirbel": {id, groesse, merker, aus, sog, reichweite, hoehe}`.
 
@@ -437,11 +439,13 @@ Bosses placed in the world: a figure on the map of a place and a battle against 
   and only floats; as long as one of it has HP, the Psynergy of the party's first four is sealed (the
   game's seal status, set again before and after every action); when the last one falls the seal is broken
   at once with the game's message „Psynergy-Siegel von … ist gebrochen!“. In battle it is named
-  „Psynergie-Wirbel“ (a text added to the battle texts of every language: Psynergy Vortex, Vortex
-  psynergique, Vortice psichico, Vórtice psinérgico) and looks like the vortex in the field (model
+  „Psynergie-Vortex“ (a text added to the battle texts of every language: Psynergy Vortex, Vortex
+  de psynergie, Vortice psinergico, Vórtice psinérgico: the game's own words; its German glossary writes
+  „Psynergy-Vortex“) and looks like the vortex in the field (model
   kym_eh of kym_cave_3 with its swirl); the enemy chosen for it gives only its values. It stands in the
-  group as enemy 219 (Thunder Ball, unused by the game), whose battle model is replaced by the field vortex
-  when a project has a vortex; enemy 219 itself cannot be chosen for a boss battle.
+  group as enemy 198 (unused by the game; its battle model rock_boss_r is loaded by no other enemy), whose
+  battle model is replaced by the field vortex when a project has a vortex, 7 times larger and floating above
+  the ground; enemy 198 itself cannot be chosen for a boss battle.
 - `musik`: a piece of the sound archive (else the game's battle music), `hintergrund`: the background of a
   battle zone of the game (zone number mod 100; 0: the place's).
 - `flucht`: the party can flee; a lost battle sends it to the last sanctum (game over), or with `nochmal`
