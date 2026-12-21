@@ -526,6 +526,25 @@ func areaNameList(r *ROM) []areaName {
 	return areaNames(folders, names)
 }
 
+// areaLabels: an area's name in words as the builder shows it ("Ort – Teil")
+// in lang, for messages of the build; "" for an area without a name.
+func areaLabels(r *ROM, lang string) func(area int) string {
+	by := map[int]areaName{}
+	for _, n := range areaNameList(r) {
+		by[n.Area] = n
+	}
+	return func(area int) string {
+		n, ok := by[area]
+		if !ok {
+			return ""
+		}
+		if t := n.Teil[lang]; t != "" {
+			return n.Ort[lang] + " – " + t
+		}
+		return n.Ort[lang]
+	}
+}
+
 // ---------------------------------------------------------------------
 // Music
 

@@ -167,13 +167,17 @@ async function ueOne(svc,src,from,to,ctx){
   throw new Error('Keine automatische Übersetzung eingerichtet');
 }
 // the items of scenes (and their people) for the translation
-function ueSceneItems(scenes){ const out=[];
+function ueSceneItems(scenes){ const out=[], seen=new Set();
   for(const s of scenes){ ueWalk(s.szene||[],(o,f)=>{ const w=o.wer?((s.figuren||[]).find(x=>x.id===o.wer)):null;
-      const prof=w&&(P.steckbriefe||[]).find(p=>p.name&&(w.name===p.name)); out.push({acc:ueAcc(o,f),label:(s.name||'?')+' · '+(o.wer&&typeof stWhoLabel==='function'?stWhoLabel(s,o.wer):''),ctx:{sprecher:w?(w.name||''):'',profil:prof?prof.spricht:'',stil:P.stilregeln||''}}); }); }
+      const prof=w&&(P.steckbriefe||[]).find(p=>p.name&&(w.name===p.name)); out.push({acc:ueAcc(o,f),label:(s.name||'?')+' · '+(o.wer&&typeof stWhoLabel==='function'?stWhoLabel(s,o.wer):''),ctx:{sprecher:w?(w.name||''):'',profil:prof?prof.spricht:'',stil:P.stilregeln||''}}); });
+    // the scene's recap of the load screen and the own items it gives (name, description, letter)
+    const z=s.zusammenfassung; if(z) for(const f of ['titel','text']) if(String(z[f]||'').trim()) out.push({acc:ueAcc(z,f),label:(s.name||'?')+' · '+T('Zusammenfassung'),ctx:{stil:P.stilregeln||''}});
+    for(const x of s.szene||[]){ const g=x.art==='gegenstand'&&x.gegenstandNeu&&(P.gegenstaende||[]).find(q=>q.id===x.gegenstandNeu); if(!g||seen.has(g)) continue; seen.add(g);
+      for(const f of ['name','beschreibung','brief']) if(String(g[f]||'').trim()) out.push({acc:ueAcc(g,f),label:'★ '+(g.name||'?')+' · '+T(f==='name'?'Name':f==='brief'?'Text des Briefes':'Beschreibung'),ctx:{stil:P.stilregeln||''}}); } }
   return out; }
 function ueWritten(){ return typeof wLang==='function'?wLang():(P.textSprache||'de'); }
 function ueWantLangs(){ const g=typeof GAME_LANGS!=='undefined'&&GAME_LANGS.length?GAME_LANGS:UE_LANGS; return (typeof trAll==='function'&&!trAll())?[ueWritten()]:g.slice(); }
-function ueNeeds(scene){ let n=0; ueWalk(scene.szene||[],o=>{ if(o.trOffen) n+=Object.keys(o.trOffen).length; }); return n; }
+function ueNeeds(scene){ return ueSceneItems([scene]).filter(it=>{ const o=it.acc.obj; return o&&o.trOffen&&o.trOffen[it.acc.key]; }).length; }
 // the dialog: which texts would be translated (and sent where), then translate
 async function ueDlg(items,title){
   const cfg=await ueSettings(); await ueLoadGlossRom();

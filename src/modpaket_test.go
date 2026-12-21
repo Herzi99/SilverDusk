@@ -91,12 +91,17 @@ func TestModReleaseCheck(t *testing.T) {
 func TestStoryPatchFlags(t *testing.T) {
 	ok := []byte(`{"modArt":"story","story":[{"id":"s1","name":"A","merker":4200,"ausMerker":4201,"szene":[{"art":"merker","merker":7200},{"art":"gegenstand","merker":4300}]}],
 		"ddOrte":[{"ort":"dd:23","ausloeser":[{"merker":4400,"setzt":4401,"bedingung":1809}]}]}`)
-	if p := storyPatchFlags(ok); len(p) != 0 {
+	if p := storyPatchFlags(ok, nil); len(p) != 0 {
 		t.Error(p)
 	}
 	bad := []byte(`{"story":[{"id":"s1","name":"A","merker":1809,"szene":[{"art":"merker","merker":100}]}],
 		"ddOrte":[{"ort":"dd:23","ausloeser":[{"merker":4400,"setzt":5200}]}]}`)
-	if p := storyPatchFlags(bad); len(p) != 3 {
+	if p := storyPatchFlags(bad, nil); len(p) != 3 {
+		t.Error(p)
+	}
+	// a vortex's step sets its flag too; the place in words when the names are known
+	vortex := []byte(`{"ddOrte":[{"ort":"dd:65","szene":[{"art":"wirbel","wirbel":"w1","merker":2100}]}]}`)
+	if p := storyPatchFlags(vortex, func(a int) string { return map[int]string{65: "Höhle"}[a] }); len(p) != 1 || !strings.Contains(p[0], "Ort „Höhle“") {
 		t.Error(p)
 	}
 	if _, err := BuildMod(nil, []byte(`{"modArt":"story","story":[{"id":"s","merker":100}]}`), nil, nil); err == nil || !strings.Contains(err.Error(), "Story-Patch") {

@@ -203,4 +203,53 @@ T.tlApplyProposals(rq.Q, rq.vorschlaege, [0]);
 const d1q = rq.Q.ddOrte[0].figuren[0];
 assert.deepStrictEqual(d1q.trOffen, { text: 'en' });
 assert.strictEqual(d1q.tr.text.en, 'Welcome, traveller.');
+// ---- items, vortexes and recaps go along ----
+const o3 = JSON.parse(JSON.stringify(owner));
+o3.gegenstaende = [{ id: 'gBrief', basis: 240, name: 'Brief von Karis', beschreibung: 'Ein versiegelter Brief.', art: 'brief', brief: 'Komm nach Belinsk.', slot: 270, farbe: { ton: 0, saett: 0, hell: 0 } },
+  { id: 'gAnders', basis: 12, name: 'Unbenutzt', beschreibung: '' }];
+o3.ddOrte[0].objekte = [{ typ: 'r:wirbel', x: 4, z: 4, rot: 0, wirbel: { id: 'w1', merker: 0x1008, aus: true } }, { typ: 'kiste', x: 1, z: 1 }];
+const sA3 = o3.story.find(s => s.id === 'sA');
+sA3.szene.push({ art: 'gegenstand', gegenstandNeu: 'gBrief', merker: 0x1009 }, { art: 'wirbel', wirbel: 'w1', modus: 'erscheint', merker: 0x1008, loeschen: true });
+sA3.zusammenfassung = { titel: 'Ein Brief', text: 'Karis schreibt aus Belinsk.' };
+const p3 = T.tlExport(o3, ['sA'], { helfer: true });
+assert.deepStrictEqual(p3.gegenstaende.map(g => g.id), ['gBrief'], 'only the items the scene gives');
+assert.deepStrictEqual(p3.orte[0].objekte.map(o => o.typ), ['r:wirbel'], 'the place\'s vortexes, nothing else of it');
+assert.strictEqual(p3.szenen[0].zusammenfassung.titel, 'Ein Brief');
+const f3 = Object.fromEntries(p3.merker.map(f => [f.nr, f]));
+assert(f3[0x1008] && !f3[0x1008].extern, 'the vortex\'s flag is set by the scene');
+assert(f3[0x1009] && !f3[0x1009].extern, 'the item\'s flag is set by the scene');
+// into a helper writing English with one item of the same id (another item) and three more
+const h3 = JSON.parse(JSON.stringify(helper)); h3.textSprache = 'en';
+h3.gegenstaende = [{ id: 'gBrief', basis: 5, name: 'Own thing', beschreibung: '' }];
+h3.ddOrte = [{ ort: 'dd:69', figuren: [], objekte: [{ typ: 'r:wirbel', x: 0, z: 0, wirbel: { id: 'w2' } }] }];
+const r6 = T.tlImport(h3, p3, {}); const H3 = r6.Q; const hs3 = H3.story[H3.story.length - 1];
+assert.strictEqual(H3.gegenstaende.length, 2);
+const gi = H3.gegenstaende[1];
+assert.notStrictEqual(gi.id, 'gBrief', 'an item id clash gets a new id');
+assert.strictEqual(gi.slot, 270);
+assert.strictEqual(gi.paketVon, 'prOWNER');
+const giv = hs3.szene.find(x => x.art === 'gegenstand');
+assert.strictEqual(giv.gegenstandNeu, gi.id);
+const vstep = hs3.szene.find(x => x.art === 'wirbel');
+const hv = H3.ddOrte[0].objekte.find(o => o.wirbel.id === 'w1');
+assert(hv, 'the vortex comes along');
+assert.strictEqual(hv.wirbel.merker, vstep.merker, 'vortex and step keep one flag');
+assert.notStrictEqual(vstep.merker, 0x1008);
+assert.strictEqual(giv.merker !== vstep.merker && giv.merker >= 0x1001, true);
+assert.deepStrictEqual(gi.trOffen, { name: 'de', beschreibung: 'de', brief: 'de' }, 'item texts wait for an English translation');
+assert.deepStrictEqual(hs3.zusammenfassung.trOffen, { titel: 'de', text: 'de' });
+// back to the owner: the owner's item and vortex stay, the step finds them again
+const b3 = T.tlExport(H3, [hs3.id], { helfer: true });
+const O3 = T.tlImport(o3, b3, { ersetzen: true }).Q;
+assert.deepStrictEqual(O3.gegenstaende, o3.gegenstaende);
+const os3 = O3.story.find(s => s.id === 'sA');
+assert.strictEqual(os3.szene.find(x => x.art === 'gegenstand').gegenstandNeu, 'gBrief');
+assert.strictEqual(os3.szene.find(x => x.art === 'wirbel').merker, 0x1008);
+assert.strictEqual(O3.ddOrte[0].objekte.filter(o => o.typ === 'r:wirbel' && o.wirbel.id === 'w1').length, 1, 'the vortex is not doubled');
+assert(O3.ddOrte[0].objekte.some(o => o.wirbel && o.wirbel.id === 'w2'), 'a vortex the helper placed there comes along');
+// a project with four items already: the item cannot come
+const h4 = JSON.parse(JSON.stringify(helper)); h4.gegenstaende = [1, 2, 3, 4].map(i => ({ id: 'x' + i, basis: i, name: 'X' + i }));
+const r7 = T.tlImport(h4, p3, {});
+assert.strictEqual(r7.Q.gegenstaende.length, 4);
+assert(r7.notes.some(n => n.art === 'warn' && /vier freie Plätze/.test(n.t)));
 console.log('teilen: ok');

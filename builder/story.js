@@ -155,12 +155,22 @@ function storyMemory(s){
   if(!s||!s.ort||!s.ort.startsWith('dd:')) return null; const m=DDMAPS[+s.ort.slice(3)]; if(!m||!m.frei) return null;
   const et=m.ereignisTabellen||1; let used=0, cells=false, anyFile=false;
   const trig=(r,immer)=>{ cells=true; const n=Math.PI*(r||1.5)**2+(immer?Math.PI*((r||1.5)+1.5)**2:0); return Math.round(n)*20+16*et*(immer?2:1)+80; };
+  // a script of n commands: in the overlay while small, else in a file of its
+  // own (szenendatei.go: from 160 bytes on), where the overlay keeps only its
+  // row and a call of the loader
+  const script=n=>{ if(n*32<160) return n*32; anyFile=true; return 48; };
   for(const x of stories()){ if(x.ort!==s.ort||x.aus) continue; const st=x.start||{};
-    // a scene lies in a file of its own (szenendatei.go): the overlay keeps its row and a call of the loader
-    used+=storyCmdCount(x)*32<160?storyCmdCount(x)*32:48; anyFile=anyFile||storyCmdCount(x)*32>=160;
+    used+=script(storyCmdCount(x));
     if(st.art==='betreten') used+=140+(m.eingaenge||4)*16*et; else if(st.art==='zone') used+=trig(st.radius,st.modus==='immer'); else used+=160; }
   const e=(P.ddOrte||[]).find(o=>o.ort===s.ort);
-  if(e){ used+=(e.figuren||[]).length*(24*4+160); for(const a of e.ausloeser||[]) used+=((a.szene||[]).length+4)*32+trig(a.radius,a.modus==='immer'); if((e.szene||[]).length) used+=(e.szene.length+2)*32+140+(m.eingaenge||4)*16*et; }
+  if(e){ used+=(e.figuren||[]).length*(24*4+160); for(const f of e.figuren||[]) if((f.szene||[]).length) used+=script(f.szene.length+2);
+    for(const a of e.ausloeser||[]) used+=script((a.szene||[]).length+4)+trig(a.radius,a.modus==='immer');
+    if((e.szene||[]).length) used+=script(e.szene.length+3)+140+(m.eingaenge||4)*16*et;
+    // Psynergy Vortexes (wirbel.go appendVortexes): their frame routine, as
+    // built (EU and US alike, only addresses differ): 108 bytes, 432 per
+    // vortex, 168 more for one that drains
+    const vs=(e.objekte||[]).filter(o=>o.typ==='r:wirbel');
+    if(vs.length) used+=108+vs.length*432+vs.filter(o=>(o.wirbel||{}).sog).length*168; }
   if(used>0) used+=(m.tabellen||0)+240+(cells?(m.zellen||0):0)+(anyFile?220:0);
   return {used,free:m.frei};
 }

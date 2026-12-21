@@ -327,8 +327,15 @@ Package:
 `{"format": "silverdusk-szene", "version": 1, "erstellt", "projekt", "autor", "fuerHelfer",
 "textSprache", "szenen": [scene + "ursprung": {"projekt", "id"} + "brief"], "orte": [{"ort", "plan"} |
 {"ort", "figuren"}], "designs": [...], "merker": [{"nr", "key", "name", "benannt", "extern"}],
-"musik": [{"nr"}], "steckbriefe": [...], "stilregeln"}`. `key` is `<projekt>:<nr>` of the project
+"musik": [{"nr"}], "steckbriefe": [...], "stilregeln", "gegenstaende": [...]}`. `key` is `<projekt>:<nr>` of the project
 that made the flag; `extern` marks a flag the package only checks (no name).
+A scene keeps its recap (`zusammenfassung`). `gegenstaende` are the project's own items the scenes
+give (step „🎁 Gegenstand erhalten“); on import an item of the same id stays the project's, another
+gets a new id (kept as `paketId`, so it goes back with its first id), and one beyond the game's four
+free rows is left out with a warning. A Dark Dawn place takes its Psynergy Vortexes along
+(`orte[].objekte`, only `r:wirbel`); one of the same name at that place is the same vortex and stays
+the project's. The flags of vortex, item and coin steps count as set by the scene. Recaps and items
+are in the scene's „Übersetzen …“ and their texts go into the right language slot on import.
 
 In the project: `projektId`, `autorName`, `merkerNamen`, `merkerHerkunft` (flags that came with a
 package: key, name), `steckbriefe`, `stilregeln`, `fremdeStilregeln`, `credits` [{`name`,

@@ -51,6 +51,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -248,7 +249,13 @@ func BuildMod(cleans [][]byte, proj []byte, logf func(string, ...any), pack *tex
 		return nil, fmt.Errorf("Art der Mod %q unbekannt", mi.Kind)
 	}
 	if mi.Kind == "story" {
-		if probs := storyPatchFlags(proj); len(probs) > 0 {
+		if probs := storyPatchFlags(proj, nil); len(probs) > 0 {
+			// again with the places' names from the ROM (Ort dd:65 → Höhle …)
+			if len(cleans) > 0 {
+				if r, err := LoadROMBytes(cleans[0]); err == nil {
+					probs = storyPatchFlags(proj, areaLabels(r, "de"))
+				}
+			}
 			return nil, fmt.Errorf("Story-Patch: %s – ein Story-Patch setzt nur Merker, die Dark Dawn nicht benutzt (0x1000–0x13ff, 0x1c00–0x1dff), sonst passt er nicht zu Spielständen des Originals", strings.Join(probs, "; "))
 		}
 		var own struct {
@@ -632,10 +639,12 @@ func buildModCmd(args []string) int {
 }
 
 // storyPatchFlags: the flags a story patch sets that the game itself uses
-// (scenes' and triggers' own flags, flag steps, given items), as
-// "Szene „…“: 0x711". Flags it only reads (a scene's condition) may be the
-// game's own: they say how far the player is.
-func storyPatchFlags(proj []byte) []string {
+// (scenes' and triggers' own flags, flag steps, given items, vortexes that
+// come or go), as "Szene „…“: 0x711". Flags it only reads (a scene's
+// condition) may be the game's own: they say how far the player is.
+//
+// place names a Dark Dawn place (an area number) in words; nil: "Ort dd:N".
+func storyPatchFlags(proj []byte, place func(area int) string) []string {
 	var pr struct {
 		Story []struct {
 			Name      string         `json:"name"`
@@ -673,7 +682,7 @@ func storyPatchFlags(proj []byte) []string {
 	}
 	steps := func(where string, st []SzeneSchritt) {
 		for _, x := range st {
-			if x.Art == "merker" || x.Art == "gegenstand" || x.Art == "muenzen" {
+			if x.Art == "merker" || x.Art == "gegenstand" || x.Art == "muenzen" || x.Art == "wirbel" {
 				bad(where, x.Merker)
 			}
 		}
@@ -689,6 +698,11 @@ func storyPatchFlags(proj []byte) []string {
 	}
 	for _, o := range pr.DDOrte {
 		w := "Ort " + o.Ort
+		if a, err := strconv.Atoi(strings.TrimPrefix(o.Ort, "dd:")); err == nil && place != nil {
+			if n := place(a); n != "" {
+				w = "Ort „" + n + "“"
+			}
+		}
 		bad(w, o.SzeneMerker)
 		steps(w, o.Szene)
 		for _, a := range o.Ausloeser {
