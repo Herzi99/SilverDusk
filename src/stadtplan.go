@@ -276,8 +276,10 @@ type Projekt struct {
 	ModSprachen string `json:"modSprachen,omitempty"`
 	// Story: the scenes of the story builder (story.go); StoryTest: the id
 	// of the scene a test ROM plays as soon as a game is loaded (szenentest.go)
-	Story     []StorySzene `json:"story,omitempty"`
-	StoryTest string       `json:"storyTest,omitempty"`
+	Story []StorySzene `json:"story,omitempty"`
+	// Gegenstaende: new items of the story (gegenstand.go)
+	Gegenstaende []Gegenstand `json:"gegenstaende,omitempty"`
+	StoryTest    string       `json:"storyTest,omitempty"`
 	// storyDesignChars: the character numbers of own characters that come
 	// into places only for a story scene (buildDesigns)
 	storyDesignChars []map[string]int

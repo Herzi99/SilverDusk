@@ -14,7 +14,7 @@ const ST_ARTEN=[
   ['kamera','🎥 Kamera schaut auf einen Punkt'],['folgen','🎥 Kamera folgt einer Person'],['abstand','🎥 Kamera näher oder weiter weg'],['drehen','🎥 Kamera dreht sich'],['hoehe','🎥 Kamera schaut steiler oder flacher'],['zurueck','🎥 Kamera zurück zur Gruppe'],
   ['musik','🎵 Musik spielen'],['ortsmusik','🎵 Musik des Ortes wieder'],['musikaus','🔇 Musik ausblenden'],
   ['abblenden','🌑 Bild abblenden'],['aufblenden','🌕 Bild aufblenden'],
-  ['warten','⏳ Warten'],['merker','🚩 Merker setzen oder löschen']];
+  ['gegenstand','🎁 Gegenstand erhalten'],['muenzen','💰 Münzen erhalten'],['warten','⏳ Warten'],['merker','🚩 Merker setzen oder löschen']];
 const ST_ART=Object.fromEntries(ST_ARTEN);
 // steps that may run together with the next one (szene.go: the wait word)
 const ST_ZUGLEICH=new Set(['kamera','folgen','abstand','drehen','hoehe','zurueck','gehen','richtung','anim','abblenden','aufblenden']);
@@ -139,6 +139,7 @@ function storyChecks(s){
     if(x.art==='anim'){ if(!x.anim) add('err','Keine Bewegung gewählt.',i); else { const a=stAnimsOf(s,x.wer); if(a&&!ST_ANIMS.includes(x.anim)&&!a.includes(x.anim)) add('warn','Diese Figur hat die Bewegung vielleicht nicht.',i); } }
     if(x.art==='musik'&&x.musik==null) add('err','Kein Musikstück gewählt.',i);
     if(x.art==='merker'&&!x.merker) add('err','Kein Merker.',i);
+    if(x.art==='gegenstand'&&!x.gegenstand&&!(x.gegenstandNeu&&ownItems().some(g=>g.id===x.gegenstandNeu))) add('err','Kein Gegenstand gewählt.',i);
     if(x.zugleich&&!ST_ZUGLEICH.has(x.art)) delete x.zugleich;
   });
   const last=(s.szene||[]).slice(-1)[0]; if(last&&last.zugleich) add('warn','Der letzte Schritt läuft „gleichzeitig“ mit dem Ende: die Kamera fährt dann sofort zurück.',(s.szene||[]).length-1);
@@ -174,6 +175,7 @@ function renderStoryLeft(L){
     box.appendChild(b); });
   if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
   const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew())); L.appendChild(r);
+  renderItemsLeft(L);
   const s=curStory(); if(!s) return;
   const r2=document.createElement('div'); r2.className='row';
   r2.appendChild(btn('↑',false,()=>{ if(storyIdx<=0) return; snapshot(); const a=stories(); [a[storyIdx-1],a[storyIdx]]=[a[storyIdx],a[storyIdx-1]]; storyIdx--; changed(); refreshAll(); },T('Nach oben')));
@@ -203,7 +205,7 @@ function stXZ(label,o,pickKind){ const r=stRow(label);
   const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); o.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); o.z=+iz.value; changed(); };
   const b=btn('📍',storyPick&&storyPick.o===o,()=>{ storyPick={o,kind:pickKind}; toast(T('Klicke auf der Karte auf den Punkt.')); renderRight(); draw(); },T('Auf der Karte wählen')); b.style.flex='none'; r.appendChild(b); return r; }
 function stCheck(label,on,fn){ const l=document.createElement('label'); l.style.cssText='display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:4px 0;width:auto'; l.innerHTML=`<input type="checkbox" ${on?'checked':''}> <span>${esc(T(label))}</span>`; l.querySelector('input').onchange=e=>fn(e.target.checked); return l; }
-function storyDur(x){ if(x.art==='sagen') return Math.max(90,String(x.text||'').length*3+40); if(['richtung','blick','blase','platz','merker','ortsmusik','musik','erscheinen'].includes(x.art)) return x.art==='blase'?60:x.art==='blick'?20:0;
+function storyDur(x){ if(x.art==='sagen') return Math.max(90,String(x.text||'').length*3+40); if(x.art==='gegenstand'||x.art==='muenzen') return 120; if(['richtung','blick','blase','platz','merker','ortsmusik','musik','erscheinen'].includes(x.art)) return x.art==='blase'?60:x.art==='blick'?20:0;
   if(x.art==='anim') return 60; if(x.art==='gehen') return 90; return x.dauer!=null?x.dauer:(x.art==='warten'?60:30); }
 function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
   switch(x.art){
@@ -220,6 +222,8 @@ function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
     case 'hoehe': return (x.wert||45)+'°';
     case 'musik': { const m=musList().find(q=>q.nr===x.musik); return m?musLabel(m):'#'+x.musik; }
     case 'merker': return (x.loeschen?'− ':'+ ')+(x.merker||'?');
+    case 'gegenstand': return itemLabel(x);
+    case 'muenzen': return (x.wert||0)+' '+T('Münzen');
   } return ''; }
 function renderStoryRight(R){
   const s=curStory();
@@ -312,7 +316,9 @@ function storyAddStep(s,art,at){
   if(art==='anim') x.anim='YES';
   if(art==='gehen'||art==='platz'||art==='kamera'){ const sim=stSim(s,at-1); const p=sim.pos[(((s.figuren||[]).find(f=>f.id===x.wer)||{}).wer)||x.wer]||{x:0,z:0}; x.x=snapV(p.x+(art==='kamera'?0:1)); x.z=snapV(p.z); }
   if(art==='musik'){ const ml=musList(); if(ml.length) x.musik=ml[0].nr; x.dauer=30; }
-  if(art==='merker'){ x.merker=allocFlag()||undefined; }
+  if(art==='merker'||art==='gegenstand'||art==='muenzen'){ x.merker=allocFlag()||undefined; }
+  if(art==='gegenstand'){ x.gegenstand=248; }
+  if(art==='muenzen'){ x.wert=100; }
   if(['abblenden','aufblenden'].includes(art)) x.dauer=20;
   if(art==='blase') x.blase=1;
   steps.splice(at,0,x); storyStep=at; changed(); renderRight(); draw();
@@ -374,6 +380,13 @@ function storyStepCard(s,x,i,t){
     if(!ml.length) body.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
     body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F')); }
   if(a==='ortsmusik') body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F'));
+  if(a==='gegenstand'){ const r=stRow('Gegenstand'); const own=x.gegenstandNeu?ownItems().find(g=>g.id===x.gegenstandNeu):null; const ic=own?ownIcon(own,()=>renderRight()):(GI_BY[x.gegenstand]||{}).icon;
+    r.insertAdjacentHTML('beforeend',`${ic?`<img src="${ic}" style="width:32px;height:32px;image-rendering:pixelated">`:''}<span style="flex:1">${esc(itemLabel(x))}</span>`);
+    r.appendChild(btn('📦 '+T('Wählen'),false,()=>itemPickDlg(true,p=>{ snapshot(); if(p.own){ x.gegenstandNeu=p.own; delete x.gegenstand; } else { x.gegenstand=p.id; delete x.gegenstandNeu; } changed(); renderRight(); }))); body.appendChild(r);
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Das Spiel zeigt „Matthew erhält …“ und hält den Gegenstand hoch. Mit einem Merker bekommt die Gruppe ihn nur einmal.'))+'</p>'); }
+  if(a==='muenzen') body.appendChild(stNum('Münzen',x,'wert',10,5000,10,100,''));
+  if(a==='gegenstand'||a==='muenzen'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="0" max="8191" value="${x.merker||''}" style="width:80px">`); const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
+    r.appendChild(btn(T('Neuer Merker'),false,()=>{ const m=allocFlag(); if(!m) return; snapshot(); x.merker=m; changed(); renderRight(); })); body.appendChild(r); }
   if(a==='merker'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="1" max="8191" value="${x.merker||''}" style="width:80px">`);
     const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
     r.appendChild(stSelect([['',T('setzen')],['1',T('löschen')]],x.loeschen?'1':'',v=>{ snapshot(); if(v) x.loeschen=true; else delete x.loeschen; changed(); })); body.appendChild(r); }
@@ -462,6 +475,7 @@ function storyPreview(s){
     if(st.art==='abstand'){ a.from=pv.sim.cam.dist; }
     if(st.art==='drehen'){ a.from=pv.sim.cam.turn; }
     if(st.art==='zurueck'){ a.from=[pv.sim.cam.x,pv.sim.cam.z]; pv.sim.cam.dist=1; pv.sim.cam.turn=0; pv.sim.cam.follow=null; }
+    if(st.art==='gegenstand'||st.art==='muenzen'){ pv.say={who:'matthew',text:T('Matthew erhält')+' '+(st.art==='muenzen'?(st.wert||0)+' '+T('Münzen'):itemLabel(st))+'.',stil:'kasten',name:''}; a.dur=120; }
     if(st.art==='sagen'){ const f=(s.figuren||[]).find(x=>x.id===st.wer); pv.say={who:st.wer==='erzaehler'?null:w,text:st.text||'',stil:st.stil,name:st.wer==='erzaehler'?'':stWhoLabel(s,st.wer)}; a.dur=storyDur(st); }
     if(st.art==='musik'){ const m=musList().find(q=>q.nr===st.musik); pv.music=m?musLabel(m):'#'+st.musik; if(APP) musPlay(st.musik); }
     if(st.art==='musikaus'||st.art==='ortsmusik'){ pv.music=st.art==='ortsmusik'?T('Musik des Ortes'):''; if(musPlaying!=null) musStop(); }
@@ -478,7 +492,7 @@ function storyPreview(s){
       if(st.art==='abstand') pv.sim.cam.dist=a.from+((st.wert||1)-a.from)*k;
       if(st.art==='drehen') pv.sim.cam.turn=a.from+((st.wert||0)-a.from)*k;
       if(a.fade) pv.fade=a.fade[0]+(a.fade[1]-a.fade[0])*k;
-      if(st.art==='sagen'&&k>=1) pv.say=null; }
+      if((st.art==='sagen'||st.art==='gegenstand'||st.art==='muenzen')&&k>=1) pv.say=null; }
     if(pv.sim.cam.follow&&pv.sim.pos[pv.sim.cam.follow]){ const q=pv.sim.pos[pv.sim.cam.follow]; pv.sim.cam.x=q.x; pv.sim.cam.z=q.z; }
     active=active.filter(a=>a.t<a.dur);
     draw();
@@ -537,3 +551,95 @@ function storyWorker(rom,proj,id,save,onLog){
 }
 // ---- all scenes' checks for the Projekt tab ----
 function storyAllChecks(){ const out=[]; stories().forEach((s,i)=>{ if(s.aus) return; for(const c of storyChecks(s)) if(c.lvl==='err') out.push({t:'Story „'+(s.name||i+1)+'“: '+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t),i}); }); return out; }
+// ---------- items of the story (src/gegenstand.go) ----------
+// GITEMS: every item of the game (names and descriptions by language, the
+// icon); P.gegenstaende: the project's new items, copies of one of them in a
+// free row of the game (four rows: 269–272).
+let GITEMS=[], IPAL=[]; const GI_BY={};
+const ITEM_SLOTS=[269,270,271,272];
+function storySetData(d){ GITEMS=d.gegenstaende||[]; IPAL=(d.itemPalette||[]).map(h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]); for(const g of GITEMS) GI_BY[g.id]=g; }
+function ownItems(){ if(!P.gegenstaende) P.gegenstaende=[]; return P.gegenstaende; }
+function giName(g){ if(!g) return '?'; const n=g.name||{}; return n[LANG]||n.de||n.en||Object.values(n)[0]||('#'+g.id); }
+function giDesc(g){ const n=(g&&g.desc)||{}; return n[LANG]||n.de||n.en||''; }
+// the slot each own item gets in the game (as the build gives them)
+function ownItemSlots(){ const used=new Set(ownItems().filter(g=>g.slot).map(g=>g.slot)), out={};
+  for(const g of ownItems()){ if(g.slot){ out[g.id]=g.slot; continue; } const s=ITEM_SLOTS.find(x=>!used.has(x)); if(s){ used.add(s); out[g.id]=s; } } return out; }
+const GI_KIND={0:'Gegenstand',1:'Waffe',2:'Rüstung',3:'Schild',4:'Helm',5:'Stiefel',6:'Ring',10:'Beschwörung'};
+// the icon of an own item: its model's, recoloured as the game will show it
+const iconCache={};
+function ownIcon(g,cb){ const b=GI_BY[g.basis]; if(!b||!b.icon) return null; const f=g.farbe||{}; const key=b.id+':'+JSON.stringify(f);
+  if(iconCache[key]) return iconCache[key].done?iconCache[key].url:null;
+  if(!(f.ton||f.saett||f.hell||f.wie)){ iconCache[key]={done:true,url:b.icon}; return b.icon; }
+  const ent=iconCache[key]={done:false}; const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0);
+    const d=x.getImageData(0,0,c.width,c.height), px=d.data, memo={};
+    for(let i=0;i<px.length;i+=4){ if(px[i+3]<128) continue; const k=px[i]<<16|px[i+1]<<8|px[i+2]; let o=memo[k];
+      if(!o){ let [h,s,l]=rgbHSL([px[i],px[i+1],px[i+2]]); if(f.wie===1){ h=(f.ton||0)/360; s=Math.max(s,0.35); } else h+=(f.ton||0)/360;
+        s=Math.max(0,Math.min(1,s*(1+(f.saett||0)/100))); const hl=f.hell||0; l=hl>=0?l+(1-l)*hl/100:l+l*hl/100; const c2=hslRGB(((h%1)+1)%1,s,Math.max(0,Math.min(1,l)));
+        let best=null,bd=1e12; for(let q=1;q<IPAL.length;q++){ const p=IPAL[q], dr=c2[0]-p[0],dg=c2[1]-p[1],db=c2[2]-p[2], dd=dr*dr*.3+dg*dg*.59+db*db*.11; if(dd<bd){bd=dd;best=p;} }
+        o=memo[k]=best||c2; }
+      px[i]=o[0]; px[i+1]=o[1]; px[i+2]=o[2]; }
+    x.putImageData(d,0,0); ent.url=c.toDataURL(); ent.done=true; if(cb) cb(ent.url); };
+  im.src=b.icon; return null; }
+function itemLabel(st){ if(st.gegenstandNeu){ const g=ownItems().find(x=>x.id===st.gegenstandNeu); return g?'★ '+(g.name||'?'):'?'; } return giName(GI_BY[st.gegenstand]); }
+// a dialog: pick an item of the game (and, with own, the project's own)
+function itemPickDlg(own,onPick){
+  const d=storyDlg(); d.style.display='flex'; const B=document.getElementById('storyDlgBody');
+  const flt={q:'',k:'key'};
+  const render=()=>{ B.innerHTML=`<h2>${esc(T('Gegenstand wählen'))}</h2>`;
+    const r=stRow(''); const q=document.createElement('input'); q.placeholder=T('Suchen …'); q.value=flt.q; q.style.flex='1'; q.oninput=()=>{ flt.q=q.value; clearTimeout(q._t); q._t=setTimeout(()=>{ render(); const n=B.querySelector('input'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },250); }; r.appendChild(q);
+    r.appendChild(stSelect([['key',T('Schlüssel und Briefe')],['item',T('Gegenstände')],['waffe',T('Waffen')],['ruest',T('Rüstung')],['alle',T('Alle')]],flt.k,v=>{ flt.k=v; render(); })); B.appendChild(r);
+    const grid=document.createElement('div'); grid.className='pgrid big'; grid.style.cssText='max-height:60vh;overflow:auto'; B.appendChild(grid);
+    const cell=(icon,name,desc,fn)=>{ const b=document.createElement('button'); b.className='pcell'; b.title=desc; b.style.width='118px'; b.innerHTML=`${icon?`<img src="${icon}" style="width:48px;height:48px;image-rendering:pixelated">`:'<span style="font-size:30px">?</span>'}<small>${esc(name)}</small>`; b.onclick=fn; grid.appendChild(b); };
+    if(own) ownItems().forEach(g=>cell(ownIcon(g,()=>render()),'★ '+(g.name||'?'),g.beschreibung||'',()=>{ close(); onPick({own:g.id}); }));
+    const ql=flt.q.trim().toLowerCase();
+    for(const g of GITEMS){ if(g.frei) continue; const n=giName(g);
+      if(!/[A-Za-zÄÖÜäöüß]/.test(n)) continue;
+      if(flt.k==='key'&&!g.key) continue; if(flt.k==='item'&&g.kind!==0) continue; if(flt.k==='waffe'&&g.kind!==1) continue; if(flt.k==='ruest'&&!(g.kind>=2&&g.kind<=6)) continue;
+      if(ql&&!(n.toLowerCase().includes(ql)||giDesc(g).toLowerCase().includes(ql))) continue;
+      cell(g.icon,n+(g.brief?' ✉':''),giDesc(g),()=>{ close(); onPick({id:g.id}); }); }
+    if(!GITEMS.length) B.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Gegenstände erscheinen, sobald eine ROM geladen ist.'))+'</p>');
+    const rb=stRow(''); rb.appendChild(btn(T('Abbrechen'),false,close)); B.appendChild(rb); };
+  const close=()=>{ d.style.display='none'; };
+  render();
+}
+// the project's own item: name, description, kind, letter, colours
+function ownItemDlg(g){
+  const d=storyDlg(); d.style.display='flex'; const B=document.getElementById('storyDlgBody');
+  const render=()=>{ B.innerHTML=`<h2>★ ${esc(T('Eigener Gegenstand'))}</h2>`;
+    const top=document.createElement('div'); top.style.cssText='display:flex;gap:14px;align-items:flex-start';
+    const prev=document.createElement('div'); prev.style.cssText='flex:none;text-align:center';
+    const base=GI_BY[g.basis]; const u=ownIcon(g,url=>{ const im=prev.querySelector('img.own'); if(im) im.src=url; });
+    prev.innerHTML=`<img class="own" src="${u||(base&&base.icon)||''}" style="width:96px;height:96px;image-rendering:pixelated;background:#0003;border-radius:8px"><br><small>${esc(T('Vorbild'))}: ${esc(giName(base))}</small><br><img src="${(base&&base.icon)||''}" style="width:48px;height:48px;image-rendering:pixelated;opacity:.8">`;
+    top.appendChild(prev); const col=document.createElement('div'); col.style.flex='1'; top.appendChild(col); B.appendChild(top);
+    const rv=stRow('Vorbild'); rv.appendChild(btn('🔁 '+T('Anderes Vorbild'),false,()=>itemPickDlg(false,p=>{ snapshot(); g.basis=p.id; changed(); ownItemDlg(g); }))); col.appendChild(rv);
+    const field=(label,key,rows)=>{ col.appendChild(stRow(label)); const ta=document.createElement('textarea'); ta.rows=rows; ta.style.width='100%'; if(rows===1) ta.style.resize='none'; col.appendChild(langField(g,key,ta,()=>changed(),'…')); col.appendChild(ta); };
+    field('Name','name',1); field('Beschreibung','beschreibung',2);
+    const ra=stRow('Art'); ra.appendChild(stSelect([['',T('wie das Vorbild')],['schluessel',T('Schlüssel-Gegenstand (nicht verkaufen, nicht wegwerfen)')],['brief',T('Brief (beim Benutzen lesen)')]],g.art||'',v=>{ snapshot(); if(v) g.art=v; else delete g.art; changed(); render(); })); col.appendChild(ra);
+    if(g.art==='brief'){ const rs=stRow('Fenster'); rs.appendChild(stSelect([['',T('Brief')],['pergament',T('Pergament (groß)')]],g.stil||'',v=>{ snapshot(); if(v) g.stil=v; else delete g.stil; changed(); })); col.appendChild(rs);
+      field('Text des Briefes','brief',6); col.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Eine leere Zeile beginnt ein neues Textfenster.'))+'</p>'); }
+    B.insertAdjacentHTML('beforeend','<h3>'+esc(T('Farbe des Bildes'))+'</h3>');
+    const f=g.farbe=g.farbe||{ton:0,saett:0,hell:0}; const re=()=>{ const im=prev.querySelector('img.own'); const u2=ownIcon(g,url=>{ im.src=url; }); if(u2) im.src=u2; };
+    const rm=stRow('Wie'); rm.appendChild(stSelect([['0',T('Farben verschieben')],['1',T('Alles in einer Farbe')]],String(f.wie||0),v=>{ snapshot(); if(+v) f.wie=1; else delete f.wie; changed(); re(); })); B.appendChild(rm);
+    B.appendChild(stNum('Farbton',f,'ton',-180,180,5,0,'°',re)); B.appendChild(stNum('Sättigung',f,'saett',-100,100,5,0,'%',re)); B.appendChild(stNum('Helligkeit',f,'hell',-80,80,5,0,'%',re));
+    for(const i of B.querySelectorAll('input[type=range]')) i.addEventListener('input',re);
+    const sw=stRow(''); [['rot',0],['gelb',50],['grün',120],['türkis',180],['blau',220],['lila',280]].forEach(([n,h])=>{ const b=btn(T(n),false,()=>{ snapshot(); f.wie=1; f.ton=h; changed(); render(); }); b.style.padding='2px 6px'; sw.appendChild(b); }); B.appendChild(sw);
+    B.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Das Bild nimmt nur Farben der Palette der Gegenstände an: so sieht es im Spiel aus.'))+' '+esc(T('Platz im Spiel'))+': '+(ownItemSlots()[g.id]||'–')+' ('+ownItems().length+' '+esc(T('von'))+' '+ITEM_SLOTS.length+')</p>');
+    const rb=stRow(''); rb.appendChild(btn(T('Fertig'),true,()=>{ d.style.display='none'; refreshAll(); }));
+    rb.appendChild(delBtn('✕ '+T('Löschen'),()=>{ snapshot(); P.gegenstaende=ownItems().filter(x=>x!==g); if(!P.gegenstaende.length) delete P.gegenstaende; changed(); d.style.display='none'; refreshAll(); })); B.appendChild(rb); };
+  render();
+}
+function newOwnItem(){
+  if(ownItems().length>=ITEM_SLOTS.length){ toast(T('Das Spiel hat nur vier freie Plätze für neue Gegenstände')); return; }
+  itemPickDlg(false,p=>{ snapshot(); const b=GI_BY[p.id]; const g={id:'g'+Date.now().toString(36),basis:p.id,name:giName(b)+' 2',beschreibung:giDesc(b),farbe:{ton:0,saett:0,hell:0}};
+    if(b&&b.brief){ g.art='brief'; g.brief=''; } else if(b&&b.key) g.art='schluessel';
+    ownItems().push(g); changed(); ownItemDlg(g); });
+}
+function renderItemsLeft(L){
+  const h=document.createElement('h3'); h.textContent=T('Gegenstände der Story'); L.appendChild(h);
+  const box=document.createElement('div'); box.className='list mlist'; L.appendChild(box);
+  for(const g of ownItems()){ const e=document.createElement('div'); const u=ownIcon(g,()=>renderLeft());
+    e.innerHTML=`<img src="${u||''}" style="width:24px;height:24px;image-rendering:pixelated;vertical-align:middle"> ★ ${esc(g.name||'?')}${g.art==='brief'?' ✉':''}`; e.onclick=()=>ownItemDlg(g); box.appendChild(e); }
+  if(!ownItems().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
+  const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neuer Gegenstand'),false,newOwnItem)); r.appendChild(btn('📦 '+T('Alle Gegenstände'),false,()=>itemPickDlg(true,()=>{}))); L.appendChild(r);
+  L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Neue Gegenstände sind Kopien eines Gegenstands des Spiels mit eigenem Namen, eigener Farbe und – für Briefe – eigenem Text. Eine Szene gibt sie mit „🎁 Gegenstand erhalten“.'))+'</p>');
+}

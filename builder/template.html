@@ -603,7 +603,7 @@ function setGameData(d){
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={}; if(typeof P!=='undefined'&&P) straightenFest();
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.bild||k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
-  LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
+  if(typeof storySetData==='function') storySetData(d); LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }

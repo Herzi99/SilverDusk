@@ -83,6 +83,10 @@ type SzeneSchritt struct {
 	Modus    string   `json:"modus,omitempty"`    // anim: "" once, then standing again; "halten" stays at the last picture; "wiederholen" over and over
 	Dir      *float64 `json:"dir,omitempty"`      // platz: facing afterwards (degrees, 0 north)
 	Farbe    string   `json:"farbe,omitempty"`    // blitz: "weiss" (default), "rot", "schwarz"
+	// gegenstand: the item the party gets (the game's number; with
+	// GegenstandNeu one of the project's own items, by its id)
+	Gegenstand    int    `json:"gegenstand,omitempty"`
+	GegenstandNeu string `json:"gegenstandNeu,omitempty"`
 	// erscheinen: people who come into the place for the scene (they
 	// replace those of an earlier erscheinen); verschwinden takes them away
 	Figuren []SzeneFigur `json:"figuren,omitempty"`
@@ -383,6 +387,22 @@ func (r *ROM) sceneScript(steps []SzeneSchritt, self int, who func(string) (int,
 			cmd(0x28, wait(s), 0, frames(s))
 		case "aufblenden":
 			cmd(0x27, wait(s), 0, frames(s))
+		case "gegenstand":
+			// the game's command for an item someone gives or the party
+			// finds: "Matthew erhält …" with the item held up (0x56: -1,
+			// -1, item, story flag, 0 for an item, 1 for coins)
+			if s.Gegenstand <= 0 || s.Gegenstand >= itemCount {
+				return nil, errors.New("scene: no such item")
+			}
+			if s.Merker < 0 || s.Merker >= 0x2000 {
+				return nil, errors.New("scene: bad story flag")
+			}
+			cmd(0x56, 0xffffffff, 0xffffffff, uint32(s.Gegenstand), uint32(s.Merker), 0)
+		case "muenzen":
+			if s.Wert <= 0 || s.Wert > 99999 {
+				return nil, errors.New("scene: bad number of coins")
+			}
+			cmd(0x56, 0xffffffff, 0xffffffff, uint32(s.Wert), uint32(s.Merker), 1)
 		case "erscheinen", "verschwinden":
 			// one list of scene actors at a time: a new one takes the
 			// people of the one before away (0x3b, ovl0 0x2166bae)

@@ -960,6 +960,14 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
 			return nil, err
 		}
+		if err := step("Gegenstände der Story", func() error {
+			if err := pr.resolveItems(); err != nil {
+				return err
+			}
+			return r.buildStoryItems(pr.Gegenstaende, logf)
+		}); err != nil {
+			return nil, err
+		}
 		if err := step("Story-Szenen", func() error { return pr.applyStory(pr.StoryTest, logf) }); err != nil {
 			return nil, err
 		}

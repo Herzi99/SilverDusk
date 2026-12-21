@@ -565,6 +565,15 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	gitems, err := gameItemsData(r)
+	if err != nil {
+		gitems = nil // the builder works without the item library
+	}
+	pal, _ := r.itemPalette()
+	var palHex []string
+	for _, c := range pal {
+		palHex = append(palHex, fmt.Sprintf("%02x%02x%02x", c.R, c.G, c.B))
+	}
 	code := "EU"
 	if strings.HasSuffix(r.Code, "E") {
 		code = "US"
@@ -582,18 +591,20 @@ func BaukastenData(r *ROM) ([]byte, error) {
 	}
 	sort.Slice(chars, func(i, j int) bool { return chars[i] < chars[j] })
 	return json.Marshal(map[string]any{
-		"region":     code,
-		"sprachen":   langs,
-		"zeichen":    string(chars),
-		"katalog":    map[string]any{"items": items, "texsize": ts},
-		"orte":       placeTable(),
-		"mauerstile": wallStyleList(),
-		"welt":       map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
-		"leute":      people,
-		"paletten":   pals.list,
-		"gegner":     foes,
-		"ddOrte":     ddp,
-		"bg":         "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
+		"region":       code,
+		"sprachen":     langs,
+		"zeichen":      string(chars),
+		"katalog":      map[string]any{"items": items, "texsize": ts},
+		"orte":         placeTable(),
+		"mauerstile":   wallStyleList(),
+		"welt":         map[string]any{"inst": inst, "rows": rows, "frei": freeTilesWide(r), "boden": surf, "kampf": encZones(r)},
+		"leute":        people,
+		"paletten":     pals.list,
+		"gegner":       foes,
+		"ddOrte":       ddp,
+		"gegenstaende": gitems,
+		"itemPalette":  palHex,
+		"bg":           "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }
 

@@ -800,3 +800,17 @@ Object.assign(EN,{
 "Test-ROM bauen":"Build the test ROM","Erst die ROM laden":"Load the ROM first","Wähle einen Spielstand":"Choose a saved game","Heruntergeladen":"Downloaded","Erst die Fehler der Szene beheben":"First fix the scene's errors",
 "Diese Szene gibt es im Projekt nicht":"This scene is not in the project","Für den Test fehlt ein Spielstand von Dark Dawn":"A saved game of Dark Dawn is missing for the test","Kein Spielstand gefunden: spiele einmal in Silver Dawn und speichere, oder wähle einen Spielstand":"No saved game found: play once in Silver Dawn and save, or choose a saved game","im Spielstand ist kein gültiger Speicherstand":"the save file has no valid save"
 });
+Object.assign(EN,{
+"🎁 Gegenstand erhalten":"🎁 Receives an item","💰 Münzen erhalten":"💰 Receives coins","Münzen":"Coins","Gegenstand":"Item","Wählen":"Choose","Neuer Merker":"New flag",
+"Das Spiel zeigt „Matthew erhält …“ und hält den Gegenstand hoch. Mit einem Merker bekommt die Gruppe ihn nur einmal.":"The game shows “Matthew receives …” and holds the item up. With a flag the party gets it only once.",
+"Kein Gegenstand gewählt.":"No item chosen.","Matthew erhält":"Matthew receives",
+"Gegenstand wählen":"Choose an item","Suchen …":"Search …","Schlüssel und Briefe":"Key items and letters","Gegenstände":"Items","Waffen":"Weapons","Rüstung":"Armour","Alle":"All","Abbrechen":"Cancel",
+"Die Gegenstände erscheinen, sobald eine ROM geladen ist.":"The items appear once a ROM is loaded.",
+"Eigener Gegenstand":"Own item","Vorbild":"Model","Anderes Vorbild":"Another model","Beschreibung":"Description","Art":"Kind","wie das Vorbild":"as the model",
+"Schlüssel-Gegenstand (nicht verkaufen, nicht wegwerfen)":"Key item (not sold, not thrown away)","Brief (beim Benutzen lesen)":"Letter (read when used)","Text des Briefes":"Text of the letter",
+"Farbe des Bildes":"Colour of the picture","Wie":"How","Farben verschieben":"Shift the colours","Alles in einer Farbe":"All in one colour","Farbton":"Hue","Sättigung":"Saturation","Helligkeit":"Brightness",
+"gelb":"yellow","grün":"green","türkis":"teal","blau":"blue","lila":"purple",
+"Das Bild nimmt nur Farben der Palette der Gegenstände an: so sieht es im Spiel aus.":"The picture takes only colours of the items' palette: this is how it looks in the game.","Platz im Spiel":"Slot in the game","Fertig":"Done",
+"Das Spiel hat nur vier freie Plätze für neue Gegenstände":"The game has only four free slots for new items","Gegenstände der Story":"Items of the story","Noch keine":"None yet","Neuer Gegenstand":"New item","Alle Gegenstände":"All items",
+"Neue Gegenstände sind Kopien eines Gegenstands des Spiels mit eigenem Namen, eigener Farbe und – für Briefe – eigenem Text. Eine Szene gibt sie mit „🎁 Gegenstand erhalten“.":"New items are copies of one of the game's items with their own name, colour and – for letters – their own text. A scene gives them with “🎁 Receives an item”."
+});

@@ -269,6 +269,17 @@ func (pr *Projekt) textRefs() []textRef {
 		scenes(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort, "Place "+o.Ort, o.Figuren, o.Ausloeser)
 		scene(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort+" · beim Betreten", "Place "+o.Ort+" · on entering", o.Szene)
 	}
+	for i := range pr.Gegenstaende {
+		g := &pr.Gegenstaende[i]
+		for _, f := range []struct{ key, de, en, src string }{{"name", "Name", "name", g.Name}, {"beschreibung", "Beschreibung", "description", g.Beschreibung}, {"brief", "Brief", "letter", g.Brief}} {
+			if strings.TrimSpace(f.src) == "" {
+				continue
+			}
+			out = append(out, textRef{ID: fmt.Sprintf("gegenstaende/%d/%s", i, f.key), Kind: "gegenstand",
+				Where: fmt.Sprintf("Gegenstand „%s“ · %s", g.Name, f.de), WhereEN: fmt.Sprintf("Item “%s” · %s", g.Name, f.en),
+				Lang: w, Src: f.src, tr: objTr(&g.Tr, f.key)})
+		}
+	}
 	for i := range pr.Story {
 		st := &pr.Story[i]
 		scene(fmt.Sprintf("story/%d", i), "Story „"+st.label()+"“", "Story “"+st.label()+"”", st.Szene)
