@@ -303,6 +303,7 @@ function renderStoryRight(R){
   R.appendChild(stCheck('Abblenden, Kamera zurück, aufblenden',!!ke.abblenden,v=>{ snapshot(); if(v) ke.abblenden=true; else delete ke.abblenden; changed(); renderRight(); }));
   R.appendChild(stNum(ke.abblenden?'Blende':'Kamera zurück',ke,'dauer',0,120,10,ke.abblenden?20:30,' F'));
   R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Danach gehen die neuen Personen der Szene, die Gruppe kann wieder laufen, und der Merker der Szene wird gesetzt.'))+'</p>');
+  R.appendChild(recapEditor(s,'szene'));
   R.appendChild(stCheck('Szene beim Bauen weglassen',!!s.aus,v=>{ snapshot(); if(v) s.aus=true; else delete s.aus; changed(); renderLeft(); }));
   // checks
   const ch=storyChecks(s);
@@ -643,4 +644,39 @@ function renderItemsLeft(L){
   if(!ownItems().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
   const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neuer Gegenstand'),false,newOwnItem)); r.appendChild(btn('📦 '+T('Alle Gegenstände'),false,()=>itemPickDlg(true,()=>{}))); L.appendChild(r);
   L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Neue Gegenstände sind Kopien eines Gegenstands des Spiels mit eigenem Namen, eigener Farbe und – für Briefe – eigenem Text. Eine Szene gibt sie mit „🎁 Gegenstand erhalten“.'))+'</p>');
+}
+// ---------- the recap of the load screen (src/zusammenfassung.go) ----------
+// Main mission steps and story scenes can carry the text the game shows on
+// the upper screen when a saved game is chosen, once their flag is set.
+function recapEditor(o,what){
+  const box=document.createElement('div'); box.className='recap'; box.style.cssText='border:1px dashed var(--line);border-radius:6px;padding:6px;margin:6px 0';
+  const z=o.zusammenfassung;
+  const head=document.createElement('div'); head.className='row';
+  head.insertAdjacentHTML('beforeend',`<label>📜 ${esc(T('Zusammenfassung'))}</label>`);
+  if(!z){ head.appendChild(btn('+ '+T('Zusammenfassung schreiben'),false,()=>{ snapshot(); o.zusammenfassung={titel:'',text:''}; changed(); refreshAll(); }));
+    box.appendChild(head); box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Was der Ladebildschirm über die Geschichte erzählt, sobald '+(what==='szene'?'die Szene gespielt hat':'dieser Schritt erledigt ist')+'.'))+'</p>'); return box; }
+  head.appendChild(delBtn('✕',()=>{ snapshot(); delete o.zusammenfassung; changed(); refreshAll(); },T('Zusammenfassung entfernen'))); box.appendChild(head);
+  const tt=document.createElement('textarea'); tt.rows=1; tt.style.width='100%'; tt.style.resize='none';
+  const tx=document.createElement('textarea'); tx.rows=4; tx.style.width='100%';
+  const prev=document.createElement('div');
+  const paint=()=>{ prev.innerHTML=''; prev.appendChild(recapPreview(z)); };
+  box.insertAdjacentHTML('beforeend',`<small>${esc(T('Titel'))}</small>`); box.appendChild(langField(z,'titel',tt,paint,T('z. B. Ein Bote aus Belinsk'))); box.appendChild(tt);
+  box.insertAdjacentHTML('beforeend',`<small>${esc(T('Text'))}</small>`); box.appendChild(langField(z,'text',tx,paint,T('Was bisher geschah …'))); box.appendChild(tx);
+  box.appendChild(prev); paint();
+  box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Schreib zuerst auf Deutsch; die anderen Sprachen kannst du später in Projekt → Übersetzungen ergänzen (bis dahin zeigt das Spiel den deutschen Text).'))+'</p>');
+  return box;
+}
+// the recap as the load screen shows it: title, text in lines of 36
+function recapLines(s){ const out=[]; for(const para of String(s||'').replace(/\r/g,'').trim().split('\n')){ let line=''; for(const w of para.split(/\s+/).filter(Boolean)){ if(line&&(line.length+1+w.length)>36){ out.push(line); line=w; } else line=line?line+' '+w:w; } out.push(line); } return out; }
+function recapPreview(z){
+  const lang=trEditLang||wLang(), m=z.tr||{}, pick=(k)=>lang===wLang()?z[k]:((m[k]||{})[lang]||z[k]);
+  const c=document.createElement('canvas'); c.width=256; c.height=96; c.style.cssText='width:384px;max-width:100%;image-rendering:pixelated;border-radius:4px;margin-top:4px';
+  const x=c.getContext('2d'); const g=x.createLinearGradient(0,0,0,96); g.addColorStop(0,'#f3e3b8'); g.addColorStop(1,'#d9bf86'); x.fillStyle=g; x.fillRect(0,0,256,96);
+  x.strokeStyle='#8a5a2a'; x.lineWidth=2; x.strokeRect(2,2,252,92);
+  x.fillStyle='#5a3214'; x.font='bold 11px system-ui'; x.fillText(pick('titel')||'…',8,16);
+  x.fillStyle='#2a1a0c'; x.font='10px system-ui'; const ls=recapLines(pick('text')); ls.slice(0,5).forEach((l,i)=>x.fillText(l,8,32+i*13));
+  if(ls.length>5){ x.fillStyle='#a02020'; x.fillText('…',240,90); }
+  const w=document.createElement('div'); w.appendChild(c);
+  if(ls.length>5) w.insertAdjacentHTML('beforeend','<div class="hint" style="color:var(--warn)">'+esc(T('Zu lang: der Ladebildschirm zeigt etwa 5 Zeilen.'))+'</div>');
+  return w;
 }

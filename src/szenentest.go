@@ -448,3 +448,25 @@ func (a *App) playScene(cfg Config, romPath string, clean, proj []byte, id, save
 	}
 	return res, nil
 }
+
+// saveFlagOff: the story flags in a save block (the game's 0x207bd0c, the
+// block at 0x207b204 behind the file's 0x20 bytes of head).
+const saveFlagOff = 0x20 + 0xb08
+
+// saveSetFlag: a copy of the save file whose newest save has story flag f
+// set (for tests of what depends on the story).
+func saveSetFlag(save []byte, f int) ([]byte, error) {
+	if f <= 0 || f >= 0x2000 {
+		return nil, errors.New("falscher Merker")
+	}
+	s := append([]byte(nil), save...)
+	blocks, err := saveNewest(s)
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range blocks {
+		s[o+saveFlagOff+f>>3] |= 1 << (f & 7)
+		saveFixCRC(s, o)
+	}
+	return s, nil
+}

@@ -127,6 +127,17 @@ item number, or `gegenstandNeu`: an own item's id; `merker`: given only once) an
 (`wert` coins), both with the game's own "Matthew erhält …" (command 0x56). The Story tab lists
 all items of the game with their icons and texts (📦 Alle Gegenstände).
 
+## Zusammenfassung (`zusammenfassung`)
+Main mission steps and story scenes can carry `"zusammenfassung": {"titel", "text", "tr"}`: the
+recap („Reisetagebuch“) the game shows on the upper screen when a saved game is chosen and in the
+save menu, once the step's (or scene's) story flag is set. Side missions have none. Later entries
+win: story scenes in their order, then the main missions' steps; all come after the game's own
+recaps. Texts written in German only show German in every language until translated.
+
+The game picks a recap by the story flags (arm9 0x2002498/0x200224c EU); the build writes a new
+check routine in place of the game's (with the game's 60 checks and up to 60 of the project's) and
+moves all titles and texts behind the end of `msg_buputil` (zusammenfassung.go, EU and US).
+
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.

@@ -42,6 +42,9 @@ type StorySzene struct {
 	KameraEnde  StoryKamera    `json:"kameraEnde,omitempty"`
 	Figuren     []StoryFigur   `json:"figuren,omitempty"`
 	Szene       []SzeneSchritt `json:"szene,omitempty"`
+	// Zusammenfassung: the recap of the load screen once the scene has
+	// played (zusammenfassung.go)
+	Zusammenfassung *Zusammenfassung `json:"zusammenfassung,omitempty"`
 	// Aus: the scene is not built (kept in the project)
 	Aus bool `json:"aus,omitempty"`
 }

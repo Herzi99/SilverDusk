@@ -71,6 +71,9 @@ type MSchritt struct {
 	// story flags (see stepFlags)
 	Merker  int `json:"merker,omitempty"`
 	MerkerB int `json:"merkerB,omitempty"`
+	// Zusammenfassung: the recap of the load screen once the step is done
+	// (main missions only, zusammenfassung.go)
+	Zusammenfassung *Zusammenfassung `json:"zusammenfassung,omitempty"`
 	// Tr: the texts in the game's other languages (uebersetzung.go)
 	Tr trMap `json:"tr,omitempty"`
 }

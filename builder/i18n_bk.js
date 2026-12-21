@@ -814,3 +814,11 @@ Object.assign(EN,{
 "Das Spiel hat nur vier freie Plätze für neue Gegenstände":"The game has only four free slots for new items","Gegenstände der Story":"Items of the story","Noch keine":"None yet","Neuer Gegenstand":"New item","Alle Gegenstände":"All items",
 "Neue Gegenstände sind Kopien eines Gegenstands des Spiels mit eigenem Namen, eigener Farbe und – für Briefe – eigenem Text. Eine Szene gibt sie mit „🎁 Gegenstand erhalten“.":"New items are copies of one of the game's items with their own name, colour and – for letters – their own text. A scene gives them with “🎁 Receives an item”."
 });
+Object.assign(EN,{
+"Zusammenfassung":"Recap","Zusammenfassung schreiben":"Write a recap","Zusammenfassung entfernen":"Remove the recap","Titel":"Title","Text":"Text",
+"Was der Ladebildschirm über die Geschichte erzählt, sobald die Szene gespielt hat.":"What the load screen tells about the story once the scene has played.",
+"Was der Ladebildschirm über die Geschichte erzählt, sobald dieser Schritt erledigt ist.":"What the load screen tells about the story once this step is done.",
+"z. B. Ein Bote aus Belinsk":"e.g. A messenger from Belinsk","Was bisher geschah …":"The story so far …",
+"Schreib zuerst auf Deutsch; die anderen Sprachen kannst du später in Projekt → Übersetzungen ergänzen (bis dahin zeigt das Spiel den deutschen Text).":"Write in German first; add the other languages later in Project → Translations (until then the game shows the German text).",
+"Zu lang: der Ladebildschirm zeigt etwa 5 Zeilen.":"Too long: the load screen shows about 5 lines."
+});

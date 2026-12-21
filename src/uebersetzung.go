@@ -280,6 +280,31 @@ func (pr *Projekt) textRefs() []textRef {
 				Lang: w, Src: f.src, tr: objTr(&g.Tr, f.key)})
 		}
 	}
+	recap := func(id, where, whereEN string, z *Zusammenfassung) {
+		if z == nil {
+			return
+		}
+		for _, f := range []struct{ key, de, en, src string }{{"titel", "Titel", "title", z.Titel}, {"text", "Text", "text", z.Text}} {
+			if strings.TrimSpace(f.src) == "" {
+				continue
+			}
+			out = append(out, textRef{ID: id + "/zusammenfassung/" + f.key, Kind: "zusammenfassung",
+				Where: where + " · Zusammenfassung · " + f.de, WhereEN: whereEN + " · recap · " + f.en,
+				Lang: w, Src: f.src, tr: objTr(&z.Tr, f.key)})
+		}
+	}
+	for i := range pr.Story {
+		recap(fmt.Sprintf("story/%d", i), "Story „"+pr.Story[i].label()+"“", "Story “"+pr.Story[i].label()+"”", pr.Story[i].Zusammenfassung)
+	}
+	for i := range pr.Missionen {
+		m := &pr.Missionen[i]
+		if !m.Haupt {
+			continue
+		}
+		for k := range m.Schritte {
+			recap(fmt.Sprintf("missionen/%d/schritte/%d", i, k), fmt.Sprintf("Mission „%s“ · Schritt %d", m.Name, k+1), fmt.Sprintf("Mission “%s” · step %d", m.Name, k+1), m.Schritte[k].Zusammenfassung)
+		}
+	}
 	for i := range pr.Story {
 		st := &pr.Story[i]
 		scene(fmt.Sprintf("story/%d", i), "Story „"+st.label()+"“", "Story “"+st.label()+"”", st.Szene)

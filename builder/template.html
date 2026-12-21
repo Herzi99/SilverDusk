@@ -3408,6 +3408,7 @@ function stepCard(m,s,k){
   rw.appendChild(it);
   if(s.art==='kampf'&&(s.muenzen||s.gegenstand)) rw.insertAdjacentHTML('beforeend','<span class="hint">'+T('gibt es nach dem Sieg beim nächsten Gespräch')+'</span>');
   d.appendChild(rw);
+  if(m.haupt) d.appendChild(recapEditor(s,'schritt'));
   return d;
 }
 function pickStepFig(s,onlyTown,apply){

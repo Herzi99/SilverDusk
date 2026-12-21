@@ -1057,6 +1057,11 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			}
 		}
 	}
+	if len(projJSON) > 0 {
+		if err := step("Zusammenfassungen", func() error { return r.buildRecaps(&pr, logf) }); err != nil {
+			return nil, err
+		}
+	}
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {
 		return nil, err
