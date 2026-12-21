@@ -37,6 +37,10 @@ func TestGameBoxesComeFromTheEntranceTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// as a build does: the release's own field address
+	if err := useMapLayout(r); err != nil {
+		t.Fatal(err)
+	}
 	b := gameBoxes(r)
 	if tk, ok := b["tinker"]; !ok || tk.X != 2 || tk.Z != 3 {
 		t.Fatalf("tinker: %+v", b["tinker"])
