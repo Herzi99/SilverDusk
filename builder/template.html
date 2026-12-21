@@ -718,6 +718,19 @@ function blankRoom(name,w,h){
   p.marken=[{typ:'eingang',id:1,x:0,z:Math.floor(h/2)-4,dir:0},{typ:'ausgang',id:100,x:0,z:Math.floor(h/2)-2.5,w:2,d:1,ziel:{typ:'tuer'}}];
   return p;
 }
+// deletes a town or room; doors, exits and places of the world map that
+// led into it lead nowhere of it any more (a door keeps the game's own
+// inside, an exit and a place their own way out)
+function deleteCity(i){
+  const name=P.staedte[i]&&P.staedte[i].name; if(name==null) return;
+  P.staedte.splice(i,1);
+  const gone=z=>z&&z.typ==='stadt'&&z.stadt===name;
+  for(const c of P.staedte){ for(const o of c.objekte) if(o.innen&&o.innen.stadt===name) delete o.innen;
+    for(const m of c.marken) if(gone(m.ziel)) delete m.ziel; }
+  for(const k in P.welt.orte) if(gone(P.welt.orte[k].ziel)) delete P.welt.orte[k].ziel;
+  for(const q of P.welt.neu) if(gone(q.ziel)) delete q.ziel;
+  cityIdx=Math.max(0,Math.min(cityIdx,P.staedte.length-1)); sel=null; groundDirty=true; changed();
+}
 // a new room for a house's door, made and linked in one go (named after
 // the house); afterwards "Diesen Raum bauen" opens it
 function newRoomFor(o,label){
@@ -1560,7 +1573,7 @@ function renderRight(){
   mu.appendChild(ms); mu.appendChild(musPlayBtn(()=>c.musik==null?SEQ_VILLAGE:c.musik)); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
   if(!ml.length) R.insertAdjacentHTML('beforeend','<div class="hint">'+T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.')+'</div>');
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
-  if(P.staedte.length>1){ R.appendChild(delBtn('Diese Stadt löschen',()=>{ snapshot(); P.staedte.splice(cityIdx,1); cityIdx=0; sel=null; refreshAll(); })); }
+  R.appendChild(delBtn(c.art==='innen'?'Diesen Raum löschen':'Diese Stadt löschen',()=>{ snapshot(); deleteCity(cityIdx); refreshAll(); }));
   }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
   if(sel.kind==='fig'){
