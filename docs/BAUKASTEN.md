@@ -147,7 +147,7 @@ for both releases; each build uses its release's own addresses. Beside the opene
 the build makes that release's patch and says which one is missing. The US ROM has English and
 Spanish only: German, French and Italian texts are not written into it (the build log says so,
 and names texts that have no English and so show in the written language there). The training
-ground's own battles (Silver Dawn's window) are built into the European release only.
+ground's own battles (Silver Dawn's window) are built into both releases.
 
 Project fields for the package (Projekt tab, card „Mod-Paket“): `modName`, `modVersion`
 (semver `1.2.0`, `1.3.0-beta.1`; default `1.0.0`), `modAutor`, `modBeschreibung`

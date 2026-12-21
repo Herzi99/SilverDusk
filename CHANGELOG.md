@@ -7,6 +7,7 @@ Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 - **Mod-Paket:** Version, Autor, Beschreibung und Update-Quelle (GitHub-Repository oder .sdmod.json) im Reiter „Projekt“; Silver Dawn bietet Spielern neue Versionen an.
 - **Vor dem Veröffentlichen:** `SilverDusk --check-mod <Mod>.sdmod EU.nds US.nds` prüft, dass beide Patches da und richtig sind; `--build-mod` baut ohne Fenster.
 - **Story-Patch fertigstellen:** „📦 Patch fertigstellen“ im Reiter „Story“ baut den Story-Patch für beide Fassungen (Manifest mit `kind: "story"`); Silver Dawn lässt ihn mit dem Spielstand des Originals weiterspielen. Der Bau prüft, dass er nur Merker setzt, die Dark Dawn nicht benutzt.
+- **Trainingsgelände auch in der US-Fassung:** Die eigenen Übungskämpfe beim Wärter werden jetzt auch in die amerikanische ROM gebaut (Silver Dawn kennt ihren Kampfspeicher).
 - **US-ROM:** Briefe der Story bekommen den Platz der amerikanischen Fassung (vorher konnte ein langer Brief dort in die Menü-Overlays ragen).
 
 ## 0.2.9 Beta (2026-12-20)

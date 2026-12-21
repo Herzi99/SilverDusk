@@ -10,8 +10,9 @@ package main
 // (it fills the group in when the battle starts, with a part of the
 // experience, and coins and item only for a first win at double strength). Win or loss, the party comes back in front of the keeper.
 //
-// The keeper's own rows (European release, area 28, overlay 33): scripts by
-// story flag; 0x843 is set once the basic training is passed.
+// The keeper's own rows (area 28, overlay 33, in both releases): scripts by
+// story flag; 0x843 is set once the basic training is passed. Silver Dawn
+// knows the battle's memory of the European and the American release.
 
 import "math"
 
