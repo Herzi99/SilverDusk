@@ -96,7 +96,23 @@ type BossGegner struct {
 	// Chance in percent (rounded to the game's halves: 100, 50, 25, …)
 	Gegenstand *int `json:"gegenstand,omitempty"`
 	Chance     int  `json:"chance,omitempty"`
+	// Wirbel: a Psynergy vortex, which hinders the party's Psynergy while
+	// it stands: "versiegeln" (its moves seal the Psynergy of one of the
+	// party, the game's Bind) or "pp" (they drain PP, the game's Psy Drain);
+	// WirbelStaerke 1–3: in how many of its turns (a quarter, half, all)
+	Wirbel        string `json:"wirbel,omitempty"`
+	WirbelStaerke int    `json:"wirbelStaerke,omitempty"`
 }
+
+// The enemy moves of a vortex (ability numbers of the game, as its enemies
+// use them: Bind seals a foe's Psynergy, Psy Drain takes PP), and the PP a
+// vortex has at least to use them.
+const (
+	abilBind     = 181
+	abilPsyDrain = 183
+	abilAttack   = 1
+	wirbelPP     = 300
+)
 
 // BossBeute is an item of a boss's loot: Anzahl of it, each with Chance in
 // percent (0: always).
@@ -499,6 +515,25 @@ func bossEnemyRow(orig []byte, g BossGegner) []byte {
 		le.PutUint16(row[0x52:], uint16(rate))
 		changed = true
 	}
+	if g.Wirbel != "" {
+		move := abilBind
+		if g.Wirbel == "pp" {
+			move = abilPsyDrain
+		}
+		// of its eight moves, which the battle picks from at random
+		n := []int{2, 2, 4, 8}[min(max(g.WirbelStaerke, 0), 3)]
+		for k := 0; k < 8; k++ {
+			m := abilAttack
+			if k < n {
+				m = move
+			}
+			le.PutUint16(row[0x3a+2*k:], uint16(m))
+		}
+		if g.PP == nil && le.Uint16(row[8:]) < wirbelPP {
+			le.PutUint16(row[8:], wirbelPP)
+		}
+		changed = true
+	}
 	if !changed {
 		return nil
 	}
@@ -610,7 +645,7 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 		call, fn uint32
 		to       string
 	}
-	hooks := []hook{{h.buildCall, h.buildFn, "built"}, {h.wonCall, h.wonFn, "won"}}
+	hooks := []hook{{h.buildCall, h.buildFn, "built"}, {h.enemyCall, h.enemyFn, "enemy"}, {h.wonCall, h.wonFn, "won"}}
 	for _, c := range h.musicCalls {
 		hooks = append(hooks, hook{c, h.musicFn, "start"})
 	}

@@ -870,7 +870,7 @@ Object.assign(EN,{
 "Mit „Noch einmal“ kann die Gruppe nicht fliehen.":"With “Again” the party cannot flee.",
 "Das Musikstück gibt es in dieser ROM nicht.":"The piece of music is not in this ROM.",
 "Mehr als 59 Bosse passen nicht ins Spiel.":"More than 59 bosses do not fit into the game.",
-"Gegnerart":"Kind of enemy","⚔ Kampf beginnen":"⚔ Start the battle",
+"Gegnerart":"Kind of enemy","Psynergie-Wirbel":"Psynergy vortex","– kein Wirbel –":"– no vortex –","Versiegelt die Psynergie":"Seals Psynergy","PP-Entzug":"Drains PP","selten":"rarely","oft":"often","immer":"always","Ein Gegner, der die Psynergie der Gruppe behindert, solange er steht":"An enemy that hinders the party's Psynergy while it stands","Solange der Wirbel steht, setzt er in seinen Zügen die Bewegung des Spiels ein: „Versiegeln“ (Bind) sperrt einem aus der Gruppe die Psynergie, „PP-Entzug“ (Psy Drain) nimmt PP. Fällt er, hört es auf; eine Versiegelung vergeht nach den Regeln des Spiels. Im Kampf sieht er aus wie der gewählte Gegner und trägt dessen Namen.":"While the vortex stands, it uses the game's own move in its turns: “Seal” (Bind) blocks the Psynergy of one of the party, “Drain PP” (Psy Drain) takes PP. When it falls, this stops; a seal wears off by the game's rules. In battle it looks like the chosen enemy and has its name.","⚔ Kampf beginnen":"⚔ Start the battle",
 "Kein Boss gewählt.":"No boss chosen.",
 "Schritte nach dem Kampf laufen nicht mehr.":"Steps after the battle do not play.",
 "Den Boss davor gibt es nicht mehr.":"The boss before no longer exists.",

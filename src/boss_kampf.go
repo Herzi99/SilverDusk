@@ -15,10 +15,11 @@ package main
 //     game's boss groups and their pieces, else the normal battle theme
 //     chosen by story flags; its end 0x210ee7c plays piece r5 unless it
 //     plays already (r4 = the current piece, 0x2077528);
-//   - 0x210f35c calls 0x21715a4 (ovl 340 code), which puts the enemies of the
-//     group into the battle: each enemy row is copied into its fighter (coins
-//     +0x18a, item +0x18c, its chance +0x18e, experience +0x190), so a row
-//     changed only around that call changes only this battle;
+//   - 0x210f35c calls 0x21715a4 (ovl 340 code), which lists the enemies of
+//     the group; then 0x210f3dc calls 0x2170c18 (fighter, enemy, 0) for each,
+//     which copies the enemy's row into its fighter (coins +0x18a, item
+//     +0x18c, its chance +0x18e, experience +0x190), so a row changed only
+//     around that call changes only this battle;
 //   - a fighter that falls with an item drops it when (0x20000 >> chance) is
 //     more than a random u16 (chance 1 always, 2 half, 3 a quarter, …), into
 //     the battle's list of six (battle+0x19cd0, the cheapest one gives way);
@@ -35,15 +36,16 @@ package main
 //
 // For the project's bosses the build writes their groups into unused test
 // groups of the enemy overlay (1–59, enemy families the game never fights),
-// and three small routines into the instruction memory (ITCM, filled from
-// arm9 when the game starts; the game uses 0x2d60 of its 0x8000 bytes),
-// called in place of the three routines above:
+// and small routines into the instruction memory (ITCM, filled from arm9
+// when the game starts; the game uses 0x2d60 of its 0x8000 bytes), called
+// in place of the routines above:
 //
 //	start  (music):  a boss of the table? its mode, background and music;
 //	                 remembers the boss; else the game's music routine
-//	built  (enemies): the boss's changed enemy rows around the game's
-//	                 routine, then its loot into the list of drops and its
-//	                 coins
+//	built  (enemy list): the game's routine, then the boss's loot into
+//	                 the list of drops and its coins
+//	enemy  (fighter): the boss's own row of the enemy in the table around
+//	                 the game's routine
 //	won    (reward): the boss's story flag, then the game's reward
 //
 // The boss table (one record per boss, kampfRecord) lies behind the code.
@@ -76,7 +78,8 @@ type battleHooks struct {
 	musicCalls             []uint32 // the calls of the music routine (two: at the battle's start and before the enemies)
 	musicFn                uint32
 	musicTail, musicVar    uint32 // its end (piece in r5) and the current piece
-	buildCall, buildFn     uint32 // the call that puts the enemies in
+	buildCall, buildFn     uint32 // the call that lists the group's enemies
+	enemyCall, enemyFn     uint32 // the call that makes one fighter of an enemy's row
 	wonCall, wonFn         uint32 // the call of the reward routine
 	enemyTab, groupTab     uint32 // RAM addresses of the tables in ovl 340
 	enemyOvl, enemyGroupAt int
@@ -161,6 +164,12 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 		h.buildCall = at(o)
 		h.buildFn = armBL(le.Uint32(ov[o:]), h.buildCall)
 	}
+	// one fighter of an enemy: mla r8,r5,r2,r0; mov r0,r8; mov r2,#0; bl
+	if b := findWords(ov, 0xE0280295, 0xE1A00008, 0xE3A02000); len(b) == 1 {
+		o := b[0] + 12
+		h.enemyCall = at(o)
+		h.enemyFn = armBL(le.Uint32(ov[o:]), h.enemyCall)
+	}
 	// the reward: mov r5,#7; mov r0,r5; mov r1,#0x50 (the victory fanfare) in
 	// the routine; its start is the push before
 	if v := findWords(ov, 0xE3A05007, 0xE1A00005, 0xE3A01050); len(v) == 1 {
@@ -184,7 +193,7 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 			h.wonCall = at(o)
 		}
 	}
-	if h.musicFn == 0 || len(h.musicCalls) == 0 || len(h.musicCalls) > 2 || h.buildFn == 0 || h.wonFn == 0 || h.wonCall == 0 {
+	if h.musicFn == 0 || len(h.musicCalls) == 0 || len(h.musicCalls) > 2 || h.buildFn == 0 || h.enemyFn == 0 || h.wonFn == 0 || h.wonCall == 0 {
 		return nil, errors.New("Bosskampf: Kampfcode dieser Fassung nicht erkannt")
 	}
 	g, err := LoadGame(r, r.defaultLang())
@@ -342,35 +351,13 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	}
 	table = append(table, 0xff, 0xff, 0, 0)
 	const (
-		varCur   = 0                           // the current record (0: none)
-		varCount = 4                           // saved rows
-		varSaved = 8                           // 5 × (u32 address + 88 bytes)
-		varSize  = varSaved + kampfEnemyMax*92 // bytes of variables
+		varCur   = 0                    // the current record (0: none)
+		varSaved = 8                    // the table's row while the boss's stands there
+		varSize  = varSaved + enemySize // bytes of variables
 	)
 	// placeholders, replaced once the code's length is known
 	const tagVars, tagTable = 0xAB000000, 0xAC000000
 	saveFn := e.Save
-	// restore: the saved rows back (r0–r3 used)
-	restore := func() {
-		a.ldr(0, tagVars)
-		a.w(0xE5901004) // ldr r1, [r0, #4]  count
-		a.w(0xE3A02000) // mov r2, #0
-		a.w(0xE5802004) // str r2, [r0, #4]
-		a.w(0xE2800008) // add r0, r0, #8
-		loop := len(a.code)
-		a.w(0xE3510000) // cmp r1, #0
-		done := a.branch(condEQ)
-		a.w(0xE4902004) // ldr r2, [r0], #4   the row's address
-		a.w(0xE3A03058) // mov r3, #88
-		cp := len(a.code)
-		a.w(0xE490C004) // ldr ip, [r0], #4
-		a.w(0xE482C004) // str ip, [r2], #4
-		a.w(0xE2533004) // subs r3, r3, #4
-		a.branchBack(condNE, cp)
-		a.w(0xE2411001) // sub r1, r1, #1
-		a.branchBack(condAL, loop)
-		a.here(done)
-	}
 	// --- start: r0 = group, r7 = the battle; in place of the music routine
 	entry["start"] = a.pc()
 	a.w(0xE92D41F0) // push {r4-r8, lr}
@@ -429,50 +416,76 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.w(0xE1A05000) // mov r5, r0
 	a.ldr(12, h.musicTail)
 	a.w(0xE12FFF1C) // bx ip
-	// --- built: in place of the call that puts the enemies in (r0–r2 its
-	// arguments, r7 the battle)
-	entry["built"] = a.pc()
+	// --- enemy: in place of the call that makes a fighter of an enemy's
+	// row (r0 the fighter, r1 the enemy, r2 0): the boss's own row of that
+	// enemy, if it has one, stands in the table during the call
+	entry["enemy"] = a.pc()
 	a.w(0xE92D47F0) // push {r4-r10, lr}
 	a.w(0xE1A08000) // mov r8, r0
 	a.w(0xE1A09001) // mov r9, r1
 	a.w(0xE1A0A002) // mov r10, r2
+	a.w(0xE3A06000) // mov r6, #0   the table row (0: none)
 	a.ldr(0, tagVars)
 	a.w(0xE5905000) // ldr r5, [r0]  the boss
 	a.w(0xE3550000) // cmp r5, #0
-	norows := a.branch(condEQ)
-	// save the rows the boss changes and write its own
-	a.w(0xE5D5600A) // ldrb r6, [r5, #10]
-	a.w(0xE5806004) // str r6, [r0, #4]   count
-	a.w(0xE2804008) // add r4, r0, #8     saved
-	a.w(0xE2851028) // add r1, r5, #40    the boss's rows
-	rows := len(a.code)
-	a.w(0xE3560000) // cmp r6, #0
-	rowsDone := a.branch(condEQ)
-	a.w(0xE5912000) // ldr r2, [r1]       enemy id
-	a.w(0xE242200B) // sub r2, r2, #11
+	none2 := a.branch(condEQ)
+	a.w(0xE5D5300A) // ldrb r3, [r5, #10]  its rows
+	a.w(0xE2851028) // add r1, r5, #40
+	look := len(a.code)
+	a.w(0xE3530000) // cmp r3, #0
+	notFound := a.branch(condEQ)
+	a.w(0xE5912000) // ldr r2, [r1]  enemy id
+	a.w(0xE1520009) // cmp r2, r9
+	hit := a.branch(condEQ)
+	a.w(0xE2811058) // add r1, r1, #88
+	a.w(0xE2433001) // sub r3, r3, #1
+	a.branchBack(condAL, look)
+	a.here(hit)
+	// the table's row into the saved place, the boss's into the table
+	a.w(0xE249200B) // sub r2, r9, #11
 	a.w(0xE3A03058) // mov r3, #88
 	a.w(0xE0020392) // mul r2, r2, r3
 	a.ldr(3, h.enemyTab)
-	a.w(0xE0822003) // add r2, r2, r3     the row in the table
-	a.w(0xE4842004) // str r2, [r4], #4
+	a.w(0xE0826003) // add r6, r2, r3
+	a.w(0xE2804008) // add r4, r0, #8  saved
 	a.w(0xE3A03058) // mov r3, #88
+	a.w(0xE1A02006) // mov r2, r6
 	cp := len(a.code)
 	a.w(0xE592C000) // ldr ip, [r2]
-	a.w(0xE484C004) // str ip, [r4], #4   saved
+	a.w(0xE484C004) // str ip, [r4], #4
 	a.w(0xE491C004) // ldr ip, [r1], #4
-	a.w(0xE482C004) // str ip, [r2], #4   the boss's
+	a.w(0xE482C004) // str ip, [r2], #4
 	a.w(0xE2533004) // subs r3, r3, #4
 	a.branchBack(condNE, cp)
-	a.w(0xE2466001) // sub r6, r6, #1
-	a.branchBack(condAL, rows)
-	a.here(rowsDone)
-	a.here(norows)
+	a.here(notFound)
+	a.here(none2)
 	a.w(0xE1A00008) // mov r0, r8
 	a.w(0xE1A01009) // mov r1, r9
 	a.w(0xE1A0200A) // mov r2, r10
+	a.bl(h.enemyFn)
+	a.w(0xE1A0A000) // mov r10, r0
+	a.w(0xE3560000) // cmp r6, #0
+	back2 := a.branch(condEQ)
+	// the table's row back
+	a.ldr(0, tagVars)
+	a.w(0xE2804008) // add r4, r0, #8
+	a.w(0xE3A03058) // mov r3, #88
+	cp2 := len(a.code)
+	a.w(0xE494C004) // ldr ip, [r4], #4
+	a.w(0xE486C004) // str ip, [r6], #4
+	a.w(0xE2533004) // subs r3, r3, #4
+	a.branchBack(condNE, cp2)
+	a.here(back2)
+	a.w(0xE1A0000A) // mov r0, r10
+	a.w(0xE8BD87F0) // pop {r4-r10, pc}
+	// --- built: in place of the call that lists the group's enemies (r0–r2
+	// its arguments, r7 the battle): then the boss's loot and coins
+	entry["built"] = a.pc()
+	a.w(0xE92D47F0) // push {r4-r10, lr}
 	a.bl(h.buildFn)
 	a.w(0xE1A0A000) // mov r10, r0
-	restore()
+	a.ldr(0, tagVars)
+	a.w(0xE5905000) // ldr r5, [r0]  the boss
 	a.w(0xE3550000) // cmp r5, #0
 	out := a.branch(condEQ)
 	// coins

@@ -10,6 +10,7 @@ const BOSS_MAX_ENEMIES=5, BOSS_MAX_KIND=3, BOSS_MAX_LOOT=6;
 const BOSS_FIG={199:108,200:108,203:109,204:109,190:131,191:131,193:139,137:154,138:154,139:154,140:155,141:155,142:155,71:156,224:157,
   211:158,212:158,213:158,214:158,215:158,217:159,216:160,143:161,144:161,194:161,195:161,196:161,148:890,149:890,150:890,151:890,152:890,153:890};
 // a chance in percent as the game rounds an enemy's drop (1/1, 1/2, 1/4, …)
+const BOSS_WIRBEL=[['','– kein Wirbel –'],['versiegeln','Versiegelt die Psynergie'],['pp','PP-Entzug']];
 const BOSS_CHANCES=[100,50,25,12.5,6.25,3.125,1.5625,0.78];
 function bosse(){ if(!P.bosse) P.bosse=[]; return P.bosse; }
 function curOrt(){ const c=city(); return c.dd?c.e.ort:'stadt:'+c.name; }
@@ -142,6 +143,7 @@ function bossEnemyList(box,b){
   G.forEach((g,k)=>{ const t=bossEnemy(g.gegner)||{};
     const d=document.createElement('div'); d.style.cssText='border:1px solid var(--line,#444);border-radius:6px;padding:4px 6px;margin:4px 0';
     const head=document.createElement('div'); head.className='row'; head.style.flexWrap='nowrap';
+    if(g.wirbel) head.insertAdjacentHTML('beforeend','<span title="'+esc(T('Psynergie-Wirbel'))+'">🌀</span>');
     if(t.bild>=0&&GEGNER.bilder[t.bild]) head.insertAdjacentHTML('beforeend',`<img src="${GEGNER.bilder[t.bild]}" style="width:36px;height:36px">`);
     const s=document.createElement('select'); s.style.cssText='flex:1;min-width:0';
     s.innerHTML=types.map(x=>`<option value="${x.id}">${x.boss?'★ ':''}${esc(enemyName(x))} (${T('Stufe')} ${x.lv})</option>`).join(''); s.value=String(g.gegner);
@@ -149,7 +151,7 @@ function bossEnemyList(box,b){
     head.appendChild(document.createTextNode('×'));
     const n=document.createElement('select'); n.innerHTML=[1,2,3].map(v=>`<option>${v}</option>`).join(''); n.value=String(g.anzahl||1); n.onchange=()=>{ snapshot(); const v=+n.value; if(v>1) g.anzahl=v; else delete g.anzahl; changed(); renderRight(); }; head.appendChild(n);
     head.appendChild(btn('✕',false,()=>{ snapshot(); G.splice(k,1); changed(); renderRight(); },T('Entfernen'))); d.appendChild(head);
-    const det=document.createElement('details'); det.open=['hp','pp','angriff','abwehr','tempo','stufe','erfahrung','muenzen','gegenstand'].some(f=>g[f]!=null);
+    const det=document.createElement('details'); det.open=['hp','pp','angriff','abwehr','tempo','stufe','erfahrung','muenzen','gegenstand','wirbel'].some(f=>g[f]!=null);
     det.innerHTML=`<summary class="hint">${esc(T('Werte für diesen Kampf'))}</summary>`;
     const grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 6px;align-items:center;margin-top:4px';
     [['hp','KP',t.hp,1,65535],['pp','PP',t.pp,0,65535],['angriff','Angriff',t.atk,0,65535],['abwehr','Abwehr',t.def,0,65535],['tempo','Tempo',t.agi,0,65535],['stufe','Stufe',t.lv,1,99],['erfahrung','Erfahrung',t.exp,0,9999999],['muenzen','Münzen',t.coins,0,65535]].forEach(([f,lab,def,min,max])=>{
@@ -164,10 +166,19 @@ function bossEnemyList(box,b){
     is.value=own?String(g.gegenstand):''; is.onchange=()=>{ snapshot(); if(is.value==='') { delete g.gegenstand; delete g.chance; } else g.gegenstand=+is.value; changed(); renderRight(); }; dr.appendChild(is);
     if(own&&g.gegenstand){ dr.appendChild(document.createTextNode(' ')); const cs=document.createElement('select'); cs.innerHTML=BOSS_CHANCES.map(c=>`<option value="${c===100?'':c}">${c} %</option>`).join(''); cs.value=g.chance?String(g.chance):''; cs.onchange=()=>{ snapshot(); if(+cs.value) g.chance=+cs.value; else delete g.chance; changed(); }; dr.appendChild(cs); }
     else if(!own&&t.item&&t.rate) dr.insertAdjacentHTML('beforeend',`<span class="hint">${(100/Math.pow(2,t.rate-1)).toFixed(t.rate>3?2:0)} %</span>`);
-    det.appendChild(dr); det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Leer: wie im Spiel. Die Werte gelten nur in diesem Kampf, der Gegner bleibt sonst überall, wie er ist. Gleiche Gegner eines Kampfs haben dieselben Werte.'))+'</p>');
+    det.appendChild(dr);
+    // a Psynergy vortex: its moves seal the party's Psynergy or drain PP while it stands
+    const wr=document.createElement('div'); wr.className='row'; wr.innerHTML=`<label>${esc(T('Psynergie-Wirbel'))}</label>`;
+    const ws=document.createElement('select'); ws.style.cssText='flex:1;min-width:0'; ws.innerHTML=BOSS_WIRBEL.map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join(''); ws.value=g.wirbel||'';
+    ws.onchange=()=>{ snapshot(); if(ws.value){ g.wirbel=ws.value; if(!g.wirbelStaerke) g.wirbelStaerke=2; } else { delete g.wirbel; delete g.wirbelStaerke; } changed(); renderRight(); }; wr.appendChild(ws);
+    if(g.wirbel){ const st=document.createElement('select'); st.innerHTML=[[1,'selten'],[2,'oft'],[3,'immer']].map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join(''); st.value=String(g.wirbelStaerke||2); st.onchange=()=>{ snapshot(); g.wirbelStaerke=+st.value; changed(); }; wr.appendChild(st); }
+    det.appendChild(wr);
+    if(g.wirbel) det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Solange der Wirbel steht, setzt er in seinen Zügen die Bewegung des Spiels ein: „Versiegeln“ (Bind) sperrt einem aus der Gruppe die Psynergie, „PP-Entzug“ (Psy Drain) nimmt PP. Fällt er, hört es auf; eine Versiegelung vergeht nach den Regeln des Spiels. Im Kampf sieht er aus wie der gewählte Gegner und trägt dessen Namen.'))+'</p>');
+    det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Leer: wie im Spiel. Die Werte gelten nur in diesem Kampf, der Gegner bleibt sonst überall, wie er ist. Gleiche Gegner eines Kampfs haben dieselben Werte.'))+'</p>');
     d.appendChild(det); box.appendChild(d); });
   const r=document.createElement('div'); r.className='row';
   if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('+ '+T('Gegnerart'),false,()=>{ snapshot(); const used=new Set(G.map(g=>g.gegner)); const t=types.find(x=>!used.has(x.id)); G.push({gegner:t.id}); changed(); renderRight(); }));
+  if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('🌀 '+T('Psynergie-Wirbel'),false,()=>{ snapshot(); G.push({gegner:bossEnemy(18)?18:types[0].id,wirbel:'versiegeln',wirbelStaerke:2}); changed(); renderRight(); },T('Ein Gegner, der die Psynergie der Gruppe behindert, solange er steht')));
   r.insertAdjacentHTML('beforeend',`<span class="hint">${total} / ${BOSS_MAX_ENEMIES} ${esc(T('Gegner im Kampf'))}</span>`); box.appendChild(r);
   if(!types.length) box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Liste der Gegner erscheint, sobald eine ROM geladen ist.'))+'</p>');
 }
