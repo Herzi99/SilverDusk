@@ -152,14 +152,15 @@ function storyChecks(s){
 function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]) if(x.art==='platz') n++; return n; }
 function storyMemory(s){
   if(!s||!s.ort||!s.ort.startsWith('dd:')) return null; const m=DDMAPS[+s.ort.slice(3)]; if(!m||!m.frei) return null;
-  const et=m.ereignisTabellen||1; let used=0, cells=false;
+  const et=m.ereignisTabellen||1; let used=0, cells=false, anyFile=false;
   const trig=(r,immer)=>{ cells=true; const n=Math.PI*(r||1.5)**2+(immer?Math.PI*((r||1.5)+1.5)**2:0); return Math.round(n)*20+16*et*(immer?2:1)+80; };
   for(const x of stories()){ if(x.ort!==s.ort||x.aus) continue; const st=x.start||{};
-    used+=storyCmdCount(x)*32+64+(x.figuren||[]).filter(f=>!f.wer).length*24;
+    // a scene lies in a file of its own (szenendatei.go): the overlay keeps its row and a call of the loader
+    used+=storyCmdCount(x)*32<160?storyCmdCount(x)*32:48; anyFile=anyFile||storyCmdCount(x)*32>=160;
     if(st.art==='betreten') used+=140+(m.eingaenge||4)*16*et; else if(st.art==='zone') used+=trig(st.radius,st.modus==='immer'); else used+=160; }
   const e=(P.ddOrte||[]).find(o=>o.ort===s.ort);
   if(e){ used+=(e.figuren||[]).length*(24*4+160); for(const a of e.ausloeser||[]) used+=((a.szene||[]).length+4)*32+trig(a.radius,a.modus==='immer'); if((e.szene||[]).length) used+=(e.szene.length+2)*32+140+(m.eingaenge||4)*16*et; }
-  if(used>0) used+=(m.tabellen||0)+240+(cells?(m.zellen||0):0);
+  if(used>0) used+=(m.tabellen||0)+240+(cells?(m.zellen||0):0)+(anyFile?220:0);
   return {used,free:m.frei};
 }
 // ---- left: the scenes ----

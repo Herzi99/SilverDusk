@@ -305,6 +305,14 @@ func trigRing(x, z, radius float64, id uint32, floor func(x, z float64) float64)
 // function (slot: the file offset of function 11 in the overlay's table)
 // that gives them for their numbers and asks the old one for all others.
 func appendTrigScripts(ov []byte, slot int, rows []areaEvent, scripts [][]byte) ([]byte, error) {
+	return appendTrigScriptsFiles(ov, slot, rows, scripts, nil, 0)
+}
+
+// appendTrigScriptsFiles: as appendTrigScripts; files[i] >= 0 is the scene
+// file of row i: the new function runs it with the loader (the field is in
+// r6 when the event routine asks, ovl0 EU 0x2147b14) and gives the game an
+// empty script to run after it.
+func appendTrigScriptsFiles(ov []byte, slot int, rows []areaEvent, scripts [][]byte, files []int, loader uint32) ([]byte, error) {
 	if len(rows) == 0 {
 		return ov, nil
 	}
@@ -316,7 +324,16 @@ func appendTrigScripts(ov []byte, slot int, rows []areaEvent, scripts [][]byte) 
 		return nil, errors.New("Auslöser: Skript-Funktion des Gebiets nicht gefunden")
 	}
 	addrs := make([]uint32, len(rows))
+	empty := uint32(0)
 	for i := range rows {
+		if i < len(files) && files[i] >= 0 {
+			if empty == 0 {
+				empty = ML.FieldBase + uint32(len(ov))
+				ov = append(ov, scriptEnd...)
+			}
+			addrs[i] = empty
+			continue
+		}
 		addrs[i] = ML.FieldBase + uint32(len(ov))
 		ov = append(ov, sceneReloc(scripts[i], addrs[i])...)
 		for len(ov)%4 != 0 {
@@ -328,6 +345,16 @@ func appendTrigScripts(ov []byte, slot int, rows []areaEvent, scripts [][]byte) 
 		a.ldr(2, ev.Param)
 		a.w(0xE1510002) // cmp r1, r2
 		j := a.branch(condNE)
+		if i < len(files) && files[i] >= 0 {
+			if loader == 0 {
+				return nil, errors.New("Auslöser: Szenendatei ohne Lader")
+			}
+			a.w(0xE92D4010) // push {r4, lr}
+			a.w(0xE1A00006) // mov r0, r6  (the field)
+			a.ldr(1, uint32(files[i]))
+			a.bl(loader)
+			a.w(0xE8BD4010) // pop {r4, lr}
+		}
 		a.ldr(0, addrs[i])
 		a.w(0xE12FFF1E) // bx lr
 		a.here(j)

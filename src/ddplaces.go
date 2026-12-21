@@ -349,6 +349,8 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	var start []mCase
 	var arrive []mCase  // scenes on entering (DDOrt.Szene)
 	var trigs trigBuilt // triggers (DDOrt.Ausloeser, ausloeser.go)
+	var trigFiles []int // their scene files (-1: in the overlay)
+	r.sceneFileUsed = false
 	nTrig := 0
 	trigCells := map[int][]areaCell{} // area -> trigger cells
 	var trigAreas []int
@@ -420,7 +422,11 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			le.PutUint32(fade[4:], 0xffffffff)
 			le.PutUint32(fade[12:], 30)
 			sc = append(fade, sc...)
-			c := mCase{Ops: []mOp{{Kind: "scene", Data: sc}}}
+			sop, err := r.sceneOp(sc)
+			if err != nil {
+				return err
+			}
+			c := mCase{Ops: []mOp{sop}}
 			if o.SzeneMerker > 0 && o.SzeneMerker < 0x2000 {
 				c.Conds = []mCond{{Flag: o.SzeneMerker}}
 				c.Ops = append([]mOp{{Kind: "flag", A: o.SzeneMerker}}, c.Ops...)
@@ -455,6 +461,16 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			nTrig += n
 			trigs.rows = append(trigs.rows, tb.rows...)
 			trigs.scripts = append(trigs.scripts, tb.scripts...)
+			for _, sc := range tb.scripts {
+				id := -1
+				if len(sc) >= sceneFileThreshold {
+					if id, err = r.addSceneFile(sc); err != nil {
+						return err
+					}
+					r.sceneFileUsed = true
+				}
+				trigFiles = append(trigFiles, id)
+			}
 			start = append(tb.start, start...) // first: they let the others run too
 			if len(tb.cells) > 0 {
 				trigCells[area] = append(trigCells[area], tb.cells...)
@@ -485,7 +501,11 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				if err != nil {
 					return err
 				}
-				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "scene", Data: sc}}})
+				sop, err := r.sceneOp(sc)
+				if err != nil {
+					return err
+				}
+				cases[k] = append(cases[k], mCase{Ops: []mOp{sop}})
 			}
 			if sh, ok := r.figScript(f); ok { // a merchant: the game's shop script, run as a scene's
 				cases[k] = append(cases[k], mCase{Ops: []mOp{{Kind: "scene", Data: shopScript(sh)}}})
@@ -524,6 +544,20 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	}
 	for len(ov)%4 != 0 {
 		ov = append(ov, 0)
+	}
+	// the loader of scene files (szenendatei.go)
+	if r.sceneFileUsed {
+		f, err := r.fileFns()
+		if err != nil {
+			return err
+		}
+		at := ML.FieldBase + uint32(len(ov))
+		c, err := loaderCode(e, f, at)
+		if err != nil {
+			return err
+		}
+		ov = append(ov, c...)
+		e.Loader = at
 	}
 	// entrance tables with the battle returns (their rows get Matthew's
 	// position when a battle starts)
@@ -756,7 +790,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	}
 	if len(trigs.rows) > 0 {
 		// the triggers' scripts, given by a new script function (slot 11)
-		if ov, err = appendTrigScripts(ov, d.vt+4*11, trigs.rows, trigs.scripts); err != nil {
+		if ov, err = appendTrigScriptsFiles(ov, d.vt+4*11, trigs.rows, trigs.scripts, trigFiles, e.Loader); err != nil {
 			return err
 		}
 	}
@@ -1469,4 +1503,18 @@ func (r *ROM) ddObjectHoles(folder string, objs []PlanObj, floor func(x, z float
 		r.SaveCol(folder, col)
 	}
 	return nil
+}
+
+// sceneOp: a scene of a Dark Dawn place: in a file of its own when it is
+// not tiny (szenendatei.go), else in the overlay.
+func (r *ROM) sceneOp(sc []byte) (mOp, error) {
+	if len(sc) < sceneFileThreshold {
+		return mOp{Kind: "scene", Data: sc}, nil
+	}
+	id, err := r.addSceneFile(sc)
+	if err != nil {
+		return mOp{}, err
+	}
+	r.sceneFileUsed = true
+	return mOp{Kind: "scenefile", A: id}, nil
 }

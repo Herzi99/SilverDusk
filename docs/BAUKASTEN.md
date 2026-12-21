@@ -108,7 +108,10 @@ dialog) with the test ROM. Load the newest save: the scene begins. In the browse
 downloaded. After a scene that began while the party stood still the game shows its „Vorwärts!“
 prompt until the party moves.
 
-Dark Dawn's places have little memory for what is added (the overlay must end before the shop
+Scenes in Dark Dawn's places (on entering, triggers, people talked to) lie in files of their own
+(`sd_szene<N>/szene.bin`, szenendatei.go) unless they are tiny: the overlay keeps only the event
+row and a call of a small loader, which reads the file with the game's own file routines into the
+main heap, runs it and frees it again. So a scene can be as long as needed. Dark Dawn's places have little memory for what is added (the overlay must end before the shop
 overlays); the scene's place shows a bar, and the build names how many bytes are missing.
 
 ## Gegenstände der Story (`gegenstaende`)

@@ -128,6 +128,9 @@ type engineFns struct {
 	// by the build before the callbacks are made)
 	EntRows  map[int][]uint32
 	AreaInit uint32 // the template overlay's start routine (music)
+	// Loader: the overlay's routine that loads and runs a scene file
+	// (field, file; szenendatei.go), 0 when the overlay has none
+	Loader uint32
 }
 
 func (r *ROM) engine() (engineFns, error) {
@@ -411,6 +414,14 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		}
 		a.w(0xE1A00004) // mov r0, r4
 		a.bl(e.RunScript)
+	case "scenefile":
+		// a scene in a file of its own (szenendatei.go)
+		if e.Loader == 0 {
+			return errors.New("scene file without its loader")
+		}
+		a.w(0xE1A00004) // mov r0, r4
+		a.ldr(1, uint32(op.A))
+		a.bl(e.Loader)
 	case "pay":
 		// pay A coins: Arms[0] when the party has them (they are taken),
 		// else Arms[1] (funktion.go)

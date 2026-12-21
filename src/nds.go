@@ -35,6 +35,9 @@ type ROM struct {
 	ovl3Base          int
 	ovl3DeadOff       int // overlay 3: the game's entrance table, unused once the table moved (0: not moved)
 	ovl3DeadLen       int
+	fileFnsCache      *fileFns // the game's file routines (szenendatei.go)
+	sceneFileCount    int      // scene files added so far
+	sceneFileUsed     bool     // the overlay being built loads scene files
 	belinskEpAfterEnd bool     // after the end, route the Belinsk world node to the epilogue town (area 424)
 	seaRows           []seaRow // ship rows of sea links (sealinks.go)
 	seaArrs           []seaArr

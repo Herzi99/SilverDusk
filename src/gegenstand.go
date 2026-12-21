@@ -383,7 +383,7 @@ func findLetterHook(ov []byte, base uint32) (letterHook, error) {
 
 // letterOverlay: overlay 324 with the routine for the project's letters
 // (item id -> field message id).
-func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) {
+func letterOverlay(ov []byte, base, end uint32, letters [][2]uint32) ([]byte, error) {
 	h, err := findLetterHook(ov, base)
 	if err != nil {
 		return nil, err
@@ -423,7 +423,7 @@ func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) 
 	}
 	stub := a.base
 	out = append(out, code...)
-	if base+uint32(len(out)) > letterOverlayEnd {
+	if base+uint32(len(out)) > end {
 		return nil, errors.New("Briefe: zu viele für den Platz im Spiel")
 	}
 	off := int32(stub) - int32(base+uint32(h.call)) - 8
@@ -431,9 +431,19 @@ func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) 
 	return out, nil
 }
 
-// letterOverlayEnd: where the next overlays of the menu begin (EU and US
-// keep the same layout behind the field).
-const letterOverlayEnd = 0x21ff160
+// ovlNextStart: where the next overlay above an overlay's load address
+// begins (overlay 324: the menu's overlays 315–318, EU 0x21ff160).
+func (r *ROM) ovlNextStart(base uint32) uint32 {
+	ovtOff := le.Uint32(r.Data[0x50:])
+	ovtLen := le.Uint32(r.Data[0x54:])
+	best := uint32(0xffffffff)
+	for i := uint32(0); i+32 <= ovtLen; i += 32 {
+		if a := le.Uint32(r.Data[ovtOff+i+4:]); a > base && a < best {
+			best = a
+		}
+	}
+	return best
+}
 
 // letterOverlayID: the overlay that uses items in the field.
 const letterOverlayID = 324
@@ -560,7 +570,7 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 			return err
 		}
 		base := r.ovlRAM(letterOverlayID)
-		nov, err := letterOverlay(ov, base, letters)
+		nov, err := letterOverlay(ov, base, r.ovlNextStart(base), letters)
 		if err != nil {
 			return err
 		}
