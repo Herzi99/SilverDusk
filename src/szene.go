@@ -93,6 +93,10 @@ type SzeneSchritt struct {
 	Figuren []SzeneFigur `json:"figuren,omitempty"`
 	Text    string       `json:"text,omitempty"`
 	Tr      trMap        `json:"tr,omitempty"`
+	// kampf: the boss whose battle starts (boss.go); kampf is filled in by
+	// the build
+	Boss  string      `json:"boss,omitempty"`
+	kampf *szeneKampf `json:"-"`
 }
 
 // SzeneFigur is a person who appears for a scene (erscheinen): the game's
@@ -445,6 +449,11 @@ func (r *ROM) sceneScript(steps []SzeneSchritt, self int, who func(string) (int,
 			term := make([]byte, 24)
 			le.PutUint32(term, 0xffff)
 			cmd(0x3b, 0, data(append(rows, term...)))
+		case "kampf": // a boss battle (boss.go)
+			if s.kampf == nil {
+				return nil, errors.New("scene: a battle against a boss that is not there")
+			}
+			b = append(b, kampfScript(s.kampf)...)
 		default:
 			return nil, errors.New("unknown step of a scene: " + s.Art)
 		}

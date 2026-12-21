@@ -309,6 +309,7 @@ func (pr *Projekt) textRefs() []textRef {
 		st := &pr.Story[i]
 		scene(fmt.Sprintf("story/%d", i), "Story „"+st.label()+"“", "Story “"+st.label()+"”", st.Szene)
 	}
+	out = append(out, pr.bossTextRefs(w)...) // placed bosses (boss.go)
 	fields := []struct{ key, de, en string }{
 		{"text", "Text", "text"}, {"danach", "danach", "afterwards"},
 		{"zielText", "richtige Person", "right person"}, {"falschText", "falsche Personen", "wrong people"},

@@ -172,6 +172,9 @@ function ueSceneItems(scenes){ const out=[], seen=new Set();
       const prof=w&&(P.steckbriefe||[]).find(p=>p.name&&(w.name===p.name)); out.push({acc:ueAcc(o,f),label:(s.name||'?')+' · '+(o.wer&&typeof stWhoLabel==='function'?stWhoLabel(s,o.wer):''),ctx:{sprecher:w?(w.name||''):'',profil:prof?prof.spricht:'',stil:P.stilregeln||''}}); });
     // the scene's recap of the load screen and the own items it gives (name, description, letter)
     const z=s.zusammenfassung; if(z) for(const f of ['titel','text']) if(String(z[f]||'').trim()) out.push({acc:ueAcc(z,f),label:(s.name||'?')+' · '+T('Zusammenfassung'),ctx:{stil:P.stilregeln||''}});
+    // the bosses the scene fights (bosse.js): what they say
+    for(const x of s.szene||[]){ const b=x.art==='kampf'&&x.boss&&(P.bosse||[]).find(q=>q.id===x.boss); if(!b||seen.has(b)) continue; seen.add(b);
+      for(const f of ['text','textVorher']) if(String(b[f]||'').trim()) out.push({acc:ueAcc(b,f),label:'👹 '+(b.name||'?'),ctx:{sprecher:b.name||'',stil:P.stilregeln||''}}); }
     for(const x of s.szene||[]){ const g=x.art==='gegenstand'&&x.gegenstandNeu&&(P.gegenstaende||[]).find(q=>q.id===x.gegenstandNeu); if(!g||seen.has(g)) continue; seen.add(g);
       for(const f of ['name','beschreibung','brief']) if(String(g[f]||'').trim()) out.push({acc:ueAcc(g,f),label:'★ '+(g.name||'?')+' · '+T(f==='name'?'Name':f==='brief'?'Text des Briefes':'Beschreibung'),ctx:{stil:P.stilregeln||''}}); } }
   return out; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Builds the Silver Dusk builder pages from template.html, i18n_bk.js, namen.js, story.js, teilen.js, wirbel.js and the
+# Builds the Silver Dusk builder pages from template.html, i18n_bk.js, namen.js, story.js, teilen.js, wirbel.js, bosse.js and the
 # engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
 # them; the parts are read from the player's ROM when the page starts.
 #   src/web/baukasten.html                 page served by the app (not in git)
@@ -32,6 +32,7 @@ t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_sp.js')).read() + open(
       .replace('/*TEILEN*/', open(os.path.join(HERE, 'teilen.js')).read() + '\n' + open(os.path.join(HERE, 'uebersetzen.js')).read())
       .replace('/*STORYPATCH*/', open(os.path.join(HERE, 'storypatch.js')).read())
       .replace('/*WIRBEL*/', open(os.path.join(HERE, 'wirbel.js')).read())
+      .replace('/*BOSSE*/', open(os.path.join(HERE, 'bosse.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
 assert '/*KATALOG*/' not in t and '/*BG*/' not in t

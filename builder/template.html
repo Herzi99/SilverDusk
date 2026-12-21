@@ -707,7 +707,7 @@ function kulturName(g){
   return CODE_NAMES[g.code]||T('Weitere')+' ('+g.code+')';
 }
 function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
-function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():kind==='aus'?auss():c.marken; }
+function selArr(kind){ const c=city(); if(kind==='boss') return bosse(); return kind==='obj'?c.objekte:kind==='fig'?figs():kind==='aus'?auss():c.marken; }
 // triggers of the town or Dark Dawn place (ausloeser.go): circles that play a scene when the party walks in
 function auss(){ const c=city(); const o=c.dd?c.e:c; if(!o.ausloeser) o.ausloeser=[]; return o.ausloeser; }
 function ausAt(a){ if(a.figur){ const f=figs().find(q=>q.id===a.figur); if(f) return [f.x,f.z]; } return [a.x,a.z]; }
@@ -810,7 +810,7 @@ function makeDDView(e){ const m=DDMAPS[+e.ort.slice(3)]; const b=m?m.bounds:{min
   const span=b.size/b.scale, x0=Math.floor(b.minX), z0=Math.floor(-b.minY), w=Math.ceil(span)+1, h=w;
   return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:(e.objekte=e.objekte||[]), marken:[], linien:[]}; }
 const city = () => { if(!ddOrt) return P.staedte[cityIdx]; const e=ddEntry(ddOrt,true); if(!ddView||ddView.e!==e||(!ddView.map&&DDMAPS[+ddOrt.slice(3)])) ddView=makeDDView(e); return ddView; };
-async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place','ausloeser'].includes(tool)) tool='select'; setMode('stadt');
+async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place','ausloeser','boss'].includes(tool)) tool='select'; setMode('stadt');
   if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
   ddView=null; groundDirty=true; fitCity(); refreshAll(); }
 
@@ -959,6 +959,7 @@ function drawCity(){
     if(f.text&&f.text.trim()&&view.s>5){ ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.fillText('💬',X+S/2-6,Y-S*0.8); }
     if(view.s>4&&figMissions(c.name,f).length){ ctx.fillStyle=getCss('--gold'); ctx.font='bold 15px system-ui'; ctx.fillText('!',X-S/2,Y-S*0.75); }
   });
+  bossDraw(); // placed bosses (bosse.js)
   // brush preview
   if(hover && (tool==='ground'||tool==='level')){
     const b=brush, i0=Math.floor(hover.x)-Math.floor((b-1)/2), j0=Math.floor(hover.z)-Math.floor((b-1)/2);
@@ -1060,6 +1061,7 @@ function paintAt(p){
 }
 function hitObj(p){
   const c=city();
+  { const b=bossHit(p); if(b) return b; } // placed bosses (bosse.js)
   for(let i=(c.figuren||[]).length-1;i>=0;i--){ const f=c.figuren[i]; if(Math.hypot(p.x-f.x,p.z-f.z)<Math.max(0.9,8/view.s)) return {kind:'fig',i}; }
   if(c.dd&&c.map){ const ps=c.map.people||[]; for(let i=ps.length-1;i>=0;i--){ if(Math.hypot(p.x-ps[i].x,p.z-ps[i].z+0.8)<Math.max(1.1,10/view.s)) return {kind:'ddp',i}; } }
   { const A=(c.dd?c.e.ausloeser:c.ausloeser)||[]; for(let i=A.length-1;i>=0;i--){ const [ax,az]=ausAt(A[i]); if(Math.hypot(p.x-ax,p.z-az)<Math.max(0.6,(A[i].radius||1.5))) return {kind:'aus',i}; } }
@@ -1161,6 +1163,9 @@ cv.addEventListener('mousedown',e=>{
   if(tool==='ausloeser'){
     snapshot(); const a=newAus(p.x,p.z); if(!a){ undoS.pop(); return; } sel={kind:'aus',i:auss().length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
   }
+  if(tool==='boss'){
+    snapshot(); const b=bossNew(p); if(!b){ undoS.pop(); return; } sel={kind:'boss',i:bosse().length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
+  }
   if(tool==='ausgang'){
     snapshot(); const used=city().marken.filter(m=>m.typ==='ausgang').map(m=>m.id); let id=100; while(used.includes(id)) id++;
     city().marken.push({typ:'ausgang',id,x:Math.floor(p.x)+0.5,z:Math.floor(p.z)+0.5,w:3,d:1,ziel:{typ:'welt'}}); sel={kind:'mark',i:city().marken.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
@@ -1237,7 +1242,7 @@ function deleteSel(){ snapshot(); const c=city();
   else { const gone=selArr(sel.kind)[sel.i]; selArr(sel.kind).splice(sel.i,1);
     if(sel.kind==='fig'&&gone&&gone.id) for(const a of auss()) if(a.figur===gone.id){ a.x=gone.x; a.z=gone.z; delete a.figur; } }
   sel=null; selPt=-1; renderRight(); changed(); }
-function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(o.wirbel) o.wirbel.id=wirbelNewId(); if(sel.kind==='aus'){ const [ax,az]=ausAt(o); o.x=ax+2; o.z=az+2; delete o.figur; o.merker=allocFlag(); } if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
+function dupSel(){ snapshot(); const c=city(); if(sel.kind==='boss') return bossDup(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(o.wirbel) o.wirbel.id=wirbelNewId(); if(sel.kind==='aus'){ const [ax,az]=ausAt(o); o.x=ax+2; o.z=az+2; delete o.figur; o.merker=allocFlag(); } if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
 
 // ---------- budget ----------
 // measured on the DS: model 255 KB tested fine (Tonfon-size), textures up to ~130 KB (Harapa)
@@ -1385,7 +1390,7 @@ let checkMarks=[];
 function renderChecks(){
   const box=document.getElementById('checks'); if(!box) return;
   if(noCity()){ box.innerHTML=''; return; }
-  const r=runChecks(city()); checkMarks=r;
+  const r=bossPlaceChecks(city(),runChecks(city())); checkMarks=r;
   box.innerHTML = r.length? '' : '<div class="hint" style="color:var(--ok)">✓ Alles in Ordnung</div>';
   r.slice(0,40).forEach(c=>{ const d=document.createElement('div'); d.className='chk '+c.lvl; d.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+c.t;
     d.onclick=()=>{ view.x+=viewEl.clientWidth/2-sx(c.x); view.y+=viewEl.clientHeight/2-sy(c.z); if(c.sel){ sel=c.sel; tool='select'; renderLeft(); renderRight(); } flash=c; draw(); };
@@ -1415,7 +1420,7 @@ function renderLeft(){
    ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
    ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen'],['haus','🏡 Eigenes Haus','Ein Haus selbst bauen: Größe, Stockwerke, Wand und Dach wählen']]],
    ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
-   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben'],['ausloeser','⚡ Auslöser','Eine Stelle, an der eine Szene läuft, sobald die Gruppe hineingeht']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
+   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben'],['ausloeser','⚡ Auslöser','Eine Stelle, an der eine Szene läuft, sobald die Gruppe hineingeht'],['boss','👹 Boss','Einen Boss hinstellen: wie der Kampf beginnt, die Gegner, Musik und Beute']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
     L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
     const g=document.createElement('div'); g.className='grid'; ts.forEach(([t,n,tt])=>g.appendChild(btn(n,tool===t,pick(t),tt))); L.appendChild(g); });
   if(tool==='ground'||tool==='level'){
@@ -1505,6 +1510,7 @@ function renderLeft(){
   if(tool==='eingang') L.insertAdjacentHTML('beforeend','<p class="hint">Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.</p>');
   if(tool==='anleger') L.insertAdjacentHTML('beforeend','<p class="hint">Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.</p>');
   if(tool==='ausloeser') L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf die Stelle für den Auslöser. Geht Matthew mit der Gruppe in den Kreis, läuft seine Szene: einmal oder jedes Mal. Einen Auslöser an einer Figur legst du rechts bei der Figur an.'))+'</p>');
+  if(tool==='boss') L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf die Stelle für den Boss. Rechts wählst du seine Figur, wie der Kampf beginnt, die Gegner, Musik und Beute. Die Figur des Werkzeugs „Figur“ wird seine Figur.'))+'</p>');
   if(tool==='ausgang') L.insertAdjacentHTML('beforeend','<p class="hint">Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).</p>');
   h('Prüfung');
   L.insertAdjacentHTML('beforeend','<div id="checks"></div>');
@@ -1657,6 +1663,7 @@ function renderRight(){
   }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
   if(sel.kind==='aus'){ const a=auss()[sel.i]; if(!a){ sel=null; return renderRight(); } return ausPanel(R,a,sel.i); }
+  if(sel.kind==='boss'){ const b=bosse()[sel.i]; if(!b){ sel=null; return renderRight(); } return bossPanel(R,b,sel.i); }
   if(sel.kind==='fig'){
     const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
     const p=figPerson(f), dsg=f.design?figDesign(f.design):null;
@@ -2766,6 +2773,7 @@ function allChecks(){
     out.push({what:'Ort',name:placeLabel(e.ort),items:ddChecks(makeDDView(e)).map(x=>({c:x,ort:e.ort}))}); });
   if(missions().length) out.push({what:'Missionen',items:missionChecks().map(x=>({c:x,mi:x.mi,miss:true}))});
   if((P.story||[]).length) out.push({what:'Story',items:storyAllChecks().map(x=>({c:{lvl:'err',t:x.t},story:x.i}))});
+  if((P.bosse||[]).length) out.push({what:'Bosse',items:bossAllChecks().map(x=>({c:{lvl:'err',t:x.t},boss:x.boss}))});
   const tc=typeof trCounts==='function'?trCounts():{n:0};
   if(tc.n&&trLangsShown().length>1){ const items=[], ml=trLangsShown().filter(l=>tc.miss[l]);
     if(ml.length&&trAll()) items.push({c:{lvl:'warn',t:T('fehlt')+': '+ml.map(l=>l.toUpperCase()+' '+tc.miss[l]).join(', ')},tr:true});
@@ -2791,6 +2799,7 @@ function renderAllChecks(){
 function jumpCheck(k){
   if(k.miss){ if(k.mi!==undefined) missIdx=k.mi; setMode('miss'); return; }
   if(k.story!==undefined){ storyIdx=k.story; storyStep=-1; setMode('story'); return; }
+  if(k.boss){ bossOpen(k.boss); return; }
   if(k.tr){ document.getElementById('trMiss').checked=true; renderTr(); document.getElementById('pjTr').scrollIntoView({behavior:'smooth'}); return; }
   const go=()=>{ const c=k.c; if(c.x!==undefined){ view.x+=viewEl.clientWidth/2-sx(c.x); view.y+=viewEl.clientHeight/2-sy(c.z); }
     if(c.sel){ sel=c.sel; tool='select'; renderLeft(); renderRight(); } flash=c; draw(); };
@@ -2970,6 +2979,7 @@ function sceneEditor(box,obj,who,here,selfLabel){
       if(!ml.length) d.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
       d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F')); }
     if(a==='ortsmusik') d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F'));
+    if(a==='kampf') bossStepFields(d,st);
     if(a==='merker'){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Merker'))}</label><input type="number" min="1" max="8191" value="${st.merker||''}" style="width:80px">`;
       const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) st.merker=v; else delete st.merker; changed(); };
       const ss=document.createElement('select'); ss.innerHTML=`<option value="">${esc(T('setzen'))}</option><option value="1">${esc(T('löschen'))}</option>`; ss.value=st.loeschen?'1':''; ss.onchange=()=>{ snapshot(); if(ss.value) st.loeschen=true; else delete st.loeschen; changed(); };
@@ -3279,6 +3289,7 @@ function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld
 /*TEILEN*/
 /*STORYPATCH*/
 /*WIRBEL*/
+/*BOSSE*/
 // ---------- missions ----------
 // A mission is a list of steps: talk to someone, or win a battle against an
 // enemy group the game already has. In the game every step has a story flag;
@@ -3314,6 +3325,7 @@ function ensureFlags(){
   if(P.staedte){ ensurePlaetze(); straightenFest(); }
   // triggers (ausloeser.go) each keep a story flag of their own; new flags come after theirs
   for(const o of [...(P.staedte||[]),...(P.ddOrte||[])]) for(const a of o.ausloeser||[]) if(!a.merker) a.merker=allocFlag();
+  bossEnsureFlags(); // placed bosses (bosse.js)
   if(!P.missionen) return;
   // projects from before: the numbers the build used then (32 per mission)
   if(P.merkerNext===undefined){ let mx=0x0fff; P.missionen.forEach((m,mi)=>m.schritte.forEach((st,si)=>{ if(!st.merker&&mi<32&&si<16){ st.merker=0x1000+32*mi+si; if(st.art==='kampf'&&(st.muenzen||st.gegenstand)) st.merkerB=0x1000+32*mi+16+si; } mx=Math.max(mx,st.merker||0,st.merkerB||0); })); P.merkerNext=mx+1; }

@@ -34,9 +34,16 @@ const TL_ITEM_TEXTS=['name','beschreibung','brief'], TL_RECAP_TEXTS=['titel','te
 // the project's own items the scenes give
 function tlItemsOf(Q,scenes){ const ids=new Set(); for(const s of scenes) for(const x of s.szene||[]) if(x.art==='gegenstand'&&x.gegenstandNeu) ids.add(x.gegenstandNeu);
   return (Q.gegenstaende||[]).filter(g=>ids.has(g.id)); }
+// the bosses (bosse.js) the scenes fight („Kampf beginnen“) or follow („Nach Szene“: boss:<id>)
+function tlBossesOf(Q,scenes){ const ids=new Set();
+  for(const s of scenes){ const n=s.start&&s.start.nach; if(typeof n==='string'&&n.startsWith('boss:')) ids.add(n.slice(5)); for(const x of s.szene||[]) if(x.art==='kampf'&&x.boss) ids.add(x.boss); }
+  return (Q.bosse||[]).filter(b=>ids.has(b.id)); }
+// the scenes and, as places only, the places of their bosses
+function tlPlaceScenes(Q,scenes){ return scenes.concat(tlBossesOf(Q,scenes).map(b=>({ort:b.ort,szene:[],figuren:[]}))); }
+const TL_BOSS_TEXTS=['text','textVorher'];
 function tlVortexes(list){ return (list||[]).filter(o=>o&&o.typ==='r:wirbel'); }
 // fields that hold a story flag, anywhere in a scene or a place's plan
-const TL_FLAG_KEYS=['merker','merkerB','setzt','bedingung','ausMerker','szeneMerker'];
+const TL_FLAG_KEYS=['merker','merkerB','setzt','bedingung','ausMerker','szeneMerker','zoneMerker'];
 // a person in a town's plan, as a helper's package shows it: where they stand
 // and how they look, nothing of what they say
 const TL_FIG_KEEP=['id','char','design','x','z','dir','laeuft','weg','warte','pose','geste'];
@@ -83,7 +90,9 @@ function tlFlagsOf(Q,ids,helfer){
     if(s.start) use(s.start.bedingung,'bedingung');
     for(const x of s.szene||[]) if(TL_SETS.includes(x.art)) use(x.merker,'setzt');
     tlWalkFlags(tlClone(s),v=>{ use(v,'bedingung'); return v; }); }
-  for(const o of tlPlaces(Q,scenes,helfer)) tlWalkFlags(o,v=>{ use(v,'ort'); return v; });
+  // a boss's own flags (won, its circle) go with it; its condition is read only
+  for(const b of tlBossesOf(Q,scenes)){ use(b.merker,'eigen'); use(b.zoneMerker,'eigen'); use(b.bedingung,'bedingung'); }
+  for(const o of tlPlaces(Q,tlPlaceScenes(Q,scenes),helfer)) tlWalkFlags(o,v=>{ use(v,'ort'); return v; });
   return [...roles.entries()].sort((a,b)=>a[0]-b[0]).map(([nr,r])=>({nr,roles:r,extern:!!helfer&&!r.has('eigen')&&!r.has('setzt')}));
 }
 // the places of the scenes as they go into the package
@@ -133,12 +142,15 @@ function tlExport(Q,ids,opt){
   opt=opt||{}; const pid=tlProjId(Q), helfer=!!opt.helfer;
   const src=(Q.story||[]).filter(s=>ids.includes(s.id)); if(!src.length) throw new Error('Keine Szene gewählt');
   const pkg={format:TL_FORMAT,version:TL_VERSION,erstellt:new Date().toISOString(),projekt:pid,autor:opt.autor!=null?opt.autor:(Q.autorName||''),
-    fuerHelfer:helfer,textSprache:Q.textSprache||'de',szenen:[],orte:tlPlaces(Q,src,helfer),welt:null,designs:[],merker:[],musik:[],steckbriefe:[],stilregeln:''};
+    fuerHelfer:helfer,textSprache:Q.textSprache||'de',szenen:[],orte:tlPlaces(Q,tlPlaceScenes(Q,src),helfer),welt:null,designs:[],merker:[],musik:[],steckbriefe:[],stilregeln:''};
   const designs=new Set(), profiles=new Set(), music=new Set();
   for(const s0 of src){ const s=tlClone(s0);
     if(!s.ursprung) s.ursprung={projekt:pid,id:s.id};
     if(s.paketIds){ tlRenameFigs(s,new Map(Object.entries(s.paketIds))); delete s.paketIds; }
     if(s.paketNach){ s.start=s.start||{}; if(!s.start.nach) s.start.nach=s.paketNach; delete s.paketNach; }
+    const bBack=id=>{ const b=(Q.bosse||[]).find(q=>q.id===id); return b&&b.paketId?b.paketId:id; };
+    for(const x of s.szene||[]) if(x.art==='kampf'&&x.boss) x.boss=bBack(x.boss);
+    if(s.start&&typeof s.start.nach==='string'&&s.start.nach.startsWith('boss:')) s.start.nach='boss:'+bBack(s.start.nach.slice(5));
     for(const x of s.szene||[]){ const g=x.art==='gegenstand'&&x.gegenstandNeu&&(Q.gegenstaende||[]).find(q=>q.id===x.gegenstandNeu); if(g&&g.paketId) x.gegenstandNeu=g.paketId; }
     // a scene before it that is not in the package stays only as its id (no name)
     for(const d of tlSceneRefs(s).designs) designs.add(d);
@@ -147,6 +159,7 @@ function tlExport(Q,ids,opt){
     pkg.szenen.push(s); }
   pkg.welt=tlWorld(Q,pkg.orte);
   for(const o of pkg.orte) for(const f of (o.plan?o.plan.figuren:o.figuren)||[]) if(f.design) designs.add(f.design);
+  for(const b of tlBossesOf(Q,src)) if(b.design) designs.add(b.design);
   pkg.designs=(Q.figurDesigns||[]).filter(d=>designs.has(d.id)).map(tlClone);
   let ext=0;
   for(const f of tlFlagsOf(Q,ids,helfer)){ const nm=tlFlagName(Q,f.nr);
@@ -155,6 +168,7 @@ function tlExport(Q,ids,opt){
     pkg.merker.push(e); }
   for(const nr of [...music].sort((a,b)=>a-b)){ const m=typeof musList==='function'?musList().find(q=>q.nr===nr):null; const de=m&&typeof MUS_DE!=='undefined'?MUS_DE[m.name]:''; pkg.musik.push(de?{nr,name:de}:{nr}); }
   pkg.steckbriefe=(Q.steckbriefe||[]).filter(p=>profiles.has(p.id)).map(tlClone);
+  { const bs=tlBossesOf(Q,src).map(b=>{ const c=tlClone(b); if(c.paketId){ c.id=c.paketId; delete c.paketId; } return c; }); if(bs.length) pkg.bosse=bs; }
   { const it=tlItemsOf(Q,src).map(g=>{ const c=tlClone(g); if(c.paketId){ c.id=c.paketId; delete c.paketId; } return c; }); if(it.length) pkg.gegenstaende=it; }
   // the project's own glossary terms the texts use
   pkg.glossar=ueGlossUsed(Q,[pkg.szenen,pkg.orte,pkg.gegenstaende||[]]).map(tlClone);
@@ -224,6 +238,19 @@ function tlImport(Q0,pkg,opt){
     const c=tlClone(g); if(ex){ c.id=tlRand('g'); c.paketId=g.id; } if(c.slot&&Q.gegenstaende.some(x=>x.slot===c.slot)) delete c.slot;
     if(!own&&!c.paketVon) c.paketVon=pkg.projekt; if(c.paketVon===pid) delete c.paketVon; Q.gegenstaende.push(c); imap.set(g.id,c.id); newItems.push(c); note('neu','Gegenstand „'+(c.name||c.id)+'“'); }
   if(!Q.gegenstaende.length) delete Q.gegenstaende;
+  // bosses (bosse.js): one of the same id stays the project's (it came from
+  // here, or is the same); another with a taken id gets a new one (paketId:
+  // it goes back with its first)
+  const bmap=new Map(), newBosses=[];
+  for(const g of pkg.bosse||[]){ Q.bosse=Q.bosse||[]; const ex=Q.bosse.find(x=>x.id===g.id);
+    const bossSame=(a,b)=>{ const x=tlClone(a), y=tlClone(b); for(const k of ['paketVon','paketId','trOffen','trAuto']){ delete x[k]; delete y[k]; } return JSON.stringify(x)===JSON.stringify(y); };
+    if(ex&&(own||g.paketVon===pid||bossSame(ex,g))){ bmap.set(g.id,ex.id); continue; }
+    const up=Q.bosse.find(x=>x.paketVon===pkg.projekt&&x.paketId===g.id);
+    const c=tlClone(g); tlWalkFlags(c,mapFlag); mapDesign(c);
+    if(up&&!own){ Object.assign(c,{id:up.id,paketId:g.id,paketVon:pkg.projekt}); Q.bosse[Q.bosse.indexOf(up)]=c; bmap.set(g.id,c.id); newBosses.push(c); note('info','Boss „'+(c.name||c.id)+'“ aktualisiert'); continue; }
+    if(ex){ c.id=tlRand('b'); c.paketId=g.id; }
+    if(!own&&!c.paketVon) c.paketVon=pkg.projekt; if(c.paketVon===pid) delete c.paketVon;
+    Q.bosse.push(c); bmap.set(g.id,c.id); newBosses.push(c); note('neu','Boss „'+(c.name||c.id)+'“'); }
   // places
   const added=[], vorschlaege=[];
   for(const o of pkg.orte||[]){
@@ -274,6 +301,8 @@ function tlImport(Q0,pkg,opt){
     tlWalkFlags(s,mapFlag);
     (s.figuren||[]).forEach(mapDesign); for(const x of s.szene||[]) (x.figuren||[]).forEach(mapDesign);
     for(const x of s.szene||[]) if(x.art==='gegenstand'&&x.gegenstandNeu&&imap.has(x.gegenstandNeu)) x.gegenstandNeu=imap.get(x.gegenstandNeu);
+    for(const x of s.szene||[]) if(x.art==='kampf'&&x.boss&&bmap.has(x.boss)) x.boss=bmap.get(x.boss);
+    if(s.start&&typeof s.start.nach==='string'&&s.start.nach.startsWith('boss:')&&bmap.has(s.start.nach.slice(5))) s.start.nach='boss:'+bmap.get(s.start.nach.slice(5));
     // the scene's own people: new ids where the project has them already
     const fm=new Map();
     const figIds=[...(s.figuren||[]),...(s.szene||[]).flatMap(x=>x.figuren||[])].map(f=>f.id);
@@ -292,7 +321,8 @@ function tlImport(Q0,pkg,opt){
     else { Q.story.push(s); note('neu','Szene „'+(s.name||'?')+'“'); }
     ids.push(s.id); mine.push(s); });
   // „Nach Szene“: within the package, a scene of this project, or kept for the way back
-  for(const s of mine){ const n=(s.start&&s.start.nach)||s.paketNach; if(!n) continue; delete s.paketNach; if(s.start) delete s.start.nach;
+  for(const s of mine){ const n=(s.start&&s.start.nach)||s.paketNach; if(!n) continue;
+    if(n.startsWith('boss:')&&(Q.bosse||[]).some(b=>'boss:'+b.id===n)){ delete s.paketNach; s.start=s.start||{}; s.start.nach=n; continue; } delete s.paketNach; if(s.start) delete s.start.nach;
     let to=sidMap.get(n); if(!to&&Q.story.some(x=>x.id===n)) to=n;
     if(!to){ const x=Q.story.find(x=>x.ursprung&&x.ursprung.id===n); if(x) to=x.id; }
     if(to&&to!==s.id) s.start.nach=to; else { s.paketNach=n; note('info','„'+(s.name||'?')+'“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt.'); } }
@@ -302,7 +332,7 @@ function tlImport(Q0,pkg,opt){
     const n=ueSlots([mine.map(s=>s.szene||[]),added,newFigs],lp,lq);
     // recaps and own items: their fields by name (titel, name … are not texts everywhere)
     const more=(o,fields)=>{ if(o) for(const f of fields){ const r=ueSlot(o,f,lp,lq); if(r) n[r]++; } };
-    for(const s of mine) more(s.zusammenfassung,TL_RECAP_TEXTS); for(const g of newItems) more(g,TL_ITEM_TEXTS);
+    for(const s of mine) more(s.zusammenfassung,TL_RECAP_TEXTS); for(const g of newItems) more(g,TL_ITEM_TEXTS); for(const b of newBosses) more(b,TL_BOSS_TEXTS);
     if(n.getauscht) note('info',n.getauscht+' Texte kommen in der Sprache deines Projekts (die Übersetzung aus dem Paket wird zum geschriebenen Text).');
     if(n.offen) note('warn',n.offen+' Texte brauchen eine Übersetzung in die Sprache deines Projekts: bis dahin steht im Spiel der Text des Pakets.'); }
   { const g=ueGlossMerge(Q,pkg.glossar); if(g) note('neu',g+' Begriffe für das Glossar'); }
@@ -512,10 +542,12 @@ const TL_NOTES_EN=[
   [/^(\d+) Psynergie-Wirbel am Ort (.*)$/,'$1 Psynergy Vortex(es) in place $2'],
   [/^Gegenstand „(.*)“ ist schon im Projekt und bleibt, wie er ist\.$/,'Item “$1” is in the project already and stays as it is.'],
   [/^Gegenstand „(.*)“ aktualisiert$/,'Item “$1” updated'],
+  [/^Boss „(.*)“ aktualisiert$/,'Boss “$1” updated'],
+  [/^Boss „(.*)“$/,'Boss “$1”'],
   [/^Gegenstand „(.*)“: das Spiel hat nur vier freie Plätze für neue Gegenstände; die Szene gibt ihn nicht, bis einer frei ist\.$/,'Item “$1”: the game has only four free slots for new items; the scene does not give it until one is free.'],
   [/^Gegenstand „(.*)“$/,'Item “$1”']];
 // the same notes in French, Italian and Spanish (in the order of TL_NOTES_EN)
-const TL_NOTES_ROM=[["Le drapeau « $1 » est déjà dans le projet ($2).", "Il flag «$1» è già nel progetto ($2).", "La marca «$1» ya está en el proyecto ($2)."], ["Le drapeau « $1 » reçoit le numéro $2.", "Il flag «$1» riceve il numero $2.", "La marca «$1» recibe el número $2."], ["Le design « $1 » est différent dans le projet : le paquet l'apporte en tant que « $2 ».", "Il design «$1» è diverso nel progetto: il pacchetto lo porta come «$2».", "El diseño «$1» es distinto en el proyecto: el paquete lo trae como «$2»."], ["Design de personnage « $1 »", "Design del personaggio «$1»", "Diseño de personaje «$1»"], ["Le lieu « $1 » est déjà dans le projet et reste tel quel.", "Il luogo «$1» è già nel progetto e resta com'è.", "El lugar «$1» ya está en el proyecto y se queda como está."], ["Lieu « $1 » (plan du paquet)", "Luogo «$1» (pianta dal pacchetto)", "Lugar «$1» (plano del paquete)"], ["Décor « $1 » (pour tester, pas pour modifier)", "Scenografia «$1» (per provare, non per modificare)", "Decorado «$1» (para probar, no para cambiar)"], ["Décor « $1 » : la sortie vers « $2 » ramène dans la ville pendant le test (provisoire).", "Scenografia «$1»: l'uscita verso «$2» riporta in città durante il test (segnaposto).", "Decorado «$1»: la salida a «$2» vuelve a la ciudad en la prueba (provisional)."], ["Carte du monde : le lieu $1 est déjà occupé dans ton projet ; « $2 » n'est accessible en test que par un remplacement.", "Mappa del mondo: il luogo $1 è già occupato nel tuo progetto; «$2» si raggiunge nel test solo tramite un segnaposto.", "Mapa del mundo: el lugar $1 ya está ocupado en tu proyecto; «$2» solo se alcanza en la prueba mediante un sustituto."], ["$1 modification(s) de tes personnes en proposition – accepte-les ou refuse-les une par une ci-dessous.", "$1 modifiche alle tue persone come proposta – accettale o rifiutale una per una qui sotto.", "$1 cambio(s) en tus personas como propuesta – acéptalos o recházalos uno a uno abajo."], ["$1 personne(s) propre(s) au lieu $2", "$1 persona/e propria/e nel luogo $2", "$1 persona(s) propia(s) en el lugar $2"], ["Fiche « $1 » mise à jour", "Scheda «$1» aggiornata", "Ficha «$1» actualizada"], ["Fiche de personnage « $1 »", "Scheda del personaggio «$1»", "Ficha de personaje «$1»"], ["« $1 » : $2 personne(s) de la scène reçoivent un nouvel identifiant.", "«$1»: $2 persona/e della scena ricevono un nuovo ID.", "«$1»: $2 persona(s) de la escena reciben un ID nuevo."], ["« $1 » reçoit un nouvel identifiant (l'ancien est déjà pris dans le projet).", "«$1» riceve un nuovo ID (quello vecchio è già usato nel progetto).", "«$1» recibe un ID nuevo (el antiguo ya está usado en el proyecto)."], ["La scène « $1 » remplace « $2 »", "La scena «$1» sostituisce «$2»", "La escena «$1» sustituye a «$2»"], ["Scène « $1 »", "Scena «$1»", "Escena «$1»"], ["« $1 » attend une scène qui n'est pas dans le paquet : c'est gardé pour le retour.", "«$1» aspetta una scena che non è nel pacchetto: viene ricordato per il ritorno.", "«$1» espera una escena que no está en el paquete: se guarda para la vuelta."], ["$1 textes arrivent dans la langue de ton projet (la traduction du paquet devient le texte écrit).", "$1 testi arrivano nella lingua del tuo progetto (la traduzione del pacchetto diventa il testo scritto).", "$1 textos llegan en el idioma de tu proyecto (la traducción del paquete pasa a ser el texto escrito)."], ["$1 textes ont besoin d'une traduction dans la langue de ton projet : d'ici là le jeu montre le texte du paquet.", "$1 testi hanno bisogno di una traduzione nella lingua del progetto: fino ad allora il gioco mostra il testo del pacchetto.", "$1 textos necesitan una traducción al idioma de tu proyecto: hasta entonces el juego muestra el texto del paquete."], ["$1 termes pour le glossaire", "$1 termini per il glossario", "$1 términos para el glosario"], ["$1 drapeaux des scènes reçoivent de nouveaux numéros.", "$1 flag delle scene ricevono nuovi numeri.", "$1 marcas de las escenas reciben números nuevos."], ["Le paquet est écrit dans une autre langue ($1) que ton projet ($2).", "Il pacchetto è scritto in un'altra lingua ($1) rispetto al tuo progetto ($2).", "El paquete está escrito en otro idioma ($1) que tu proyecto ($2)."], ["$1 vortex de Psynergie au lieu $2", "$1 vortice/i di Psinergia nel luogo $2", "$1 vórtice(s) de Psinergía en el lugar $2"], ["L'objet « $1 » est déjà dans le projet et reste tel quel.", "L'oggetto «$1» è già nel progetto e resta com'è.", "El objeto «$1» ya está en el proyecto y se queda como está."], ["Objet « $1 » mis à jour", "Oggetto «$1» aggiornato", "Objeto «$1» actualizado"], ["Objet « $1 » : le jeu n'a que quatre places libres pour de nouveaux objets ; la scène ne le donne pas tant qu'aucune n'est libre.", "Oggetto «$1»: il gioco ha solo quattro posti liberi per nuovi oggetti; la scena non lo dà finché uno non si libera.", "Objeto «$1»: el juego solo tiene cuatro huecos libres para objetos nuevos; la escena no lo da hasta que haya uno libre."], ["Objet « $1 »", "Oggetto «$1»", "Objeto «$1»"]];
+const TL_NOTES_ROM=[["Le drapeau « $1 » est déjà dans le projet ($2).", "Il flag «$1» è già nel progetto ($2).", "La marca «$1» ya está en el proyecto ($2)."], ["Le drapeau « $1 » reçoit le numéro $2.", "Il flag «$1» riceve il numero $2.", "La marca «$1» recibe el número $2."], ["Le design « $1 » est différent dans le projet : le paquet l'apporte en tant que « $2 ».", "Il design «$1» è diverso nel progetto: il pacchetto lo porta come «$2».", "El diseño «$1» es distinto en el proyecto: el paquete lo trae como «$2»."], ["Design de personnage « $1 »", "Design del personaggio «$1»", "Diseño de personaje «$1»"], ["Le lieu « $1 » est déjà dans le projet et reste tel quel.", "Il luogo «$1» è già nel progetto e resta com'è.", "El lugar «$1» ya está en el proyecto y se queda como está."], ["Lieu « $1 » (plan du paquet)", "Luogo «$1» (pianta dal pacchetto)", "Lugar «$1» (plano del paquete)"], ["Décor « $1 » (pour tester, pas pour modifier)", "Scenografia «$1» (per provare, non per modificare)", "Decorado «$1» (para probar, no para cambiar)"], ["Décor « $1 » : la sortie vers « $2 » ramène dans la ville pendant le test (provisoire).", "Scenografia «$1»: l'uscita verso «$2» riporta in città durante il test (segnaposto).", "Decorado «$1»: la salida a «$2» vuelve a la ciudad en la prueba (provisional)."], ["Carte du monde : le lieu $1 est déjà occupé dans ton projet ; « $2 » n'est accessible en test que par un remplacement.", "Mappa del mondo: il luogo $1 è già occupato nel tuo progetto; «$2» si raggiunge nel test solo tramite un segnaposto.", "Mapa del mundo: el lugar $1 ya está ocupado en tu proyecto; «$2» solo se alcanza en la prueba mediante un sustituto."], ["$1 modification(s) de tes personnes en proposition – accepte-les ou refuse-les une par une ci-dessous.", "$1 modifiche alle tue persone come proposta – accettale o rifiutale una per una qui sotto.", "$1 cambio(s) en tus personas como propuesta – acéptalos o recházalos uno a uno abajo."], ["$1 personne(s) propre(s) au lieu $2", "$1 persona/e propria/e nel luogo $2", "$1 persona(s) propia(s) en el lugar $2"], ["Fiche « $1 » mise à jour", "Scheda «$1» aggiornata", "Ficha «$1» actualizada"], ["Fiche de personnage « $1 »", "Scheda del personaggio «$1»", "Ficha de personaje «$1»"], ["« $1 » : $2 personne(s) de la scène reçoivent un nouvel identifiant.", "«$1»: $2 persona/e della scena ricevono un nuovo ID.", "«$1»: $2 persona(s) de la escena reciben un ID nuevo."], ["« $1 » reçoit un nouvel identifiant (l'ancien est déjà pris dans le projet).", "«$1» riceve un nuovo ID (quello vecchio è già usato nel progetto).", "«$1» recibe un ID nuevo (el antiguo ya está usado en el proyecto)."], ["La scène « $1 » remplace « $2 »", "La scena «$1» sostituisce «$2»", "La escena «$1» sustituye a «$2»"], ["Scène « $1 »", "Scena «$1»", "Escena «$1»"], ["« $1 » attend une scène qui n'est pas dans le paquet : c'est gardé pour le retour.", "«$1» aspetta una scena che non è nel pacchetto: viene ricordato per il ritorno.", "«$1» espera una escena que no está en el paquete: se guarda para la vuelta."], ["$1 textes arrivent dans la langue de ton projet (la traduction du paquet devient le texte écrit).", "$1 testi arrivano nella lingua del tuo progetto (la traduzione del pacchetto diventa il testo scritto).", "$1 textos llegan en el idioma de tu proyecto (la traducción del paquete pasa a ser el texto escrito)."], ["$1 textes ont besoin d'une traduction dans la langue de ton projet : d'ici là le jeu montre le texte du paquet.", "$1 testi hanno bisogno di una traduzione nella lingua del progetto: fino ad allora il gioco mostra il testo del pacchetto.", "$1 textos necesitan una traducción al idioma de tu proyecto: hasta entonces el juego muestra el texto del paquete."], ["$1 termes pour le glossaire", "$1 termini per il glossario", "$1 términos para el glosario"], ["$1 drapeaux des scènes reçoivent de nouveaux numéros.", "$1 flag delle scene ricevono nuovi numeri.", "$1 marcas de las escenas reciben números nuevos."], ["Le paquet est écrit dans une autre langue ($1) que ton projet ($2).", "Il pacchetto è scritto in un'altra lingua ($1) rispetto al tuo progetto ($2).", "El paquete está escrito en otro idioma ($1) que tu proyecto ($2)."], ["$1 vortex de Psynergie au lieu $2", "$1 vortice/i di Psinergia nel luogo $2", "$1 vórtice(s) de Psinergía en el lugar $2"], ["L'objet « $1 » est déjà dans le projet et reste tel quel.", "L'oggetto «$1» è già nel progetto e resta com'è.", "El objeto «$1» ya está en el proyecto y se queda como está."], ["Objet « $1 » mis à jour", "Oggetto «$1» aggiornato", "Objeto «$1» actualizado"], ["Boss « $1 » mis à jour", "Boss «$1» aggiornato", "Jefe «$1» actualizado"], ["Boss « $1 »", "Boss «$1»", "Jefe «$1»"], ["Objet « $1 » : le jeu n'a que quatre places libres pour de nouveaux objets ; la scène ne le donne pas tant qu'aucune n'est libre.", "Oggetto «$1»: il gioco ha solo quattro posti liberi per nuovi oggetti; la scena non lo dà finché uno non si libera.", "Objeto «$1»: el juego solo tiene cuatro huecos libres para objetos nuevos; la escena no lo da hasta que haya uno libre."], ["Objet « $1 »", "Oggetto «$1»", "Objeto «$1»"]];
 // ---- project: name, style rules, character profiles, credits ----
 function tlProjectDlg(){
   const B=tlOpen(`<h2>👥 ${esc(T('Story mit Helfern bauen'))}</h2><div id="tlPjBody"></div><div class="row" id="tlPjBtns"></div>`);

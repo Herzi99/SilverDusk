@@ -640,7 +640,7 @@ func buildModCmd(args []string) int {
 
 // storyPatchFlags: the flags a story patch sets that the game itself uses
 // (scenes' and triggers' own flags, flag steps, given items, vortexes that
-// come or go), as "Szene „…“: 0x711". Flags it only reads (a scene's
+// come or go, placed bosses), as "Szene „…“: 0x711". Flags it only reads (a scene's
 // condition) may be the game's own: they say how far the player is.
 //
 // place names a Dark Dawn place (an area number) in words; nil: "Ort dd:N".
@@ -667,6 +667,13 @@ func storyPatchFlags(proj []byte, place func(area int) string) []string {
 				Szene []SzeneSchritt `json:"szene"`
 			} `json:"figuren"`
 		} `json:"ddOrte"`
+		Bosse []struct {
+			ID         string `json:"id"`
+			Name       string `json:"name"`
+			Merker     int    `json:"merker"`
+			ZoneMerker int    `json:"zoneMerker"`
+			Aus        bool   `json:"aus"`
+		} `json:"bosse"`
 	}
 	_ = json.Unmarshal(proj, &pr)
 	var out []string
@@ -713,6 +720,18 @@ func storyPatchFlags(proj []byte, place func(area int) string) []string {
 		for _, f := range o.Figuren {
 			steps(w+" "+f.ID, f.Szene)
 		}
+	}
+	// a placed boss sets its flag when it is won, and its circle's flag
+	for _, b := range pr.Bosse {
+		if b.Aus {
+			continue
+		}
+		w := "Boss „" + b.Name + "“"
+		if b.Name == "" {
+			w = "Boss " + b.ID
+		}
+		bad(w, b.Merker)
+		bad(w, b.ZoneMerker)
 	}
 	return out
 }

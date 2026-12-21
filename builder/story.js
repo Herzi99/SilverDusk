@@ -125,7 +125,7 @@ function storyChecks(s){
   if(!st.art) add('err','Die Szene hat keinen Start.');
   if(st.art==='figur'&&!storyPlacePeople(s).some(p=>p.own&&p.id===st.figur)) add('err','Wähle die Figur, die angesprochen wird (eine eigene Figur des Ortes).');
   if(st.art==='figur'&&st.nach) add('err','Ein Gespräch kann nicht auf eine andere Szene warten: nimm „Kreis“ um die Figur.');
-  if(st.nach&&!stories().some(x=>x.id===st.nach)) add('err','Die Szene davor gibt es nicht mehr.');
+  if(st.nach&&!stories().some(x=>x.id===st.nach)&&!bossByRef(st.nach)) add('err',st.nach.startsWith('boss:')?'Den Boss davor gibt es nicht mehr.':'Die Szene davor gibt es nicht mehr.');
   if(!(s.szene||[]).length) add('warn','Die Szene hat noch keine Schritte.');
   const who=new Set(stWho(s,true).map(x=>x[0]));
   for(const f of s.figuren||[]){ if(!f.wer&&!f.char&&!f.design) add('err','„'+stFigLabel(f)+'“ hat kein Aussehen.');
@@ -141,6 +141,7 @@ function storyChecks(s){
     if(x.art==='merker'&&!x.merker) add('err','Kein Merker.',i);
     if(x.art==='wirbel') wirbelStepCheck(s,x,i,add);
     if(x.art==='gegenstand'&&!x.gegenstand&&!(x.gegenstandNeu&&ownItems().some(g=>g.id===x.gegenstandNeu))) add('err','Kein Gegenstand gewählt.',i);
+    if(x.art==='kampf'){ if(!bosse().some(b=>b.id===x.boss)) add('err','Kein Boss gewählt.',i); else if(i<(s.szene||[]).length-1) add('warn','Schritte nach dem Kampf laufen nicht mehr.',i); }
     if(x.zugleich&&!ST_ZUGLEICH.has(x.art)) delete x.zugleich;
   });
   const last=(s.szene||[]).slice(-1)[0]; if(last&&last.zugleich) add('warn','Der letzte Schritt läuft „gleichzeitig“ mit dem Ende: die Kamera fährt dann sofort zurück.',(s.szene||[]).length-1);
@@ -171,6 +172,11 @@ function storyMemory(s){
     // vortex, 168 more for one that drains
     const vs=(e.objekte||[]).filter(o=>o.typ==='r:wirbel');
     if(vs.length) used+=108+vs.length*432+vs.filter(o=>(o.wirbel||{}).sog).length*168; }
+  // placed bosses (bosse.js, boss.go bossPlan): a people row, the talk cases
+  // with the battle's script, an entrance to come back to, the circle of a
+  // boss that starts on walking in
+  for(const b of P.bosse||[]){ if(b.ort!==s.ort||b.aus) continue;
+    used+=24*4+160+script(8)+(m.eingaenge||4)*16*et+16*et; if(b.start==='zone') used+=trig(b.radius||2,false); }
   if(used>0) used+=(m.tabellen||0)+240+(cells?(m.zellen||0):0)+(anyFile?220:0);
   return {used,free:m.frei};
 }
@@ -182,7 +188,7 @@ function renderStoryLeft(L){
   const box=document.createElement('div'); box.className='list mlist'; L.appendChild(box);
   stories().forEach((s,i)=>{ const b=document.createElement('div'); if(i===storyIdx) b.className='on'; b.style.cssText='display:block';
     const bad=storyChecks(s).some(c=>c.lvl==='err');
-    b.innerHTML=`🎬 ${i+1}. ${esc(s.name||T('Szene'))}${s.aus?' <span class="tag">'+esc(T('aus'))+'</span>':''}${bad?' <span style="color:var(--warn)">⚠</span>':''}<br><small style="opacity:.75">${esc(storyPlaceLabel(s.ort))} · ${esc(T((ST_STARTS.find(x=>x[0]===(s.start||{}).art)||['','?'])[1]))}${(s.start||{}).nach?' · '+esc(T('nach'))+' '+esc(((stories().find(x=>x.id===s.start.nach))||{}).name||'?'):''} · ${(s.szene||[]).length} ${esc(T('Schritte'))}</small>`;
+    b.innerHTML=`🎬 ${i+1}. ${esc(s.name||T('Szene'))}${s.aus?' <span class="tag">'+esc(T('aus'))+'</span>':''}${bad?' <span style="color:var(--warn)">⚠</span>':''}<br><small style="opacity:.75">${esc(storyPlaceLabel(s.ort))} · ${esc(T((ST_STARTS.find(x=>x[0]===(s.start||{}).art)||['','?'])[1]))}${(s.start||{}).nach?' · '+esc(T('nach'))+' '+esc(((stories().find(x=>x.id===s.start.nach))||{}).name||(bossByRef(s.start.nach)?bossLabel(bossByRef(s.start.nach)):'?')):''} · ${(s.szene||[]).length} ${esc(T('Schritte'))}</small>`;
     b.onclick=()=>{ storyIdx=i; storyStep=-1; storyPick=null; storyStopPreview(); refreshAll(); storyShowPlace(s); };
     box.appendChild(b); });
   if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
@@ -239,6 +245,7 @@ function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
     case 'gegenstand': return itemLabel(x);
     case 'muenzen': return (x.wert||0)+' '+T('Münzen');
     case 'wirbel': return wirbelSummary(s,x);
+    case 'kampf': return bossStepSummary(x);
   } return ''; }
 function renderStoryRight(R){
   const s=curStory();
@@ -273,7 +280,7 @@ function renderStoryRight(R){
     r.appendChild(stSelect([['',T('– eigene Figur des Ortes –')]].concat(own.map(p=>[p.id,p.label])),st.figur,v=>{ snapshot(); st.figur=v; changed(); renderRight(); }));
     R.appendChild(r); if(!own.length) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Setze erst im Reiter „Stadt“ eine eigene Figur an diesen Ort.'))+'</p>'); }
   if(st.art!=='figur') R.appendChild((()=>{ const r=stRow('Wie oft'); r.appendChild(stSelect([['einmal',T('Einmal')],['immer',T('Jedes Mal')]],st.modus||'einmal',v=>{ snapshot(); if(v==='immer') st.modus='immer'; else delete st.modus; changed(); })); return r; })());
-  R.appendChild((()=>{ const r=stRow('Nach Szene'); r.appendChild(stSelect([['',T('– gleich –')]].concat(stories().filter(x=>x!==s).map(x=>[x.id,x.name||'?'])),st.nach||'',v=>{ snapshot(); if(v) st.nach=v; else delete st.nach; changed(); renderLeft(); })); return r; })());
+  R.appendChild((()=>{ const r=stRow('Nach Szene'); r.appendChild(stSelect([['',T('– gleich –')]].concat(stories().filter(x=>x!==s).map(x=>[x.id,x.name||'?']),bossNachOptions()),st.nach||'',v=>{ snapshot(); if(v) st.nach=v; else delete st.nach; changed(); renderLeft(); })); return r; })());
   R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('„Nach Szene“: diese Szene spielt erst, wenn die andere gespielt hat (ihr Merker gesetzt ist).'))+' '+esc(T('Merker der Szene'))+': '+(s.merker||'?')+'</p>');
   }
   // people
@@ -407,6 +414,7 @@ function storyStepCard(s,x,i,t){
   if(a==='muenzen') body.appendChild(stNum('Münzen',x,'wert',10,5000,10,100,''));
   if(a==='gegenstand'||a==='muenzen'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="0" max="8191" value="${x.merker||''}" style="width:80px">`); const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
     r.appendChild(btn(T('Neuer Merker'),false,()=>{ const m=allocFlag(); if(!m) return; snapshot(); x.merker=m; changed(); renderRight(); })); body.appendChild(r); }
+  if(a==='kampf') bossStepFields(body,x);
   if(a==='merker'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="1" max="8191" value="${x.merker||''}" style="width:80px">`);
     const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
     r.appendChild(stSelect([['',T('setzen')],['1',T('löschen')]],x.loeschen?'1':'',v=>{ snapshot(); if(v) x.loeschen=true; else delete x.loeschen; changed(); })); body.appendChild(r); }

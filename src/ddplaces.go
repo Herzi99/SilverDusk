@@ -397,6 +397,9 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		if err != nil {
 			return err
 		}
+		if err := r.addBossPlan(mp, area, people, hcell, msgL); err != nil { // placed bosses (boss.go)
+			return err
+		}
 		if base == -2 {
 			return terr
 		}
@@ -731,7 +734,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		for _, k := range ks {
 			f := people[k]
 			row := make([]byte, 24)
-			le.PutUint32(row[0:], uint32(f.Char))
+			le.PutUint32(row[0:], uint32(f.Char)|figFlag(f)<<16)
 			walks := charWalks(r, f.Char) // walks, or gets the WALK of a look-alike (walklend.go)
 			switch {
 			case !walks:

@@ -495,3 +495,62 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 
 - Gebaute Orte: Gebäude sperren über Löcher im Boden (`planTerr.blocked`, Bodenzellen mit Mitte auf ganzen Zahlen). Ein Loch von einer Zelle hält Matthew nicht auf (getestet: er läuft über die Stelle hinweg); erst 3×3 Zellen um den Stamm (halbe Größe mindestens 1,01) stoppen ihn, etwa am Rand der Krone. Geprüft EU (Tanne mit Schnee in Kalay).
 - Orte aus Dark Dawn: Wände prüft das Spiel nur als Kantensätze an den Kanten von Bodendreiecken; eine Wand mitten auf einem Dreieck (`AddEdgeWall`, `AddWall`) hält Matthew nicht auf. Lösung (`ColFile.CutHole`, `ddObjectHoles`): das Rechteck des Objekts (Größe wie `kB.block`, mindestens 1×1) aus den Bodendreiecken ausschneiden – jedes geschnittene Dreieck wird in konvexe Stücke außerhalb zerlegt (vom Mittelpunkt aus aufgefächert, Ecken des Lochs als eigene Ecken, Windung, Attribut und Normale bleiben), alte Wände gehen auf die Stücke über, der neue Rand bekommt Kantensätze. Geprüft EU und US: Bett in hrpr_ph_1, Tanne in ayks_frst_4 (Matthew bleibt davor stehen). Gebäude mit Türen sind dort ebenfalls fest: Türen gibt es nur in gebauten Orten (Ausgänge im Overlay der Stadt).
+
+## Boss battles (boss.go, boss_kampf.go)
+Addresses EU (the US ones are found by the same byte patterns).
+- Script command 0x5d (ovl0 0x2167076): (w1 0, group, win area, win entrance, loss area, loss entrance)
+  calls the battle routine with mode 2, as the game's story bosses are started (e.g. ovl 99, Ice Queen,
+  group 220). Before it the game's scripts often play a sound (0x62) and set flags.
+- Enemy overlay 340 (0x2170ba0): 503 groups of 24 bytes at +0x386c (u32 layout: 0 random counts, 2 the
+  slots in order, 3 around the middle as for bosses; five u32 slots enemy | min<<16 | max<<24, 11 empty),
+  then 221 enemies of 88 bytes at +0x67ac (id, level +4, HP +6, PP +8, attack +10, defence +12, agility +14,
+  coins +0x4e, item +0x50, its chance +0x52, experience +0x54). Groups 1–59 are the test lineups of the
+  enemy families (kind 2), in no encounter table and no script; 500–502 belong to the training ground.
+- The battle overlay is ovl 337 (in place of ovl 0, from 0x210a280). Its start 0x210eef4 (r7 = the
+  battle, group at +0x2a0): music routine 0x210eb88 (group) called at 0x210ef1c and 0x210f17c, a list of the
+  game's boss groups and their pieces, else the battle theme by story flags (0x704 → 5, 0x706 → 2, 0x30
+  clear → 0, 0x32 → 0, else 1); its end 0x210ee7c plays r5 unless [0x2077528] is it. The background
+  battle+0x2ac is the encounter zone (save+0x2c5c) mod 100, changed for some boss groups. 0x210f35c calls
+  ovl 340's 0x21715a4 (battle, sp+0xb8, group), which copies each enemy's row into its fighter (coins
+  +0x18a, item +0x18c, chance +0x18e, experience +0x190).
+- A fighter that falls with an item drops it when (0x20000 >> chance) > a random u16 (battle+0x19954,
+  r = r*0x10dcd+1, the high half), into the list of six at battle+0x19cd0 (full: the cheapest gives way);
+  coins and experience add up at +0x19cc4 / +0x19cc8 (all cleared by 0x21113ec when the battle is made).
+- After a win 0x2147194 (called once, 0x21470c4) plays the fanfare (piece 7), gives the coins, then the
+  list's items, the most valuable first, with battle text 82 („X gefunden!“, „You got X.“) through the
+  bag routine 0x20046cc; with a full bag the item goes to save+0x2c58 (the game asks later).
+- save+0x2c52 is the battle's mode: 0 flee possible, a lost battle goes to the sanctum, a chance of a
+  surprise attack; 1 and 2 no fleeing (0x2113318, used at 0x2143fa8), 2 a lost battle goes to the loss
+  place with 1 HP (ovl 338 0x217b36c). The battle code resets it to 0 afterwards.
+- ITCM: arm9's first autoload block (dest 0x1ff8000, 0x2d40 bytes, bss 0x20); the rest of the 32 KB is the
+  SDK's ITCM arena, whose start (0x1ffad60) is one literal of arm9 (OS_GetArenaLo, 0x2054a14). Growing the
+  block (the arm9 module parameters' autoload list moves back with it) and moving that literal behind new
+  code keeps the game working; without moving it the game uses the space at once (it stopped at
+  0x1ffad8c during the start).
+- Fighters: the enemies' at 0x2160f34 (EU), 0x194 bytes each (name +0, HP +0x52, enemy +0x134); the
+  party's statuses are in their characters of the save (save+0x28 + n*0x15c). Status byte +0x14d: the
+  low three bits are the turns a fighter's Psynergy stays sealed (Bind sets 7, ovl 337 0x213f780; message
+  155); 0x213ecd8 breaks the seal with message 181 through the message queue 0x2140148
+  (battle+0x18ef0, 5, 0x1000000|181) and the fighter's name (…, 1, its place). One action of the battle
+  is carried out by 0x213cfdc (battle), called once (0x2120900). An enemy row's byte +0x11 is its turns
+  per round (0: it does nothing). A fighter's name comes from battle text 0x1000000|366 + enemy − 11
+  through arm9 0x201e8d8 (text) and 0x2005874 (name).
+- Battle models: no path strings, no file number or folder index table for the enemies' models was found
+  in arm9, the overlays or the data files; the game finds its files through a name hash list (ovl0), whose
+  hashes for the battle models are not known yet. A card-read trace of a battle (an emulator build logging
+  each NitroFS read) shows the battle reading the FAT entry of the enemy's model/btlchr/en/<name>/<name>.cbarc
+  straight after overlays 337/340; the reads run on the file thread, so the caller is not on its stack. The
+  enemy number decides the model (models.go), so a different look is given by replacing the model file of an
+  enemy the game does not use (boss_wirbel.go: the Psynergy vortex as enemy 219, smballbl).
+- Battle model (.cbarc, NARC, members LZ-compressed): member 0 a table (u32 count, u32 offset|type<<24:
+  0 BMD0 with TEX0, 2 BTA0, 3 BVA0, 4 BMA0, 6 ?, 8 motions, 15 animation files), members 1.. one BCA0
+  each with one JNT0 animation "00", "01", …. Motions: entries (u32 name length, u32 name offset from that
+  word, u16 first, u16 last frame), u32 0, names (T_POSE, WAIT_L, ATTACK, ATTACK_K, CAST, CAST_L, DAMAGE,
+  LOSE, DAMAGE_K, ALL). Animation files: entries (u32 2, u32 name offset, u16 first, u16 last frame), the
+  file's JNT0 having last−first+1 frames. Battle JNT0 items are marked "J\1AC" (field: "J\0AC"); a field
+  animation ("J\0AC") plays in battle too. A field JNT0 item: u16 frames, u16 joints, u32, u32 pivot and
+  u32 basis table offsets, u16 joint offsets; per joint u16 flags (1 none; 2|4 no translation, 8<<k constant;
+  0x40|0x80 no rotation, 0x100 constant index; 0x200|0x400 no scale, 0x800<<k constant (8 bytes)), u16;
+  curves u32 info (first frame bits 0–15, last 16–27, bit 29 half width, bits 30–31 step shift: samples
+  (last−first)>>shift, +1 if shift) and u32 data offset; rotation samples are u16 indexes (bit 15: pivot
+  table, 6 bytes each; else basis table, 10 bytes). Checked against every joint animation of the places.

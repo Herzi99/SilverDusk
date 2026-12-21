@@ -974,6 +974,10 @@ type enemyTypeInfo struct {
 	Boss    bool   `json:"boss,omitempty"`
 	Bild    int    `json:"bild"`
 	Gruppen []int  `json:"gruppen"`
+	// for placed bosses (boss.go): the values a boss battle may change
+	PP   int `json:"pp"`
+	Item int `json:"item,omitempty"`
+	Rate int `json:"rate,omitempty"`
 }
 
 func enemyData(r *ROM) (map[string]any, error) {
@@ -1033,7 +1037,9 @@ func enemyData(r *ROM) (map[string]any, error) {
 			if sl.Enemy == 0 || !has || sl.Max <= 0 {
 				continue
 			}
-			if !ascii(e.Name) || strings.Contains(e.Name, "Djinni") {
+			// the Psynergy vortex of boss battles takes enemy 219's place
+			// (boss_wirbel.go): no group or enemy of the lists may name it
+			if !ascii(e.Name) || strings.Contains(e.Name, "Djinni") || sl.Enemy == wirbelEnemy {
 				ok = false
 				break
 			}
@@ -1072,7 +1078,7 @@ func enemyData(r *ROM) (map[string]any, error) {
 				t := types[e.ID]
 				if t == nil {
 					t = &enemyTypeInfo{ID: e.ID, EN: e.Name, DE: de[e.ID], Lv: e.Level, HP: e.HP, Atk: e.Atk, Def: e.Def, Agi: e.Agi,
-						Element: e.Element, Exp: e.Exp, Coins: e.Coins, Boss: e.HP >= 1500, Bild: picFor(e.ID)}
+						Element: e.Element, Exp: e.Exp, Coins: e.Coins, Boss: e.HP >= 1500, Bild: picFor(e.ID), PP: e.PP, Item: e.Item, Rate: e.Rate}
 					types[e.ID] = t
 				}
 				if n := len(t.Gruppen); n == 0 || t.Gruppen[n-1] != gr.ID {

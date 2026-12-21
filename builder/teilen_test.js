@@ -258,4 +258,32 @@ const h4 = JSON.parse(JSON.stringify(helper)); h4.gegenstaende = [1, 2, 3, 4].ma
 const r7 = T.tlImport(h4, p3, {});
 assert.strictEqual(r7.Q.gegenstaende.length, 4);
 assert(r7.notes.some(n => n.art === 'warn' && /vier freie Plätze/.test(n.t)));
+// ---- bosses go with the scenes that fight or follow them ----
+const o6 = JSON.parse(JSON.stringify(owner));
+o6.bosse = [{ id: 'bX', name: 'Wächter', ort: 'dd:70', x: 1, z: 1, dir: 180, char: 108, start: 'zone', radius: 2, merker: 0x100a, zoneMerker: 0x100b, bedingung: 0x1001, text: 'Halt!', gegner: [{ gegner: 18, hp: 300, wirbel: 'versiegeln' }] },
+  { id: 'bY', name: 'Unbeteiligt', ort: 'dd:70', x: 0, z: 0, merker: 0x100c, gegner: [] }];
+const sA6 = o6.story.find(s => s.id === 'sA');
+sA6.szene.push({ art: 'kampf', boss: 'bX' });
+o6.story.push({ id: 'sD', name: 'Nach dem Sieg', ort: 'dd:70', start: { art: 'betreten', nach: 'boss:bX' }, merker: 0x100d, figuren: [], szene: [] });
+const p6 = T.tlExport(o6, ['sA', 'sD'], { helfer: true });
+assert.deepStrictEqual(p6.bosse.map(b => b.id), ['bX'], 'only the bosses the scenes name');
+assert(p6.orte.some(o => o.ort === 'dd:70'), 'the boss\'s place goes along');
+const f6 = Object.fromEntries(p6.merker.map(f => [f.nr, f]));
+assert(f6[0x100a] && !f6[0x100a].extern && f6[0x100b] && !f6[0x100b].extern, 'the boss\'s own flags');
+const h6 = JSON.parse(JSON.stringify(helper)); h6.textSprache = 'en'; h6.bosse = [{ id: 'bX', name: 'Fremd', ort: 'dd:1', x: 0, z: 0, merker: 0x1000, gegner: [] }];
+const r8 = T.tlImport(h6, p6, {}); const H6 = r8.Q;
+const hb = H6.bosse.find(b => b.name === 'Wächter');
+assert(hb && hb.id !== 'bX' && hb.paketId === 'bX', 'a boss id clash gets a new id');
+const hsA = H6.story.find(s => s.name === 'Am Brunnen'), hsD = H6.story.find(s => s.name === 'Nach dem Sieg');
+assert.strictEqual(hsA.szene.find(x => x.art === 'kampf').boss, hb.id);
+assert.strictEqual(hsD.start.nach, 'boss:' + hb.id);
+assert(hb.merker !== 0x100a && hb.zoneMerker !== hb.merker && hb.merker >= 0x1001);
+assert.deepStrictEqual(hb.trOffen, { text: 'de' });
+// back to the owner: the owner's boss stays, the scenes find it again
+const b6 = T.tlExport(H6, [hsA.id, hsD.id], { helfer: true });
+assert.deepStrictEqual(b6.bosse.map(b => b.id), ['bX']);
+const O6 = T.tlImport(o6, b6, { ersetzen: true }).Q;
+assert.deepStrictEqual(O6.bosse, o6.bosse);
+assert.strictEqual(O6.story.find(s => s.id === 'sA').szene.find(x => x.art === 'kampf').boss, 'bX');
+assert.strictEqual(O6.story.find(s => s.id === 'sD').start.nach, 'boss:bX');
 console.log('teilen: ok');

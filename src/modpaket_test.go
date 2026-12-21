@@ -99,6 +99,10 @@ func TestStoryPatchFlags(t *testing.T) {
 	if p := storyPatchFlags(bad, nil); len(p) != 3 {
 		t.Error(p)
 	}
+	// a placed boss's flags (won, its circle)
+	if p := storyPatchFlags([]byte(`{"bosse":[{"id":"b1","name":"W","merker":4300,"zoneMerker":100}]}`), nil); len(p) != 1 || !strings.Contains(p[0], "Boss „W“") {
+		t.Error(p)
+	}
 	// a vortex's step sets its flag too; the place in words when the names are known
 	vortex := []byte(`{"ddOrte":[{"ort":"dd:65","szene":[{"art":"wirbel","wirbel":"w1","merker":2100}]}]}`)
 	if p := storyPatchFlags(vortex, func(a int) string { return map[int]string{65: "Höhle"}[a] }); len(p) != 1 || !strings.Contains(p[0], "Ort „Höhle“") {

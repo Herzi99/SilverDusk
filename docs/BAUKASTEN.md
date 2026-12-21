@@ -336,6 +336,11 @@ free rows is left out with a warning. A Dark Dawn place takes its Psynergy Vorte
 (`orte[].objekte`, only `r:wirbel`); one of the same name at that place is the same vortex and stays
 the project's. The flags of vortex, item and coin steps count as set by the scene. Recaps and items
 are in the scene's „Übersetzen …“ and their texts go into the right language slot on import.
+Bosses (`bosse`) a scene fights (step „⚔ Kampf beginnen“) or follows („Nach Szene“ → `boss:<id>`)
+go along with their place; one of the same id stays the project's, another gets a new id (`paketId`)
+and the steps are renamed with it. Their flags (`merker`, `zoneMerker`) count as their own, their
+texts are in the scene's „Übersetzen …“. A story patch checks the bosses' flags as well. Enemy 219
+is the Psynergy vortex's place in battle: no enemy list of the builder offers it.
 
 In the project: `projektId`, `autorName`, `merkerNamen`, `merkerHerkunft` (flags that came with a
 package: key, name), `steckbriefe`, `stilregeln`, `fremdeStilregeln`, `credits` [{`name`,
@@ -411,3 +416,45 @@ catalogue („Rätsel“) with `"wirbel": {id, groesse, merker, aus, sog, reichw
 The build (wirbel.go) wraps the area's per-frame routine once more, like the barriers
 (schalter.go); a Dark Dawn map that lacks animation files for the swirling gets empty ones,
 as built towns have.
+
+## Bosse (`bosse`)
+Bosses placed in the world: a figure on the map of a place and a battle against it.
+
+`{"id", "name", "ort": "dd:206" | "stadt:<name>", "x", "z", "dir", "char" | "design", "start", "radius", "text",
+"textVorher", "bedingung", "bedingungAus", "gruppe" | "gegner": [ … ], "musik", "hintergrund", "flucht", "nochmal",
+"beute": [{"gegenstand", "anzahl", "chance"}], "muenzen", "merker", "zoneMerker", "aus"}`
+
+- `start`: `reden` (talking to the boss: it says `text`, then the battle), `zone` (walking into the circle
+  `radius` around it), `szene` (a scene's step `{"art": "kampf", "boss": "<id>"}` „Kampf beginnen“; talked
+  to, the boss only says `text`). With `bedingung` the fight starts only while that story flag is set
+  (`bedingungAus`: clear); before, the boss says `textVorher`.
+- The battle: one of the game's enemy groups (`gruppe`, copied, the game's own fights stay as they are) or
+  own enemies, `gegner: [{"gegner": <enemy id>, "anzahl": 1–3, "hp", "pp", "angriff", "abwehr", "tempo",
+  "stufe", "erfahrung", "muenzen", "gegenstand", "chance"}]` (at most five in a battle; a value left out is the
+  game's; the changes hold only in this battle; `gegenstand`/`chance` is what the enemy drops, rounded to the
+  game's halves 100, 50, 25 … %).
+- A Psynergy vortex is an own enemy with `"wirbel": "versiegeln"` (one kind per battle): it takes no turns
+  and only floats; as long as one of it has HP, the Psynergy of the party's first four is sealed (the
+  game's seal status, set again before and after every action); when the last one falls the seal is broken
+  at once with the game's message „Psynergy-Siegel von … ist gebrochen!“. In battle it is named
+  „Psynergie-Wirbel“ (a text added to the battle texts of every language: Psynergy Vortex, Vortex
+  psynergique, Vortice psichico, Vórtice psinérgico) and looks like the vortex in the field (model
+  kym_eh of kym_cave_3 with its swirl); the enemy chosen for it gives only its values. It stands in the
+  group as enemy 219 (Thunder Ball, unused by the game), whose battle model is replaced by the field vortex
+  when a project has a vortex; enemy 219 itself cannot be chosen for a boss battle.
+- `musik`: a piece of the sound archive (else the game's battle music), `hintergrund`: the background of a
+  battle zone of the game (zone number mod 100; 0: the place's).
+- `flucht`: the party can flee; a lost battle sends it to the last sanctum (game over), or with `nochmal`
+  back in front of the boss with 1 HP, as after the game's own boss battles (then it cannot flee).
+- `beute`: items the party gets at the end of the battle with the battle's own message („… gefunden!“), each
+  with its chance in percent; at most six in all with the enemies' drops (the battle's list). `muenzen`: coins
+  on top. With a full bag the game does what it always does.
+- A win sets `merker`: the boss is gone (its people row carries the flag), also after saving. After the
+  battle the party stands in front of the boss. A story scene with `"start": {"nach": "boss:<id>"}` plays
+  after the win (in the boss's place right where the party comes back).
+
+In the builder: tool „👹 Boss“ in the town tab (towns, rooms and Dark Dawn's places), the step „⚔ Kampf
+beginnen“ in scenes, and „Sieg über …“ under „Nach Szene“ in the Story tab. How the build does it:
+boss.go, boss_kampf.go (EU and US: the battle code's places are found by their instructions).
+A saved game restores the people of the area it was saved in: a boss added later appears once the party
+comes into the place again.
