@@ -252,7 +252,7 @@ func BuildMod(cleans [][]byte, proj []byte, logf func(string, ...any), pack *tex
 		if probs := storyPatchFlags(proj, nil); len(probs) > 0 {
 			// again with the places' names from the ROM (Ort dd:65 → Höhle …)
 			if len(cleans) > 0 {
-				if r, err := LoadROMBytes(cleans[0]); err == nil {
+				if r, err := LoadROMBytes(cleans[0]); err == nil && useMapLayout(r) == nil { // its release's tables (EU or US)
 					probs = storyPatchFlags(proj, areaLabels(r, "de"))
 				}
 			}

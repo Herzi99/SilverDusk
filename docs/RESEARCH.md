@@ -225,6 +225,33 @@ walls hold.
 - Area overlays with Thumb code: their function table holds odd pointers; findFuncTable now also
   takes those and skips runs of data pointers (needs ≥30 of 40 entries pointing at code).
 
+## Place names and story versions of areas (namen.go)
+- The game names an area after an entry of msg_scenename through a table of 167 rows of 12
+  bytes right in front of the area table (EU arm9 +0x69624, US +0x69564): s16 area or area
+  group, s16 entrance (-1 any, 8000: the key is the area group, u16 +8 of the area row), a
+  word, u32 entry − 1. arm9 0x200a9ac (EU) takes the first row that matches (also used for
+  the save menu). Some names are working titles (5 "Haidhia landscape" = the picture book,
+  57 "East Morugoru sea", 83 "Endroll" = areas 429–436 of the credits, 110–114 test areas).
+  The game's names differ from the folder prefixes in places: goma_road_3–5 are Carver's
+  Lumberyard, wdmn_valy Carver's Camp, et_1–4 the Mercury/Venus/Jupiter/Mars Areas,
+  hrpr_town_2* Harapa Ruins, urgo_dock_1 Port Rago Canal, crma_frst_8/9 Kolima Junction,
+  brfn_ruin_7b3 Alchemy Dynamo, brfn_ruin_1f*/top Luna Tower, oha_ruin_3b5–7 Harun Channel,
+  ryu_* Iceberg Outpost, tepe_ruin_4b3/4b4 Lonely Island Ruins.
+- An area row's text file number + 366 is the file id of its msg file; the names tell the
+  developers' versions: msg_goma_start_1 (area 6), msg_*_e3 (areas 438–447: the E3 demo),
+  msg_test (459–463), msg_alcm_pod_a/b/c (96–98).
+- Story versions are picked by the world map's entrance rows, the area overlays' exit rows
+  (flag with 0x4000: while set, without: while clear; first active row wins) and the
+  scripts' warp command 0x5c (0, area, entrance); scripts set flags with 0x5f (0, flag).
+  Found this way (EU and US alike): Belinsk 206/209 before the eclipse, 207/210 once 0xb0a
+  (set by 210's scene) / 0xb08 (set by the Alchemy Dynamo's scene) are set, 208 the arrival
+  while 0x9f3 is clear, 424–427 after 0xce1 (set by area 389 after the last battle); Harapa
+  a/b/c by 0x8c0 (Passaj's first cloud flight) and 0x33/0x8d0; Passaj 88/89 and the climb's
+  4_a/4_b by 0x8c0; Ayuthay's _a/_b by 0x8f0 (the Alchemy Well reversed); the Alchemy Forge
+  96/97/98 by 0x8c8/0x8c2; the Lookout Cabin 4/6 by 0x82f (set at the Goma Plateau's cliff).
+  Border Town's "ym" maps are a dream ("Wake up from this dream?"), not the eclipse. The
+  table areaStates in namen.go names every version.
+
 ## Music
 - The area code starts background music with arm9 "play music" (EU 0x2003598: r0 = sequence number
   in data/sound/test_data.sdat, r1 = 0x80, r2 = r3 = 0, [sp] = 0). The sequence names come from the
