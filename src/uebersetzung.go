@@ -269,6 +269,10 @@ func (pr *Projekt) textRefs() []textRef {
 		scenes(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort, "Place "+o.Ort, o.Figuren, o.Ausloeser)
 		scene(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort+" · beim Betreten", "Place "+o.Ort+" · on entering", o.Szene)
 	}
+	for i := range pr.Story {
+		st := &pr.Story[i]
+		scene(fmt.Sprintf("story/%d", i), "Story „"+st.label()+"“", "Story “"+st.label()+"”", st.Szene)
+	}
 	fields := []struct{ key, de, en string }{
 		{"text", "Text", "text"}, {"danach", "danach", "afterwards"},
 		{"zielText", "richtige Person", "right person"}, {"falschText", "falsche Personen", "wrong people"},

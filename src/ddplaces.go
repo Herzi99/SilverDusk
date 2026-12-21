@@ -426,6 +426,9 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 				c.Conds = []mCond{{Flag: o.SzeneMerker}}
 				c.Ops = append([]mOp{{Kind: "flag", A: o.SzeneMerker}}, c.Ops...)
 			}
+			if o.SzeneNach > 0 && o.SzeneNach < 0x2000 {
+				c.Conds = append(c.Conds, mCond{Flag: o.SzeneNach, Set: !o.SzeneNachAus})
+			}
 			// not from the start routine (the field is not up yet there: the
 			// screen stays black), but from an arrival event row, as the game's
 			// own scenes on entering are run (type 0x0d, below)
@@ -1219,6 +1222,10 @@ type DDOrt struct {
 	// when the scene starts), so once
 	Szene       []SzeneSchritt `json:"szene,omitempty"`
 	SzeneMerker int            `json:"szeneMerker,omitempty"`
+	// SzeneNach: the scene on entering only while this story flag is set
+	// (SzeneNachAus: clear), for a story's scenes one after another
+	SzeneNach    int  `json:"szeneNach,omitempty"`
+	SzeneNachAus bool `json:"szeneNachAus,omitempty"`
 	// Ausloeser: scenes that play when the party walks into a place of the
 	// map (ausloeser.go)
 	Ausloeser []Ausloeser `json:"ausloeser,omitempty"`

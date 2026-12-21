@@ -393,8 +393,9 @@ func (a *armAsm) op(e engineFns, op mOp) error {
 		}
 		skip := a.branch(condAL)
 		start := len(a.code)
-		for o := 0; o < len(op.Data); o += 4 {
-			a.w(le.Uint32(op.Data[o:]))
+		data := sceneReloc(op.Data, a.base+uint32(4*start)) // its names and lists (szene.go)
+		for o := 0; o < len(data); o += 4 {
+			a.w(le.Uint32(data[o:]))
 		}
 		a.here(skip)
 		// pc reads 8 ahead: back from here+8 to the start

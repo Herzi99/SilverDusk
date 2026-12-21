@@ -509,6 +509,9 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 			}
 		}
 	}
+	for d := range pr.storyDesigns() {
+		used[d] = true
+	}
 	if len(used) == 0 {
 		return nil
 	}
@@ -554,6 +557,7 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 			pr.Staedte[ci].Figuren[k].Char = n
 		}
 	}
+	pr.storyDesignChars = append(pr.storyDesignChars, char) // story scenes (story.go)
 	for oi := range pr.DDOrte {
 		for k, f := range pr.DDOrte[oi].Figuren {
 			if f.Design == "" {

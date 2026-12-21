@@ -179,6 +179,16 @@ func flagCmd(set bool, flag int) []byte {
 // scriptEnd: the end of a script (a command of zeros, szene.go)
 var scriptEnd = make([]byte, 32)
 
+// scriptEndAt: the offset of a script's end command (-1: none).
+func scriptEndAt(sc []byte) int {
+	for o := 0; o+32 <= len(sc); o += 32 {
+		if le.Uint32(sc[o:]) == 0 {
+			return o
+		}
+	}
+	return -1
+}
+
 // trigScript: the trigger's script: its flag first, the scene, then the
 // flag of Setzt.
 func (a *Ausloeser) trigScript(scene []byte) ([]byte, error) {
@@ -188,14 +198,16 @@ func (a *Ausloeser) trigScript(scene []byte) ([]byte, error) {
 	if a.Bedingung >= 0x2000 {
 		return nil, errors.New("Auslöser: falscher Merker in der Bedingung")
 	}
-	if len(scene) < 32 || string(scene[len(scene)-32:]) != string(scriptEnd) {
+	end := scriptEndAt(scene)
+	if end < 0 {
 		return nil, errors.New("Auslöser: Szene ohne Ende")
 	}
-	b := append(flagCmd(true, a.Merker), scene[:len(scene)-32]...)
+	b := append(flagCmd(true, a.Merker), scene[:end]...)
 	if a.Setzt > 0 && a.Setzt < 0x2000 {
 		b = append(b, flagCmd(true, a.Setzt)...)
 	}
-	return append(b, scriptEnd...), nil
+	// the scene's data (names, lists) stays behind the end
+	return append(append(b, scriptEnd...), scene[end+32:]...), nil
 }
 
 // trigBuilt is what one place's triggers add to its overlay: event rows
@@ -297,7 +309,10 @@ func appendTrigScripts(ov []byte, slot int, rows []areaEvent, scripts [][]byte) 
 	addrs := make([]uint32, len(rows))
 	for i := range rows {
 		addrs[i] = ML.FieldBase + uint32(len(ov))
-		ov = append(ov, scripts[i]...)
+		ov = append(ov, sceneReloc(scripts[i], addrs[i])...)
+		for len(ov)%4 != 0 {
+			ov = append(ov, 0)
+		}
 	}
 	a := &armAsm{base: ML.FieldBase + uint32(len(ov))}
 	for i, ev := range rows {

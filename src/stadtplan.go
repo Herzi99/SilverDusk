@@ -274,6 +274,13 @@ type Projekt struct {
 	// mods shared with others); "" = "alle" when the project already has
 	// translations of its own texts, else "eigene" (uebersetzung.go)
 	ModSprachen string `json:"modSprachen,omitempty"`
+	// Story: the scenes of the story builder (story.go); StoryTest: the id
+	// of the scene a test ROM plays as soon as a game is loaded (szenentest.go)
+	Story     []StorySzene `json:"story,omitempty"`
+	StoryTest string       `json:"storyTest,omitempty"`
+	// storyDesignChars: the character numbers of own characters that come
+	// into places only for a story scene (buildDesigns)
+	storyDesignChars []map[string]int
 	// OhneProjektInRom: do not put the project into the built ROM (sdmark.go)
 	OhneProjektInRom bool `json:"ohneProjektInRom,omitempty"`
 	Welt             struct {
