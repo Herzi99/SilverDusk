@@ -167,7 +167,7 @@ function bossEnemyList(box,b){
     det.appendChild(dr); det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Leer: wie im Spiel. Die Werte gelten nur in diesem Kampf, der Gegner bleibt sonst überall, wie er ist. Gleiche Gegner eines Kampfs haben dieselben Werte.'))+'</p>');
     d.appendChild(det); box.appendChild(d); });
   const r=document.createElement('div'); r.className='row';
-  if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('+ '+T('Gegner'),false,()=>{ snapshot(); const used=new Set(G.map(g=>g.gegner)); const t=types.find(x=>!used.has(x.id)); G.push({gegner:t.id}); changed(); renderRight(); }));
+  if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('+ '+T('Gegnerart'),false,()=>{ snapshot(); const used=new Set(G.map(g=>g.gegner)); const t=types.find(x=>!used.has(x.id)); G.push({gegner:t.id}); changed(); renderRight(); }));
   r.insertAdjacentHTML('beforeend',`<span class="hint">${total} / ${BOSS_MAX_ENEMIES} ${esc(T('Gegner im Kampf'))}</span>`); box.appendChild(r);
   if(!types.length) box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Liste der Gegner erscheint, sobald eine ROM geladen ist.'))+'</p>');
 }

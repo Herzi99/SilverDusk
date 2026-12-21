@@ -495,3 +495,35 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 
 - Gebaute Orte: Gebäude sperren über Löcher im Boden (`planTerr.blocked`, Bodenzellen mit Mitte auf ganzen Zahlen). Ein Loch von einer Zelle hält Matthew nicht auf (getestet: er läuft über die Stelle hinweg); erst 3×3 Zellen um den Stamm (halbe Größe mindestens 1,01) stoppen ihn, etwa am Rand der Krone. Geprüft EU (Tanne mit Schnee in Kalay).
 - Orte aus Dark Dawn: Wände prüft das Spiel nur als Kantensätze an den Kanten von Bodendreiecken; eine Wand mitten auf einem Dreieck (`AddEdgeWall`, `AddWall`) hält Matthew nicht auf. Lösung (`ColFile.CutHole`, `ddObjectHoles`): das Rechteck des Objekts (Größe wie `kB.block`, mindestens 1×1) aus den Bodendreiecken ausschneiden – jedes geschnittene Dreieck wird in konvexe Stücke außerhalb zerlegt (vom Mittelpunkt aus aufgefächert, Ecken des Lochs als eigene Ecken, Windung, Attribut und Normale bleiben), alte Wände gehen auf die Stücke über, der neue Rand bekommt Kantensätze. Geprüft EU und US: Bett in hrpr_ph_1, Tanne in ayks_frst_4 (Matthew bleibt davor stehen). Gebäude mit Türen sind dort ebenfalls fest: Türen gibt es nur in gebauten Orten (Ausgänge im Overlay der Stadt).
+
+## Boss battles (boss.go, boss_kampf.go)
+Addresses EU (the US ones are found by the same byte patterns).
+- Script command 0x5d (ovl0 0x2167076): (w1 0, group, win area, win entrance, loss area, loss entrance)
+  calls the battle routine with mode 2, as the game's story bosses are started (e.g. ovl 99, Ice Queen,
+  group 220). Before it the game's scripts often play a sound (0x62) and set flags.
+- Enemy overlay 340 (0x2170ba0): 503 groups of 24 bytes at +0x386c (u32 layout: 0 random counts, 2 the
+  slots in order, 3 around the middle as for bosses; five u32 slots enemy | min<<16 | max<<24, 11 empty),
+  then 221 enemies of 88 bytes at +0x67ac (id, level +4, HP +6, PP +8, attack +10, defence +12, agility +14,
+  coins +0x4e, item +0x50, its chance +0x52, experience +0x54). Groups 1–59 are the test lineups of the
+  enemy families (kind 2), in no encounter table and no script; 500–502 belong to the training ground.
+- The battle overlay is ovl 337 (in place of ovl 0, from 0x210a280). Its start 0x210eef4 (r7 = the
+  battle, group at +0x2a0): music routine 0x210eb88 (group) called at 0x210ef1c and 0x210f17c, a list of the
+  game's boss groups and their pieces, else the battle theme by story flags (0x704 → 5, 0x706 → 2, 0x30
+  clear → 0, 0x32 → 0, else 1); its end 0x210ee7c plays r5 unless [0x2077528] is it. The background
+  battle+0x2ac is the encounter zone (save+0x2c5c) mod 100, changed for some boss groups. 0x210f35c calls
+  ovl 340's 0x21715a4 (battle, sp+0xb8, group), which copies each enemy's row into its fighter (coins
+  +0x18a, item +0x18c, chance +0x18e, experience +0x190).
+- A fighter that falls with an item drops it when (0x20000 >> chance) > a random u16 (battle+0x19954,
+  r = r*0x10dcd+1, the high half), into the list of six at battle+0x19cd0 (full: the cheapest gives way);
+  coins and experience add up at +0x19cc4 / +0x19cc8 (all cleared by 0x21113ec when the battle is made).
+- After a win 0x2147194 (called once, 0x21470c4) plays the fanfare (piece 7), gives the coins, then the
+  list's items, the most valuable first, with battle text 82 („X gefunden!“, „You got X.“) through the
+  bag routine 0x20046cc; with a full bag the item goes to save+0x2c58 (the game asks later).
+- save+0x2c52 is the battle's mode: 0 flee possible, a lost battle goes to the sanctum, a chance of a
+  surprise attack; 1 and 2 no fleeing (0x2113318, used at 0x2143fa8), 2 a lost battle goes to the loss
+  place with 1 HP (ovl 338 0x217b36c). The battle code resets it to 0 afterwards.
+- ITCM: arm9's first autoload block (dest 0x1ff8000, 0x2d40 bytes, bss 0x20); the rest of the 32 KB is the
+  SDK's ITCM arena, whose start (0x1ffad60) is one literal of arm9 (OS_GetArenaLo, 0x2054a14). Growing the
+  block (the arm9 module parameters' autoload list moves back with it) and moving that literal behind new
+  code keeps the game working; without moving it the game uses the space at once (it stopped at
+  0x1ffad8c during the start).

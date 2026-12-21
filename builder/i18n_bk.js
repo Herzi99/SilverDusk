@@ -870,7 +870,7 @@ Object.assign(EN,{
 "Mit „Noch einmal“ kann die Gruppe nicht fliehen.":"With “Again” the party cannot flee.",
 "Das Musikstück gibt es in dieser ROM nicht.":"The piece of music is not in this ROM.",
 "Mehr als 59 Bosse passen nicht ins Spiel.":"More than 59 bosses do not fit into the game.",
-"⚔ Kampf beginnen":"⚔ Start the battle",
+"Gegnerart":"Kind of enemy","⚔ Kampf beginnen":"⚔ Start the battle",
 "Kein Boss gewählt.":"No boss chosen.",
 "Schritte nach dem Kampf laufen nicht mehr.":"Steps after the battle do not play.",
 "Den Boss davor gibt es nicht mehr.":"The boss before no longer exists.",
