@@ -219,6 +219,34 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		writeJSON(w, res)
 	})
+	// the clean ROMs of both releases ("Fassungen" in the Projekt tab): the
+	// opened one, and the other one the player chose once (kept in BaseROMs
+	// by its SHA-1)
+	mux.HandleFunc("/api/bk/fassungen", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			var req struct {
+				Path string `json:"path"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				fail(w, err)
+				return
+			}
+			d, err := os.ReadFile(strings.TrimSpace(req.Path))
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			if s := sha1Hex(d); s != cleanEUSHA1 && s != cleanUSSHA1 {
+				fail(w, errors.New("Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa BO5P oder USA/Australien BO5E)"))
+				return
+			}
+			a.mu.Lock()
+			a.rememberBase(req.Path, d)
+			a.saveConfig()
+			a.mu.Unlock()
+		}
+		writeJSON(w, a.releaseROMs())
+	})
 	mux.HandleFunc("/api/bk/build", func(w http.ResponseWriter, r *http.Request) {
 		proj, _ := io.ReadAll(r.Body)
 		path, clean, err := a.cleanROMFile()
@@ -232,13 +260,33 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		if usesPlaceholders(proj) {
 			pack = newTexPack()
 		}
-		rom, err := buildAllSafePack(clean, proj, logf, pack)
+		// the opened ROM first (the one played here), then the clean ROM of
+		// the other release, if the opened one is clean too
+		cleans := [][]byte{clean}
+		region, isClean, _ := romBase(clean)
+		other := "US"
+		if region == "US" {
+			other = "EU"
+		}
+		if isClean {
+			a.mu.Lock()
+			op := a.cfg.BaseROMs[cleanSHA1Of(other)]
+			a.mu.Unlock()
+			if op != "" {
+				if d, err := os.ReadFile(op); err == nil && sha1Hex(d) == cleanSHA1Of(other) {
+					cleans = append(cleans, d)
+				} else {
+					logf("⚠ Die ROM der Fassung %s (%s) ist nicht mehr da oder verändert", other, op)
+				}
+			}
+		}
+		res, err := BuildMod(cleans, proj, logf, pack)
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error(), "log": lines})
 			return
 		}
-		region, _, _ := romBase(clean)
-		base := filepath.Join(filepath.Dir(path), "SilverDusk_"+region)
+		dir := filepath.Dir(path)
+		base := filepath.Join(dir, "SilverDusk_"+region)
 		// The full pictures of the placeholders, beside the ROM, where
 		// Silver Dawn looks for them (<ROM name>.textures).
 		_ = os.RemoveAll(base + ".textures")
@@ -250,18 +298,53 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 			lines = append(lines, fmt.Sprintf("Texturen für Silver Dawn: %d Platzhalter, %d KB Texturspeicher gespart, die Bilder in %s",
 				pack.Made, pack.SavedKB, filepath.Base(base)+".textures"))
 		}
-		patch := vcdiffEncode(clean, rom)
-		if err := os.WriteFile(base+".nds", rom, 0644); err != nil {
+		// the ROM to play here: only the opened release's
+		if err := os.WriteFile(base+".nds", res.Builds[0].ROM, 0644); err != nil {
 			fail(w, err)
 			return
 		}
-		if err := os.WriteFile(base+".xdelta", patch, 0644); err != nil {
+		written, err := res.WriteFiles(dir)
+		if err != nil {
 			fail(w, err)
 			return
 		}
-		writeJSON(w, map[string]any{"log": lines, "rom": base + ".nds", "patch": base + ".xdelta",
-			"region": region, "patchKB": len(patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
+		var patches []map[string]any
+		for _, b := range res.Builds {
+			patches = append(patches, map[string]any{"region": b.Region, "kb": len(b.Patch) >> 10,
+				"path": filepath.Join(dir, res.Base+"_"+b.Region+".xdelta")})
+		}
+		writeJSON(w, map[string]any{"log": lines, "rom": base + ".nds", "patch": patches[0]["path"], "patches": patches,
+			"files": written, "missing": res.Missing, "manifest": res.Manifest,
+			"region": region, "patchKB": len(res.Builds[0].Patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
 	})
+}
+
+// releaseROMs: the clean ROM of each release this app knows (the opened one
+// counts when it is clean).
+func (a *App) releaseROMs() map[string]any {
+	a.mu.Lock()
+	known := map[string]string{}
+	for sha, p := range a.cfg.BaseROMs {
+		known[sha] = p
+	}
+	opened := ""
+	if a.rom != nil {
+		opened = a.rom.Path
+	}
+	a.mu.Unlock()
+	out := map[string]any{}
+	for _, r := range []string{"EU", "US"} {
+		p := known[cleanSHA1Of(r)]
+		ok := false
+		if p != "" {
+			if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() && st.Size() == 256<<20 {
+				ok = true
+			}
+		}
+		out[r] = map[string]any{"path": p, "ok": ok, "game": regionGame(r)}
+	}
+	out["opened"] = opened
+	return out
 }
 
 // buildAllSafe runs BuildAll and turns a panic into an error, so a bug in the

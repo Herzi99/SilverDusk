@@ -19,8 +19,16 @@ var wasmROM *ROM
 
 func runWasm() {
 	api := js.Global().Get("Object").New()
+	// silverDusk.build(rom, project, log, rom2): the mod for the ROM's
+	// release, and with rom2 (the clean ROM of the other release) for that
+	// one too (modpaket.go). Gives {region, rom, patch, files: [{name,
+	// data}], missing}.
 	api.Set("build", js.FuncOf(func(this js.Value, args []js.Value) any {
 		romJS, proj, logFn := args[0], args[1].String(), args[2]
+		var rom2JS js.Value
+		if len(args) > 3 && !args[3].IsUndefined() && !args[3].IsNull() {
+			rom2JS = args[3]
+		}
 		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
 			resolve, reject := pa[0], pa[1]
 			go func() {
@@ -45,23 +53,48 @@ func runWasm() {
 				if !isClean {
 					log("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab). Der Baukasten baut darauf auf; der Patch passt dann nur zu genau dieser ROM.")
 				}
-				rom, err := BuildAll(clean, []byte(proj), log)
+				cleans := [][]byte{clean}
+				if rom2JS.Truthy() {
+					c2 := make([]byte, rom2JS.Get("length").Int())
+					js.CopyBytesToGo(c2, rom2JS)
+					cleans = append(cleans, c2)
+				}
+				res, err := BuildMod(cleans, []byte(proj), log, nil)
 				if err != nil {
 					reject.Invoke(err.Error())
 					return
 				}
-				log("Patch erstellen …")
-				patch := vcdiffEncode(clean, rom)
-				res := js.Global().Get("Object").New()
-				ra := js.Global().Get("Uint8Array").New(len(rom))
-				js.CopyBytesToJS(ra, rom)
-				pa2 := js.Global().Get("Uint8Array").New(len(patch))
-				js.CopyBytesToJS(pa2, patch)
-				res.Set("region", region)
-				res.Set("rom", ra)
-				res.Set("patch", pa2)
-				log("Fertig: ROM %d MB, Patch %d KB", len(rom)>>20, len(patch)>>10)
-				resolve.Invoke(res)
+				bytesJS := func(b []byte) js.Value {
+					a := js.Global().Get("Uint8Array").New(len(b))
+					js.CopyBytesToJS(a, b)
+					return a
+				}
+				out := js.Global().Get("Object").New()
+				out.Set("region", region)
+				out.Set("rom", bytesJS(res.Builds[0].ROM))
+				out.Set("patch", bytesJS(res.Builds[0].Patch))
+				files := js.Global().Get("Array").New()
+				add := func(name string, b []byte) {
+					f := js.Global().Get("Object").New()
+					f.Set("name", name)
+					f.Set("data", bytesJS(b))
+					files.Call("push", f)
+				}
+				for _, p := range res.Manifest.Patches {
+					add(p.File, res.patchOf(p.Release))
+				}
+				add(res.Base+modManifestExt, res.ManifestJSON())
+				if pk, err := res.Package(); err == nil {
+					add(res.Base+modPackageExt, pk)
+				}
+				out.Set("files", files)
+				missing := js.Global().Get("Array").New()
+				for _, m := range res.Missing {
+					missing.Call("push", m)
+				}
+				out.Set("missing", missing)
+				log("Fertig: ROM %d MB, Patch %d KB", len(res.Builds[0].ROM)>>20, len(res.Builds[0].Patch)>>10)
+				resolve.Invoke(out)
 			}()
 			return nil
 		})

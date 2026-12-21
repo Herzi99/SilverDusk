@@ -683,6 +683,14 @@ func main() {
 	if runDevTool() {
 		return
 	}
+	// A mod's release, without a window (modpaket.go): built for both
+	// releases, and checked before it is published.
+	if len(os.Args) > 1 && os.Args[1] == "--build-mod" {
+		os.Exit(buildModCmd(os.Args[2:]))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "--check-mod" {
+		os.Exit(checkModCmd(os.Args[2:]))
+	}
 	a := &App{sprites: map[string][]byte{}, mapViews: map[string]mapView{}, lastPing: time.Now(), langArg: lang}
 	a.loadConfig()
 	a.unlocked = appLocked() && codeOK(a.cfg.AccessCode)

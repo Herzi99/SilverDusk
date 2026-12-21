@@ -1066,6 +1066,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 	var prT Projekt
 	if len(projJSON) > 0 && json.Unmarshal(projJSON, &prT) == nil {
 		prT.logTranslations(r, logf)
+		prT.logReleaseLangs(r, logf)
 	}
 	// the speed-ups of the Projekt tab (skips.go); read here, as the project
 	// type keeps the town plan's fields

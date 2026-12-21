@@ -25,8 +25,8 @@ package main
 // the paper sound (0x21facf4). The build puts a small routine behind the
 // overlay in place of that lookup: for the project's letters it shows their
 // own field message the same way, for every other item it does what the
-// game did. The overlay's slot (0x21fa340–0x21ff160, where the menu's
-// overlays 315–318 start) has room for it.
+// game did. The overlay's slot (EU 0x21fa340–0x21ff160, US 0x21fa1a0–
+// 0x21fefc0, where the menu's overlays 315–318 start) has room for it.
 //
 // Scenes give items with the game's script command 0x56 (szene.go): the
 // one the game's own scenes use ("Matthew erhält …" with the item held
@@ -383,7 +383,7 @@ func findLetterHook(ov []byte, base uint32) (letterHook, error) {
 
 // letterOverlay: overlay 324 with the routine for the project's letters
 // (item id -> field message id).
-func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) {
+func letterOverlay(ov []byte, base, end uint32, letters [][2]uint32) ([]byte, error) {
 	h, err := findLetterHook(ov, base)
 	if err != nil {
 		return nil, err
@@ -423,7 +423,7 @@ func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) 
 	}
 	stub := a.base
 	out = append(out, code...)
-	if base+uint32(len(out)) > letterOverlayEnd {
+	if base+uint32(len(out)) > end {
 		return nil, errors.New("Briefe: zu viele für den Platz im Spiel")
 	}
 	off := int32(stub) - int32(base+uint32(h.call)) - 8
@@ -431,9 +431,20 @@ func letterOverlay(ov []byte, base uint32, letters [][2]uint32) ([]byte, error) 
 	return out, nil
 }
 
-// letterOverlayEnd: where the next overlays of the menu begin (EU and US
-// keep the same layout behind the field).
-const letterOverlayEnd = 0x21ff160
+// letterOverlayEnd: where the next overlays behind overlay 324 begin (the
+// menu's 315–318: EU 0x21ff160, US 0x21fefc0), the end of the room the
+// letters' routine has.
+func (r *ROM) letterOverlayEnd() uint32 {
+	base := r.ovlRAM(letterOverlayID)
+	end := uint32(0)
+	n := int(le.Uint32(r.Data[0x54:]) / 32)
+	for id := 0; id < n; id++ {
+		if a := r.ovlRAM(id); a > base && (end == 0 || a < end) {
+			end = a
+		}
+	}
+	return end
+}
 
 // letterOverlayID: the overlay that uses items in the field.
 const letterOverlayID = 324
@@ -560,7 +571,7 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 			return err
 		}
 		base := r.ovlRAM(letterOverlayID)
-		nov, err := letterOverlay(ov, base, letters)
+		nov, err := letterOverlay(ov, base, r.letterOverlayEnd(), letters)
 		if err != nil {
 			return err
 		}
