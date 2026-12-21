@@ -64,7 +64,7 @@ import (
 
 // SzeneSchritt is one step of a scene.
 type SzeneSchritt struct {
-	Art      string   `json:"art"` // kamera, folgen, abstand, hoehe, drehen, zurueck, sagen, blick, blase, warten, gehen, richtung, musik, ortsmusik, musikaus, merker
+	Art      string   `json:"art"` // kamera, folgen, abstand, hoehe, drehen, zurueck, sagen, blick, blase, warten, gehen, richtung, musik, ortsmusik, musikaus, merker, wirbel
 	X        float64  `json:"x,omitempty"`
 	Y        float64  `json:"y,omitempty"`
 	Z        float64  `json:"z,omitempty"`
@@ -83,6 +83,7 @@ type SzeneSchritt struct {
 	Modus    string   `json:"modus,omitempty"`    // anim: "" once, then standing again; "halten" stays at the last picture; "wiederholen" over and over
 	Dir      *float64 `json:"dir,omitempty"`      // platz: facing afterwards (degrees, 0 north)
 	Farbe    string   `json:"farbe,omitempty"`    // blitz: "weiss" (default), "rot", "schwarz"
+	Wirbel   string   `json:"wirbel,omitempty"`   // wirbel: the vortex's id (the builder's; the build uses Merker and Loeschen)
 	// gegenstand: the item the party gets (the game's number; with
 	// GegenstandNeu one of the project's own items, by its id)
 	Gegenstand    int    `json:"gegenstand,omitempty"`
@@ -403,6 +404,14 @@ func (r *ROM) sceneScript(steps []SzeneSchritt, self int, who func(string) (int,
 				return nil, errors.New("scene: bad number of coins")
 			}
 			cmd(0x56, 0xffffffff, 0xffffffff, uint32(s.Wert), uint32(s.Merker), 1)
+		case "wirbel": // a Psynergy Vortex comes or goes (wirbel.go)
+			cs, err := vortexStepCmds(s)
+			if err != nil {
+				return nil, err
+			}
+			for _, c := range cs {
+				cmd(c[0], c[1:]...)
+			}
 		case "erscheinen", "verschwinden":
 			// one list of scene actors at a time: a new one takes the
 			// people of the one before away (0x3b, ovl0 0x2166bae)

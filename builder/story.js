@@ -139,6 +139,7 @@ function storyChecks(s){
     if(x.art==='anim'){ if(!x.anim) add('err','Keine Bewegung gewählt.',i); else { const a=stAnimsOf(s,x.wer); if(a&&!ST_ANIMS.includes(x.anim)&&!a.includes(x.anim)) add('warn','Diese Figur hat die Bewegung vielleicht nicht.',i); } }
     if(x.art==='musik'&&x.musik==null) add('err','Kein Musikstück gewählt.',i);
     if(x.art==='merker'&&!x.merker) add('err','Kein Merker.',i);
+    if(x.art==='wirbel') wirbelStepCheck(s,x,i,add);
     if(x.art==='gegenstand'&&!x.gegenstand&&!(x.gegenstandNeu&&ownItems().some(g=>g.id===x.gegenstandNeu))) add('err','Kein Gegenstand gewählt.',i);
     if(x.zugleich&&!ST_ZUGLEICH.has(x.art)) delete x.zugleich;
   });
@@ -224,6 +225,7 @@ function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
     case 'merker': return (x.loeschen?'− ':'+ ')+(x.merker||'?');
     case 'gegenstand': return itemLabel(x);
     case 'muenzen': return (x.wert||0)+' '+T('Münzen');
+    case 'wirbel': return wirbelSummary(s,x);
   } return ''; }
 function renderStoryRight(R){
   const s=curStory();
@@ -321,6 +323,7 @@ function storyAddStep(s,art,at){
   if(art==='muenzen'){ x.wert=100; }
   if(['abblenden','aufblenden'].includes(art)) x.dauer=20;
   if(art==='blase') x.blase=1;
+  if(art==='wirbel') wirbelStepInit(s,x);
   steps.splice(at,0,x); storyStep=at; changed(); renderRight(); draw();
   if(art==='gehen'||art==='platz'){ storyPick={o:x,kind:'step'}; toast(T('Klicke auf der Karte auf das Ziel.')); }
 }
@@ -390,6 +393,7 @@ function storyStepCard(s,x,i,t){
   if(a==='merker'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="1" max="8191" value="${x.merker||''}" style="width:80px">`);
     const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
     r.appendChild(stSelect([['',T('setzen')],['1',T('löschen')]],x.loeschen?'1':'',v=>{ snapshot(); if(v) x.loeschen=true; else delete x.loeschen; changed(); })); body.appendChild(r); }
+  if(a==='wirbel') wirbelStepBody(s,x,body);
   if(['kamera','folgen','abstand','drehen','hoehe','zurueck','warten','musikaus','abblenden','aufblenden'].includes(a)) body.appendChild(stNum('Dauer',x,'dauer',0,240,10,a==='warten'?60:30,' F'));
   if(i>0&&ST_ZUGLEICH.has(steps[i-1].art)) body.appendChild(stCheck('Mit dem vorigen Schritt zugleich beginnen',!!steps[i-1].zugleich,v=>{ snapshot(); if(v) steps[i-1].zugleich=true; else delete steps[i-1].zugleich; changed(); renderRight(); }));
   return d;
@@ -410,6 +414,7 @@ function drawStory(){
     steps.forEach((x,i)=>{ if(x.art!=='gehen'&&x.art!=='platz') return; const k=(((s.figuren||[]).find(f=>f.id===x.wer)||{}).wer)||x.wer; const p=last[k]; if(!p) return;
       ctx.save(); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([3,4]); ctx.beginPath(); ctx.moveTo(sx(p[0]),sy(p[1])); ctx.lineTo(sx(x.x||0),sy(x.z||0)); ctx.stroke(); ctx.restore();
       if(view.s>4){ ctx.fillStyle='#fff'; ctx.font='10px system-ui'; ctx.fillText(String(i+1),sx(x.x||0)+5,sy(x.z||0)-5); } last[k]=[x.x||0,x.z||0]; }); }
+  wirbelDrawStory(s,upto); // vortexes that come or go (wirbel.js)
   // people
   const drawn=new Set();
   const person=(key,p,lab,icon,hl)=>{ if(drawn.has(p)) return; drawn.add(p); const X=sx(p.x),Y=sy(p.z),S=Math.max(20,view.s*2.4),R=Math.max(7,view.s*0.8), a=(p.dir||0)*Math.PI/180;
@@ -481,6 +486,7 @@ function storyPreview(s){
     if(st.art==='musikaus'||st.art==='ortsmusik'){ pv.music=st.art==='ortsmusik'?T('Musik des Ortes'):''; if(musPlaying!=null) musStop(); }
     if(st.art==='abblenden'){ a.fade=[pv.fade,1]; pv.fadeCol='0,0,0'; }
     if(st.art==='aufblenden'){ a.fade=[pv.fade,0]; }
+    wirbelPreviewStart(pv,st);
     return a; };
   const tick=now=>{ if(storyPrev!==pv) return; const dt=Math.min(4,(now-last)/(1000/60)); last=now;
     // start the next steps while nothing holds them back

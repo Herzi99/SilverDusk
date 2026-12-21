@@ -35,6 +35,10 @@ type PlanRaetsel struct {
 	// Flag: the story flag a vine (Growth) or pillar (Crush) sets when the
 	// Psynergy has worked on it; given by the builder
 	Flag int `json:"merker,omitempty"`
+	// scale: the object's size (0: as the game has it); lift: how far
+	// above the floor it stands; vortex: a Psynergy Vortex (wirbel.go)
+	scale, lift float64
+	vortex      *PlanWirbel
 }
 
 // raetselTypes: the object types offered, with their names in the builder.
@@ -53,7 +57,7 @@ var raetselSources = map[string]string{"rock_move": "goma_gake_3", "tuta_grow_4u
 	"hr_ruin_swith": "hrpr_ruin_2", "hr_ruin_door": "hrpr_ruin_2"}
 
 func raetselOK(id string) bool {
-	if id == "hr_ruin_swith" || id == "hr_ruin_door" {
+	if id == "hr_ruin_swith" || id == "hr_ruin_door" || id == vortexModel {
 		return true
 	}
 	for _, t := range raetselTypes {
@@ -145,9 +149,13 @@ func (a *App) placePuzzles(folder string, pl *Plan, ground func(x, z float64) fl
 		// (65536 = 360°); the turn on the ground is the one about y
 		rr := append([]byte(nil), raw...)
 		le.PutUint32(rr[0x24:], uint32(int32(math.Round(r.Rot*65536/360)))&0xFFFF)
-		y := ground(r.X, r.Z) - minY[r.Typ]
+		sc := r.scale
+		if sc <= 0 {
+			sc = 1
+		}
+		y := ground(r.X, r.Z) - minY[r.Typ]*sc + r.lift
 		f.Recs = append(f.Recs, InstRec{Kind: kindOf[r.Typ], Index: idx, Flag: 1,
-			X: r.X, Y: y, Z: r.Z, SX: 1, SY: 1, SZ: 1, Raw: rr})
+			X: r.X, Y: y, Z: r.Z, SX: sc, SY: sc, SZ: sc, Raw: rr})
 		idx++
 	}
 	a.rom.storePlain(fid, f.Build(), comp)
@@ -199,6 +207,10 @@ func raetselKat() []katItem {
 func (p *Plan) splitRaetsel() {
 	var keep []PlanObj
 	for _, o := range p.Objekte {
+		if o.Typ == vortexKatID {
+			p.Raetsel = append(p.Raetsel, vortexRaetsel(o))
+			continue
+		}
 		if strings.HasPrefix(o.Typ, "r:") {
 			r := PlanRaetsel{Typ: o.Typ[2:], X: o.X, Z: o.Z, Rot: o.Rot, Flag: o.Merker}
 			if r.Typ == "rock_move" { // on a cell centre, as the Move cells are

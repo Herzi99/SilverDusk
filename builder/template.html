@@ -887,8 +887,9 @@ function drawCity(){
     } else if(o.typ==='eigenhaus'){ drawHaus(o,isSel);
     } else {
       const k=KAT[o.typ]; if(k){
-        const im=ICONS[o.typ]; const b=katBox(k);
-        if(im.complete) ctx.drawImage(im,b[0]*view.s,b[1]*view.s,(b[2]-b[0])*view.s,(b[3]-b[1])*view.s);
+        const im=ICONS[o.typ]; const b=katBox(k), f=o.typ==='r:wirbel'?wirbelSize(o):1;
+        if(im.complete) ctx.drawImage(im,b[0]*f*view.s,b[1]*f*view.s,(b[2]-b[0])*f*view.s,(b[3]-b[1])*f*view.s);
+        if(o.typ==='r:wirbel') wirbelDrawObj(o,isSel);
         // colour hint
         if(o.dach||o.wand){ ctx.globalAlpha=.35; ctx.fillStyle=o.dach||o.wand; ctx.fillRect((-k.w/2-k.ox)*view.s,(-k.d/2-k.oz)*view.s,k.w*view.s,k.d*view.s); ctx.globalAlpha=1; }
         if(isSel){ ctx.strokeStyle=getCss('--sel'); ctx.lineWidth=2; ctx.setLineDash([5,3]); ctx.strokeRect((-k.w/2-k.ox)*view.s,(-k.d/2-k.oz)*view.s,k.w*view.s,k.d*view.s); ctx.setLineDash([]); }
@@ -1116,6 +1117,7 @@ cv.addEventListener('mousedown',e=>{
   if(tool==='place'){
     snapshot(); const o={typ:objType,x:snapV(p.x),z:snapV(p.z),rot:isFest(objType)?0:placeRot};
     if(FLAG_OBJ.includes(objType)){ o.merker=allocFlag(); if(!o.merker){ toast(T('Keine Merker mehr frei')); return; } }
+    if(objType==='r:wirbel') wirbelInit(o);
     if(objType.startsWith('r:sperre')){ const sw=city().objekte.filter(x=>x.typ==='r:schalter'); if(sw.length) o.schalter=sw[sw.length-1].merker; }
     if(objType.startsWith('s_')&&overObj(o)>=0) o.aufDach=true; // a sign set onto a house: on its roof
     city().objekte.push(o); sel={kind:'obj',i:city().objekte.length-1}; renderRight(); changed(); return;
@@ -1216,7 +1218,7 @@ function deleteSel(){ snapshot(); const c=city();
   else { const gone=selArr(sel.kind)[sel.i]; selArr(sel.kind).splice(sel.i,1);
     if(sel.kind==='fig'&&gone&&gone.id) for(const a of auss()) if(a.figur===gone.id){ a.x=gone.x; a.z=gone.z; delete a.figur; } }
   sel=null; selPt=-1; renderRight(); changed(); }
-function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(sel.kind==='aus'){ const [ax,az]=ausAt(o); o.x=ax+2; o.z=az+2; delete o.figur; o.merker=allocFlag(); } if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
+function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(o.wirbel) o.wirbel.id=wirbelNewId(); if(sel.kind==='aus'){ const [ax,az]=ausAt(o); o.x=ax+2; o.z=az+2; delete o.figur; o.merker=allocFlag(); } if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
 
 // ---------- budget ----------
 // measured on the DS: model 255 KB tested fine (Tonfon-size), textures up to ~130 KB (Harapa)
@@ -1766,6 +1768,7 @@ function renderRight(){
     const k=KAT[o.typ];
     R.insertAdjacentHTML('beforeend',`<h3>${o.typ==='brunnen'?'Brunnen':esc(k?k.name:o.typ)}</h3>`);
     if(k) R.insertAdjacentHTML('beforeend',`<img src="${k.bild||k.icon}" style="width:120px;display:block;margin:0 auto 6px">`);
+    if(o.typ==='r:wirbel'){ wirbelPanel(R,o); posRow(R,o); return; }
     if(o.typ.startsWith('r:sperre')){ // which switch opens it
       const sw=c.objekte.map((x,i)=>({x,i})).filter(e=>e.x.typ==='r:schalter');
       const rs=document.createElement('div'); rs.className='row'; rs.innerHTML=`<label>${T('Schalter')}</label>`;
@@ -3189,6 +3192,7 @@ document.getElementById('fdDel').onclick=()=>{
 
 function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); else if(mode==='story'){ const s=curStory(); if(s&&storyOnMap(s)) drawCity(); else { const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T(s?(s.ort?'Ort wird geöffnet …':'Wähle rechts den Ort der Szene.'):'Lege links eine Szene an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; } drawStory(); } }
 /*STORY*/
+/*WIRBEL*/
 // ---------- missions ----------
 // A mission is a list of steps: talk to someone, or win a battle against an
 // enemy group the game already has. In the game every step has a story flag;
