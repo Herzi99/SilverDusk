@@ -96,23 +96,26 @@ type BossGegner struct {
 	// Chance in percent (rounded to the game's halves: 100, 50, 25, …)
 	Gegenstand *int `json:"gegenstand,omitempty"`
 	Chance     int  `json:"chance,omitempty"`
-	// Wirbel: a Psynergy vortex, which hinders the party's Psynergy while
-	// it stands: "versiegeln" (its moves seal the Psynergy of one of the
-	// party, the game's Bind) or "pp" (they drain PP, the game's Psy Drain);
-	// WirbelStaerke 1–3: in how many of its turns (a quarter, half, all)
+	// Wirbel: the enemy is a Psynergy vortex: it takes no turns, and as long
+	// as it stands the party cannot use Psynergy (boss_kampf.go); its name in
+	// the battle is „Psynergie-Wirbel“. ("versiegeln"; older projects: "pp")
 	Wirbel        string `json:"wirbel,omitempty"`
-	WirbelStaerke int    `json:"wirbelStaerke,omitempty"`
+	WirbelStaerke int    `json:"wirbelStaerke,omitempty"` // no longer used
 }
 
-// The enemy moves of a vortex (ability numbers of the game, as its enemies
-// use them: Bind seals a foe's Psynergy, Psy Drain takes PP), and the PP a
-// vortex has at least to use them.
-const (
-	abilBind     = 181
-	abilPsyDrain = 183
-	abilAttack   = 1
-	wirbelPP     = 300
-)
+// A vortex's row: no turns (byte +0x11 of an enemy row is its turns in a
+// round), no moves.
+const enemyTurnsOff = 0x11
+
+// wirbelNames: the vortex's name in the battle, per text language (a
+// fighter's name has room for 20 characters).
+var wirbelNames = map[string]string{
+	"de": "Psynergie-Wirbel",
+	"en": "Psynergy Vortex",
+	"fr": "Vortex psynergique",
+	"it": "Vortice psichico",
+	"es": "Vórtice psinérgico",
+}
 
 // BossBeute is an item of a boss's loot: Anzahl of it, each with Chance in
 // percent (0: always).
@@ -516,21 +519,9 @@ func bossEnemyRow(orig []byte, g BossGegner) []byte {
 		changed = true
 	}
 	if g.Wirbel != "" {
-		move := abilBind
-		if g.Wirbel == "pp" {
-			move = abilPsyDrain
-		}
-		// of its eight moves, which the battle picks from at random
-		n := []int{2, 2, 4, 8}[min(max(g.WirbelStaerke, 0), 3)]
+		row[enemyTurnsOff] = 0
 		for k := 0; k < 8; k++ {
-			m := abilAttack
-			if k < n {
-				m = move
-			}
-			le.PutUint16(row[0x3a+2*k:], uint16(m))
-		}
-		if g.PP == nil && le.Uint16(row[8:]) < wirbelPP {
-			le.PutUint16(row[8:], wirbelPP)
+			le.PutUint16(row[0x3a+2*k:], 0)
 		}
 		changed = true
 	}
@@ -561,6 +552,7 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 	}
 	items := r.missionItems()
 	var recs []kampfRecord
+	vortex := false
 	for _, bt := range bb.bosses {
 		b := bt.b
 		gs := b.Gegner
@@ -608,6 +600,13 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 			if g.Gegenstand != nil && *g.Gegenstand > 0 && (*g.Gegenstand >= len(items) || items[*g.Gegenstand].Name == "") {
 				return fmt.Errorf("Boss %q: unbekannter Gegenstand %d", b.label(), *g.Gegenstand)
 			}
+			if g.Wirbel != "" {
+				if k.Vortex != 0 {
+					return fmt.Errorf("Boss %q: nur eine Art Psynergie-Wirbel in einem Kampf", b.label())
+				}
+				k.Vortex = g.Gegner
+				vortex = true
+			}
 			if nr := bossEnemyRow(row(g.Gegner), g); nr != nil {
 				k.Rows = append(k.Rows, nr)
 			}
@@ -624,7 +623,15 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 	}
 	first := int(le.Uint32(a9[pp:]) - 0x2000000)
 	at := itcmBase + le.Uint32(a9[first+4:]) + le.Uint32(a9[first+8:])
-	code, entry, err := battleCode(at, e, h, recs)
+	nameMsg := uint32(0)
+	if vortex {
+		n, err := r.addBattleText(wirbelNames)
+		if err != nil {
+			return err
+		}
+		nameMsg = battleMsg | uint32(n)
+	}
+	code, entry, err := battleCode(at, e, h, recs, nameMsg)
 	if err != nil {
 		return err
 	}
@@ -645,7 +652,7 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 		call, fn uint32
 		to       string
 	}
-	hooks := []hook{{h.buildCall, h.buildFn, "built"}, {h.enemyCall, h.enemyFn, "enemy"}, {h.wonCall, h.wonFn, "won"}}
+	hooks := []hook{{h.buildCall, h.buildFn, "built"}, {h.enemyCall, h.enemyFn, "enemy"}, {h.wonCall, h.wonFn, "won"}, {h.actCall, h.actFn, "act"}}
 	for _, c := range h.musicCalls {
 		hooks = append(hooks, hook{c, h.musicFn, "start"})
 	}
@@ -761,4 +768,51 @@ func (pr *Projekt) bossTextRefs(w string) []textRef {
 		}
 	}
 	return out
+}
+
+// addBattleText adds a message behind the battle text file's own, in every
+// language of the ROM (English where a language has none), and returns its
+// number in that file.
+func (r *ROM) addBattleText(t map[string]string) (int, error) {
+	n := 0
+	type file struct {
+		fid  int
+		code string
+		strs []*string
+	}
+	var fs []file
+	for _, l := range r.romLangs() {
+		fid, ok := r.ByName[msgPath("battle", l.ID)]
+		if !ok {
+			continue
+		}
+		mt, err := parseMsg(r.File(fid))
+		if err != nil {
+			return 0, err
+		}
+		strs := ownMessages(mt.texts())
+		n = max(n, len(strs))
+		fs = append(fs, file{fid, l.Code, strs})
+	}
+	if len(fs) == 0 {
+		return 0, errors.New("Kampftexte nicht gefunden")
+	}
+	for _, f := range fs {
+		strs := f.strs
+		for len(strs) < n {
+			sp := " "
+			strs = append(strs, &sp)
+		}
+		s, ok := t[f.code]
+		if !ok {
+			s = t["en"]
+		}
+		strs = append(strs, &s, nil)
+		d, err := msgRebuild(r.File(f.fid), strs)
+		if err != nil {
+			return 0, err
+		}
+		r.SetFile(f.fid, d)
+	}
+	return n, nil
 }

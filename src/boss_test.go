@@ -62,20 +62,24 @@ func TestBossEnemyRow(t *testing.T) {
 func TestBossWirbel(t *testing.T) {
 	orig := make([]byte, enemySize)
 	le.PutUint32(orig, 18)
-	row := bossEnemyRow(orig, BossGegner{Gegner: 18, Wirbel: "versiegeln", WirbelStaerke: 2})
-	if row == nil || le.Uint16(row[8:]) != wirbelPP {
-		t.Fatal("a vortex without PP")
-	}
-	var moves []int
+	orig[enemyTurnsOff] = 1
 	for k := 0; k < 8; k++ {
-		moves = append(moves, int(le.Uint16(row[0x3a+2*k:])))
+		le.PutUint16(orig[0x3a+2*k:], 1)
 	}
-	if moves[0] != abilBind || moves[3] != abilBind || moves[4] != abilAttack || moves[7] != abilAttack {
-		t.Errorf("moves %v", moves)
+	hp := 150
+	row := bossEnemyRow(orig, BossGegner{Gegner: 18, HP: &hp, Wirbel: "versiegeln"})
+	if row == nil || row[enemyTurnsOff] != 0 || le.Uint16(row[6:]) != 150 {
+		t.Fatal("a vortex takes turns")
 	}
-	row = bossEnemyRow(orig, BossGegner{Gegner: 18, Wirbel: "pp", WirbelStaerke: 3})
-	if le.Uint16(row[0x3a+14:]) != abilPsyDrain {
-		t.Error("a strong vortex drains PP in every turn")
+	for k := 0; k < 8; k++ {
+		if le.Uint16(row[0x3a+2*k:]) != 0 {
+			t.Errorf("move %d", k)
+		}
+	}
+	for _, n := range wirbelNames {
+		if len([]rune(n)) > 20 {
+			t.Errorf("%q is longer than a fighter's name", n)
+		}
 	}
 }
 
@@ -135,10 +139,11 @@ func TestKampfRecord(t *testing.T) {
 // and their table and variables lie behind them.
 func TestBattleCode(t *testing.T) {
 	e := engineFns{FlagSet: 0x2007964, Save: 0x2003fc4}
-	h := &battleHooks{musicFn: 0x210eb88, musicTail: 0x210ee7c, musicVar: 0x2077528, buildFn: 0x21715a4, enemyFn: 0x2170c18, wonFn: 0x2147194, enemyTab: 0x217734c}
+	h := &battleHooks{musicFn: 0x210eb88, musicTail: 0x210ee7c, musicVar: 0x2077528, buildFn: 0x21715a4, enemyFn: 0x2170c18, wonFn: 0x2147194, enemyTab: 0x217734c,
+		actFn: 0x213cfdc, msgQueue: 0x2140148, fighters: 0x2160f34, msgFetch: 0x201e8d8, nameCopy: 0x2005874}
 	at := uint32(0x1ffad60)
-	recs := []kampfRecord{{Group: 59, Flag: 0x1100, Music: -1, BG: -1, Mode: 1}}
-	code, entry, err := battleCode(at, e, h, recs)
+	recs := []kampfRecord{{Group: 59, Flag: 0x1100, Music: -1, BG: -1, Mode: 1, Vortex: 18}}
+	code, entry, err := battleCode(at, e, h, recs, battleMsg|900)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,12 +156,12 @@ func TestBattleCode(t *testing.T) {
 		}
 		lits[w] = true
 	}
-	for _, fn := range []uint32{h.musicFn, h.buildFn, h.enemyFn, h.wonFn, e.FlagSet, e.Save} {
+	for _, fn := range []uint32{h.musicFn, h.buildFn, h.enemyFn, h.wonFn, h.actFn, h.msgQueue, h.msgFetch, h.nameCopy, e.FlagSet, e.Save} {
 		if calls[fn] == 0 {
 			t.Errorf("no call of %#x", fn)
 		}
 	}
-	for _, v := range []uint32{entry["table"], entry["vars"], h.musicTail, h.musicVar, h.enemyTab} {
+	for _, v := range []uint32{entry["table"], entry["vars"], h.musicTail, h.musicVar, h.enemyTab, h.fighters, battleMsg | 900, msgSealBroken} {
 		if !lits[v] {
 			t.Errorf("%#x not loaded", v)
 		}
@@ -165,10 +170,10 @@ func TestBattleCode(t *testing.T) {
 		t.Error("a placeholder left in the code")
 	}
 	tb := int(entry["table"] - at)
-	if le.Uint16(code[tb:]) != 59 || le.Uint16(code[tb+kampfRecHead:]) != 0xffff {
+	if le.Uint16(code[tb:]) != 59 || le.Uint16(code[tb+40:]) != 18 || le.Uint16(code[tb+kampfRecHead:]) != 0xffff {
 		t.Errorf("table % x", code[tb:tb+8])
 	}
-	for _, k := range []string{"start", "built", "enemy", "won"} {
+	for _, k := range []string{"start", "built", "enemy", "won", "act"} {
 		if entry[k] < at || entry[k] >= entry["table"] || entry[k]%4 != 0 {
 			t.Errorf("entry %s at %#x", k, entry[k])
 		}

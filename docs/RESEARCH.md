@@ -527,3 +527,14 @@ Addresses EU (the US ones are found by the same byte patterns).
   block (the arm9 module parameters' autoload list moves back with it) and moving that literal behind new
   code keeps the game working; without moving it the game uses the space at once (it stopped at
   0x1ffad8c during the start).
+- Fighters: the enemies' at 0x2160f34 (EU), 0x194 bytes each (name +0, HP +0x52, enemy +0x134); the
+  party's statuses are in their characters of the save (save+0x28 + n*0x15c). Status byte +0x14d: the
+  low three bits are the turns a fighter's Psynergy stays sealed (Bind sets 7, ovl 337 0x213f780; message
+  155); 0x213ecd8 breaks the seal with message 181 through the message queue 0x2140148
+  (battle+0x18ef0, 5, 0x1000000|181) and the fighter's name (…, 1, its place). One action of the battle
+  is carried out by 0x213cfdc (battle), called once (0x2120900). An enemy row's byte +0x11 is its turns
+  per round (0: it does nothing). A fighter's name comes from battle text 0x1000000|366 + enemy − 11
+  through arm9 0x201e8d8 (text) and 0x2005874 (name).
+- Battle models: no path strings, no file number or folder index table for the enemies' models was found
+  in arm9, the overlays or the data files; the game finds its files through a name hash list (ovl0), whose
+  hashes for the battle models are not known yet.

@@ -81,6 +81,10 @@ type battleHooks struct {
 	buildCall, buildFn     uint32 // the call that lists the group's enemies
 	enemyCall, enemyFn     uint32 // the call that makes one fighter of an enemy's row
 	wonCall, wonFn         uint32 // the call of the reward routine
+	actCall, actFn         uint32 // the call of the routine that carries out one action
+	msgQueue               uint32 // queues a battle message (queue, 5, message) or its name (queue, 1, fighter)
+	fighters               uint32 // the enemies' fighters (0x194 bytes each, eight)
+	msgFetch, nameCopy     uint32 // a text by number; a fighter's name from a text (enemy overlay)
 	enemyTab, groupTab     uint32 // RAM addresses of the tables in ovl 340
 	enemyOvl, enemyGroupAt int
 }
@@ -170,6 +174,33 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 		h.enemyCall = at(o)
 		h.enemyFn = armBL(le.Uint32(ov[o:]), h.enemyCall)
 	}
+	if b := findWords(ov, 0xE0280295, 0xE1A00008, 0xE3A02000); len(b) == 1 && b[0] >= 8 {
+		if v, ok := armLit(ov, b[0]-8); ok {
+			h.fighters = v
+		}
+	}
+	// carrying out an action: push {r3-fp,lr}; sub sp,sp,#0x228; mov sb,r0
+	if v := findWords(ov, 0xE92D4FF8, 0xE24DDF8A, 0xE1A09000); len(v) == 1 {
+		h.actFn = at(v[0])
+	}
+	// the battle's messages: the seal of a fighter broken (ldrb r0,[r6,#0x14d];
+	// cmp r0,#0; …; mov r1,#5; …; bl queue)
+	for _, o := range findWords(ov, 0xE5D6014D, 0xE3500000) {
+		five := false
+		for k := o + 8; k < o+40 && k+4 <= len(ov); k += 4 {
+			w := le.Uint32(ov[k:])
+			if w == 0xE3A01005 {
+				five = true
+			}
+			if t := armBL(w, at(k)); t != 0 && five {
+				if h.msgQueue != 0 && h.msgQueue != t {
+					return nil, errors.New("Bosskampf: Meldungen des Kampfs nicht eindeutig")
+				}
+				h.msgQueue = t
+				break
+			}
+		}
+	}
 	// the reward: mov r5,#7; mov r0,r5; mov r1,#0x50 (the victory fanfare) in
 	// the routine; its start is the push before
 	if v := findWords(ov, 0xE3A05007, 0xE1A00005, 0xE3A01050); len(v) == 1 {
@@ -186,6 +217,11 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 		case 0:
 		case h.musicFn:
 			h.musicCalls = append(h.musicCalls, at(o))
+		case h.actFn:
+			if h.actCall != 0 {
+				return nil, errors.New("Bosskampf: Aktion zweimal gerufen")
+			}
+			h.actCall = at(o)
 		case h.wonFn:
 			if h.wonCall != 0 {
 				return nil, errors.New("Bosskampf: Belohnung zweimal gerufen")
@@ -193,7 +229,8 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 			h.wonCall = at(o)
 		}
 	}
-	if h.musicFn == 0 || len(h.musicCalls) == 0 || len(h.musicCalls) > 2 || h.buildFn == 0 || h.enemyFn == 0 || h.wonFn == 0 || h.wonCall == 0 {
+	if h.musicFn == 0 || len(h.musicCalls) == 0 || len(h.musicCalls) > 2 || h.buildFn == 0 || h.enemyFn == 0 || h.wonFn == 0 || h.wonCall == 0 ||
+		h.actCall == 0 || h.msgQueue == 0 || h.fighters == 0 {
 		return nil, errors.New("Bosskampf: Kampfcode dieser Fassung nicht erkannt")
 	}
 	g, err := LoadGame(r, r.defaultLang())
@@ -203,8 +240,43 @@ func (r *ROM) findBattleHooks() (*battleHooks, error) {
 	eb := le.Uint32(r.Data[ovt+uint32(32*g.L.EnemyOvl)+4:])
 	h.enemyOvl, h.enemyGroupAt = g.L.EnemyOvl, g.L.GroupOff
 	h.enemyTab, h.groupTab = eb+uint32(g.L.EnemyOff), eb+uint32(g.L.GroupOff)
+	// the enemy's name: ldr r0,=0x100016e (battle text 366, the first
+	// enemy's name); add r0,r7,r0; bl fetch; mov r1,r0; mov r0,r5; bl copy
+	eo, err := r.overlay(g.L.EnemyOvl)
+	if err != nil {
+		return nil, err
+	}
+	for o := 0; o+20 <= len(eo); o += 4 {
+		if v, ok := armLit(eo, o); !ok || v != enemyNameMsg || le.Uint32(eo[o+4:]) != 0xE0870000 || le.Uint32(eo[o+12:]) != 0xE1A01000 || le.Uint32(eo[o+16:]) != 0xE1A00005 {
+			continue
+		}
+		h.msgFetch = armBL(le.Uint32(eo[o+8:]), eb+uint32(o+8))
+		h.nameCopy = armBL(le.Uint32(eo[o+20:]), eb+uint32(o+20))
+	}
+	if h.msgFetch == 0 || h.nameCopy == 0 {
+		return nil, errors.New("Bosskampf: Namen der Gegner nicht gefunden")
+	}
 	return h, nil
 }
+
+// Battle texts: messages of the battle file (msg_battle) are 0x1000000 | n;
+// the enemies' names start at 366 (the enemy 11). Fighters' status +0x14d:
+// the low three bits are the turns their Psynergy stays sealed (the game's
+// Bind sets 7; 0x213ecd8 EU breaks it with message 181).
+const (
+	battleMsg      = 0x1000000
+	enemyNameMsg   = battleMsg | 366
+	msgSealBroken  = battleMsg | 181
+	fighterSealOff = 0x14d
+	fighterSize    = 0x194
+	fighterIDOff   = 0x134
+	fighterHPOff   = 0x52
+	enemyFighters  = 8
+	charSize       = 0x15c // a character of the save (+0x28 the first)
+	charFirst      = 0x28
+	partyOrderOff  = 0x2bee // the party's characters, 0xff ends
+	battleQueueOff = 0x18ef0
+)
 
 // ITCM: the game's instruction memory, filled from arm9 by its start code
 // (the first autoload block: 0x2d40 bytes of code, 0x20 of zeros). What
@@ -276,17 +348,19 @@ func (r *ROM) itcmAppend(code []byte) (uint32, error) {
 //	+8  u8 mode        +9  u8 loot items  +10 u8 enemy rows  +11 0
 //	+12 u32 coins
 //	+16 six loot items: u16 item, u16 chance (a random u16 below it; 0 always)
-//	+40 the enemy rows (88 bytes each, as in the enemy table)
+//	+40 u16 the enemy that is a Psynergy vortex (0: none)  +42 0
+//	+44 the enemy rows (88 bytes each, as in the enemy table)
 type kampfRecord struct {
 	Group, Flag int
 	Music, BG   int // -1: the game's
 	Mode        int
 	Coins       int
 	Loot        [][2]int // item, chance in 1/65536 (0: always)
+	Vortex      int      // the enemy that is a Psynergy vortex (0: none)
 	Rows        [][]byte
 }
 
-const kampfRecHead = 40
+const kampfRecHead = 44
 
 func (k *kampfRecord) bytes() []byte {
 	b := make([]byte, kampfRecHead, kampfRecHead+enemySize*len(k.Rows))
@@ -303,6 +377,7 @@ func (k *kampfRecord) bytes() []byte {
 	b[8] = byte(k.Mode)
 	b[9] = byte(len(k.Loot))
 	b[10] = byte(len(k.Rows))
+	le.PutUint16(b[40:], uint16(k.Vortex))
 	le.PutUint32(b[12:], uint32(k.Coins))
 	for i, l := range k.Loot {
 		if i >= kampfLootMax {
@@ -340,7 +415,7 @@ func dropRate(pct int) int {
 
 // battleCode makes the three routines and the table for a code start at.
 // ITCM variables behind the table: the current record, the saved rows.
-func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]byte, map[string]uint32, error) {
+func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord, nameMsg uint32) ([]byte, map[string]uint32, error) {
 	a := &armAsm{base: at}
 	entry := map[string]uint32{}
 	// the variables and the table come after the code; their addresses are
@@ -351,9 +426,10 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	}
 	table = append(table, 0xff, 0xff, 0, 0)
 	const (
-		varCur   = 0                    // the current record (0: none)
-		varSaved = 8                    // the table's row while the boss's stands there
-		varSize  = varSaved + enemySize // bytes of variables
+		varCur    = 0                    // the current record (0: none)
+		varSealed = 4                    // 1 while the party is sealed by a vortex
+		varSaved  = 8                    // the table's row while the boss's stands there
+		varSize   = varSaved + enemySize // bytes of variables
 	)
 	// placeholders, replaced once the code's length is known
 	const tagVars, tagTable = 0xAB000000, 0xAC000000
@@ -373,7 +449,7 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.w(0xE5D5100A) // ldrb r1, [r5, #10]
 	a.w(0xE3A02058) // mov r2, #88
 	a.w(0xE0030291) // mul r3, r1, r2
-	a.w(0xE2855028) // add r5, r5, #40
+	a.w(0xE285502C) // add r5, r5, #44
 	a.w(0xE0855003) // add r5, r5, r3
 	a.branchBack(condAL, find)
 	a.here(none)
@@ -386,6 +462,8 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.here(found)
 	a.ldr(1, tagVars)
 	a.w(0xE5815000) // str r5, [r1]  the boss
+	a.w(0xE3A02000) // mov r2, #0
+	a.w(0xE5812004) // str r2, [r1, #4]  not sealed (yet)
 	a.bl(saveFn)
 	a.w(0xE2800B0B) // add r0, r0, #0x2c00
 	a.w(0xE5D51008) // ldrb r1, [r5, #8]
@@ -430,7 +508,7 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.w(0xE3550000) // cmp r5, #0
 	none2 := a.branch(condEQ)
 	a.w(0xE5D5300A) // ldrb r3, [r5, #10]  its rows
-	a.w(0xE2851028) // add r1, r5, #40
+	a.w(0xE285102C) // add r1, r5, #44
 	look := len(a.code)
 	a.w(0xE3530000) // cmp r3, #0
 	notFound := a.branch(condEQ)
@@ -476,8 +554,150 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.w(0xE2533004) // subs r3, r3, #4
 	a.branchBack(condNE, cp2)
 	a.here(back2)
+	// a vortex: its own name, and the party sealed from the start
+	a.ldr(0, tagVars)
+	a.w(0xE5905000) // ldr r5, [r0]  the boss
+	a.w(0xE3550000) // cmp r5, #0
+	novx := a.branch(condEQ)
+	a.w(0xE1D502B8) // ldrh r0, [r5, #40]  its vortex
+	a.w(0xE1500009) // cmp r0, r9
+	novx2 := a.branch(condNE)
+	if nameMsg != 0 {
+		a.ldr(0, nameMsg)
+		a.bl(h.msgFetch)
+		a.w(0xE1A01000) // mov r1, r0
+		a.w(0xE1A00008) // mov r0, r8
+		a.bl(h.nameCopy)
+	}
+	a.w(0xE1A00007) // mov r0, r7  the battle
+	a.w(0xE3A01000) // mov r1, #0
+	sealCall1 := len(a.code)
+	a.w(0xEB000000) // bl seal (below)
+	a.here(novx)
+	a.here(novx2)
 	a.w(0xE1A0000A) // mov r0, r10
 	a.w(0xE8BD87F0) // pop {r4-r10, pc}
+	// --- act: in place of the call that carries out one action (r0 the
+	// battle): the party sealed while a vortex stands, before and after
+	entry["act"] = a.pc()
+	a.w(0xE92D4070) // push {r4, r5, r6, lr}
+	a.w(0xE1A04000) // mov r4, r0
+	a.w(0xE1A05001) // mov r5, r1
+	a.w(0xE1A06002) // mov r6, r2
+	a.w(0xE3A01000) // mov r1, #0
+	sealCall2 := len(a.code)
+	a.w(0xEB000000) // bl seal
+	a.w(0xE1A00004) // mov r0, r4
+	a.w(0xE1A01005) // mov r1, r5
+	a.w(0xE1A02006) // mov r2, r6
+	a.bl(h.actFn)
+	a.w(0xE1A05000) // mov r5, r0
+	a.w(0xE1A00004) // mov r0, r4
+	a.w(0xE3A01001) // mov r1, #1  its fall may be told
+	sealCall3 := len(a.code)
+	a.w(0xEB000000) // bl seal
+	a.w(0xE1A00005) // mov r0, r5
+	a.w(0xE8BD8070) // pop {r4, r5, r6, pc}
+	// seal (r0 the battle, r1 1: tell when it is lifted): while an enemy
+	// fighter of the boss's vortex has HP, the Psynergy of the front party
+	// (its first four characters) stays sealed (the game's status bits);
+	// once none has, the seal is lifted, with the game's message
+	sealAt := len(a.code)
+	a.w(0xE92D47F0) // push {r4-r10, lr}
+	a.w(0xE1A07000) // mov r7, r0
+	a.w(0xE1A08001) // mov r8, r1
+	a.ldr(9, tagVars)
+	a.w(0xE5995000) // ldr r5, [r9]  the boss
+	a.w(0xE3550000) // cmp r5, #0
+	sOut1 := a.branch(condEQ)
+	a.w(0xE1D562B8) // ldrh r6, [r5, #40]  its vortex
+	a.w(0xE3560000) // cmp r6, #0
+	sOut2 := a.branch(condEQ)
+	a.ldr(1, h.fighters)
+	a.w(0xE3A02008) // mov r2, #8
+	a.w(0xE3A04000) // mov r4, #0  alive
+	alive := len(a.code)
+	a.w(0xE5913134) // ldr r3, [r1, #0x134]  enemy
+	a.w(0xE1530006) // cmp r3, r6
+	nx := a.branch(condNE)
+	a.w(0xE1D135F2) // ldrsh r3, [r1, #0x52]  HP
+	a.w(0xE3530000) // cmp r3, #0
+	a.w(0xC3A04001) // movgt r4, #1
+	a.here(nx)
+	a.w(0xE2811F65) // add r1, r1, #0x194
+	a.w(0xE2522001) // subs r2, r2, #1
+	a.branchBack(condNE, alive)
+	a.bl(saveFn)
+	a.w(0xE1A05000) // mov r5, r0  the save
+	a.w(0xE285AC2B) // add r10, r5, #0x2b00
+	a.w(0xE28AA0EE) // add r10, r10, #0xee  the party's order
+	a.w(0xE3A06000) // mov r6, #0
+	a.w(0xE3540000) // cmp r4, #0
+	unseal := a.branch(condEQ)
+	sl := len(a.code)
+	a.w(0xE7DA3006)     // ldrb r3, [r10, r6]
+	a.w(0xE3530008)     // cmp r3, #8
+	sk := a.branch(0x2) // bhs: none
+	a.w(0xE3A0CF57)     // mov ip, #0x15c
+	a.w(0xE0030C93)     // mul r3, r3, ip
+	a.w(0xE0833005)     // add r3, r3, r5
+	a.w(0xE2833C01)     // add r3, r3, #0x100  (+0x28+0x14d = +0x175)
+	a.w(0xE5D31075)     // ldrb r1, [r3, #0x75]
+	a.w(0xE3811007)     // orr r1, r1, #7
+	a.w(0xE5C31075)     // strb r1, [r3, #0x75]
+	a.here(sk)
+	a.w(0xE2866001) // add r6, r6, #1
+	a.w(0xE3560004) // cmp r6, #4
+	a.branchBack(condLT, sl)
+	a.w(0xE3A01001) // mov r1, #1
+	a.w(0xE5891004) // str r1, [r9, #4]  sealed
+	sOut3 := a.branch(condAL)
+	a.here(unseal)
+	a.w(0xE5991004) // ldr r1, [r9, #4]
+	a.w(0xE3510000) // cmp r1, #0
+	sOut4 := a.branch(condEQ)
+	a.w(0xE3A01000) // mov r1, #0
+	a.w(0xE5891004) // str r1, [r9, #4]
+	ul := len(a.code)
+	a.w(0xE7DA3006) // ldrb r3, [r10, r6]
+	a.w(0xE3530008) // cmp r3, #8
+	uk := a.branch(0x2)
+	a.w(0xE3A0CF57) // mov ip, #0x15c
+	a.w(0xE0030C93) // mul r3, r3, ip
+	a.w(0xE0833005) // add r3, r3, r5
+	a.w(0xE2833C01) // add r3, r3, #0x100
+	a.w(0xE5D31075) // ldrb r1, [r3, #0x75]
+	a.w(0xE3110007) // tst r1, #7
+	uk2 := a.branch(condEQ)
+	a.w(0xE3C11007) // bic r1, r1, #7
+	a.w(0xE5C31075) // strb r1, [r3, #0x75]
+	a.w(0xE3580000) // cmp r8, #0
+	uk3 := a.branch(condEQ)
+	a.w(0xE2870B60) // add r0, r7, #0x18000
+	a.w(0xE2800EEF) // add r0, r0, #0xef0  the battle's messages
+	a.w(0xE3A01005) // mov r1, #5
+	a.ldr(2, msgSealBroken)
+	a.bl(h.msgQueue)
+	a.w(0xE2870B60) // add r0, r7, #0x18000
+	a.w(0xE2800EEF) // add r0, r0, #0xef0
+	a.w(0xE3A01001) // mov r1, #1  whose: the party member
+	a.w(0xE1A02006) // mov r2, r6
+	a.bl(h.msgQueue)
+	a.here(uk)
+	a.here(uk2)
+	a.here(uk3)
+	a.w(0xE2866001) // add r6, r6, #1
+	a.w(0xE3560004) // cmp r6, #4
+	a.branchBack(condLT, ul)
+	a.here(sOut1)
+	a.here(sOut2)
+	a.here(sOut3)
+	a.here(sOut4)
+	a.w(0xE8BD87F0) // pop {r4-r10, pc}
+	for _, c := range []int{sealCall1, sealCall2, sealCall3} {
+		off := (sealAt - c - 2) & 0xFFFFFF
+		a.code[c] = 0xEB000000 | uint32(off)
+	}
 	// --- built: in place of the call that lists the group's enemies (r0–r2
 	// its arguments, r7 the battle): then the boss's loot and coins
 	entry["built"] = a.pc()
@@ -488,6 +708,20 @@ func battleCode(at uint32, e engineFns, h *battleHooks, recs []kampfRecord) ([]b
 	a.w(0xE5905000) // ldr r5, [r0]  the boss
 	a.w(0xE3550000) // cmp r5, #0
 	out := a.branch(condEQ)
+	// a vortex: no fighter of an earlier battle counts (their HP 0; the
+	// battle makes this one's fighters next)
+	a.w(0xE1D502B8) // ldrh r0, [r5, #40]
+	a.w(0xE3500000) // cmp r0, #0
+	novx3 := a.branch(condEQ)
+	a.ldr(1, h.fighters)
+	a.w(0xE3A02008) // mov r2, #8
+	a.w(0xE3A03000) // mov r3, #0
+	clr := len(a.code)
+	a.w(0xE1C135B2) // strh r3, [r1, #0x52]
+	a.w(0xE2811F65) // add r1, r1, #0x194
+	a.w(0xE2522001) // subs r2, r2, #1
+	a.branchBack(condNE, clr)
+	a.here(novx3)
 	// coins
 	a.w(0xE595000C) // ldr r0, [r5, #12]
 	a.w(0xE2871A19) // add r1, r7, #0x19000
