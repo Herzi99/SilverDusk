@@ -244,8 +244,9 @@ function renderStoryRight(R){
   { const r=stRow('Name'); const i=document.createElement('input'); i.value=s.name||''; i.style.flex='1'; i.onchange=()=>{ snapshot(); s.name=i.value; changed(); renderLeft(); }; r.appendChild(i); R.appendChild(r); }
   { const r=stRow('Ort'); const pl=storyPlaces();
     const sel=document.createElement('select'); sel.style.cssText='flex:1;min-width:0';
-    sel.innerHTML=`<option value="">${esc(T('– Ort wählen –'))}</option><optgroup label="${esc(T('Deine Städte und Räume'))}">`+pl.filter(p=>p.grp==='own').map(p=>`<option value="${esc(p.v)}">${esc(p.t)}</option>`).join('')+`</optgroup><optgroup label="${esc(T('Orte aus Dark Dawn'))}">`+pl.filter(p=>p.grp==='dd').sort((a,b)=>a.t.localeCompare(b.t,'de')).map(p=>`<option value="${esc(p.v)}">${esc(p.t)}</option>`).join('')+'</optgroup>';
-    sel.value=s.ort||''; sel.onchange=()=>{ snapshot(); s.ort=sel.value; changed(); refreshAll(); storyShowPlace(s); }; r.appendChild(sel); R.appendChild(r);
+    sel.innerHTML=`<option value="">${esc(T('– Ort wählen –'))}</option><optgroup label="${esc(T('Deine Städte und Räume'))}">`+pl.filter(p=>p.grp==='own').map(p=>`<option value="${esc(p.v)}">${esc(p.t)}</option>`).join('')+'</optgroup>'+ddOptionsHTML(ddChoices(DDORTE),null,'Dark Dawn · ');
+    sel.value=s.ort||''; sel.onchange=()=>{ snapshot(); s.ort=sel.value; changed(); refreshAll(); storyShowPlace(s); }; r.appendChild(sel); selFilter(sel); R.appendChild(r);
+    if(s.ort&&s.ort.startsWith('dd:')){ const lv=ddLevelSelect(+s.ort.slice(3)); if(lv){ lv.onchange=()=>{ snapshot(); s.ort=lv.value; changed(); refreshAll(); storyShowPlace(s); }; const r3=stRow('Bereich'); r3.appendChild(lv); r3.title=T('Andere Ebenen, Räume und Abschnitte dieses Ortes'); R.appendChild(r3); } }
     if(s.ort&&!storyOnMap(s)){ const r2=stRow(''); r2.appendChild(btn('🗺 '+T('Ort auf der Karte zeigen'),false,()=>storyShowPlace(s))); R.appendChild(r2); } }
   }
   // start
@@ -377,8 +378,9 @@ function storyStepCard(s,x,i,t){
   if(a==='abstand') body.appendChild(stNum('Abstand',x,'wert',0.3,2,0.05,1,' ×'));
   if(a==='drehen') body.appendChild(stNum('Drehung',x,'wert',-180,180,5,0,'°'));
   if(a==='hoehe') body.appendChild(stNum('Blick von oben',x,'wert',10,85,5,45,'°'));
-  if(a==='musik'){ const ml=musList(); const r=stRow('Stück'); const ms=stSelect(ml.map(m=>[m.nr,musLabel(m)]),x.musik,v=>{ snapshot(); x.musik=+v; changed(); if(musPlaying!=null) musPlay(x.musik); renderRight(); });
-    r.appendChild(ms); r.appendChild(musPlayBtn(()=>x.musik||0)); body.appendChild(r);
+  if(a==='musik'){ const ml=musList(); const r=stRow('Stück'); const ms=document.createElement('select'); ms.style.cssText='flex:1;min-width:0'; ms.innerHTML=musOptionsHTML(ml); ms.value=x.musik==null?'':String(x.musik);
+    ms.onchange=()=>{ snapshot(); x.musik=+ms.value; changed(); if(musPlaying!=null) musPlay(x.musik); renderRight(); };
+    r.appendChild(ms); r.appendChild(musPlayBtn(()=>x.musik||0)); body.appendChild(r); selFilter(ms,true);
     if(!ml.length) body.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
     body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F')); }
   if(a==='ortsmusik') body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F'));

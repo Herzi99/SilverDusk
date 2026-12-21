@@ -603,7 +603,7 @@ function setGameData(d){
   KAT=Object.fromEntries(KATALOG.map(k=>[k.id,k])); ICONS={}; if(typeof P!=='undefined'&&P) straightenFest();
   for (const k of KATALOG){ const im=new Image(); im.onload=()=>draw(); im.src=k.bild||k.icon; ICONS[k.id]=im; }
   bgImg.src=BG; TREF=null;
-  if(typeof storySetData==='function') storySetData(d); LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
+  if(typeof storySetData==='function') storySetData(d); LEUTE=d.leute||[]; PALS=d.paletten||[]; PERSON={}; PICONS={}; DDORTE=d.ddOrte||[]; namenInit(d); GEGNER=d.gegner||{gruppen:[],bilder:[]}; GEGNER_BY={}; for(const g of GEGNER.gruppen) GEGNER_BY[g.id]=g;
   for (const g of LEUTE) for (const p of g.leute){ PERSON[p.char]=Object.assign({kultur:g.code},p); const im=new Image(); im.onload=()=>draw(); im.src=p.icon; PICONS[p.char]=im; }
   if(LEUTE.length&&!LEUTE.some(g=>g.code===figKultur)) figKultur=LEUTE[0].code;
 }
@@ -1583,7 +1583,8 @@ function renderRight(){
   if(mode==='story') return renderStoryRight(R);
   if(noCity()){ document.getElementById('cityNew').onclick(); return; }
   const c=city();
-  if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
+  if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b> <small style="opacity:.7">'+esc(areaHint(+c.name.slice(3)))+'</small><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
+    { const lv=ddLevelSelect(+c.name.slice(3)); if(lv){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Bereich'))}</label>`; r.appendChild(lv); r.title=T('Andere Ebenen, Räume und Abschnitte dieses Ortes'); R.appendChild(r); } }
     if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>');
       const d=document.createElement('details'); d.className='sec'; d.open=!!(c.e.szene&&c.e.szene.length); d.innerHTML=`<summary>${esc(T('Szene beim Betreten'))}</summary>`; R.appendChild(d);
       const who=(c.figuren||[]).filter(q=>q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(i+1)+')']; });
@@ -1616,7 +1617,7 @@ function renderRight(){
   // random battles in the area: an encounter zone of the game, named by its area and enemies
   const kb=document.createElement('div'); kb.className='row'; kb.innerHTML=`<label>${T('Zufallskämpfe')}${betaTag()}</label>`;
   const ks=document.createElement('select'); ks.style.flex='1'; ks.style.minWidth='0'; ks.style.maxWidth='100%';
-  const zl=(GEGNER.zonen||[]).map(z=>{ const o=DDORTE.find(o=>z.areas.includes(o.area)); const where=o?ddLabel(o).split(' (')[0]:(T('Gebiet')+' '+z.areas[0]);
+  const zl=(GEGNER.zonen||[]).map(z=>{ const o=DDORTE.find(o=>z.areas.includes(o.area)); const where=o?ddOrtName(o):areaOrt(z.areas[0]);
     const names=[]; for(const g of z.gruppen){ const gg=GEGNER_BY[g]; if(gg) for(const n of (LANG==='de'&&gg.de?gg.de:gg.namen)||[]){ const b=n.replace(/ ×\d+$/,''); if(!names.includes(b)) names.push(b); } }
     return {v:z.zone,t:where+' – '+names.slice(0,3).join(', ')+(names.length>3?' …':'')}; });
   ks.innerHTML=`<option value="0">${T('keine')}</option>`+zl.map(z=>`<option value="${z.v}">${esc(z.t)}</option>`).join('');
@@ -1626,9 +1627,9 @@ function renderRight(){
   const mu=document.createElement('div'); mu.className='row';
   const ml=musList(); mu.innerHTML=`<label>${T('Musik')}</label>`;
   const ms=document.createElement('select'); ms.style.flex='1';
-  ms.innerHTML=`<option value="">${T('Dorf (Standard)')}</option>`+ml.map(m=>`<option value="${m.nr}">${esc(musLabel(m))}</option>`).join('');
+  ms.innerHTML=`<option value="">${T('Dorf (Standard)')}</option>`+musOptionsHTML(ml);
   ms.value=c.musik==null?'':String(c.musik); ms.onchange=()=>{ snapshot(); if(ms.value==='') delete c.musik; else c.musik=+ms.value; changed(); if(musPlaying!=null) musPlay(c.musik==null?SEQ_VILLAGE:c.musik); };
-  mu.appendChild(ms); mu.appendChild(musPlayBtn(()=>c.musik==null?SEQ_VILLAGE:c.musik)); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu);
+  mu.appendChild(ms); mu.appendChild(musPlayBtn(()=>c.musik==null?SEQ_VILLAGE:c.musik)); mu.appendChild(btn('🎵',false,()=>openRegister('musik',c.musik==null?null:c.musik),T('Musik im Register ansehen'))); R.appendChild(mu); selFilter(ms,true);
   if(!ml.length) R.insertAdjacentHTML('beforeend','<div class="hint">'+T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.')+'</div>');
   R.insertAdjacentHTML('beforeend',`<div class="hint">${c.w} × ${c.h} Felder · ${c.objekte.length} Objekte · ${c.marken.length} Marken${(c.figuren||[]).length?' · '+c.figuren.length+' Figuren':''}</div>`);
   R.appendChild(delBtn(c.art==='innen'?'Diesen Raum löschen':'Diese Stadt löschen',()=>{ snapshot(); deleteCity(cityIdx); refreshAll(); }));
@@ -1886,7 +1887,7 @@ function zielEditor(m){
     box.insertAdjacentHTML('beforeend','<p class="hint">'+(ds.length?T('Führt vor die Haustür in')+' '+esc(ds.map(c=>c.name).join(', '))+'.':T('Noch führt keine Haustür in diesen Raum: wähle beim Haus „Tür führt in“ diesen Raum.'))+'</p>'); }
   if(z.typ==='gebiet'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label>Gebiet</label><input type="number" value="${z.gebiet}"> <label style="min-width:0">Eingang</label><input type="number" value="${z.eingang}">`;
-    const [a,b]=r2.querySelectorAll('input'); a.onchange=()=>{snapshot(); z.gebiet=+a.value; changed();}; b.onchange=()=>{snapshot(); z.eingang=+b.value; changed();}; box.appendChild(r2);
+    const [a,b]=r2.querySelectorAll('input'); const gn=document.createElement('div'); gn.className='hint'; gn.textContent=areaLabel(z.gebiet); a.onchange=()=>{snapshot(); z.gebiet=+a.value; gn.textContent=areaLabel(z.gebiet); changed();}; b.onchange=()=>{snapshot(); z.eingang=+b.value; changed();}; box.appendChild(r2); box.appendChild(gn);
     box.insertAdjacentHTML('beforeend','<p class="hint">Gebietsnummern aus Dark Dawn, z. B. 22 = Tüftlers Laden, 69 = Harapa. Im Reiter „Weltkarte“ siehst du bei jedem Ort, welches Gebiet er öffnet.</p>');
   }
   return box;
@@ -2171,7 +2172,7 @@ function worldZielEditor(holder,isNew){
   }
   if(z.typ==='gebiet'){
     const r2=document.createElement('div'); r2.className='row'; r2.innerHTML=`<label>Gebiet</label><input type="number" value="${z.gebiet}"> <label style="min-width:0">Eingang</label><input type="number" value="${z.eingang}">`;
-    const [a,b]=r2.querySelectorAll('input'); a.onchange=()=>{snapshot(); z.gebiet=+a.value; changed();}; b.onchange=()=>{snapshot(); z.eingang=+b.value; changed();}; box.appendChild(r2);
+    const [a,b]=r2.querySelectorAll('input'); const gn=document.createElement('div'); gn.className='hint'; gn.textContent=areaLabel(z.gebiet); a.onchange=()=>{snapshot(); z.gebiet=+a.value; gn.textContent=areaLabel(z.gebiet); changed();}; b.onchange=()=>{snapshot(); z.eingang=+b.value; changed();}; box.appendChild(r2); box.appendChild(gn);
   }
   const r4=document.createElement('div'); r4.className='row'; r4.innerHTML=`<label style="min-width:0"><input type="checkbox" ${holder.hafen?'checked':''}> Hafen: Zugang nur mit dem Schiff <small>(folgt)</small></label>`;
   r4.querySelector('input').onchange=e=>{snapshot(); if(e.target.checked) holder.hafen=true; else delete holder.hafen; changed();}; box.appendChild(r4);
@@ -2248,7 +2249,7 @@ function renderWorldRight(R){
   const rows=rowsOf(i.idx);
   if(rows.length){
     const uniq=[...new Set(rows.map(r=>r.area+'/'+r.ent))];
-    R.insertAdjacentHTML('beforeend',`<h3>In Dark Dawn</h3><div class="hint">öffnet ${uniq.map(u=>'Gebiet '+u.replace('/',', Eingang ')).join(' · ')}${rows.some(r=>r.flag)?' (abhängig vom Spielfortschritt)':''}</div>`);
+    R.insertAdjacentHTML('beforeend',`<h3>In Dark Dawn</h3><div class="hint">öffnet ${uniq.map(u=>{ const [ga,ge]=u.split('/'); return esc(areaLabel(+ga))+' <small>('+esc(areaHint(+ga))+(LANG==='en'?', entrance ':', Eingang ')+ge+')</small>'; }).join(' · ')}${rows.some(r=>r.flag)?' (abhängig vom Spielfortschritt)':''}</div>`);
   } else R.insertAdjacentHTML('beforeend','<div class="hint">Dieser Ort hat bisher keinen Eingang.</div>');
   R.insertAdjacentHTML('beforeend','<h3>Neu</h3>');
   R.appendChild(worldZielEditor(o));
@@ -2261,11 +2262,12 @@ function wPos(R,p,after){
 // ---------- top bar ----------
 function renderCityBar(){
   const s=document.getElementById('citySel');
-  const dd=DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o),n:(((P.ddOrte||[]).find(x=>x.ort==='dd:'+o.area)||{}).figuren||[]).length})).sort((a,b)=>a.t.localeCompare(b.t,'de'));
+  const dd=ddChoices(DDORTE.filter(o=>o.chars.some(c=>PERSON[c]))), nEd=v=>(((P.ddOrte||[]).find(x=>x.ort===v)||{}).figuren||[]).length;
   s.innerHTML='<optgroup label="'+esc(T('Deine Städte'))+'">'+P.staedte.map((c,i)=>`<option value="${i}">${esc(c.name)}${(c.platz||i+1)>6?' · Beta':''}</option>`).join('')+'</optgroup>'
-    +(dd.length?'<optgroup label="'+esc(T('Orte aus Dark Dawn'))+' (Beta)">'+dd.map(o=>`<option value="${o.v}">${esc(o.t)}${o.n?'  ✎'+o.n:''}</option>`).join('')+'</optgroup>':'');
-  s.value=ddOrt||cityIdx;
+    +ddOptionsHTML(dd,x=>nEd(x.v)?'  ✎'+nEd(x.v):'','Dark Dawn · ');
+  s.value=ddOrt||cityIdx; s.title=s.selectedOptions[0]?s.selectedOptions[0].textContent.trim():'';
 }
+document.getElementById('citySel').addEventListener('change',e=>{ e.target.title=e.target.selectedOptions[0]?e.target.selectedOptions[0].textContent:''; });
 document.getElementById('citySel').onchange=e=>{ const v=e.target.value; if(v.startsWith('dd:')) return openDD(v); ddOrt=null; ddView=null; cityIdx=+v; sel=null; groundDirty=true; fitCity(); refreshAll(); };
 document.getElementById('cityNew').onclick=()=>{
   mode='stadt'; sel=null; const R=document.getElementById('right');
@@ -2424,15 +2426,13 @@ const HELP_EN=[
 <li><b>Shift + drag</b> while painting: fill a rectangle</li><li>Paths and walls: <b>double-click</b> or <b>Enter</b> = done, <b>Backspace</b> = remove last point, <b>Esc</b> = cancel</li>
 <li><b>Drag with the right mouse button</b>: move the view · <b>mouse wheel</b>: zoom</li></ul>`]];
 // ---- music: the sound archive's pieces (names from the ROM) ----
-const MUS_DE={SEQ_THEME1:'Hauptthema',SEQ_MAP1:'Weltkarte',SEQ_MURA1:'Dorf',SEQ_KAOCHO:'Kaocho',SEQ_KANA_MACHI:'Traurige Stadt',SEQ_KNASHII_MACHI:'Bedrückte Stadt',SEQ_KAPPATSU_MACHI:'Lebhafte Stadt',SEQ_NOROI_MACHI:'Verfluchte Stadt',SEQ_AYAKASHI1:'Spuk 1',SEQ_AYAKASHI2:'Spuk 2',SEQ_CRID1:'Passaj 1',SEQ_CRID2:'Passaj 2',SEQ_CRMA1:'Kolima 1',SEQ_CRMA2:'Kolima 2',SEQ_MORGOL:'Morgal',SEQ_OPERA:'Oper',SEQ_AYATAYU:'Ayuthay',SEQ_ASIA:'Östlich',SEQ_TOYO:'Fernost',SEQ_SEIYOU:'Westlich',SEQ_UMI:'Meer',SEQ_MORI:'Wald',SEQ_YUKIYAMA:'Schneeberg',SEQ_ISEKI:'Ruinen',SEQ_HONOBONO:'Gemütlich',SEQ_KANASHII:'Traurig',SEQ_IKARI:'Zorn',SEQ_KAIWA:'Gespräch',SEQ_KINPAKU1:'Spannung 1',SEQ_KINPAKU2:'Spannung 2',SEQ_KINPAKU3:'Spannung 3',SEQ_ECLIPSE:'Finsternis',SEQ_YMATAI:'Yamata',SEQ_YADO:'Gasthaus',SEQ_SHORI:'Sieg',SEQ_YUUHI:'Abendrot',SEQ_EHON:'Bilderbuch',SEQ_HART:'Herz',SEQ_BANRI:'Endloser Wall',SEQ_APOLO:'Apollo',SEQ_TOAPOLO:'Zum Apollo'};
-function musLabel(m){ if(!m) return ''; const n=(m.name||'').replace(/^SEQ_/,''); const de=MUS_DE[m.name]; return '#'+m.nr+' '+(de?T(de)+' ('+n+')':n); }
 // the place in Dark Dawn a map belongs to (the game's own place names; a
 // map not sure of keeps its folder name)
 // a wall's masonry: Harapa's sandstone, or that of another town of the game
 function stilSelect(v,on){ const s=document.createElement('select'); s.style.flex='1';
   s.innerHTML=`<option value="">Harapa (${T('Sandstein')})</option>`+MAUERSTILE.map(m=>`<option value="${m.id}">${esc(m.ort)}</option>`).join('');
   s.value=v; s.onchange=()=>on(s.value); s.title=T('Mauerwerk aus einer Stadt des Spiels, damit die Mauer in ihre Häuser übergeht'); return s; }
-function ortOf(folder){ let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
+function ortOf(folder){ const g=folderOrt(folder); if(g) return g; let best='', n=''; for(const k in ORTE) if(k.length>best.length&&(folder||'').startsWith(k)){ best=k; n=ORTE[k]; } return n?T(n):folder||'?'; }
 function musPlaces(m){ const seen=[]; for(const f of m.orte||[]){ const n=ortOf(f); if(!seen.includes(n)) seen.push(n); } return seen; }
 // the animations of the game's models, in words
 const ANIM_DE={SIT_STAND:'Sitzt',SIT_TALK:'Sitzt und redet',SIT_TALK2:'Sitzt und redet 2',SIT_YES:'Sitzt und nickt',SIT_UP:'Richtet sich auf',SLEEP:'Schläft',WAKE_UP:'Wacht auf',PRAY:'Betet',YES:'Nickt',NO:'Schüttelt den Kopf',CLAP:'Klatscht',THANKS:'Bedankt sich',WINK:'Zwinkert',BYEBYE:'Winkt',ANGRY:'Ärgert sich',WORRY:'Macht sich Sorgen',PANICK:'Panik',SEEING:'Schaut sich um',PLAY:'Spielt',PLAYSTAND:'Spielt im Stehen',PLAY_P:'Spielt (Flöte)',PLAYSTAND_P:'Spielt im Stehen (Flöte)',PLAY_V:'Spielt (Geige)',PLAYSTAND_V:'Spielt im Stehen (Geige)',JUMP:'Springt',DOWN:'Liegt am Boden',DOWN_TALK:'Liegt und redet',AGURA:'Sitzt im Schneidersitz',KOSI:'Hält sich den Rücken',CHAIR:'Sitzt auf einem Stuhl',STAND_UP:'Steht auf',STAND_DOWN:'Setzt sich hin',GETUP:'Steht auf',IRAIRA:'Ungeduldig',GAKUBURU:'Zittert',LOSE:'Gibt auf',FALL:'Fällt hin',LAND:'Landet',FLY:'Fliegt',ITEM:'Hält etwas hoch',LETTER:'Liest einen Brief',CHECK:'Schaut nach',THROW:'Wirft',PUSH:'Schiebt',ATTACK:'Greift an',BATTLE:'Kampfhaltung',BATL:'Kampfhaltung',HAG:'Umarmt',SELECT:'Wählt aus',ACTION:'Macht etwas',ARNGA:'Arnga',KENA:'Kena',END:'Ende',WARP:'Verschwindet',EC_STAND:'Steht (Finsternis)',EC_TALK:'Redet (Finsternis)',ENG_STAND:'Steht (bereit)',ENG_ACT_PUSH:'Drückt',ENG_ACT_PULL:'Zieht',RESCUE:'Rettet',RESCUE_JUMP:'Springt zur Rettung',RESCUE_LAND:'Landet nach der Rettung',TSUTA:'Klettert',BLAKE:'Bremst'};
@@ -2483,9 +2483,9 @@ function regFill(){
       c.innerHTML=`${x.bild>=0?`<img src="${GEGNER.bilder[x.bild]}">`:'<span style="height:64px"></span>'}<b>${x.boss?'<span class="boss">BOSS</span> ':''}${esc(enemyName(x))}</b><small><span class="el el${x.el}"></span>${T('Stufe')} ${x.lv} · ${x.hp} ${T('KP')}</small>`;
       c.onclick=()=>{ regSel=x.id; regFill(); }; grid.appendChild(c); });
   } else if(regTab==='musik') {
-    list=musList().filter(m=>!t||(musLabel(m)+' '+musPlaces(m).join(' ')).toLowerCase().includes(t));
+    list=musList().filter(m=>!t||musSearchText(m).includes(t));
     list.forEach(m=>{ const c=document.createElement('div'); c.className='regcard'+(regSel===m.nr?' on':'');
-      const pl=musPlaces(m); c.innerHTML=`<span style="font-size:34px;line-height:64px">🎵</span><b>${esc(musLabel(m))}</b><small>${pl.length?esc(pl.slice(0,3).join(', '))+(pl.length>3?' …':''):T('nicht in Orten')}</small>`;
+      const pl=musPlaces(m); c.innerHTML=`<span style="font-size:34px;line-height:64px">🎵</span><b title="${esc(musHint(m))}">${esc(musLabel(m))}</b><small>${pl.length?esc(pl.slice(0,3).join(', '))+(pl.length>3?' …':''):T('nicht in Orten')}</small>`;
       c.onclick=()=>{ regSel=m.nr; regFill(); }; grid.appendChild(c); });
   } else {
     for(const g of LEUTE){ if(REG.kultur&&g.code!==REG.kultur) continue; for(const p of g.leute){
@@ -2893,9 +2893,9 @@ function sceneEditor(box,obj,who,here,selfLabel){
     if(a==='richtung'){ d.appendChild(person('Wer',st,'wer',selfL)); d.appendChild(num('Richtung',st,'wert',0,315,45,0,'°'));
       d.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('0° oben (Norden), 90° rechts, 180° unten, 270° links.'))+'</p>'); }
     if(a==='musik'){ const ml=musList(); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Stück'))}</label>`; const ms=document.createElement('select'); ms.style.cssText='flex:1;min-width:0';
-      ms.innerHTML=ml.map(m=>`<option value="${m.nr}">${esc(musLabel(m))}</option>`).join(''); if(st.musik==null&&ml.length) st.musik=ml[0].nr; ms.value=String(st.musik||0);
+      ms.innerHTML=musOptionsHTML(ml); if(st.musik==null&&ml.length) st.musik=ml[0].nr; ms.value=String(st.musik||0);
       ms.onchange=()=>{ snapshot(); st.musik=+ms.value; changed(); if(musPlaying!=null) musPlay(st.musik); }; r.appendChild(ms); r.appendChild(musPlayBtn(()=>st.musik||0));
-      r.appendChild(btn('🎵',false,()=>openRegister('musik',st.musik),T('Musik im Register ansehen'))); d.appendChild(r);
+      r.appendChild(btn('🎵',false,()=>openRegister('musik',st.musik),T('Musik im Register ansehen'))); d.appendChild(r); selFilter(ms,true);
       if(!ml.length) d.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
       d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F')); }
     if(a==='ortsmusik') d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F'));
@@ -3188,6 +3188,7 @@ document.getElementById('fdDel').onclick=()=>{
 };
 
 function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); else if(mode==='story'){ const s=curStory(); if(s&&storyOnMap(s)) drawCity(); else { const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T(s?(s.ort?'Ort wird geöffnet …':'Wähle rechts den Ort der Szene.'):'Lege links eine Szene an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; } drawStory(); } }
+/*NAMEN*/
 /*STORY*/
 // ---------- missions ----------
 // A mission is a list of steps: talk to someone, or win a battle against an
@@ -3239,8 +3240,6 @@ let DDORTE=[];
 function ddPlace(name){ const a=+name.slice(3), o=DDORTE.find(x=>x.area===a); if(!o) return null;
   const figuren=o.chars.filter(c=>PERSON[c]).map(c=>({id:'c'+c,char:c,text:''})).concat(((P.ddOrte||[]).find(x=>x.ort===name)||{figuren:[]}).figuren||[]);
   return {name, label:ddLabel(o), figuren, dd:true}; }
-function ddLabel(o){ const n=ortOf(o.map);
-  return n+' · '+(o.map||'')+' ('+T('Gebiet')+' '+o.area+')'; }
 function placeOf(name){ if(name&&name.startsWith('dd:')) return ddPlace(name); return P.staedte.find(c=>c.name===name)||null; }
 function placeLabel(name){ const p=placeOf(name); return p?(p.dd?p.label:p.name):(name||''); }
 function stepFig(s){ const c=placeOf(s.stadt); if(!c) return null; return (c.figuren||[]).find(f=>f.id===s.figurId)||null; }
@@ -3287,8 +3286,8 @@ function ddMoveOf(ort,ch){ const m=(P.ddBewegungen||[]).find(x=>x.ort===ort&&x.c
 function ddMoveDlg(start){
   const dlg=document.getElementById('ddmDlg'), ps=document.getElementById('ddmPlace'), grid=document.getElementById('ddmGrid'), mv=document.getElementById('ddmMove');
   let sel=null;
-  ps.innerHTML=''; DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o),o})).sort((a,b)=>a.t.localeCompare(b.t,'de')).forEach(x=>{
-    const o=document.createElement('option'); o.value=x.v; const k=(P.ddBewegungen||[]).filter(m=>m.ort===x.v).length; o.textContent=x.t+(k?'  ✎'+k:''); ps.appendChild(o); });
+  ps.innerHTML=ddOptionsHTML(ddChoices(DDORTE.filter(o=>o.chars.some(c=>PERSON[c]))),x=>{ const k=(P.ddBewegungen||[]).filter(m=>m.ort===x.v).length; return k?'  ✎'+k:''; });
+  if(!ps.parentNode.classList.contains('selfilter')) selFilter(ps);
   if(start) ps.value=start;
   const kindName=k=>T(k==='umher'?'läuft umher':k==='weg'?'läuft einen Weg':'steht');
   const fill=()=>{ const o=DDORTE.find(x=>'dd:'+x.area===ps.value); grid.innerHTML=''; mv.innerHTML='';
@@ -3416,9 +3415,9 @@ function pickStepFig(s,onlyTown,apply){
   cs.innerHTML=''; cs.disabled=!!onlyTown;
   const add=(par,v,t)=>{ if(onlyTown&&v!==onlyTown) return; const o=document.createElement('option'); o.value=v; o.textContent=t; if(v===s.stadt) o.selected=true; par.appendChild(o); };
   const g1=document.createElement('optgroup'); g1.label=T('Deine Städte'); P.staedte.forEach(c=>add(g1,c.name,c.name)); if(g1.children.length) cs.appendChild(g1);
-  const g2=document.createElement('optgroup'); g2.label=T('Orte aus Dark Dawn')+' (Beta)';
-  DDORTE.filter(o=>o.chars.some(c=>PERSON[c])).map(o=>({v:'dd:'+o.area,t:ddLabel(o)})).sort((a,b)=>a.t.localeCompare(b.t,'de')).forEach(x=>add(g2,x.v,x.t));
-  if(g2.children.length) cs.appendChild(g2);
+  cs.insertAdjacentHTML('beforeend',ddOptionsHTML(ddChoices(DDORTE.filter(o=>o.chars.some(c=>PERSON[c])&&(!onlyTown||'dd:'+o.area===onlyTown))),null,'Dark Dawn · '));
+  if(s.stadt&&s.stadt.startsWith('dd:')) cs.value=s.stadt;
+  if(!cs.parentNode.classList.contains('selfilter')) selFilter(cs);
   if(!placeOf(cs.value)) cs.value=P.staedte[0].name;
   const fill=()=>{ const c=placeOf(cs.value); grid.innerHTML='';
     (c.figuren||[]).forEach((f,i)=>{ const p=figPerson(f), ic=figIcon(f), e=document.createElement('div'); e.className='pcell'+(s.figurId===f.id&&s.stadt===c.name?' on':'');
