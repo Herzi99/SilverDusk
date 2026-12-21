@@ -237,6 +237,10 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .pcard.pcheck{width:440px;flex:none;gap:10px;position:sticky;top:0}
 .ptitle{font-size:14px;font-weight:700;color:#9a6b4c;letter-spacing:.06em;text-transform:uppercase}
 .psub{font-size:13px;color:var(--pardim)}
+.pcard .pfield{display:flex;flex-direction:column;gap:3px;font-weight:700;margin:4px 10px 4px 0}
+.pcard .pfield input,.pcard .pfield textarea,.pcard .pfield select{border-radius:8px;border:2px solid var(--parline);background:var(--parch2);padding:4px 8px;color:var(--parink);font:inherit;font-weight:400}
+.pcard .prel{display:flex;gap:8px;align-items:center;margin:3px 0}
+.pcard .prel code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcard input.pname{width:100%;min-height:44px;border-radius:10px;border:2px solid var(--parline);background:var(--parch2);font:700 18px var(--round);padding:0 14px;color:var(--parink)}
 .pchk{display:flex;gap:12px;align-items:flex-start;cursor:pointer;color:var(--parink)}
 .pchk input{position:absolute;opacity:0;width:1px;height:1px}
@@ -432,6 +436,16 @@ a{color:var(--rib2)}
   <span class="edhint">Editoren ändern die ROM direkt; der Baukasten baut darauf auf.</span></div>
   <iframe id="edFrame" title="Editoren"></iframe></div><div id="pview" class="hide"><div class="pcols"><div class="pmain">
   <div class="pcard"><div class="ptitle">Name der Mod</div><input id="pjName" class="pname" placeholder="Meine Mod" maxlength="60" spellcheck="false"><div class="psub">So heißt die Mod später in Silver Dawn.</div></div>
+  <div class="pcard"><div class="ptitle">Mod-Paket</div>
+    <div class="row"><label class="pfield">Version <input id="pjVersion" placeholder="1.0.0" maxlength="30" spellcheck="false" style="width:9em"></label><label class="pfield">Autor <input id="pjAuthor" maxlength="60" spellcheck="false"></label></div>
+    <div class="row"><label class="pfield" style="flex:1">Update-Quelle <input id="pjUpdate" placeholder="https://github.com/name/meine-mod" maxlength="200" spellcheck="false" style="width:100%"></label></div>
+    <div class="row"><label class="pfield" style="flex:1">Beschreibung <select id="pjDescLang"><option value="de">DE</option><option value="en">EN</option><option value="fr">FR</option><option value="it">IT</option><option value="es">ES</option></select><textarea id="pjDesc" rows="2" maxlength="400" style="width:100%"></textarea></label></div>
+    <div class="psub" id="pjPkgNote">„Mod erstellen“ schreibt einen Patch für jede Fassung, deren unveränderte ROM Silver Dusk kennt, dazu das Manifest (.sdmod.json) und das Paket (.sdmod) für Silver Dawn. Version als Major.Minor.Patch (1.0.0). Update-Quelle: ein GitHub-Repository, dessen Releases die Dateien des Pakets haben, oder die https-Adresse einer .sdmod.json; Silver Dawn bietet Spielern dann neue Versionen an.</div>
+    <label class="pchk"><input type="checkbox" id="pjStory"><span class="box"></span><span><b>Story-Patch</b><span class="pdesc">Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.</span></span></label>
+    <div id="pjPkgErr" class="psub" style="color:#b03020"></div></div>
+  <div class="pcard" id="pjReleases"><div class="ptitle">Fassungen</div>
+    <div id="pjRelList"></div>
+    <div class="psub">Die Mod läuft auf der europäischen (BO5P) und der amerikanischen ROM (BO5E). Kennt Silver Dusk beide unveränderten ROMs, baut „Mod erstellen“ beide Patches. Die US-ROM hat nur Englisch und Spanisch: Texte in anderen Sprachen kommen dort nicht vor.</div></div>
   <div class="pcard"><div class="ptitle">Spielverlauf</div>
     <label class="pchk"><input type="checkbox" id="romAfterEnd"><span class="box"></span><span><b>Nach dem Ende wieder alles erreichbar (Grabfinsternis aufheben)</b> <span class="beta" id="romAfterEndBeta">Beta</span><span class="pdesc">Mit einem Spielstand nach dem Abspann ist der violette Schleier weg, normale Gegner und Musik kehren zurück. Belinsk, der Konpa-Gang und die befreiten Orte sind wieder offen. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Erst nach dem Abspann von Dark Dawn (Spielstand nach dem Ende): Die Grabfinsternis ist vorbei – kein violetter Schleier mehr auf der Weltkarte, wieder normale Gegner und Musik statt der Schatten-Monster, und die betroffenen Orte (Harapa, Kaocho, Ayuthay, Passaj) sind befreit. Der eingestürzte Gang in der Konpa-Höhle ist wieder frei (von Harapa zu den Konpa-Ruinen, so erreichst du Tüftlers Laden und das Goma-Gebirge). Belinsk kannst du nach dem Endkampf wieder verlassen und frei begehen, das Schloss ist betretbar. Vor dem Ende bleibt alles wie im Original.</span></span></label></div>
   <div class="pcard"><div class="ptitle">Spielablauf</div>
@@ -557,10 +571,11 @@ a{color:var(--rib2)}
     <div class="steps"><div class="now" id="st1"><b>1 · ROM</b><span id="st1t">deine eigene Sicherung</span></div><div id="st2"><b>2 · Erstellen</b>etwa eine Minute</div><div id="st3"><b>3 · Speichern</b>Patch oder ROM</div></div>
     <p id="romIntro">Wähle die Sicherung deiner eigenen Spielkarte: <b>Golden Sun – Die dunkle Dämmerung (Europa)</b> oder <b>Golden Sun: Dark Dawn (USA/Australien)</b>. Am besten unverändert; eine mit DawnLab veränderte oder eine schon mit dem Baukasten gebaute ROM geht auch. Der Baukasten baut daraus das Spiel mit allen Städten und Weltkarten-Orten dieses Projekts. Alles passiert hier auf deinem Rechner, die ROM wird nirgendwohin geschickt.</p>
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
+    <div class="row" id="romPick2"><span class="hint">Zweite Fassung (unveränderte ROM, freiwillig):</span><input type="file" id="romFile2" accept=".nds"><span id="romInfo2" class="hint"></span></div>
     <div class="romset"><span id="romSet"></span><button class="plink" id="romSetChange" title="Einstellungen im Reiter „Projekt“ ändern">ändern</button></div>
     <pre id="romLog"></pre>
-    <div class="row romact"><button id="romClose">Schließen</button><span class="sp"></span><span id="romOut" class="hide"><button id="patchSave">📦 Patch speichern</button><button id="romSave" class="primary">💾 ROM speichern</button></span><button id="romGo" class="primary" disabled>Erstellen</button></div>
-    <p class="hint tip">Weitergeben darfst du nur den <b>Patch</b>. Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
+    <div class="row romact"><button id="romClose">Schließen</button><span class="sp"></span><span id="romOut" class="hide"><button id="pkgSave">📦 Mod-Paket speichern</button><button id="patchSave">Patch speichern</button><button id="romSave" class="primary">💾 ROM speichern</button></span><button id="romGo" class="primary" disabled>Erstellen</button></div>
+    <p class="hint tip">Weitergeben darfst du nur die <b>Patches</b> (oder das Mod-Paket .sdmod mit beiden). Wer sie spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM; Silver Dawn wählt aus dem Paket selbst) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
   </div></div>
 </div>
 <script type="text/plain" id="wasmExec">/*WASMEXEC*/</script>
@@ -2335,7 +2350,7 @@ const HELP=[
 <li>Fehlt eine Übersetzung, zeigt das Spiel dort Englisch, sonst deinen Text; beim Erstellen der Mod steht im Protokoll, wie viele Texte noch fehlen.</li>
 <li>Codes wie <code>{F01C}¯</code> (ein Name) oder <code>{F001}</code> (neues Textfeld) bleiben in jeder Sprache gleich. Der Baukasten warnt, wenn eine Zeile nicht ins Textfenster passt, Codes fehlen oder eine Auswahl andere Antworten hat.</li>
 <li>Änderst du später deinen Text, werden seine Übersetzungen als <b>veraltet</b> markiert, bis du sie anpasst.</li></ul>`],
- ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur den <b>Patch</b> (<code>SilverDusk_EU.xdelta</code> oder <code>SilverDusk_US.xdelta</code>) aus „🎮 Mod erstellen“. Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p>
+ ['share','📦 Weitergeben',`<h4>Was du weitergibst</h4><p>Nur die <b>Patches</b> aus „🎮 Mod erstellen“: <code>&lt;Mod&gt;_EU.xdelta</code> und <code>&lt;Mod&gt;_US.xdelta</code>, am einfachsten zusammen mit dem Manifest als Paket <code>&lt;Mod&gt;.sdmod</code> – Silver Dawn nimmt daraus von selbst den Patch für die ROM des Spielers. Für beide Patches braucht Silver Dusk beide unveränderten ROMs (Reiter „Projekt“ → „Fassungen“). Die ROM selbst und deine Projektdatei mit Spieldaten bitte nie weitergeben.</p><p><b>Auf GitHub:</b> ein Release mit den vier Dateien (<code>_EU.xdelta</code>, <code>_US.xdelta</code>, <code>.sdmod.json</code>, <code>.sdmod</code>) als Assets; im Reiter „Projekt“ als Update-Quelle das Repository eintragen. Vor dem Veröffentlichen prüft <code>SilverDusk --check-mod &lt;Mod&gt;.sdmod EU.nds US.nds</code>, dass beide Patches da und richtig sind. Für jede neue Version die Version erhöhen und wieder beide bauen.</p>
 <h4>Was Spieler brauchen</h4><ol>
 <li>Ihre eigene, unveränderte Sicherung von Golden Sun: Dark Dawn in <b>derselben Fassung</b> wie der Patch (EU-Patch → europäische ROM, US-Patch → ROM aus USA/Australien).</li>
 <li>Ein Patch-Programm, zum Beispiel <b>Rom Patcher JS</b> (läuft im Browser, nichts installieren), Delta Patcher (Windows) oder xdelta.</li>
@@ -2393,7 +2408,7 @@ const HELP_EN=[
 <li>Where a translation is missing, the game shows English, else your text; when you build the mod, the log says how many texts are still missing.</li>
 <li>Codes such as <code>{F01C}¯</code> (a name) or <code>{F001}</code> (new text box) stay the same in every language. The builder warns when a line does not fit the text window, codes are missing or a choice has other answers.</li>
 <li>If you change your text later, its translations are marked <b>outdated</b> until you update them.</li></ul>`],
- ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patch</b> (<code>SilverDusk_EU.xdelta</code> or <code>SilverDusk_US.xdelta</code>) from “🎮 Build mod”. Never share the ROM itself.</p>
+ ['share','📦 Sharing',`<h4>What you share</h4><p>Only the <b>patches</b> from “🎮 Build mod”: <code>&lt;Mod&gt;_EU.xdelta</code> and <code>&lt;Mod&gt;_US.xdelta</code>, most simply together with the manifest as the package <code>&lt;Mod&gt;.sdmod</code> – Silver Dawn picks the patch for the player's ROM by itself. For both patches Silver Dusk needs both clean ROMs (Project tab → “Releases”). Never share the ROM itself.</p><p><b>On GitHub:</b> one release with the four files (<code>_EU.xdelta</code>, <code>_US.xdelta</code>, <code>.sdmod.json</code>, <code>.sdmod</code>) as assets; enter the repository as the update source in the Project tab. Before publishing, <code>SilverDusk --check-mod &lt;Mod&gt;.sdmod EU.nds US.nds</code> checks that both patches are there and right. For every new version raise the version and build both again.</p>
 <h4>What players need</h4><ol>
 <li>Their own unchanged dump of Golden Sun: Dark Dawn in the <b>same version</b> as the patch (EU patch → European ROM, US patch → USA/Australia ROM).</li>
 <li>A patching tool, for example <b>Rom Patcher JS</b> (runs in the browser, nothing to install), Delta Patcher (Windows) or xdelta.</li>
@@ -2635,8 +2650,9 @@ self.onmessage = async (e) => {
       self.postMessage({done: true, json});
       return;
     }
-    const res = await self.silverDusk.build(rom, proj, t => self.postMessage({log: t}));
-    self.postMessage({done: true, region: res.region, rom: res.rom, patch: res.patch}, [res.rom.buffer, res.patch.buffer]);
+    const res = await self.silverDusk.build(rom, proj, t => self.postMessage({log: t}), e.data.rom2);
+    const files = Array.from(res.files||[]);
+    self.postMessage({done: true, region: res.region, rom: res.rom, patch: res.patch, files, missing: Array.from(res.missing||[])}, [res.rom.buffer, res.patch.buffer].concat(files.map(f=>f.data.buffer)));
   } catch (err) { self.postMessage({error: String(err)}); }
 };`;
 let wasmGz=null;
@@ -2662,7 +2678,7 @@ async function engineBytes(){
   else wasmGz=new Uint8Array(await (await fetch(WASM_URL)).arrayBuffer());
   return wasmGz;
 }
-function runWorker(op, rom, proj, onLog){
+function runWorker(op, rom, proj, onLog, rom2){
   return new Promise(async (resolve, reject)=>{
     const src = document.getElementById('wasmExec').textContent + '\n' + WORKER_SRC;
     const w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
@@ -2675,10 +2691,11 @@ function runWorker(op, rom, proj, onLog){
     let gz;
     try { gz = (await engineBytes()).slice(); } catch(err){ reject('Baukasten-Motor nicht gefunden ('+WASM_URL+')'); return; }
     const copy = rom.slice();   // keep the loaded ROM for another build
-    w.postMessage({op, gz, rom: copy, proj}, [gz.buffer, copy.buffer]);
+    const tr=[gz.buffer, copy.buffer], copy2=rom2?rom2.slice():null; if(copy2) tr.push(copy2.buffer);
+    w.postMessage({op, gz, rom: copy, rom2: copy2, proj}, tr);
   });
 }
-const runBuild=(rom, proj)=>runWorker('build', rom, proj);
+const runBuild=(rom, proj, rom2)=>runWorker('build', rom, proj, null, rom2);
 // ---- map views of Dark Dawn's own places (a worker that keeps the ROM loaded) ----
 const MAPW_SRC = `
 let romBytes=null, ready=null;
@@ -2732,6 +2749,7 @@ edFrame.addEventListener('load',()=>{ const on=document.querySelector('#edTabs b
 // ---------- Projekt tab: mod name, build settings, checks of all tabs ----------
 function renderProj(){
   const nm=document.getElementById('pjName'); if(document.activeElement!==nm) nm.value=P.modName||'';
+  renderPkg();
   document.getElementById('romAfterEnd').checked=!!P.nachEndeOffen;
   document.getElementById('romPlaceholder').checked=P.placeholderTextures!==false;
   document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
@@ -2778,6 +2796,51 @@ function jumpCheck(k){
     if(c.sel){ sel=c.sel; tool='select'; renderLeft(); renderRight(); } flash=c; draw(); };
   if(k.ort){ openDD(k.ort).then(go); return; }
   ddOrt=null; ddView=null; cityIdx=k.i; sel=null; groundDirty=true; setMode('stadt'); fitCity(); go();
+}
+// ---------- Mod-Paket and Fassungen (src/modpaket.go) ----------
+const SEMVER=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
+function pkgProblem(){
+  const v=(P.modVersion||'').trim(), u=(P.modUpdate||'').trim();
+  if(v&&!SEMVER.test(v)) return T('Version: bitte als Major.Minor.Patch schreiben, zum Beispiel 1.0.0');
+  if(u&&!/^github:[^\/\s]+\/[^\/\s]+$/.test(u)&&!/^https:\/\/github\.com\/[^\/\s]+\/[^\/\s]+/.test(u)&&!/^https:\/\/[^\s]+\.json$/i.test(u))
+    return T('Update-Quelle: ein GitHub-Repository (https://github.com/…/…) oder die https-Adresse einer .sdmod.json');
+  return '';
+}
+function renderPkg(){
+  const set=(id,v)=>{ const el=document.getElementById(id); if(document.activeElement!==el) el.value=v||''; };
+  set('pjVersion',P.modVersion); set('pjAuthor',P.modAutor); set('pjUpdate',P.modUpdate);
+  set('pjDesc',(P.modBeschreibung||{})[document.getElementById('pjDescLang').value]);
+  document.getElementById('pjStory').checked=P.modArt==='story';
+  document.getElementById('pjPkgErr').textContent=pkgProblem();
+  renderReleases();
+}
+const pkgField=(id,key)=>{ let snap=false; const el=document.getElementById(id);
+  el.onfocus=()=>{ snap=false; };
+  el.oninput=()=>{ if(!snap){ snapshot(); snap=true; } const v=el.value.trim(); if(v) P[key]=v; else delete P[key]; changed(); document.getElementById('pjPkgErr').textContent=pkgProblem(); }; };
+pkgField('pjVersion','modVersion'); pkgField('pjAuthor','modAutor'); pkgField('pjUpdate','modUpdate');
+document.getElementById('pjDescLang').value=LANG==='en'?'en':'de';
+document.getElementById('pjDescLang').onchange=()=>renderPkg();
+document.getElementById('pjStory').onchange=e=>{ snapshot(); if(e.target.checked) P.modArt='story'; else delete P.modArt; changed(); renderPkg(); };
+(()=>{ let snap=false; const el=document.getElementById('pjDesc'); el.onfocus=()=>{ snap=false; };
+  el.oninput=()=>{ if(!snap){ snapshot(); snap=true; } const l=document.getElementById('pjDescLang').value, v=el.value.trim();
+    const d=Object.assign({},P.modBeschreibung||{}); if(v) d[l]=v; else delete d[l];
+    if(Object.keys(d).length) P.modBeschreibung=d; else delete P.modBeschreibung; changed(); }; })();
+let RELEASES=null;
+async function loadReleases(){ if(!APP) return; try{ RELEASES=await (await fetch('/api/bk/fassungen')).json(); }catch(e){ RELEASES=null; } renderReleases(); }
+function renderReleases(){
+  const box=document.getElementById('pjRelList'); box.innerHTML='';
+  if(!APP){ const d=document.createElement('div'); d.className='psub'; d.textContent=T('Im Browser: die ROM der zweiten Fassung wählst du beim Erstellen dazu.'); box.appendChild(d); return; }
+  if(!RELEASES){ loadReleases(); return; }
+  for(const r of ['EU','US']){ const x=RELEASES[r]||{}; const row=document.createElement('div'); row.className='prel';
+    const i=document.createElement('span'); i.className='pi'; i.textContent=x.ok?'✓':'!'; row.appendChild(i);
+    const b=document.createElement('b'); b.textContent=(r==='EU'?T('Europa'):T('USA/Australien'))+' ('+x.game+')'; row.appendChild(b);
+    const c=document.createElement('code'); c.textContent=x.ok?x.path:T('unveränderte ROM fehlt'); c.title=x.path||''; row.appendChild(c);
+    const btn=document.createElement('button'); btn.className='mini'; btn.textContent=T('wählen …');
+    btn.onclick=async()=>{ try{ const j=await (await fetch('/api/browse')).json(); if(!j.path) return;
+        const r2=await fetch('/api/bk/fassungen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:j.path})});
+        const k=await r2.json(); if(!r2.ok||k.error) throw k.error||r2.status; RELEASES=k; renderReleases(); }
+      catch(err){ toast(T(String(err))); } };
+    row.appendChild(btn); box.appendChild(row); }
 }
 let pjNameSnap=false;
 document.getElementById('pjName').onfocus=()=>{ pjNameSnap=false; };
@@ -3082,6 +3145,7 @@ document.getElementById('trFile').onchange=async e=>{
 document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
   document.getElementById('romPick').classList.toggle('hide', APP||!!romData);
+  document.getElementById('romPick2').classList.toggle('hide', APP);
   if(romData) document.getElementById('romGo').disabled=false;
   romStep(romData||APP?2:1); document.getElementById('st1').classList.toggle('hide',APP); renderRomSet();
   if(APP){ document.getElementById('romGo').disabled=false; document.getElementById('romIntro').textContent=T('Silver Dusk baut das Spiel aus der geöffneten ROM und legt ROM und Patch daneben ab. Ist die geöffnete ROM schon mit dem Baukasten gebaut, nimmt Silver Dusk die ROM, aus der sie entstanden ist.'); }
@@ -3107,15 +3171,18 @@ document.getElementById('romGo').onclick=async()=>{
     const me=missionChecks().filter(c=>c.lvl==='err');
     if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“ oder „Projekt“)'; }
     if(APP){
+      if(pkgProblem()) throw pkgProblem();
       romLog(T('Silver Dusk baut das Spiel …'));
       const r=await fetch('/api/bk/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)});
       const j=await r.json(); (j.log||[]).forEach(romLog);
       if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
-      romLog('Gespeichert: '+j.rom); romLog('Patch: '+j.patch); romStep(3); toast('Fertig gebaut');
+      romLog(T('Gespeichert')+': '+j.rom); (j.files||[j.patch]).forEach(f=>romLog('→ '+f)); romStep(3); toast('Fertig gebaut');
+      loadReleases();
     } else {
       if(!romData) throw 'Bitte zuerst die ROM wählen';
       romLog('Motor starten …');
-      const res=await runBuild(romData, JSON.stringify(P));
+      if(pkgProblem()) throw pkgProblem();
+      const res=await runBuild(romData, JSON.stringify(P), romData2);
       built=res; document.getElementById('romOut').classList.remove('hide'); romStep(3); toast('Fertig gebaut');
     }
   }catch(err){ romLog('⛔ '+err); }
@@ -3123,6 +3190,13 @@ document.getElementById('romGo').onclick=async()=>{
 };
 document.getElementById('romSave').onclick=()=>built&&saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds');
 document.getElementById('patchSave').onclick=()=>built&&saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta');
+document.getElementById('pkgSave').onclick=()=>{ if(!built||!built.files) return; built.files.forEach((f,i)=>setTimeout(()=>saveBytes(f.data,f.name),i*400)); };
+let romData2=null;
+document.getElementById('romFile2').onchange=async e=>{
+  const f=e.target.files[0]; romData2=null; document.getElementById('romInfo2').textContent=''; if(!f) return;
+  const raw=new Uint8Array(await f.arrayBuffer());
+  document.getElementById('romInfo2').textContent=`${f.name} · ${(f.size/1048576).toFixed(0)} MB`;
+  romData2=raw; };
 
 // ---- picker: another look for a placed figure ----
 const pickFilter={q:'',ort:'',alter:'',geschl:'',haar:''};

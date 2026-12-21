@@ -25,8 +25,8 @@ package main
 // the paper sound (0x21facf4). The build puts a small routine behind the
 // overlay in place of that lookup: for the project's letters it shows their
 // own field message the same way, for every other item it does what the
-// game did. The overlay's slot (0x21fa340–0x21ff160, where the menu's
-// overlays 315–318 start) has room for it.
+// game did. The overlay's slot (EU 0x21fa340–0x21ff160, US 0x21fa1a0–
+// 0x21fefc0, where the menu's overlays 315–318 start) has room for it.
 //
 // Scenes give items with the game's script command 0x56 (szene.go): the
 // one the game's own scenes use ("Matthew erhält …" with the item held
@@ -431,18 +431,19 @@ func letterOverlay(ov []byte, base, end uint32, letters [][2]uint32) ([]byte, er
 	return out, nil
 }
 
-// ovlNextStart: where the next overlay above an overlay's load address
-// begins (overlay 324: the menu's overlays 315–318, EU 0x21ff160).
-func (r *ROM) ovlNextStart(base uint32) uint32 {
-	ovtOff := le.Uint32(r.Data[0x50:])
-	ovtLen := le.Uint32(r.Data[0x54:])
-	best := uint32(0xffffffff)
-	for i := uint32(0); i+32 <= ovtLen; i += 32 {
-		if a := le.Uint32(r.Data[ovtOff+i+4:]); a > base && a < best {
-			best = a
+// letterOverlayEnd: where the next overlays behind overlay 324 begin (the
+// menu's 315–318: EU 0x21ff160, US 0x21fefc0), the end of the room the
+// letters' routine has.
+func (r *ROM) letterOverlayEnd() uint32 {
+	base := r.ovlRAM(letterOverlayID)
+	end := uint32(0)
+	n := int(le.Uint32(r.Data[0x54:]) / 32)
+	for id := 0; id < n; id++ {
+		if a := r.ovlRAM(id); a > base && (end == 0 || a < end) {
+			end = a
 		}
 	}
-	return best
+	return end
 }
 
 // letterOverlayID: the overlay that uses items in the field.
@@ -570,7 +571,7 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 			return err
 		}
 		base := r.ovlRAM(letterOverlayID)
-		nov, err := letterOverlay(ov, base, r.ovlNextStart(base), letters)
+		nov, err := letterOverlay(ov, base, r.letterOverlayEnd(), letters)
 		if err != nil {
 			return err
 		}

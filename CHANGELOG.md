@@ -2,6 +2,13 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## Unveröffentlicht
+- **Mods für EU und US:** „Mod erstellen“ baut dasselbe Projekt für beide Fassungen, wenn Silver Dusk beide unveränderten ROMs kennt (Reiter „Projekt“ → „Fassungen“), und schreibt `<Mod>_EU.xdelta`, `<Mod>_US.xdelta`, das Manifest `<Mod>.sdmod.json` und das Paket `<Mod>.sdmod` für Silver Dawn. Mit nur einer ROM sagt der Bau, welche Fassung fehlt.
+- **Mod-Paket:** Version, Autor, Beschreibung und Update-Quelle (GitHub-Repository oder .sdmod.json) im Reiter „Projekt“; Silver Dawn bietet Spielern neue Versionen an.
+- **Vor dem Veröffentlichen:** `SilverDusk --check-mod <Mod>.sdmod EU.nds US.nds` prüft, dass beide Patches da und richtig sind; `--build-mod` baut ohne Fenster.
+- **Story-Patch fertigstellen:** „📦 Patch fertigstellen“ im Reiter „Story“ baut den Story-Patch für beide Fassungen (Manifest mit `kind: "story"`); Silver Dawn lässt ihn mit dem Spielstand des Originals weiterspielen. Der Bau prüft, dass er nur Merker setzt, die Dark Dawn nicht benutzt.
+- **US-ROM:** Briefe der Story bekommen den Platz der amerikanischen Fassung (vorher konnte ein langer Brief dort in die Menü-Overlays ragen).
+
 ## 0.2.9 Beta (2026-12-20)
 - **Gebaute Städte nachträglich bearbeiten:** Eine mit Silver Dusk gebaute ROM wird neu gebaut, wenn sich der Baukasten geändert hat; eine Stadt aus einer älteren Version lässt sich weiter bearbeiten.
 - **Platzhalter-Texturen für Silver Dawn** (abschaltbar): sparen Texturspeicher in großen Städten.

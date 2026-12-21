@@ -724,6 +724,33 @@ func (pr *Projekt) logTranslations(r *ROM, logf func(string, ...any)) {
 	pr.logTranslationsL(langs, r.gameChars(), logf)
 }
 
+// logReleaseLangs: the languages of the project a release does not have
+// (the American ROM has English and Spanish only). Their texts are not
+// written into it; a text without English then shows as written there.
+func (pr *Projekt) logReleaseLangs(r *ROM, logf func(string, ...any)) {
+	var not []string
+	for _, c := range trLangs {
+		if !r.hasLangCode(c) {
+			not = append(not, strings.ToUpper(c))
+		}
+	}
+	if len(not) == 0 || len(pr.textRefs()) == 0 {
+		return
+	}
+	logf("Hinweis: Die Fassung %s hat keine Texte auf %s: diese Übersetzungen kommen in ihr nicht vor", r.Code, strings.Join(not, ", "))
+	if w := pr.writtenLang(); !r.hasLangCode(w) {
+		n := 0
+		for _, e := range pr.textEntries([]string{"en"}, nil) {
+			if !e.Fixed && len(e.Missing) > 0 {
+				n++
+			}
+		}
+		if n > 0 {
+			logf("⚠ %d Texte ohne englische Übersetzung: in der Fassung %s stehen sie auf %s (Projekt → Übersetzungen)", n, r.Code, strings.ToUpper(w))
+		}
+	}
+}
+
 func (pr *Projekt) logTranslationsL(langs []string, chars map[rune]bool, logf func(string, ...any)) {
 	all := pr.allLangs()
 	missing := 0

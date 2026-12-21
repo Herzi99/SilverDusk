@@ -59,7 +59,7 @@ func TestLetterOverlay(t *testing.T) {
 	w(0x44, 0xe1a00008)
 	w(0x48, blTo(0x48, 0x21facf4))
 	w(0x80, fieldMsgBase|177)
-	out, err := letterOverlay(ov, base, base+0x1000, [][2]uint32{{269, fieldMsgBase | 900}})
+	out, err := letterOverlay(ov, base, 0x21ff160, [][2]uint32{{269, fieldMsgBase | 900}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +71,12 @@ func TestLetterOverlay(t *testing.T) {
 	if le.Uint32(out[len(ov):]) != 269 || le.Uint32(out[len(ov)+4:]) != fieldMsgBase|900 {
 		t.Error("letter table")
 	}
-	if _, err := letterOverlay(make([]byte, 0x100), base, base+0x1000, nil); err == nil {
+	if _, err := letterOverlay(make([]byte, 0x100), base, 0x21ff160, nil); err == nil {
 		t.Error("an overlay without the pattern accepted")
+	}
+	// the room ends where the next overlays begin (US: 0x1a0 lower than EU)
+	if _, err := letterOverlay(ov, base, base+uint32(len(ov))+8, [][2]uint32{{269, fieldMsgBase | 900}}); err == nil {
+		t.Error("a routine past the end of the room accepted")
 	}
 }
 

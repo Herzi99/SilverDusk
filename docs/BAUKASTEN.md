@@ -142,11 +142,76 @@ moves all titles and texts behind the end of `msg_buputil` (zusammenfassung.go, 
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.
 
-## Sharing a mod
-"🎮 Build mod" gives a ROM to play and an `.xdelta` patch (its settings are in the Projekt tab). Only the patch is shared. Players
-apply it to their own unchanged dump of the same version (EU patch → European ROM, US patch →
-USA/Australia ROM) with Rom Patcher JS, Delta Patcher or xdelta; they need neither DawnLab nor
-the builder. Build once per version to offer both.
+## Sharing a mod (both releases)
+"🎮 Build mod" (its settings are in the Projekt tab) builds the project against every clean ROM
+Silver Dusk knows: the opened one and, when the opened one is a clean dump, the clean ROM of the
+other release (Projekt tab → card „Fassungen“: choose it once; it is kept by its SHA-1 in
+`baseRoms`). In the browser the second ROM is chosen in the build dialog. A project is the same
+for both releases; each build uses its release's own addresses. Beside the opened ROM it writes:
+
+| File | What |
+|---|---|
+| `SilverDusk_EU.nds` (or `_US`) | the ROM to play, of the opened release only |
+| `<Mod>_EU.xdelta` | patch for the European ROM (BO5P, SHA-1 `0b605432…`) |
+| `<Mod>_US.xdelta` | patch for the American ROM (BO5E, SHA-1 `298541e8…`) |
+| `<Mod>.sdmod.json` | the manifest |
+| `<Mod>.sdmod` | a zip of the three (`mod.json` and the patches), to drop on Silver Dawn |
+
+`<Mod>` is the mod's name as a file name (`SilverDusk` without a name). With only one clean ROM
+the build makes that release's patch and says which one is missing. The US ROM has English and
+Spanish only: German, French and Italian texts are not written into it (the build log says so,
+and names texts that have no English and so show in the written language there). The training
+ground's own battles (Silver Dawn's window) are built into the European release only.
+
+Project fields for the package (Projekt tab, card „Mod-Paket“): `modName`, `modVersion`
+(semver `1.2.0`, `1.3.0-beta.1`; default `1.0.0`), `modAutor`, `modBeschreibung`
+(`{"de": "…", "en": "…"}`) and `modUpdate`, the update source: a GitHub repository
+(`https://github.com/<owner>/<repo>` or `github:<owner>/<repo>`) or the https address of a
+`.sdmod.json`. Only https.
+
+The manifest (`format` `silverdusk-mod`, `formatVersion` 1):
+
+```json
+{"format": "silverdusk-mod", "formatVersion": 1, "id": "probe-mod", "name": "Probe Mod",
+ "author": "…", "version": "1.0.0", "description": {"de": "…", "en": "…"},
+ "update": "https://github.com/<owner>/<repo>",
+ "patches": [{"release": "EU", "game": "BO5P", "file": "Probe_Mod_EU.xdelta", "size": 2392525,
+              "sha1": "<the patch file>", "source": "<clean ROM>", "target": "<patched ROM>"},
+             {"release": "US", "game": "BO5E", "file": "Probe_Mod_US.xdelta", …}],
+ "built": "2026-12-21"}
+```
+
+Silver Dawn picks the patch whose `source` is the player's clean ROM, checks the download by
+`sha1` and the patched ROM by `target`. A patch may carry an absolute https `url`; otherwise it is
+looked for beside the manifest (same folder or URL) or, for a GitHub source, as an asset of the
+same release.
+
+Players without Silver Dawn apply the patch of their release to their own unchanged dump with Rom
+Patcher JS, Delta Patcher or xdelta.
+
+### Story patches (`modArt: "story"`)
+„📦 Patch fertigstellen“ in the Story tab (or „Story-Patch“ in the Projekt tab) builds the
+finished story patch: the same build for both releases, with `"kind": "story"` in the manifest.
+Silver Dawn offers players to continue it from their save of the unchanged game (a copy; never
+from a save of another mod, whose own towns, missions and flags would collide). So a story patch
+may set only flags Dark Dawn never uses (0x1000–0x13ff, 0x1c00–0x1dff, as the builder gives them
+out): the build stops and names every scene, trigger or step that sets another one. A scene may
+still wait for one of the game's own flags (`bedingung`), which only reads it.
+
+### Publishing a mod release (GitHub)
+CI has no ROMs, so a mod's patches are always built on the owner's computer, with both clean ROMs:
+
+1. Raise `modVersion` in the Projekt tab (every release a new version, for both releases at once).
+2. "🎮 Build mod" with both ROMs known (card „Fassungen“ shows ✓ twice), or without a window:
+   `SilverDusk --build-mod projekt.json out/ EU.nds US.nds`.
+3. Check: `SilverDusk --check-mod out/<Mod>.sdmod EU.nds US.nds` – both patches present, SHA-1s
+   and sizes as in the manifest, built from the clean ROMs, and (with the ROMs) applied and
+   checked against their `target`. It fails, and nothing should be published, when a release is
+   missing. Without ROMs it checks names and SHA-1s only.
+4. Make a GitHub release (tag `v<version>`) and attach the four files `<Mod>_EU.xdelta`,
+   `<Mod>_US.xdelta`, `<Mod>.sdmod.json`, `<Mod>.sdmod` as assets. Silver Dawn asks the releases
+   API for the newest release of the repository named in `update`, reads its `.sdmod.json` and
+   downloads the patch for the player's release from the same release.
 
 Features marked **Beta** in the builder (bridges, town slots 7–12, missions and movement in
 Dark Dawn's own places) work in emulator tests but are not yet checked in every place and version.
