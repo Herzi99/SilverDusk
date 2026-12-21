@@ -712,7 +712,18 @@ var UI_TR = {
 "⚔ Kampf beginnen": "⚔ Lancer le combat",
 "Den Boss davor gibt es nicht mehr.": "Le boss d'avant n'existe plus.",
 "Kein Boss gewählt.": "Aucun boss choisi.",
-"Schritte nach dem Kampf laufen nicht mehr.": "Les étapes après le combat ne sont plus jouées."
+"Schritte nach dem Kampf laufen nicht mehr.": "Les étapes après le combat ne sont plus jouées.",
+"Weg zeichnen": "Tracer un chemin",
+"Punkte löschen": "Effacer les points",
+"Klicke den Weg Punkt für Punkt auf die Karte.": "Clique le chemin sur la carte, point par point.",
+"Punkt für Punkt auf der Karte klicken: die Person geht der Reihe nach hindurch zum Ziel.": "Cliquer point par point sur la carte : la personne les traverse dans l’ordre jusqu’à la destination.",
+"Die Punkte des Weges entfernen: die Person geht geradeaus zum Ziel.": "Retirer les points du chemin : la personne va tout droit à la destination.",
+"Klicke Punkt für Punkt auf die Karte, der letzte Punkt ist das Ziel. Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg. Der neue Weg ersetzt den alten.": "Clique point par point sur la carte ; le dernier point est la destination. Double-clic, Entrée ou Échap = terminé, Retour arrière = retirer le dernier point. Le nouveau chemin remplace l’ancien.",
+"Die Person geht durch die Punkte zum Ziel. Ziehe die Punkte auf der Karte, um sie zu verschieben.": "La personne passe par les points jusqu’à la destination. Fais glisser les points sur la carte pour les déplacer.",
+"Mit einem Weg beginnt der nächste Schritt „zugleich“ erst mit dem letzten Stück des Weges.": "Avec un chemin, l’étape suivante « en même temps » ne commence qu’avec le dernier tronçon du chemin.",
+"Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.": "Pour un chemin qui tourne : « Tracer un chemin » et cliquer point par point.",
+"Ein Punkt des Weges liegt nicht auf begehbarem Boden.": "Un point du chemin n’est pas sur un sol praticable.",
+"Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg": "Double-clic ou Entrée = terminé, Retour arrière = retirer le dernier point"
 },
 "it": {
 "Einmal": "Una volta",
@@ -1423,7 +1434,18 @@ var UI_TR = {
 "⚔ Kampf beginnen": "⚔ Inizia la battaglia",
 "Den Boss davor gibt es nicht mehr.": "Il boss precedente non esiste più.",
 "Kein Boss gewählt.": "Nessun boss scelto.",
-"Schritte nach dem Kampf laufen nicht mehr.": "I passi dopo la battaglia non vengono più eseguiti."
+"Schritte nach dem Kampf laufen nicht mehr.": "I passi dopo la battaglia non vengono più eseguiti.",
+"Weg zeichnen": "Disegna un percorso",
+"Punkte löschen": "Cancella i punti",
+"Klicke den Weg Punkt für Punkt auf die Karte.": "Clicca il percorso sulla mappa, punto per punto.",
+"Punkt für Punkt auf der Karte klicken: die Person geht der Reihe nach hindurch zum Ziel.": "Clicca punto per punto sulla mappa: la persona li attraversa in ordine fino alla destinazione.",
+"Die Punkte des Weges entfernen: die Person geht geradeaus zum Ziel.": "Rimuovi i punti del percorso: la persona va dritta alla destinazione.",
+"Klicke Punkt für Punkt auf die Karte, der letzte Punkt ist das Ziel. Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg. Der neue Weg ersetzt den alten.": "Clicca punto per punto sulla mappa; l’ultimo punto è la destinazione. Doppio clic, Invio o Esc = fatto, Backspace = togli l’ultimo punto. Il nuovo percorso sostituisce il vecchio.",
+"Die Person geht durch die Punkte zum Ziel. Ziehe die Punkte auf der Karte, um sie zu verschieben.": "La persona passa per i punti fino alla destinazione. Trascina i punti sulla mappa per spostarli.",
+"Mit einem Weg beginnt der nächste Schritt „zugleich“ erst mit dem letzten Stück des Weges.": "Con un percorso, il passo successivo «insieme» inizia solo con l’ultimo tratto del percorso.",
+"Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.": "Per un percorso con curve: «Disegna un percorso» e clicca punto per punto.",
+"Ein Punkt des Weges liegt nicht auf begehbarem Boden.": "Un punto del percorso non è su terreno percorribile.",
+"Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg": "Doppio clic o Invio = fatto, Backspace = togli l’ultimo punto"
 },
 "es": {
 "Einmal": "Una vez",
@@ -2134,7 +2156,18 @@ var UI_TR = {
 "⚔ Kampf beginnen": "⚔ Empezar el combate",
 "Den Boss davor gibt es nicht mehr.": "El jefe anterior ya no existe.",
 "Kein Boss gewählt.": "Ningún jefe elegido.",
-"Schritte nach dem Kampf laufen nicht mehr.": "Los pasos tras el combate ya no se ejecutan."
+"Schritte nach dem Kampf laufen nicht mehr.": "Los pasos tras el combate ya no se ejecutan.",
+"Weg zeichnen": "Dibujar un camino",
+"Punkte löschen": "Borrar los puntos",
+"Klicke den Weg Punkt für Punkt auf die Karte.": "Haz clic en el camino sobre el mapa, punto por punto.",
+"Punkt für Punkt auf der Karte klicken: die Person geht der Reihe nach hindurch zum Ziel.": "Haz clic punto por punto en el mapa: la persona pasa por ellos en orden hasta el destino.",
+"Die Punkte des Weges entfernen: die Person geht geradeaus zum Ziel.": "Quitar los puntos del camino: la persona va en línea recta al destino.",
+"Klicke Punkt für Punkt auf die Karte, der letzte Punkt ist das Ziel. Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg. Der neue Weg ersetzt den alten.": "Haz clic punto por punto en el mapa; el último punto es el destino. Doble clic, Intro o Esc = hecho, Retroceso = quitar el último punto. El nuevo camino sustituye al anterior.",
+"Die Person geht durch die Punkte zum Ziel. Ziehe die Punkte auf der Karte, um sie zu verschieben.": "La persona pasa por los puntos hasta el destino. Arrastra los puntos en el mapa para moverlos.",
+"Mit einem Weg beginnt der nächste Schritt „zugleich“ erst mit dem letzten Stück des Weges.": "Con un camino, el paso siguiente «a la vez» empieza solo con el último tramo del camino.",
+"Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.": "Para un camino con esquinas: «Dibujar un camino» y haz clic punto por punto.",
+"Ein Punkt des Weges liegt nicht auf begehbarem Boden.": "Un punto del camino no está sobre suelo transitable.",
+"Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg": "Doble clic o Intro = hecho, Retroceso = quitar el último punto"
 }
 };
 // patterns (German → French, Italian, Spanish)

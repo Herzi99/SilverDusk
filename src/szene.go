@@ -88,6 +88,9 @@ type SzeneSchritt struct {
 	// GegenstandNeu one of the project's own items, by its id)
 	Gegenstand    int    `json:"gegenstand,omitempty"`
 	GegenstandNeu string `json:"gegenstandNeu,omitempty"`
+	// gehen: the points of a way the person walks through before X, Z
+	// (x, z each), in order
+	Weg [][2]float64 `json:"weg,omitempty"`
 	// erscheinen: people who come into the place for the scene (they
 	// replace those of an earlier erscheinen); verschwinden takes them away
 	Figuren []SzeneFigur `json:"figuren,omitempty"`
@@ -318,11 +321,23 @@ func (r *ROM) sceneScript(steps []SzeneSchritt, self int, who func(string) (int,
 			if err != nil {
 				return nil, err
 			}
-			y := s.Y
-			if hcell != nil {
-				y += hcell(s.X, s.Z)
+			at := func(x, z float64) uint32 {
+				y := s.Y
+				if hcell != nil {
+					y += hcell(x, z)
+				}
+				return fx(y)
 			}
-			cmd(0x19, wait(s), p, fx(s.X), fx(y), fx(s.Z), 0, 0)
+			// a way: one walk to each of its points, and the script waits
+			// at each until the person is there, so the walks follow one
+			// another. Only the first part starts together with a step
+			// before that goes on at once (Zugleich), and the step after a
+			// way marked Zugleich starts with its last part, from the last
+			// point to the target.
+			for _, q := range s.Weg {
+				cmd(0x19, 0xffffffff, p, fx(q[0]), at(q[0], q[1]), fx(q[1]), 0, 0)
+			}
+			cmd(0x19, wait(s), p, fx(s.X), at(s.X, s.Z), fx(s.Z), 0, 0)
 		case "richtung":
 			p, err := person(s.Wer)
 			if err != nil {
