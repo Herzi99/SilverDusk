@@ -145,10 +145,22 @@ function storyChecks(s){
     if(x.zugleich&&!ST_ZUGLEICH.has(x.art)) delete x.zugleich;
   });
   const last=(s.szene||[]).slice(-1)[0]; if(last&&last.zugleich) add('warn','Der letzte Schritt läuft „gleichzeitig“ mit dem Ende: die Kamera fährt dann sofort zurück.',(s.szene||[]).length-1);
+  if(storyModelBytes(s)>FIG_MODEL_WARN) add('warn','Die Figuren dieses Ortes sind zusammen sehr groß: das Spiel könnte sie nicht alle laden.');
   const mem=storyMemory(s); if(mem&&mem.used>mem.free) add('err','Der Platz im Speicher des Ortes reicht nicht (Szenen, Figuren und Auslöser dort zusammen).');
   else if(mem&&mem.used>mem.free*0.85) add('warn','Der Speicher des Ortes ist fast voll.');
   return out;
 }
+// field models of a scene's people and the project's people of its place:
+// the game loads each model once; the party's models are large (Matthew
+// about 500 KB with all his animations, townsfolk about 40 KB). Tested in
+// the game: the party with six party members, Matthew, Kraden and two
+// bosses as people of a scene in Patcher's Place (about 2.3 MB); above
+// that it is untested.
+const FIG_MODEL_WARN=2400000;
+function storyModelBytes(s){ const seen=new Set(); let n=0; const add=p=>{ if(p&&p.bytes&&!seen.has(p.char)){ seen.add(p.char); n+=p.bytes; } };
+  for(const f of s.figuren||[]) add(stFigPerson(f));
+  const e=(s.ort||'').startsWith('dd:')?(P.ddOrte||[]).find(o=>o.ort===s.ort):null; for(const f of (e&&e.figuren)||[]) add(figPerson(f));
+  return n; }
 // overlay memory of a Dark Dawn place: an estimate of what the project's
 // scenes, triggers and people there take (the build checks it exactly)
 function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]) if(x.art==='platz') n++; return n; }

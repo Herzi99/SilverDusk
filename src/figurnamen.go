@@ -123,7 +123,7 @@ var figDefs = map[string]figDef{
 	"odoru":      {grpStory, figSource{}, "tanzende Statue"},
 	// field forms of bosses and monsters
 	"borte_bst":  {grpBoss, kName(51), ""},
-	"borte_bstb": {grpBoss, kName(51), "dunkel"},
+	"borte_bstb": {grpBoss, kName(52), ""},
 	"sludge":     {grpBoss, bName(548), ""},
 	"sludge_s":   {grpBoss, bName(548), "klein"},
 	"sludge_m":   {grpBoss, bName(548), "mittel"},
