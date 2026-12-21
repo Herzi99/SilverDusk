@@ -1,0 +1,282 @@
+[
+ {
+  "id": "s_crid_room_2_1",
+  "src": "crid_room_2",
+  "art": "Aufsteller Gasthaus",
+  "x0": 16.95,
+  "z0": 32.18828125,
+  "x1": 18.05,
+  "z1": 32.81171875,
+  "gy": 0.974609375,
+  "texs": [
+   "kanban"
+  ],
+  "from": "crid_room_2"
+ },
+ {
+  "id": "s_brdr_town_1",
+  "src": "brdr_town",
+  "art": "Aufsteller Gegenstände",
+  "x0": 21.100390625,
+  "z0": -3.649609375,
+  "x1": 21.899609375,
+  "z1": -3.20390625,
+  "gy": 4.650390625,
+  "texs": [
+   "br_kanban"
+  ],
+  "from": "brdr_town"
+ },
+ {
+  "id": "s_ayty_center_a_5",
+  "src": "ayty_center_a",
+  "art": "Aufsteller Heiligtum",
+  "x0": 15.0499755859375,
+  "z0": 9.4000732421875,
+  "x1": 15.9500244140625,
+  "z1": 9.90009765625,
+  "gy": 3.5,
+  "texs": [
+   "sinden_kanban"
+  ],
+  "from": "ayty_center_a"
+ },
+ {
+  "id": "s_wdmn_vlg_1",
+  "src": "wdmn_vlg",
+  "art": "Aufsteller Krämer",
+  "x0": -15.55,
+  "z0": 9.5984375,
+  "x1": -14.45,
+  "z1": 10.1984375,
+  "gy": 2.765625,
+  "texs": [
+   "kanban_yrz"
+  ],
+  "from": "wdmn_vlg"
+ },
+ {
+  "id": "s_hrpr_town_1a_4",
+  "src": "hrpr_town_1a",
+  "art": "Aufsteller Rüstung",
+  "x0": 3.350390625,
+  "z0": -3.899609375,
+  "x1": 4.450390625,
+  "z1": -3.299609375,
+  "gy": 3.966796875,
+  "texs": [
+   "kanban"
+  ],
+  "from": "hrpr_town_1a"
+ },
+ {
+  "id": "s_ayty_center_a_3",
+  "src": "ayty_center_a",
+  "art": "Aufsteller Waffen",
+  "x0": 4.0499755859375,
+  "z0": 12.53216443657875,
+  "x1": 4.9500244140625,
+  "z1": 13.06793321967125,
+  "gy": 3.0644326508045197,
+  "texs": [
+   "kanban"
+  ],
+  "from": "ayty_center_a"
+ },
+ {
+  "id": "s_brdr_town_2",
+  "src": "brdr_town",
+  "art": "Aufsteller Waffen und Rüstung",
+  "x0": 19.100390625,
+  "z0": -3.649609375,
+  "x1": 19.899609375,
+  "z1": -3.20390625,
+  "gy": 4.650390625,
+  "texs": [
+   "br_kanban"
+  ],
+  "from": "brdr_town"
+ },
+ {
+  "id": "s_urgo_town_1",
+  "src": "urgo_town",
+  "art": "Hafenschild",
+  "x0": 19.393359375,
+  "z0": 2.549609375,
+  "x1": 22.305859375,
+  "z1": 3.169140625,
+  "gy": 3,
+  "texs": [
+   "urgo_kanban01"
+  ],
+  "from": "urgo_town"
+ },
+ {
+  "id": "s_ccho_1_1",
+  "src": "ccho_1",
+  "art": "Schild mit Schrift",
+  "x0": -2.548046875,
+  "z0": 3.64921875,
+  "x1": -0.451953125,
+  "z1": 4.05,
+  "gy": 5.10009765625,
+  "texs": [
+   "ccho_kanban03"
+  ],
+  "from": "ccho_1"
+ },
+ {
+  "id": "s_ccho_1_2",
+  "src": "ccho_1",
+  "art": "Wandschild Flamme",
+  "x0": -7.301953125,
+  "z0": -4.8,
+  "x1": -5.698046875,
+  "z1": -4.7,
+  "gy": 1.84765625,
+  "texs": [
+   "ccho_kanban"
+  ],
+  "from": "ccho_1"
+ },
+ {
+  "id": "s_ayty_center_a_1",
+  "src": "ayty_center_a",
+  "art": "Wandschild Gasthaus",
+  "x0": -11.9500244140625,
+  "z0": 0.05009765625,
+  "x1": -11.0499755859375,
+  "z1": 0.15009765625,
+  "gy": 6.2000732421875,
+  "texs": [
+   "kanban"
+  ],
+  "from": "ayty_center_a"
+ },
+ {
+  "id": "s_brfn_town_1_a_4",
+  "src": "brfn_town_1_a",
+  "art": "Wandschild Gegenstände",
+  "x0": 3.45,
+  "z0": -14.94990234375,
+  "x1": 4.55,
+  "z1": -14.84990234375,
+  "gy": 1.800048828125,
+  "texs": [
+   "kanban"
+  ],
+  "from": "brfn_town_1_a"
+ },
+ {
+  "id": "s_brfn_ph_3_1",
+  "src": "brfn_ph_3",
+  "art": "Wandschild Heiligtum",
+  "x0": -18.512890625,
+  "z0": -11.99140625,
+  "x1": -17.5515625,
+  "z1": -11.89140625,
+  "gy": 1.267578125,
+  "texs": [
+   "sinden_kanban_"
+  ],
+  "from": "brfn_ph_3"
+ },
+ {
+  "id": "s_harn_vlg_3",
+  "src": "harn_vlg",
+  "art": "Wandschild Krämer",
+  "x0": -3.49921875,
+  "z0": -8.003125,
+  "x1": -2.50078125,
+  "z1": -7.772265625,
+  "gy": 3.00390625,
+  "texs": [
+   "kanban_yrz"
+  ],
+  "from": "harn_vlg"
+ },
+ {
+  "id": "s_brfn_town_1_a_3",
+  "src": "brfn_town_1_a",
+  "art": "Wandschild Rüstung",
+  "x0": -8.44990234375,
+  "z0": -14.94990234375,
+  "x1": -7.34990234375,
+  "z1": -14.84990234375,
+  "gy": 1.800048828125,
+  "texs": [
+   "kanban"
+  ],
+  "from": "brfn_town_1_a"
+ },
+ {
+  "id": "s_brfn_town_1_a_1",
+  "src": "brfn_town_1_a",
+  "art": "Wandschild Waffen",
+  "x0": -5.65009765625,
+  "z0": -14.94990234375,
+  "x1": -4.55009765625,
+  "z1": -14.84990234375,
+  "gy": 1.800048828125,
+  "texs": [
+   "kanban"
+  ],
+  "from": "brfn_town_1_a"
+ },
+ {
+  "id": "s_ccho_1_6",
+  "src": "ccho_1",
+  "art": "Wandschild Waffen und Rüstung",
+  "x0": -7.05,
+  "z0": -11.85078125,
+  "x1": -5.95,
+  "z1": -11.75078125,
+  "gy": 2.099609375,
+  "texs": [
+   "kanban_def"
+  ],
+  "from": "ccho_1"
+ },
+ {
+  "id": "s_ayty_center_a_6",
+  "src": "ayty_center_a",
+  "art": "Zeichen Gegenstände",
+  "x0": 12.0564453125,
+  "z0": 2.1794921875,
+  "x1": 13.1046875,
+  "z1": 3.063671875,
+  "gy": 4.2431640625,
+  "texs": [
+   "ayty_shop_a"
+  ],
+  "from": "ayty_center_a"
+ },
+ {
+  "id": "s_ayty_center_a_9",
+  "src": "ayty_center_a",
+  "art": "Zeichen Rundschild",
+  "x0": -2.0177734375,
+  "z0": 11.1697265625,
+  "x1": -0.8845703125,
+  "z1": 12.8625,
+  "gy": 3.03125,
+  "texs": [
+   "ayty_shop_a"
+  ],
+  "from": "ayty_center_a"
+ },
+ {
+  "id": "s_ayty_center_a_8",
+  "src": "ayty_center_a",
+  "art": "Zeichen Rüstung",
+  "x0": -4.0626953125,
+  "z0": 10.9783203125,
+  "x1": -2.83671875,
+  "z1": 11.8380859375,
+  "gy": 3.041015625,
+  "texs": [
+   "ayty_shop_a"
+  ],
+  "from": "ayty_center_a"
+ }
+]

@@ -483,14 +483,13 @@
  {
   "id": "i_cmpa_camp_ph_1",
   "src": "cmpa_camp_ph",
-  "art": "Fass mit Schild",
+  "art": "Fass",
   "x0": -3.1173828125,
   "z0": -4.1330078125,
   "x1": -1.8826171875,
   "z1": -2.8669921875,
   "gy": 0,
   "texs": [
-   "kanban",
    "tnfn_komono"
   ],
   "from": "cmpa_camp_ph"

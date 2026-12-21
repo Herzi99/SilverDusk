@@ -47,6 +47,13 @@ type propSpec struct {
 	// Loose: a house: also the things standing loose around it go
 	// (propclean.go looseParts)
 	Loose bool
+	// KeepSigns: a sign piece; every other piece leaves the shop and inn
+	// signs of its source out (propclean.go isSignTex)
+	KeepSigns bool
+	// OnTop: set At on the highest surface under it (the roof of a house
+	// set before, a counter, the map's own roofs), Lift above it
+	OnTop bool
+	Lift  float64
 }
 
 // flatAt: a flat, upward triangle lying at height y (the floor of a town)
@@ -88,7 +95,29 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 	bySrc := map[string][]meshPart{}
 	srcs := map[string]*MapModel{}
 	var order []string
+	// pieces set on top of others come after them; placed: the triangles
+	// set so far and the map's own, to find what lies under them
+	var under, onTop []propSpec
 	for _, p := range props {
+		if p.OnTop {
+			onTop = append(onTop, p)
+		} else {
+			under = append(under, p)
+		}
+	}
+	props = append(under, onTop...)
+	var placed [][3]Vec
+	if len(onTop) > 0 {
+		for _, t := range dst.Tris {
+			placed = append(placed, triWorld(t))
+		}
+	}
+	for _, p := range props {
+		if p.OnTop {
+			if h, ok := topAt(placed, p.At.X, p.At.Z); ok {
+				p.At.Y = h + p.Lift
+			}
+		}
 		src := srcs[p.Src]
 		if src == nil {
 			if src, err = a.rom.LoadMapModel(p.Src); err != nil {
@@ -116,7 +145,7 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		var mats []int
 		var picked []pickedTri
 		for _, t := range src.Tris {
-			if t.mat == nil || (len(ok) > 0 && !ok[t.mat.texName]) || skip[t.mat.texName] {
+			if t.mat == nil || (len(ok) > 0 && !ok[t.mat.texName]) || skip[t.mat.texName] || (!p.KeepSigns && isSignTex(t.mat.texName)) {
 				continue
 			}
 			w := triWorld(t)
@@ -169,6 +198,9 @@ func (a *App) pasteProps(folder string, props []propSpec) error {
 		}
 		for _, pt := range picked {
 			t, w := pt.t, pt.w
+			if len(onTop) > 0 {
+				placed = append(placed, [3]Vec{xf(w[0]), xf(w[1]), xf(w[2])})
+			}
 			mp := byMat[t.matID]
 			if mp == nil {
 				mp = &meshPart{MatID: t.matID, Tex: t.mat.texName, Pal: t.mat.palName}

@@ -579,7 +579,20 @@ const EN = {
 "Schnellerer Vorspann":"Faster opening narration",
 "Der Erzähltext am Anfang läuft etwa doppelt so schnell, solange Start gehalten wird. In Silver Dawn reicht „Vorspann überspringen“.":"The story text at the start runs about twice as fast while Start is held. In Silver Dawn, “Skip intro” is enough.",
 "schneller Text":"fast text",
-"schneller Vorspann":"faster opening"
+"schneller Vorspann":"faster opening",
+"Schilder":"Signs",
+"Wandschild Gasthaus":"Wall sign: inn","Aufsteller Gasthaus":"Standing sign: inn",
+"Wandschild Waffen":"Wall sign: weapons","Aufsteller Waffen":"Standing sign: weapons",
+"Wandschild Rüstung":"Wall sign: armour","Aufsteller Rüstung":"Standing sign: armour",
+"Wandschild Waffen und Rüstung":"Wall sign: weapons and armour","Aufsteller Waffen und Rüstung":"Standing sign: weapons and armour",
+"Wandschild Gegenstände":"Wall sign: items","Aufsteller Gegenstände":"Standing sign: items",
+"Wandschild Heiligtum":"Wall sign: sanctum","Aufsteller Heiligtum":"Standing sign: sanctum",
+"Wandschild Krämer":"Wall sign: general store","Aufsteller Krämer":"Standing sign: general store",
+"Wandschild Flamme":"Wall sign: flame","Aufsteller Flamme":"Standing sign: flame",
+"Schild mit Schrift":"Sign with writing","Hafenschild":"Harbour sign","Zeichen Gegenstände":"Symbol: items","Zeichen Rüstung":"Symbol: armour","Zeichen Rundschild":"Symbol: round shield",
+"Oben aufsetzen (auf Dach, Terrasse oder Theke darunter)":"Set on top (of the roof, terrace or counter below)","Höhe darüber":"Height above it","Höhe über dem Boden":"Height above the ground",
+"Ein Schild hängt an einer Wand (Höhe wählen und vor die Wand schieben), steht auf einer Theke oder auf einem Dach: auf ein Haus gesetzt, kommt es von selbst aufs Dach. Man läuft nicht dagegen.":"A sign hangs on a wall (choose the height and move it in front of the wall), stands on a counter or on a roof: set onto a house, it goes onto the roof by itself. One does not bump into it.",
+"Höher gesetzt (an eine Wand, auf eine Theke oder ein Dach) blockiert das Teil den Weg nicht.":"Set higher (on a wall, a counter or a roof), the piece does not block the way."
 };
 const ENP = [
  [/^Steuercodes fehlen: (.*)$/,'Control codes missing: $1'],

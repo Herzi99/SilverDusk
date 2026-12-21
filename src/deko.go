@@ -52,5 +52,8 @@ func init() {
 	}
 }
 
-// isDeko: a decoration piece (keeps all of itself: it is the small thing)
-func isDeko(id string) bool { return len(id) > 2 && (id[:2] == "d_" || id[:2] == "i_") }
+// isDeko: a decoration piece (keeps all of itself: it is the small thing),
+// a sign (schild.go) too
+func isDeko(id string) bool {
+	return len(id) > 2 && (id[:2] == "d_" || id[:2] == "i_" || id[:2] == "s_")
+}

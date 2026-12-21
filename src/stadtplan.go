@@ -197,6 +197,11 @@ type PlanObj struct {
 	Wand string  `json:"wand,omitempty"` // "#rrggbb" or ""
 	Dach string  `json:"dach,omitempty"`
 	R    float64 `json:"r,omitempty"` // fountain radius
+	// Hoehe: set this much above the ground (a sign on a wall, a jug on a
+	// counter); AufDach: set on top of what is under it (the roof of a
+	// house, a terrace, a counter), Hoehe above that (schild.go)
+	Hoehe   float64 `json:"hoehe,omitempty"`
+	AufDach bool    `json:"aufDach,omitempty"`
 	// a chest (r:truhe): what is in it, and its story flag (given once by
 	// the builder, so save games stay right)
 	Inhalt  int `json:"inhalt,omitempty"` // item number
@@ -1153,12 +1158,14 @@ func objProps(objs []PlanObj, hcell func(x, z float64) float64) []propSpec {
 		if b.src == "urgo_town" && y < -3 {
 			y = 0 // piers and boats: at the quay level over the water
 		}
+		y += o.Hoehe
 		ps2 := propSpec{
 			Src: b.src, Sel: pieceSel{b.x0, b.z0, b.x1, b.z1},
 			Anchor: Vec{cx, b.gy, cz}, At: Vec{o.X, y, o.Z}, RotDeg: o.Rot,
 			MinY: b.gy - 0.4, UseMin: b.src != "urgo_town", Skip: append(append(append([]string(nil), kGroundTex...), b.ground...), strings.Fields(os.Getenv("KSKIP"))...), Texs: b.texs,
 			FlatGround: b.flatGround, GroundY: b.gy, DropProps: !keepsProps(o.Typ),
-			Hull: b.block > 0, Loose: isHouse(o.Typ), HullKind: hullKindOf(o.Typ, b),
+			Hull: b.block > 0 && !o.raised(), Loose: isHouse(o.Typ), HullKind: hullKindOf(o.Typ, b),
+			KeepSigns: isSchild(o.Typ), OnTop: o.AufDach, Lift: o.Hoehe,
 		}
 		for _, d := range kDoors[o.Typ] {
 			ps2.Doors = append(ps2.Doors, [4]float64{d.EX, d.EZ, d.PX, d.PZ})

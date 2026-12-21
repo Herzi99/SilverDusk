@@ -42,6 +42,11 @@ type katItem struct {
 	// Ort: the place in Dark Dawn the piece comes from (bauset.go
 	// placeOfMap); the builder sorts by it
 	Ort string `json:"ort,omitempty"`
+	// Gruppe: listed in this group instead of under its place (the signs)
+	Gruppe string `json:"gruppe,omitempty"`
+	// Bild: the piece seen from its front, for the list (a sign on a wall is
+	// a thin line from above)
+	Bild string `json:"bild,omitempty"`
 }
 
 func texBpp(m *MapModel, name string) int {
@@ -78,94 +83,132 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 			}
 			srcs[b.src] = src
 		}
-		ax, az := (b.x0+b.x1)/2, (b.z0+b.z1)/2
-		if b.ax != 0 || b.az != 0 {
-			ax, az = b.ax, b.az
-		}
-		ok := map[string]bool{}
-		for _, x := range b.texs {
-			ok[x] = true
-		}
-		skip := map[string]bool{}
-		for _, x := range kGroundTex {
-			skip[x] = true
-		}
-		for _, x := range b.ground {
-			skip[x] = true
-		}
-		sel := pieceSel{b.x0, b.z0, b.x1, b.z1}
-		sel.norm()
-		var tris []tri
-		farbe := false
+		tris, farbe := catalogTris(src, id, b)
+		ax, az := b.anchor()
 		seen := map[string]bool{}
 		var texList []string
-		var trim *roofTrim
-		if b.src == "hrpr_town_1a" {
-			trim = newRoofTrim(src, sel, b.gy+2)
-		}
-		for _, tr := range src.Tris {
-			if tr.mat == nil || (len(ok) > 0 && !ok[tr.mat.texName]) || skip[tr.mat.texName] {
+		for _, t := range tris {
+			key := b.src + "/" + t.mat.texName
+			if seen[key] {
 				continue
 			}
-			w := triWorld(tr)
-			cc := centroid(w)
-			if !sel.has(cc.X, cc.Z) || (b.src != "urgo_town" && cc.Y < b.gy-0.4) {
-				continue
+			seen[key] = true
+			texList = append(texList, key)
+			if t.mat.tex != nil {
+				texSizes[key] = t.mat.tex.w*t.mat.tex.h*texBpp(src, t.mat.texName)/8 + 64
 			}
-			if b.flatGround && flatAt(w, b.gy) {
-				continue
-			}
-			var keep bool
-			if w, keep = trim.apply(tr.mat.texName, w); !keep {
-				continue
-			}
-			key := b.src + "/" + tr.mat.texName
-			if !seen[key] {
-				seen[key] = true
-				texList = append(texList, key)
-				if tr.mat.tex != nil {
-					texSizes[key] = tr.mat.tex.w*tr.mat.tex.h*texBpp(src, tr.mat.texName)/8 + 64
-				}
-			}
-			if kWallTex[tr.mat.texName] || kRoofTex[tr.mat.texName] {
-				farbe = true
-			}
-			n := tr
-			for k := range n.v {
-				n.v[k].x, n.v[k].y, n.v[k].z = w[k].X-ax, w[k].Y, w[k].Z-az
-			}
-			tris = append(tris, n)
-		}
-		if !keepsProps(id) {
-			// as built (prop.go): without the barrels, jugs and sacks
-			ws, tx := make([][3]Vec, len(tris)), make([]string, len(tris))
-			for i, t := range tris {
-				for k := range t.v {
-					ws[i][k] = Vec{t.v[k].x, t.v[k].y, t.v[k].z}
-				}
-				tx[i] = t.mat.texName
-			}
-			drop := smallProps(ws, tx)
-			for i, l := range looseParts(ws, isHouse(id)) {
-				drop[i] = drop[i] || l
-			}
-			kept := tris[:0]
-			for i, t := range tris {
-				if !drop[i] {
-					kept = append(kept, t)
-				}
-			}
-			tris = kept
 		}
 		png, bd := renderTop(tris, 160)
 		span := float64(bd.Size) / bd.Scale
-		items = append(items, katItem{ID: id, Name: b.name, W: b.x1 - b.x0, D: b.z1 - b.z0,
+		it := katItem{ID: id, Name: b.name, W: b.x1 - b.x0, D: b.z1 - b.z0,
 			OX: ax - (b.x0+b.x1)/2, OZ: az - (b.z0+b.z1)/2, Tris: len(tris),
 			Icon: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
-			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList, Art: b.art, Tuer: len(kDoors[id]) > 0, Ort: placeOfMap(b.src)})
+			Box:  [4]float64{bd.MinX, -bd.MinY, bd.MinX + span, -bd.MinY + span}, Farbe: farbe, Fest: !b.turn, Src: b.src, Texs: texList, Art: b.art, Tuer: len(kDoors[id]) > 0, Ort: placeOfMap(b.src),
+			Gruppe: b.gruppe}
+		if isSchild(id) {
+			it.Bild = "data:image/png;base64," + base64.StdEncoding.EncodeToString(renderFront(tris, 96))
+		}
+		items = append(items, it)
 	}
 	items = append(items, raetselKat()...)
 	return items, texSizes
+}
+
+// renderFront: the triangles seen from the side their faces turn to (the
+// mean normal, turned to face the viewer), a little from above.
+func renderFront(tris []tri, size int) []byte {
+	var n Vec
+	for _, t := range tris {
+		n = n.Add(triNormal(triWorld(t)))
+	}
+	sn, cs := math.Sincos(-math.Atan2(n.X, n.Z))
+	cp, sp := math.Cos(0.35), math.Sin(0.35)
+	img, _ := renderProj(tris, size, func(v vtx) (float64, float64, float64) {
+		x, z := v.x*cs+v.z*sn, -v.x*sn+v.z*cs
+		return x, v.y*cp - z*sp, v.y*sp + z*cp
+	}, false)
+	return img
+}
+
+// anchor: the point of the source that is the piece's place (the middle
+// of its rectangle unless given)
+func (b kBuild) anchor() (float64, float64) {
+	if b.ax != 0 || b.az != 0 {
+		return b.ax, b.az
+	}
+	return (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2
+}
+
+// catalogTris: the triangles of catalogue piece id as it is built (prop.go),
+// around its anchor, and whether it can be coloured.
+func catalogTris(src *MapModel, id string, b kBuild) ([]tri, bool) {
+	ax, az := b.anchor()
+	ok := map[string]bool{}
+	for _, x := range b.texs {
+		ok[x] = true
+	}
+	skip := map[string]bool{}
+	for _, x := range kGroundTex {
+		skip[x] = true
+	}
+	for _, x := range b.ground {
+		skip[x] = true
+	}
+	sel := pieceSel{b.x0, b.z0, b.x1, b.z1}
+	sel.norm()
+	var tris []tri
+	farbe := false
+	var trim *roofTrim
+	if b.src == "hrpr_town_1a" {
+		trim = newRoofTrim(src, sel, b.gy+2)
+	}
+	for _, tr := range src.Tris {
+		if tr.mat == nil || (len(ok) > 0 && !ok[tr.mat.texName]) || skip[tr.mat.texName] || (!isSchild(id) && isSignTex(tr.mat.texName)) {
+			continue
+		}
+		w := triWorld(tr)
+		cc := centroid(w)
+		if !sel.has(cc.X, cc.Z) || (b.src != "urgo_town" && cc.Y < b.gy-0.4) {
+			continue
+		}
+		if b.flatGround && flatAt(w, b.gy) {
+			continue
+		}
+		var keep bool
+		if w, keep = trim.apply(tr.mat.texName, w); !keep {
+			continue
+		}
+		if kWallTex[tr.mat.texName] || kRoofTex[tr.mat.texName] {
+			farbe = true
+		}
+		n := tr
+		for k := range n.v {
+			n.v[k].x, n.v[k].y, n.v[k].z = w[k].X-ax, w[k].Y, w[k].Z-az
+		}
+		tris = append(tris, n)
+	}
+	if !keepsProps(id) {
+		// as built (prop.go): without the barrels, jugs and sacks
+		ws, tx := make([][3]Vec, len(tris)), make([]string, len(tris))
+		for i, t := range tris {
+			for k := range t.v {
+				ws[i][k] = Vec{t.v[k].x, t.v[k].y, t.v[k].z}
+			}
+			tx[i] = t.mat.texName
+		}
+		drop := smallProps(ws, tx)
+		for i, l := range looseParts(ws, isHouse(id)) {
+			drop[i] = drop[i] || l
+		}
+		kept := tris[:0]
+		for i, t := range tris {
+			if !drop[i] {
+				kept = append(kept, t)
+			}
+		}
+		tris = kept
+	}
+	return tris, farbe
 }
 
 // ---------------------------------------------------------------------

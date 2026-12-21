@@ -1,6 +1,9 @@
 package main
 
-import "math"
+import (
+	"math"
+	"strings"
+)
 
 // Cut out of a town, a house brings the barrels, jugs and sacks that stood
 // around it, often cut in half by the rectangle. propTex: the textures those
@@ -335,3 +338,22 @@ func pointTriDist(p Vec, w [3]Vec) float64 {
 }
 
 func vscale(v Vec, k float64) Vec { return Vec{v.X * k, v.Y * k, v.Z * k} }
+
+// Signs of shops, inns and sanctums: boards with a symbol (a house for the
+// inn, a sword, a shield, a leaf for the item shop, the sanctum's star …).
+// The game draws each as a flat board (two triangles of one of these
+// textures, an atlas of four symbols; the texture coordinates pick one) or,
+// in a few towns, a small carved sign of its own (Kaocho, Ayuthay, the
+// border town, Rago's harbour). They hang on walls, stand on roofs or on
+// shop counters. Cut out of a town, a house leaves them out; they are
+// pieces of their own (schild.go). The notice boards of Passaj's road and
+// the ruins (crid_kanban, gnp_r_kanban) are no shop signs.
+func isSignTex(t string) bool {
+	switch t {
+	case "crid_kanban", "gnp_r_kanban":
+		return false
+	case "ayty_shop_a":
+		return true
+	}
+	return strings.Contains(t, "kanban")
+}

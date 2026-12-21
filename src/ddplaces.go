@@ -1205,7 +1205,7 @@ func (r *ROM) ddObjectHoles(folder string, objs []PlanObj, floor func(x, z float
 	n := 0
 	for _, o := range objs {
 		b, ok := kB[o.Typ]
-		if !ok || b.block <= 0 {
+		if !ok || b.block <= 0 || o.raised() {
 			continue
 		}
 		ax, az := (b.x0+b.x1)/2, (b.z0+b.z1)/2

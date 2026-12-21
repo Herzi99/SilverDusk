@@ -31,6 +31,7 @@ type kBuild struct {
 	ground         []string // more floor textures of the source to leave out
 	flatGround     bool     // leave out flat triangles at the ground height (bauset.go)
 	art            string   // fits a kind of area: "hoehle", "ruine" ("" towns)
+	gruppe         string   // the catalogue group it is listed in ("": its place)
 }
 
 var kB = map[string]kBuild{
