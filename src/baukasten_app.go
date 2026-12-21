@@ -171,6 +171,54 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		writeJSON(w, map[string]string{"data": string(out)})
 	})
+	// the story builder's play button (szenentest.go): saved games to start
+	// from, and a test ROM that Silver Dawn starts right away
+	mux.HandleFunc("/api/bk/spielstaende", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		cfg := a.cfg
+		a.mu.Unlock()
+		writeJSON(w, map[string]any{"saves": silverDawnSaves(cfg), "silverDawn": silverDawnProgram(cfg), "set": cfg.SilverDawn})
+	})
+	mux.HandleFunc("/api/bk/silverdawn", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Path string `json:"path"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			fail(w, err)
+			return
+		}
+		a.mu.Lock()
+		a.cfg.SilverDawn = strings.TrimSpace(req.Path)
+		a.saveConfig()
+		cfg := a.cfg
+		a.mu.Unlock()
+		writeJSON(w, map[string]any{"silverDawn": silverDawnProgram(cfg)})
+	})
+	mux.HandleFunc("/api/bk/szenetest", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Proj json.RawMessage `json:"proj"`
+			ID   string          `json:"id"`
+			Save string          `json:"save"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			fail(w, err)
+			return
+		}
+		path, clean, err := a.cleanROMFile()
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		a.mu.Lock()
+		cfg := a.cfg
+		a.mu.Unlock()
+		res, err := a.playScene(cfg, path, clean, req.Proj, req.ID, req.Save)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error(), "log": res["log"]})
+			return
+		}
+		writeJSON(w, res)
+	})
 	mux.HandleFunc("/api/bk/build", func(w http.ResponseWriter, r *http.Request) {
 		proj, _ := io.ReadAll(r.Body)
 		path, clean, err := a.cleanROMFile()

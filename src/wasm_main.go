@@ -163,6 +163,46 @@ func runWasm() {
 		}()
 		return res
 	}))
+	// silverDusk.szenetest(rom, project, id, save, log): a test ROM and a
+	// saved game that plays one story scene at once (szenentest.go)
+	api.Set("szenetest", js.FuncOf(func(this js.Value, args []js.Value) any {
+		romJS, proj, id, saveJS, logFn := args[0], args[1].String(), args[2].String(), args[3], args[4]
+		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
+			resolve, reject := pa[0], pa[1]
+			go func() {
+				defer func() {
+					if e := recover(); e != nil {
+						reject.Invoke(fmt.Sprint("Interner Fehler: ", e))
+					}
+				}()
+				clean := make([]byte, romJS.Get("length").Int())
+				js.CopyBytesToGo(clean, romJS)
+				save := make([]byte, saveJS.Get("length").Int())
+				js.CopyBytesToGo(save, saveJS)
+				st, err := szenenTest(clean, []byte(proj), id, save)
+				if st != nil {
+					for _, l := range st.Log {
+						logFn.Invoke(l)
+					}
+				}
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				res := js.Global().Get("Object").New()
+				ra := js.Global().Get("Uint8Array").New(len(st.ROM))
+				js.CopyBytesToJS(ra, st.ROM)
+				sa := js.Global().Get("Uint8Array").New(len(st.Save))
+				js.CopyBytesToJS(sa, st.Save)
+				res.Set("rom", ra)
+				res.Set("save", sa)
+				res.Set("saveName", st.SaveName)
+				resolve.Invoke(res)
+			}()
+			return nil
+		})
+		return js.Global().Get("Promise").New(handler)
+	}))
 	api.Set("version", "2")
 	js.Global().Set("silverDusk", api)
 	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("silverdusk-ready"))

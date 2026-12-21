@@ -401,7 +401,7 @@ a{color:var(--rib2)}
 <body>
 <div id="top">
   <h1><span class="logo">✦</span>Silver Dusk <span class="beta preview" id="previewTag" title="Beta-Version: Vieles funktioniert schon, einiges ist noch Beta oder in Arbeit. Mehr unter ☰ Menü → Hilfe → Beta und in Arbeit.">Beta</span></h1>
-  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">Missionen</button><button id="tabProj" title="Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter">Projekt</button><button id="tabEd" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten">Editoren</button></span>
+  <span class="tabs"><button id="tabStadt" class="on" title="Eigene Städte bauen: Boden, Häuser, Wege, Figuren">Stadt</button><button id="tabWelt" title="Orte auf der Weltkarte setzen, verbinden und Brücken bauen">Weltkarte</button><button id="tabMiss" title="Haupt- und Nebenmissionen mit Gesprächen, Kämpfen und Rätseln">Missionen</button><button id="tabStory" title="Szenen der Geschichte bauen: wer wen ansieht, wer wohin geht, Gesten, Kamera, Musik – und als Video abspielen">Story</button><button id="tabProj" title="Name der Mod, Einstellungen für den Bau und die Prüfung aller Reiter">Projekt</button><button id="tabEd" class="hide" title="Gegner, Texte, Karten, Musik und mehr direkt in der ROM bearbeiten">Editoren</button></span>
   <span class="tgroup"><button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button></span>
   <span id="cityBar">
     <select id="citySel" title="Welche Stadt du gerade baust"></select>
@@ -1075,6 +1075,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{
   const {px,py}=evPos(e);
   if(mode==='welt') return worldDown(e,px,py);
+  if(mode==='story') return storyDown(e,px,py);
   if(mode==='stadt'&&noCity()) return;
   const p={x:wx(px),z:wz(py)};
   if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
@@ -1150,6 +1151,7 @@ window.addEventListener('mousemove',e=>{
   if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ view.x=panDrag.vx+px-panDrag.px; view.y=panDrag.vy+py-panDrag.py; draw(); return; }
+  if(mode==='story'){ if(storyMove(px,py)) return; const inside=px>=0&&py>=0&&px<=viewEl.clientWidth&&py<=viewEl.clientHeight; if(inside&&curStory()&&storyOnMap(curStory())){ const x=wx(px), z=wz(py); document.getElementById('status').textContent=`x ${x.toFixed(1)}  z ${z.toFixed(1)}`+(stWalkable(curStory(),x,z)?'':'  · '+T('nicht begehbar')); } return; }
   const inside = px>=0&&py>=0&&px<=viewEl.clientWidth&&py<=viewEl.clientHeight;
   hover = inside?{x:wx(px),z:wz(py)}:null;
   if(hover) document.getElementById('status').textContent=`x ${hover.x.toFixed(1)}  z ${hover.z.toFixed(1)}`+cellInfo(hover);
@@ -1171,6 +1173,7 @@ window.addEventListener('mouseup',e=>{
   if(mode==='proj'||mode==='ed') return;
   if(mode==='stadt'&&noCity()) return;
   if(panDrag){ panDrag=null; return; }
+  if(mode==='story'){ storyUp(); return; }
   if(drag){ if(!drag.moved) undoS.pop(); drag=null; }
   if(painting){ painting=false; changed(); }
   if(rectDrag){ const r=normRect(rectDrag); for(let z=r.z0;z<=r.z1;z++) for(let x=r.x0;x<=r.x1;x++) setCell(x,z,tool==='ground'?'g':'l',tool==='ground'?gBrush:lBrush); rectDrag=null; groundDirty=true; changed(); }
@@ -1179,7 +1182,8 @@ cv.addEventListener('wheel',e=>{
   e.preventDefault(); const {px,py}=evPos(e);
   if(mode==='welt'){ const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(0.4,Math.min(8,wview.s*f)); const k=s/wview.s; wview.x=px-(px-wview.x)*k; wview.y=py-(py-wview.y)*k; wview.s=s; draw(); return; }
   if(mode==='stadt'&&noCity()) return;
-  if(tool==='place'&&!e.ctrlKey){ if(!isFest(objType)){ placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; showPlaceRot(); } draw(); return; }
+  if(mode==='story'&&!(curStory()&&storyOnMap(curStory()))) return;
+  if(tool==='place'&&!e.ctrlKey&&mode!=='story'){ if(!isFest(objType)){ placeRot=(placeRot+(e.deltaY<0?15:-15)+360)%360; showPlaceRot(); } draw(); return; }
   const f=e.deltaY<0?1.15:1/1.15; const s=Math.max(2,Math.min(60,view.s*f)); const k=s/view.s;
   view.x=px-(px-view.x)*k; view.y=py-(py-view.y)*k; view.s=s; draw();
 },{passive:false});
@@ -1377,6 +1381,7 @@ function renderLeft(){
   if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldLeft(L);
   if(mode==='miss') return renderMissLeft(L);
+  if(mode==='story') return renderStoryLeft(L);
   if(noCity()){ L.insertAdjacentHTML('beforeend','<p class="hint">'+T('Noch keine Stadt. Lege mit „+ Neue Stadt“ oben eine an.')+'</p>'); return; }
   const h=t=>{const e=document.createElement('h3'); e.textContent=t; L.appendChild(e);};
   const isDD=!!city().dd;
@@ -1575,6 +1580,7 @@ function renderRight(){
   if(mode==='proj'||mode==='ed') return;
   if(mode==='welt') return renderWorldRight(R);
   if(mode==='miss') return renderMissRight(R);
+  if(mode==='story') return renderStoryRight(R);
   if(noCity()){ document.getElementById('cityNew').onclick(); return; }
   const c=city();
   if(c.dd){ R.insertAdjacentHTML('beforeend','<h3>'+esc(T('Ort aus Dark Dawn'))+betaTag()+'</h3><div class="hint"><b>'+esc(c.label)+'</b><br>'+((c.map||{}).people||[]).length+' '+esc(T('Bewohner aus dem Spiel'))+' · '+c.figuren.length+' '+esc(T('neue Figuren'))+' · '+c.objekte.length+' '+esc(T('Gebäude/Gegenstände'))+'</div>');
@@ -1892,6 +1898,7 @@ function renameCityRefs(o,n){
   for(const c of P.staedte) for(const x of c.objekte) if(x.innen&&x.innen.stadt===o) x.innen.stadt=n;
   for(const k in P.welt.orte){ const z=P.welt.orte[k].ziel; if(z&&z.typ==='stadt'&&z.stadt===o) z.stadt=n; }
   for(const p of P.welt.neu){ if(p.ziel&&p.ziel.typ==='stadt'&&p.ziel.stadt===o) p.ziel.stadt=n; }
+  for(const st of P.story||[]) if(st.ort==='stadt:'+o) st.ort='stadt:'+n;
 }
 
 // ---------- world ----------
@@ -2279,7 +2286,8 @@ document.getElementById('cityNew').onclick=()=>{
     snapshot(); P.staedte.push(room?blankRoom(name,w,h):blankPlan(name,w,h)); ensurePlaetze(); ddOrt=null; ddView=null; cityIdx=P.staedte.length-1; groundDirty=true; fitCity(); refreshAll(); toast('Stadt „'+name+'“ angelegt');
   };
 };
-function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('tabProj').classList.toggle('on',m==='proj'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('pview').classList.toggle('hide',m!=='proj'); document.getElementById('tabEd').classList.toggle('on',m==='ed'); document.getElementById('eview').classList.toggle('hide',m!=='ed'); if(m==='ed') edOpen(); const full=m==='proj'||m==='ed'; document.getElementById('left').classList.toggle('hide',full); document.getElementById('right').classList.toggle('hide',full); if(m!=='ed'&&!dataReady&&APP) document.getElementById('startDlg').classList.remove('behind'); if(m==='proj') document.getElementById('pview').scrollTop=0; document.getElementById('status').classList.toggle('hide',m!=='stadt'); refreshAll(); if(m!=='proj'&&m!=='ed') resize(); }
+function setMode(m){ if(typeof tileMode!=='undefined'){ if(tileMode) fitWorld(); tileMode=false; tilePaint=null; linkMode=0; linkA=null; landMode=false; addMode=false; brMode=0; brA=null; } mode=m; document.getElementById('tabStadt').classList.toggle('on',m==='stadt'); document.getElementById('tabWelt').classList.toggle('on',m==='welt'); document.getElementById('tabMiss').classList.toggle('on',m==='miss'); document.getElementById('tabStory').classList.toggle('on',m==='story'); if(m!=='story'&&typeof storyStopPreview==='function') storyStopPreview(); document.getElementById('tabProj').classList.toggle('on',m==='proj'); document.getElementById('cityBar').classList.toggle('hide',m!=='stadt'); document.getElementById('mview').classList.toggle('hide',m!=='miss'); document.getElementById('pview').classList.toggle('hide',m!=='proj'); document.getElementById('tabEd').classList.toggle('on',m==='ed'); document.getElementById('eview').classList.toggle('hide',m!=='ed'); if(m==='ed') edOpen(); const full=m==='proj'||m==='ed'; document.getElementById('left').classList.toggle('hide',full); document.getElementById('right').classList.toggle('hide',full); if(m!=='ed'&&!dataReady&&APP) document.getElementById('startDlg').classList.remove('behind'); if(m==='proj') document.getElementById('pview').scrollTop=0; document.getElementById('status').classList.toggle('hide',m!=='stadt'&&m!=='story'); refreshAll(); if(m!=='proj'&&m!=='ed') resize(); if(m==='story'&&curStory()) storyShowPlace(curStory()); }
+document.getElementById('tabStory').onclick=()=>setMode('story');
 document.getElementById('tabMiss').onclick=()=>setMode('miss');
 document.getElementById('tabProj').onclick=()=>setMode('proj');
 document.getElementById('tabEd').onclick=()=>setMode('ed');
@@ -2610,6 +2618,11 @@ self.onmessage = async (e) => {
     const {instance} = await WebAssembly.instantiate(wasm, go.importObject);
     go.run(instance);
     await ready;
+    if (op === 'szenetest') {
+      const res = await self.silverDusk.szenetest(rom, proj, e.data.id, e.data.save, t => self.postMessage({log: t}));
+      self.postMessage({done: true, rom: res.rom, save: res.save, saveName: res.saveName}, [res.rom.buffer, res.save.buffer]);
+      return;
+    }
     if (op === 'data') {
       const json = await self.silverDusk.data(rom, t => self.postMessage({log: t}));
       self.postMessage({done: true, json});
@@ -2727,6 +2740,7 @@ function allChecks(){
   (P.ddOrte||[]).forEach(e=>{ if(!(e.figuren||[]).length&&!(e.objekte||[]).length) return;
     out.push({what:'Ort',name:placeLabel(e.ort),items:ddChecks(makeDDView(e)).map(x=>({c:x,ort:e.ort}))}); });
   if(missions().length) out.push({what:'Missionen',items:missionChecks().map(x=>({c:x,mi:x.mi,miss:true}))});
+  if((P.story||[]).length) out.push({what:'Story',items:storyAllChecks().map(x=>({c:{lvl:'err',t:x.t},story:x.i}))});
   const tc=typeof trCounts==='function'?trCounts():{n:0};
   if(tc.n&&trLangsShown().length>1){ const items=[], ml=trLangsShown().filter(l=>tc.miss[l]);
     if(ml.length&&trAll()) items.push({c:{lvl:'warn',t:T('fehlt')+': '+ml.map(l=>l.toUpperCase()+' '+tc.miss[l]).join(', ')},tr:true});
@@ -2751,6 +2765,7 @@ function renderAllChecks(){
 }
 function jumpCheck(k){
   if(k.miss){ if(k.mi!==undefined) missIdx=k.mi; setMode('miss'); return; }
+  if(k.story!==undefined){ storyIdx=k.story; storyStep=-1; setMode('story'); return; }
   if(k.tr){ document.getElementById('trMiss').checked=true; renderTr(); document.getElementById('pjTr').scrollIntoView({behavior:'smooth'}); return; }
   const go=()=>{ const c=k.c; if(c.x!==undefined){ view.x+=viewEl.clientWidth/2-sx(c.x); view.y+=viewEl.clientHeight/2-sy(c.z); }
     if(c.sel){ sel=c.sel; tool='select'; renderLeft(); renderRight(); } flash=c; draw(); };
@@ -3172,7 +3187,8 @@ document.getElementById('fdDel').onclick=()=>{
   document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); draw();
 };
 
-function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); }
+function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); else if(mode==='story'){ const s=curStory(); if(s&&storyOnMap(s)) drawCity(); else { const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T(s?(s.ort?'Ort wird geöffnet …':'Wähle rechts den Ort der Szene.'):'Lege links eine Szene an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; } drawStory(); } }
+/*STORY*/
 // ---------- missions ----------
 // A mission is a list of steps: talk to someone, or win a battle against an
 // enemy group the game already has. In the game every step has a story flag;

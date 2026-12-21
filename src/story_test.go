@@ -26,13 +26,12 @@ func TestSceneAnimAndActors(t *testing.T) {
 		{Art: "anim", Wer: "matthew", Anim: "yes"},
 		{Art: "anim", Wer: "bote", Anim: "BYEBYE", Modus: "halten", Zugleich: true},
 		{Art: "platz", Wer: "bote", X: 3, Z: 4},
-		{Art: "blitz", Dauer: 30},
 	}, 117, who, msg, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := sceneOps(b)
-	want := []uint32{0x3b, 0x14, 0x14, 0x1c, 0x2a, 0x27, 0x3b, 0}
+	want := []uint32{0x3b, 0x14, 0x14, 0x1c, 0x3b, 0}
 	if len(got) != len(want) {
 		t.Fatalf("ops %x, want %x", got, want)
 	}

@@ -1162,6 +1162,18 @@ type ddMapInfo struct {
 	PNG    []byte        `json:"png"`
 	Bounds Bounds        `json:"bounds"`
 	People []ddMapPerson `json:"people"`
+	// Frei: bytes left in the area's overlay before the shop overlays
+	// (ddFieldLimit), for what the project adds there (triggers, scenes)
+	Frei int `json:"frei"`
+	// Begehbar: where there is floor, one character per map unit from
+	// (X0, Z0): '1' floor, '0' none (the story builder's checks)
+	Begehbar *ddWalk `json:"begehbar,omitempty"`
+}
+
+type ddWalk struct {
+	X0   int      `json:"x0"`
+	Z0   int      `json:"z0"`
+	Rows []string `json:"rows"`
 }
 
 // ddMapData: a top view of an area's map and the people of the overlay's
@@ -1209,8 +1221,54 @@ func ddMapData(r *ROM, area int) (*ddMapInfo, error) {
 			out.People = append(out.People, ddMapPerson{Char: p.Char, X: p.X, Z: p.Z, Dir: gameDirDeg(p.Dir), Move: ddMoveKind(p.Move)})
 		}
 	}
+	out.Frei = ddFieldLimit - d.ram
+	out.Begehbar = ddWalkGrid(c, b)
 	return out, nil
 }
+
+// ddWalkGrid: the cells of the map's top view that have floor.
+func ddWalkGrid(c *ColFile, b Bounds) *ddWalk {
+	if b.Scale <= 0 {
+		return nil
+	}
+	span := float64(b.Size) / b.Scale
+	x0, z0 := int(math.Floor(b.MinX)), int(math.Floor(-b.MinY))
+	n := int(math.Ceil(span)) + 1
+	if n > 400 {
+		return nil
+	}
+	cells := map[[2]int]bool{}
+	for _, t := range c.Tris {
+		if t.N.Y < 0.5 {
+			continue
+		}
+		mnx, mxx := math.Min(t.V[0].X, math.Min(t.V[1].X, t.V[2].X)), math.Max(t.V[0].X, math.Max(t.V[1].X, t.V[2].X))
+		mnz, mxz := math.Min(t.V[0].Z, math.Min(t.V[1].Z, t.V[2].Z)), math.Max(t.V[0].Z, math.Max(t.V[1].Z, t.V[2].Z))
+		for i := int(math.Floor(mnx)); i <= int(math.Floor(mxx)); i++ {
+			for j := int(math.Floor(mnz)); j <= int(math.Floor(mxz)); j++ {
+				if cells[[2]int{i, j}] {
+					continue
+				}
+				if pointInTri2(float64(i)+0.5, float64(j)+0.5, t.V) {
+					cells[[2]int{i, j}] = true
+				}
+			}
+		}
+	}
+	out := &ddWalk{X0: x0, Z0: z0}
+	for j := 0; j < n; j++ {
+		row := make([]byte, n)
+		for i := range row {
+			row[i] = '0'
+			if cells[[2]int{x0 + i, z0 + j}] {
+				row[i] = '1'
+			}
+		}
+		out.Rows = append(out.Rows, string(row))
+	}
+	return out
+}
+
 
 // DDOrt: what the project adds to one of Dark Dawn's own places.
 type DDOrt struct {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Builds the Silver Dusk builder pages from template.html, i18n_bk.js and the
+# Builds the Silver Dusk builder pages from template.html, i18n_bk.js, story.js and the
 # engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
 # them; the parts are read from the player's ROM when the page starts.
 #   src/web/baukasten.html                 page served by the app (not in git)
@@ -26,6 +26,7 @@ plan = json.load(open(os.path.join(HERE, 'kalay_vorlage.json')))['staedte'][0]
 for m in plan['marken']:
     m.pop('ziel', None); m.pop('schiff', None)
 t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
+      .replace('/*STORY*/', open(os.path.join(HERE, 'story.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
 assert '/*KATALOG*/' not in t and '/*BG*/' not in t

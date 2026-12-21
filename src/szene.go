@@ -383,19 +383,6 @@ func (r *ROM) sceneScript(steps []SzeneSchritt, self int, who func(string) (int,
 			cmd(0x28, wait(s), 0, frames(s))
 		case "aufblenden":
 			cmd(0x27, wait(s), 0, frames(s))
-		case "blitz":
-			col := uint32(0x7fff)
-			switch s.Farbe {
-			case "rot":
-				col = 0x001f
-			case "schwarz":
-				col = 0
-			}
-			// 0x2a fades the screen to the colour and stays there; the
-			// fade in (0x27) brings the picture back
-			h := max(frames(s)/2, 1)
-			cmd(0x2a, 0xffffffff, col, h)
-			cmd(0x27, wait(s), 0, h)
 		case "erscheinen", "verschwinden":
 			// one list of scene actors at a time: a new one takes the
 			// people of the one before away (0x3b, ovl0 0x2166bae)

@@ -30,6 +30,11 @@ type Config struct {
 	Models  map[int]string `json:"models"`
 	// BaseROMs: ROMs the builder can build from, by SHA-1 (sdmark.go)
 	BaseROMs map[string]string `json:"baseRoms,omitempty"`
+	// SilverDawn: the program that plays a story scene (szenentest.go; ""
+	// looks next to Silver Dusk), TestSaves: the saved games the play
+	// button wrote (never someone's own)
+	SilverDawn string   `json:"silverDawn,omitempty"`
+	TestSaves  []string `json:"testSaves,omitempty"`
 	// AccessCode: the code that unlocked a test version (applock.go)
 	AccessCode string `json:"accessCode,omitempty"`
 }

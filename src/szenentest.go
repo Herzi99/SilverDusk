@@ -41,6 +41,11 @@ import (
 	"fmt"
 	"hash/crc32"
 	"math"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -289,4 +294,157 @@ func szenenTest(clean, proj []byte, id string, base []byte) (*SzenenTest, error)
 	}
 	out.SaveName, err = saveFileName(out.ROM)
 	return out, err
+}
+
+// silverDawnData: Silver Dawn's folder of user data (platform/paths.cpp).
+func silverDawnData() string {
+	switch runtime.GOOS {
+	case "windows":
+		if b := os.Getenv("LOCALAPPDATA"); b != "" {
+			return filepath.Join(b, "SilverDawn")
+		}
+	case "darwin":
+		if h := os.Getenv("HOME"); h != "" {
+			return filepath.Join(h, "Library", "Application Support", "SilverDawn")
+		}
+	default:
+		if x := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(x) {
+			return filepath.Join(x, "silver-dawn")
+		}
+		if h := os.Getenv("HOME"); h != "" {
+			return filepath.Join(h, ".local", "share", "silver-dawn")
+		}
+	}
+	return ""
+}
+
+// silverDawnProgram: Silver Dawn's program: the one set in the settings,
+// else the one next to Silver Dusk (its launcher looks for Silver Dusk
+// there too).
+func silverDawnProgram(cfg Config) string {
+	if cfg.SilverDawn != "" {
+		if st, err := os.Stat(cfg.SilverDawn); err == nil && !st.IsDir() {
+			return cfg.SilverDawn
+		}
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	for _, n := range []string{"silver-dawn.exe", "SilverDawn.exe", "silver-dawn", "SilverDawn"} {
+		p := filepath.Join(filepath.Dir(self), n)
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
+// savedGame: a save file of Silver Dawn for the play button's list.
+type savedGame struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Time string `json:"time"`
+	Test bool   `json:"test,omitempty"`
+}
+
+// silverDawnSaves: Silver Dawn's save files, the newest first.
+func silverDawnSaves(cfg Config) []savedGame {
+	dir := filepath.Join(silverDawnData(), "saves")
+	ents, _ := os.ReadDir(dir)
+	type tg struct {
+		g savedGame
+		t int64
+	}
+	var all []tg
+	for _, e := range ents {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sav") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || info.Size() < saveBlockSize {
+			continue
+		}
+		g := savedGame{Path: filepath.Join(dir, e.Name()), Name: e.Name(), Time: info.ModTime().Format("2006-01-02 15:04")}
+		for _, t := range cfg.TestSaves {
+			g.Test = g.Test || t == g.Path
+		}
+		all = append(all, tg{g, info.ModTime().UnixNano()})
+	}
+	sort.Slice(all, func(i, j int) bool { return all[i].t > all[j].t })
+	out := []savedGame{}
+	for _, x := range all {
+		out = append(out, x.g)
+	}
+	return out
+}
+
+// playScene: the play button in the app: the test ROM next to the opened
+// ROM, its save in Silver Dawn's folder, and Silver Dawn started on it.
+func (a *App) playScene(cfg Config, romPath string, clean, proj []byte, id, savePath string) (map[string]any, error) {
+	res := map[string]any{}
+	if savePath == "" {
+		for _, g := range silverDawnSaves(cfg) {
+			if !g.Test {
+				savePath = g.Path
+				break
+			}
+		}
+	}
+	if savePath == "" {
+		return res, errors.New("Kein Spielstand gefunden: spiele einmal in Silver Dawn und speichere, oder wähle einen Spielstand")
+	}
+	base, err := os.ReadFile(savePath)
+	if err != nil {
+		return res, err
+	}
+	st, err := szenenTest(clean, proj, id, base)
+	if st != nil {
+		res["log"] = st.Log
+	}
+	if err != nil {
+		return res, err
+	}
+	region, _, _ := romBase(clean)
+	out := filepath.Join(filepath.Dir(romPath), "SilverDusk_"+region+"_Szenentest.nds")
+	if err := os.WriteFile(out, st.ROM, 0644); err != nil {
+		return res, err
+	}
+	dir := filepath.Join(silverDawnData(), "saves")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return res, err
+	}
+	sp := filepath.Join(dir, st.SaveName)
+	ours := false
+	for _, t := range cfg.TestSaves {
+		ours = ours || t == sp
+	}
+	if _, err := os.Stat(sp); err == nil && !ours {
+		// never write over a save of the player's own: keep it aside
+		if err := os.Rename(sp, sp+".vor-szenentest"); err != nil {
+			return res, err
+		}
+	}
+	if err := os.WriteFile(sp, st.Save, 0644); err != nil {
+		return res, err
+	}
+	if !ours {
+		a.mu.Lock()
+		a.cfg.TestSaves = append(a.cfg.TestSaves, sp)
+		a.saveConfig()
+		a.mu.Unlock()
+	}
+	res["rom"], res["save"], res["from"] = out, sp, savePath
+	prog := silverDawnProgram(cfg)
+	res["silverDawn"] = prog
+	if prog != "" {
+		cmd := exec.Command(prog, out)
+		cmd.Dir = filepath.Dir(prog)
+		if err := cmd.Start(); err != nil {
+			return res, fmt.Errorf("Silver Dawn ließ sich nicht starten: %v", err)
+		}
+		go cmd.Wait()
+		res["started"] = true
+	}
+	return res, nil
 }

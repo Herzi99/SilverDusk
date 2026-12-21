@@ -1,0 +1,534 @@
+// ---------- Story-Baukasten: scenes of the story (src/story.go) ----------
+// A scene belongs to one place (a town or room of the project, or one of
+// Dark Dawn's places). It has a start (when it plays), the people who take
+// part with their starting spots, „Kamera-Szene Start“, a list of steps and
+// „Kamera-Szene Ende“. ▶ Vorschau plays it here on the map; ▶ Im Spiel
+// builds a test ROM and starts Silver Dawn with a saved game in the place.
+let storyIdx=0, storyStep=-1, storyPick=null, storyDrag=null, storyPrev=null, storyOpen={};
+function stories(){ if(!P.story) P.story=[]; return P.story; }
+function curStory(){ const s=stories(); if(storyIdx>=s.length) storyIdx=s.length-1; return storyIdx>=0?s[storyIdx]:null; }
+function newStoryId(){ return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+const ST_ARTEN=[
+  ['sagen','💬 Sagt etwas'],['blick','👀 Schaut zu jemandem'],['richtung','🧭 Dreht sich in eine Richtung'],['anim','🙋 Geste / Bewegung'],['blase','❗ Gefühlsblase'],
+  ['gehen','🚶 Geht zu einem Punkt'],['platz','📍 Steht sofort an einem Punkt'],
+  ['kamera','🎥 Kamera schaut auf einen Punkt'],['folgen','🎥 Kamera folgt einer Person'],['abstand','🎥 Kamera näher oder weiter weg'],['drehen','🎥 Kamera dreht sich'],['hoehe','🎥 Kamera schaut steiler oder flacher'],['zurueck','🎥 Kamera zurück zur Gruppe'],
+  ['musik','🎵 Musik spielen'],['ortsmusik','🎵 Musik des Ortes wieder'],['musikaus','🔇 Musik ausblenden'],
+  ['abblenden','🌑 Bild abblenden'],['aufblenden','🌕 Bild aufblenden'],
+  ['warten','⏳ Warten'],['merker','🚩 Merker setzen oder löschen']];
+const ST_ART=Object.fromEntries(ST_ARTEN);
+// steps that may run together with the next one (szene.go: the wait word)
+const ST_ZUGLEICH=new Set(['kamera','folgen','abstand','drehen','hoehe','zurueck','gehen','richtung','anim','abblenden','aufblenden']);
+// the speech windows of the game ({F015}, szene.go sceneStyles)
+const ST_STILE=[['','Sprechblase (normal)'],['schreien','Schreien / wütend (gezackt)'],['leise','Leise / Erinnerung (blass)'],['dunkel','Dunkel / geheimnisvoll'],['geist','Geist / Gedanke (leuchtend)'],
+  ['stimme','Stimme aus dem Off (ohne Fenster, oben)'],['band','Stimme auf dunklem Band'],['kasten','Erzähler-Kasten (türkis)'],['gold','Meldung (Goldrahmen)'],['gross','Großes Fenster mit Bild'],
+  ['brief','Brief'],['pergament','Pergament (groß)'],['schild','Holzschild'],['stein','Steintafel']];
+const ST_LAGEN=[['','beim Sprecher'],['oben','oben'],['links','links unten'],['rechts','rechts']];
+// animations most people of the game have (szene.go sceneAnims: by number)
+const ST_ANIMS=['YES','NO','BIKU','KI','DO','AI','RAKU','STAND'];
+const ST_ANIM_DE={YES:'Nickt',NO:'Schüttelt den Kopf',BIKU:'Zuckt erschrocken zusammen',KI:'Freut sich',DO:'Ärgert sich',AI:'Ist traurig',RAKU:'Ist fröhlich',STAND:'Steht (wieder normal)',
+  IRAIRA:'Ungeduldig',LOOK:'Schaut sich um',LOOK_W:'Schaut sich um (warten)',PANPAN:'Klopft sich ab',CLENCH_HAND:'Ballt die Faust',STAND_FIRM:'Steht fest',SUPPORT:'Stützt jemanden',DOWNFALL:'Fällt hin',
+  BOW:'Verbeugt sich',BOWING:'Verbeugung',BOW_KEEP:'Bleibt verbeugt',BOW_UP:'Richtet sich auf',GETUP:'Steht auf',ITEM:'Hält etwas hoch',LETTER:'Liest einen Brief',ACTION:'Wirkt Psynergie',BATTLE:'Kampfhaltung',
+  TEAR_STA:'Weint',TEAR_WIPE:'Wischt Tränen weg',BIKKURI:'Erschrickt',THINK_STA:'Denkt nach',THINK_LO:'Denkt nach (schaut)',DADDY:'Ruft',ITATA:'Hat Schmerzen',GOSTAND:'Geht in Stellung',SELECT:'Wählt aus',
+  ENG_STAND:'Psynergie: bereit',ENG_ACT_PUSH:'Psynergie: schieben',ENG_ACT_PULL:'Psynergie: ziehen',PUSH:'Schiebt',PULL:'Zieht',FALL:'Fällt',LAND:'Landet',SKI:'Rutscht'};
+function stAnimName(a){ if(ST_ANIM_DE[a]) return T(ST_ANIM_DE[a]); return animName(a); }
+const ST_PARTY=[['matthew','Matthew'],['gruppe1','2. in der Gruppe'],['gruppe2','3. in der Gruppe'],['gruppe3','4. in der Gruppe']];
+const ST_STARTS=[['betreten','Beim Betreten des Ortes'],['zone','Wenn die Gruppe in einen Kreis geht'],['figur','Wenn jemand angesprochen wird']];
+
+// ---- places ----
+function storyPlaces(){
+  const out=P.staedte.map(c=>({v:'stadt:'+c.name,t:c.name,grp:'own'}));
+  for(const o of DDORTE) out.push({v:'dd:'+o.area,t:ddLabel(o),grp:'dd'});
+  return out;
+}
+function storyPlaceLabel(ort){ if(!ort) return T('kein Ort'); if(ort.startsWith('stadt:')) return ort.slice(6); return placeLabel(ort); }
+// opens the scene's place on the map (as the town tab does)
+async function storyShowPlace(s){
+  if(!s||!s.ort){ return; }
+  if(s.ort.startsWith('dd:')){
+    const a=+s.ort.slice(3);
+    if(ddOrt!==s.ort){ ddOrt=s.ort; ddView=null; sel=null; }
+    if(!DDMAPS[a]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(a); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); } ddView=null; }
+  } else { const i=P.staedte.findIndex(c=>c.name===s.ort.slice(6)); if(i>=0){ ddOrt=null; ddView=null; cityIdx=i; sel=null; } }
+  groundDirty=true; fitCity(); draw();
+}
+function storyPlaceOK(s){ if(!s||!s.ort) return false; if(s.ort.startsWith('stadt:')) return P.staedte.some(c=>c.name===s.ort.slice(6)); return true; }
+function storyOnMap(s){ return storyPlaceOK(s)&&(s.ort.startsWith('dd:')?ddOrt===s.ort:!ddOrt&&P.staedte[cityIdx]&&P.staedte[cityIdx].name===s.ort.slice(6)); }
+// the place's own people a scene can name
+function storyPlacePeople(s){
+  const out=[]; if(!storyOnMap(s)) return out; const c=city();
+  if(c.dd){ const seen=new Set(); for(const p of ((c.map||{}).people||[])){ if(seen.has(p.char)) continue; seen.add(p.char); out.push({id:'c'+p.char,char:p.char,x:p.x,z:p.z,dir:p.dir,label:(PERSON[p.char]||{}).model||('c'+p.char)}); } }
+  (c.figuren||[]).forEach((f,i)=>{ if(f.id){ const fp=figPerson(f); out.push({id:f.id,char:f.char,design:f.design,x:f.x,z:f.z,dir:f.dir,label:(fp?fp.model:'?')+' ('+T('Figur')+' '+(i+1)+')',own:true}); } });
+  return out;
+}
+// ---- people of the scene ----
+function stFigLabel(f){ if(!f) return '?'; if(f.name) return f.name; const p=ST_PARTY.find(x=>x[0]===f.wer); if(p) return T(p[1]);
+  if(f.design){ const d=figDesign(f.design); if(d) return '★ '+d.name; } const pp=PERSON[f.char]||(f.wer&&/^c\d+$/.test(f.wer)?PERSON[+f.wer.slice(1)]:null); return pp?pp.model:(f.wer||'?'); }
+function stFigIcon(f){ if(f.wer==='matthew'||/^gruppe/.test(f.wer||'')){ const p=LEUTE.flatMap(g=>g.leute).find(q=>/^mut00/.test(q.model)); return p?PICONS[p.char]:null; }
+  if(f.design){ const d=figDesign(f.design); return d?designPreview(d):null; } if(f.char) return PICONS[f.char]; if(/^c\d+$/.test(f.wer||'')) return PICONS[+f.wer.slice(1)]; return null; }
+function stFigPerson(f){ if(f.design){ const d=figDesign(f.design); return d?PERSON[d.base]:null; } if(f.char) return PERSON[f.char]; if(/^c\d+$/.test(f.wer||'')) return PERSON[+f.wer.slice(1)];
+  if(f.wer==='matthew') return LEUTE.flatMap(g=>g.leute).find(q=>/^mut00/.test(q.model))||null; return null; }
+// who a step can name: [value, label]
+function stWho(s,withNarrator){
+  const out=[]; if(withNarrator) out.push(['erzaehler','📜 '+T('Erzähler (niemand spricht)')]);
+  for(const f of s.figuren||[]) out.push([f.id,'🎭 '+stFigLabel(f)]);
+  const named=new Set((s.figuren||[]).map(f=>f.wer).filter(Boolean));
+  for(const [v,n] of ST_PARTY) if(!named.has(v)) out.push([v,T(n)]);
+  for(const p of storyPlacePeople(s)) if(!named.has(p.id)) out.push([p.id,p.label]);
+  return out;
+}
+function stWhoLabel(s,v){ if(!v) return '?'; if(v==='erzaehler') return T('Erzähler'); const f=(s.figuren||[]).find(x=>x.id===v); if(f) return stFigLabel(f); const p=ST_PARTY.find(x=>x[0]===v); if(p) return T(p[1]); const q=storyPlacePeople(s).find(x=>x.id===v); return q?q.label:v; }
+// the model's animations of who (from the catalogue of people)
+function stAnimsOf(s,who){
+  const f=(s.figuren||[]).find(x=>x.id===who||x.wer===who); let p=f?stFigPerson(f):null;
+  if(!p){ if(who==='matthew'||/^gruppe/.test(who||'')) p=LEUTE.flatMap(g=>g.leute).find(q=>/^mut00/.test(q.model)); else { const q=storyPlacePeople(s).find(x=>x.id===who); if(q) p=q.design?(figDesign(q.design)?PERSON[figDesign(q.design).base]:null):PERSON[q.char]; } }
+  return p?(p.anims||[]):null;
+}
+// ---- the scene simulated up to a step: where everyone stands, the camera ----
+function stSim(s,upto){
+  const pos={}; const party=[['matthew',0],['gruppe1',1],['gruppe2',2],['gruppe3',3]];
+  const sp=storyStartSpot(s);
+  party.forEach(([w,k])=>{ pos[w]={x:sp[0]-k*0.9,z:sp[1]+k*0.4,dir:180,party:true}; });
+  for(const p of storyPlacePeople(s)) pos[p.id]={x:p.x,z:p.z,dir:p.dir||0,place:true};
+  for(const f of s.figuren||[]){ const k=f.wer||f.id; pos[k]={x:f.x,z:f.z,dir:f.dir||0,fig:f}; if(f.wer) pos[f.id]=pos[k]; }
+  const cam={x:pos.matthew.x,z:pos.matthew.z,dist:1,turn:0,steep:45,follow:'matthew'};
+  if(s.kameraStart&&s.kameraStart.kamera){ cam.x=s.kameraStart.x; cam.z=s.kameraStart.z; cam.follow=null; }
+  const steps=s.szene||[]; const key=w=>{ const f=(s.figuren||[]).find(x=>x.id===w); return f?(f.wer||f.id):w; };
+  for(let i=0;i<=upto&&i<steps.length;i++){ const st=steps[i], w=key(st.wer);
+    if((st.art==='gehen'||st.art==='platz')&&pos[w]){ const p=pos[w]; if(st.art==='gehen'){ const dx=st.x-p.x,dz=st.z-p.z; if(dx||dz) p.dir=(Math.atan2(dx,-dz)*180/Math.PI+360)%360; } p.x=st.x; p.z=st.z; if(st.art==='platz'&&st.dir!=null) p.dir=st.dir; }
+    if(st.art==='richtung'&&pos[w]) pos[w].dir=st.wert||0;
+    if(st.art==='blick'&&pos[w]&&pos[key(st.wen)]){ const a=pos[w],b=pos[key(st.wen)]; a.dir=(Math.atan2(b.x-a.x,-(b.z-a.z))*180/Math.PI+360)%360; }
+    if(st.art==='kamera'){ cam.x=st.x||0; cam.z=st.z||0; cam.follow=null; }
+    if(st.art==='folgen'){ cam.follow=w||'matthew'; }
+    if(st.art==='abstand') cam.dist=st.wert||1;
+    if(st.art==='drehen') cam.turn=st.wert||0;
+    if(st.art==='hoehe') cam.steep=st.wert||45;
+    if(st.art==='zurueck'){ cam.follow='matthew'; cam.dist=1; cam.turn=0; cam.steep=45; }
+  }
+  if(cam.follow&&pos[cam.follow]){ cam.x=pos[cam.follow].x; cam.z=pos[cam.follow].z; }
+  return {pos,cam};
+}
+function storyStartSpot(s){ const m=(s.figuren||[]).find(f=>f.wer==='matthew'); if(m) return [m.x,m.z];
+  const st=s.start||{}; if(st.art==='zone') return [st.x||0,st.z||0];
+  if(storyOnMap(s)){ const c=city(); const e=(c.marken||[]).find(m=>m.typ==='eingang'); if(e) return [e.x,e.z]; if(c.dd&&c.map&&c.map.people&&c.map.people.length) return [c.map.people[0].x,c.map.people[0].z+2]; }
+  return [0,0]; }
+// ---- walkable ground ----
+function stWalkable(s,x,z){
+  if(!storyOnMap(s)) return true; const c=city();
+  if(c.dd){ const g=c.map&&c.map.begehbar; if(!g) return true; const i=Math.floor(x)-g.x0, j=Math.floor(z)-g.z0; const r=g.rows[j]; return !!(r&&r[i]==='1'); }
+  const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return false; return c.boden[j][i]!=='s';
+}
+// ---- checks ----
+function storyChecks(s){
+  const out=[], add=(lvl,t,step)=>out.push({lvl,t,step});
+  if(!storyPlaceOK(s)) add('err','Die Szene hat keinen Ort.');
+  const st=s.start||{};
+  if(!st.art) add('err','Die Szene hat keinen Start.');
+  if(st.art==='figur'&&!storyPlacePeople(s).some(p=>p.own&&p.id===st.figur)) add('err','Wähle die Figur, die angesprochen wird (eine eigene Figur des Ortes).');
+  if(st.art==='figur'&&st.nach) add('err','Ein Gespräch kann nicht auf eine andere Szene warten: nimm „Kreis“ um die Figur.');
+  if(st.nach&&!stories().some(x=>x.id===st.nach)) add('err','Die Szene davor gibt es nicht mehr.');
+  if(!(s.szene||[]).length) add('warn','Die Szene hat noch keine Schritte.');
+  const who=new Set(stWho(s,true).map(x=>x[0]));
+  for(const f of s.figuren||[]){ if(!f.wer&&!f.char&&!f.design) add('err','„'+stFigLabel(f)+'“ hat kein Aussehen.');
+    if(storyOnMap(s)&&!stWalkable(s,f.x,f.z)) add('warn','„'+stFigLabel(f)+'“ steht am Start nicht auf begehbarem Boden.'); }
+  (s.szene||[]).forEach((x,i)=>{
+    if(x.art==='sagen'){ if(!x.wer) add('err','Sprecher fehlt.',i); else if(!who.has(x.wer)) add('err','Den Sprecher gibt es in der Szene nicht.',i); if(!String(x.text||'').trim()) add('warn','Kein Text.',i); }
+    if(['blick','richtung','anim','blase','gehen','platz','folgen'].includes(x.art)&&x.wer&&!who.has(x.wer)) add('err','Diese Person gibt es in der Szene nicht.',i);
+    if(['blick','anim','gehen','platz','blase','richtung'].includes(x.art)&&!x.wer) add('err','Wer fehlt.',i);
+    if(x.art==='blick'&&(!x.wen||!who.has(x.wen))) add('err','Zu wem fehlt.',i);
+    if((x.art==='gehen'||x.art==='platz')&&storyOnMap(s)&&!stWalkable(s,x.x||0,x.z||0)) add('warn','Das Ziel liegt nicht auf begehbarem Boden.',i);
+    if(x.art==='anim'){ if(!x.anim) add('err','Keine Bewegung gewählt.',i); else { const a=stAnimsOf(s,x.wer); if(a&&!ST_ANIMS.includes(x.anim)&&!a.includes(x.anim)) add('warn','Diese Figur hat die Bewegung vielleicht nicht.',i); } }
+    if(x.art==='musik'&&x.musik==null) add('err','Kein Musikstück gewählt.',i);
+    if(x.art==='merker'&&!x.merker) add('err','Kein Merker.',i);
+    if(x.zugleich&&!ST_ZUGLEICH.has(x.art)) delete x.zugleich;
+  });
+  const last=(s.szene||[]).slice(-1)[0]; if(last&&last.zugleich) add('warn','Der letzte Schritt läuft „gleichzeitig“ mit dem Ende: die Kamera fährt dann sofort zurück.',(s.szene||[]).length-1);
+  const mem=storyMemory(s); if(mem&&mem.used>mem.free) add('err','Der Platz im Speicher des Ortes reicht nicht (Szenen, Figuren und Auslöser dort zusammen).');
+  else if(mem&&mem.used>mem.free*0.85) add('warn','Der Speicher des Ortes ist fast voll.');
+  return out;
+}
+// overlay memory of a Dark Dawn place: an estimate of what the project's
+// scenes, triggers and people there take (the build checks it exactly)
+function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]) if(x.art==='platz') n++; return n; }
+function storyMemory(s){
+  if(!s||!s.ort||!s.ort.startsWith('dd:')) return null; const m=DDMAPS[+s.ort.slice(3)]; if(!m||!m.frei) return null;
+  let used=600; // event and cell tables copied, the script function
+  for(const x of stories()) if(x.ort===s.ort&&!x.aus) used+=storyCmdCount(x)*32+120+(x.figuren||[]).filter(f=>!f.wer).length*24;
+  const e=(P.ddOrte||[]).find(o=>o.ort===s.ort); if(e){ used+=(e.figuren||[]).length*200; for(const a of e.ausloeser||[]) used+=((a.szene||[]).length+4)*32+120; used+=((e.szene||[]).length)*32; }
+  return {used,free:m.frei};
+}
+// ---- left: the scenes ----
+function renderStoryLeft(L){
+  const h=t=>{const e=document.createElement('h3'); e.textContent=T(t); L.appendChild(e);};
+  h('Story-Szenen'); L.lastChild.insertAdjacentHTML('beforeend',betaTag());
+  L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Eine Szene spielt an einem Ort: wähle, wann sie beginnt, wer mitspielt und was passiert. ▶ Vorschau zeigt sie hier auf der Karte, ▶ Im Spiel startet Silver Dawn direkt in der Szene.'))+'</p>');
+  const box=document.createElement('div'); box.className='list mlist'; L.appendChild(box);
+  stories().forEach((s,i)=>{ const b=document.createElement('div'); if(i===storyIdx) b.className='on'; b.style.cssText='display:block';
+    const bad=storyChecks(s).some(c=>c.lvl==='err');
+    b.innerHTML=`🎬 ${i+1}. ${esc(s.name||T('Szene'))}${s.aus?' <span class="tag">'+esc(T('aus'))+'</span>':''}${bad?' <span style="color:var(--warn)">⚠</span>':''}<br><small style="opacity:.75">${esc(storyPlaceLabel(s.ort))} · ${esc(T((ST_STARTS.find(x=>x[0]===(s.start||{}).art)||['','?'])[1]))}${(s.start||{}).nach?' · '+esc(T('nach'))+' '+esc(((stories().find(x=>x.id===s.start.nach))||{}).name||'?'):''} · ${(s.szene||[]).length} ${esc(T('Schritte'))}</small>`;
+    b.onclick=()=>{ storyIdx=i; storyStep=-1; storyPick=null; storyStopPreview(); refreshAll(); storyShowPlace(s); };
+    box.appendChild(b); });
+  if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
+  const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew())); L.appendChild(r);
+  const s=curStory(); if(!s) return;
+  const r2=document.createElement('div'); r2.className='row';
+  r2.appendChild(btn('↑',false,()=>{ if(storyIdx<=0) return; snapshot(); const a=stories(); [a[storyIdx-1],a[storyIdx]]=[a[storyIdx],a[storyIdx-1]]; storyIdx--; changed(); refreshAll(); },T('Nach oben')));
+  r2.appendChild(btn('↓',false,()=>{ const a=stories(); if(storyIdx>=a.length-1) return; snapshot(); [a[storyIdx+1],a[storyIdx]]=[a[storyIdx],a[storyIdx+1]]; storyIdx++; changed(); refreshAll(); },T('Nach unten')));
+  r2.appendChild(btn('⧉ '+T('Kopie'),false,()=>{ snapshot(); const c=JSON.parse(JSON.stringify(s)); c.id=newStoryId(); c.name=(s.name||T('Szene'))+' 2'; c.merker=allocFlag(); c.ausMerker=allocFlag(); stories().splice(storyIdx+1,0,c); storyIdx++; changed(); refreshAll(); }));
+  r2.appendChild(delBtn('✕ '+T('Löschen'),()=>{ snapshot(); stories().splice(storyIdx,1); for(const x of stories()) if(x.start&&x.start.nach===s.id) delete x.start.nach; storyIdx=Math.min(storyIdx,stories().length-1); changed(); refreshAll(); }));
+  L.appendChild(r2);
+  const mem=storyMemory(s);
+  if(mem){ const pc=Math.min(100,Math.round(mem.used/mem.free*100)); L.insertAdjacentHTML('beforeend',`<h3>${esc(T('Speicher des Ortes'))}</h3><div style="height:10px;border-radius:5px;background:#0004;overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc>100||mem.used>mem.free?'var(--warn)':pc>85?'var(--gold)':'var(--ok,#79c98a)'}"></div></div><p class="hint">${esc(T('etwa'))} ${mem.used} ${esc(T('von'))} ${mem.free} ${esc(T('Bytes für Szenen, Auslöser und Figuren an diesem Ort (geschätzt; der Bau prüft es genau).'))}</p>`); }
+}
+function storyNew(){
+  snapshot(); const m=allocFlag(), a=allocFlag(); if(!m||!a){ toast(T('Keine Merker mehr frei')); return; }
+  let ort=''; if(ddOrt) ort=ddOrt; else if(P.staedte[cityIdx]) ort='stadt:'+P.staedte[cityIdx].name;
+  const s={id:newStoryId(),name:T('Szene')+' '+(stories().length+1),ort,start:{art:'betreten'},merker:m,ausMerker:a,kameraStart:{abblenden:true},kameraEnde:{dauer:30},figuren:[],szene:[]};
+  if(ort){ const sp=storyOnMap(s)?storyStartSpot(s):[0,0]; s.figuren.push({id:newFigId(),wer:'matthew',x:snapV(sp[0]),z:snapV(sp[1]),dir:180}); }
+  stories().push(s); storyIdx=stories().length-1; storyStep=-1; changed(); refreshAll(); storyShowPlace(s);
+}
+// ---- right: the scene ----
+function stRow(label){ const r=document.createElement('div'); r.className='row'; if(label) r.insertAdjacentHTML('beforeend',`<label>${esc(T(label))}</label>`); return r; }
+function stSelect(opts,val,on){ const s=document.createElement('select'); s.style.cssText='flex:1;min-width:0'; s.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join(''); s.value=val==null?'':String(val); s.onchange=()=>on(s.value); return s; }
+function stNum(label,o,key,min,max,step,def,unit,after){ const r=stRow(label); const v=o[key]!=null?o[key]:def;
+  r.insertAdjacentHTML('beforeend',`<input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="flex:1"><span style="min-width:44px;text-align:right">${v}${unit||''}</span>`);
+  const i=r.querySelector('input'); i.oninput=()=>{ o[key]=+i.value; r.querySelector('span').textContent=i.value+(unit||''); draw(); }; i.onchange=()=>{ snapshot(); changed(); if(after) after(); }; return r; }
+function stXZ(label,o,pickKind){ const r=stRow(label);
+  r.insertAdjacentHTML('beforeend',`x <input type="number" step="0.5" value="${o.x||0}" style="width:66px"> z <input type="number" step="0.5" value="${o.z||0}" style="width:66px">`);
+  r.style.flexWrap='nowrap';
+  const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); o.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); o.z=+iz.value; changed(); };
+  const b=btn('📍',storyPick&&storyPick.o===o,()=>{ storyPick={o,kind:pickKind}; toast(T('Klicke auf der Karte auf den Punkt.')); renderRight(); draw(); },T('Auf der Karte wählen')); b.style.flex='none'; r.appendChild(b); return r; }
+function stCheck(label,on,fn){ const l=document.createElement('label'); l.style.cssText='display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:4px 0;width:auto'; l.innerHTML=`<input type="checkbox" ${on?'checked':''}> <span>${esc(T(label))}</span>`; l.querySelector('input').onchange=e=>fn(e.target.checked); return l; }
+function storyDur(x){ if(x.art==='sagen') return Math.max(90,String(x.text||'').length*3+40); if(['richtung','blick','blase','platz','merker','ortsmusik','musik','erscheinen'].includes(x.art)) return x.art==='blase'?60:x.art==='blick'?20:0;
+  if(x.art==='anim') return 60; if(x.art==='gehen') return 90; return x.dauer!=null?x.dauer:(x.art==='warten'?60:30); }
+function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
+  switch(x.art){
+    case 'sagen': return w+': „'+String(x.text||'').replace(/\{F0[0-9A-F]{2}\}/g,' ').slice(0,46)+'“';
+    case 'blick': return w+' → '+stWhoLabel(s,x.wen);
+    case 'richtung': return w+' '+(x.wert||0)+'°';
+    case 'anim': return w+': '+(x.anim?stAnimName(x.anim):'?');
+    case 'blase': return w+': '+T(((SZ_BLASEN.find(b=>b[0]===(x.blase||1)))||[0,'?'])[1]);
+    case 'gehen': case 'platz': return w+' → '+(x.x||0)+' / '+(x.z||0);
+    case 'kamera': return (x.x||0)+' / '+(x.z||0);
+    case 'folgen': return w;
+    case 'abstand': return (x.wert||1)+'×';
+    case 'drehen': return (x.wert||0)+'°';
+    case 'hoehe': return (x.wert||45)+'°';
+    case 'musik': { const m=musList().find(q=>q.nr===x.musik); return m?musLabel(m):'#'+x.musik; }
+    case 'merker': return (x.loeschen?'− ':'+ ')+(x.merker||'?');
+  } return ''; }
+function renderStoryRight(R){
+  const s=curStory();
+  if(!s){ R.innerHTML='<h3>'+esc(T('Story-Baukasten'))+'</h3><p class="hint">'+esc(T('Lege links eine Szene an. Wähle dafür vorher im Reiter „Stadt“ den Ort, oder später in der Szene.'))+'</p>'; return; }
+  const H=(t,extra)=>{ const e=document.createElement('h3'); e.innerHTML=esc(T(t))+(extra||''); R.appendChild(e); return e; };
+  // a section that folds away (the scene's settings, when the steps matter)
+  const fold=(key,t,sum,def)=>{ const open=storyOpen[key]!==undefined?storyOpen[key]:def; const e=H(t,` <small style="opacity:.7;text-transform:none;letter-spacing:0">${open?'▾':'▸ '+esc(sum)}</small>`); e.style.cursor='pointer';
+    e.onclick=()=>{ storyOpen[key]=!open; renderRight(); }; return open; };
+  const many=(s.szene||[]).length>0;
+  // play
+  const pr=document.createElement('div'); pr.className='row'; pr.style.cssText='position:sticky;top:0;z-index:2;background:var(--panel);padding:4px 0';
+  pr.appendChild(btn(storyPrev?'⏹ '+T('Stopp'):'▶ '+T('Vorschau'),!!storyPrev,()=>storyPrev?storyStopPreview():storyPreview(s),T('Die Szene hier auf der Karte abspielen (von oben gesehen)')));
+  pr.appendChild(btn('🎮 '+T('Im Spiel abspielen'),false,()=>storyPlayDlg(s),T('Testbau der ROM: Silver Dawn startet mit einem Spielstand am Ort, die Szene läuft sofort')));
+  R.appendChild(pr);
+  // scene
+  if(fold('szene','Szene',(s.name||'')+' · '+storyPlaceLabel(s.ort),!many||!s.ort)){
+  { const r=stRow('Name'); const i=document.createElement('input'); i.value=s.name||''; i.style.flex='1'; i.onchange=()=>{ snapshot(); s.name=i.value; changed(); renderLeft(); }; r.appendChild(i); R.appendChild(r); }
+  { const r=stRow('Ort'); const pl=storyPlaces();
+    const sel=document.createElement('select'); sel.style.cssText='flex:1;min-width:0';
+    sel.innerHTML=`<option value="">${esc(T('– Ort wählen –'))}</option><optgroup label="${esc(T('Deine Städte und Räume'))}">`+pl.filter(p=>p.grp==='own').map(p=>`<option value="${esc(p.v)}">${esc(p.t)}</option>`).join('')+`</optgroup><optgroup label="${esc(T('Orte aus Dark Dawn'))}">`+pl.filter(p=>p.grp==='dd').sort((a,b)=>a.t.localeCompare(b.t,'de')).map(p=>`<option value="${esc(p.v)}">${esc(p.t)}</option>`).join('')+'</optgroup>';
+    sel.value=s.ort||''; sel.onchange=()=>{ snapshot(); s.ort=sel.value; changed(); refreshAll(); storyShowPlace(s); }; r.appendChild(sel); R.appendChild(r);
+    if(s.ort&&!storyOnMap(s)){ const r2=stRow(''); r2.appendChild(btn('🗺 '+T('Ort auf der Karte zeigen'),false,()=>storyShowPlace(s))); R.appendChild(r2); } }
+  }
+  // start
+  const st=s.start=s.start||{art:'betreten'};
+  if(fold('start','Wann sie beginnt',T((ST_STARTS.find(x=>x[0]===st.art)||['','?'])[1]),!many)){
+  R.appendChild((()=>{ const r=stRow('Start'); r.appendChild(stSelect(ST_STARTS.map(([v,n])=>[v,T(n)]),st.art,v=>{ snapshot(); st.art=v; if(v==='zone'&&st.radius==null){ const sp=storyStartSpot(s); st.x=snapV(sp[0]); st.z=snapV(sp[1]); st.radius=1.5; } changed(); renderRight(); draw(); })); return r; })());
+  if(st.art==='zone'){ R.appendChild(stXZ('Kreis',st,'start')); R.appendChild(stNum('Größe',st,'radius',0.5,6,0.5,1.5,'')); }
+  if(st.art==='figur'){ const own=storyPlacePeople(s).filter(p=>p.own); const r=stRow('Wer');
+    r.appendChild(stSelect([['',T('– eigene Figur des Ortes –')]].concat(own.map(p=>[p.id,p.label])),st.figur,v=>{ snapshot(); st.figur=v; changed(); renderRight(); }));
+    R.appendChild(r); if(!own.length) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Setze erst im Reiter „Stadt“ eine eigene Figur an diesen Ort.'))+'</p>'); }
+  if(st.art!=='figur') R.appendChild((()=>{ const r=stRow('Wie oft'); r.appendChild(stSelect([['einmal',T('Einmal')],['immer',T('Jedes Mal')]],st.modus||'einmal',v=>{ snapshot(); if(v==='immer') st.modus='immer'; else delete st.modus; changed(); })); return r; })());
+  R.appendChild((()=>{ const r=stRow('Nach Szene'); r.appendChild(stSelect([['',T('– gleich –')]].concat(stories().filter(x=>x!==s).map(x=>[x.id,x.name||'?'])),st.nach||'',v=>{ snapshot(); if(v) st.nach=v; else delete st.nach; changed(); renderLeft(); })); return r; })());
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('„Nach Szene“: diese Szene spielt erst, wenn die andere gespielt hat (ihr Merker gesetzt ist).'))+' '+esc(T('Merker der Szene'))+': '+(s.merker||'?')+'</p>');
+  }
+  // people
+  if(fold('figuren','Wer mitspielt',(s.figuren||[]).map(stFigLabel).join(', '),!many)){
+  const fl=document.createElement('div'); R.appendChild(fl);
+  (s.figuren||[]).forEach((f,i)=>{ const d=document.createElement('div'); d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:5px;margin:4px 0';
+    const r=document.createElement('div'); r.className='row'; r.style.flexWrap='nowrap';
+    const im=stFigIcon(f); r.insertAdjacentHTML('beforeend',`<span style="width:30px;height:30px;flex:none">${im&&im.src?`<img src="${im.src}" style="width:30px;height:30px">`:'🎭'}</span>`);
+    const nm=document.createElement('input'); nm.value=f.name||''; nm.placeholder=stFigLabel(Object.assign({},f,{name:''})); nm.style.cssText='flex:1;min-width:0'; nm.title=T('Name in der Szene'); nm.onchange=()=>{ snapshot(); if(nm.value.trim()) f.name=nm.value.trim(); else delete f.name; changed(); renderRight(); }; r.appendChild(nm);
+    if(!f.wer){ const b=btn('👤',false,()=>figPick(f),T('Aussehen wählen')); b.style.flex='none'; r.appendChild(b); }
+    const x=btn('✕',false,()=>{ snapshot(); s.figuren.splice(i,1); changed(); renderRight(); },T('Entfernen')); x.style.flex='none'; r.appendChild(x); d.appendChild(r);
+    d.insertAdjacentHTML('beforeend',`<div class="hint" style="margin:2px 0">${esc(f.wer?(ST_PARTY.some(p=>p[0]===f.wer)?T('aus der Gruppe'):T('Person des Ortes')):T('kommt nur für die Szene'))}</div>`);
+    if(!f.fest){ d.appendChild(stXZ('Start',f,'fig')); d.appendChild(stNum('Blick',f,'dir',0,315,45,0,'°')); }
+    if(f.wer&&!ST_PARTY.some(p=>p[0]===f.wer)) d.appendChild(stCheck('Bleibt, wo der Ort sie hinstellt',!!f.fest,v=>{ snapshot(); if(v) f.fest=true; else delete f.fest; changed(); renderRight(); }));
+    fl.appendChild(d); });
+  { const r=stRow(''); const opts=[['',T('+ Person hinzufügen …')],['_neu',T('Neue Person (nur für die Szene)')]];
+    const named=new Set((s.figuren||[]).map(f=>f.wer).filter(Boolean));
+    for(const [v,n] of ST_PARTY) if(!named.has(v)) opts.push([v,T(n)]);
+    for(const p of storyPlacePeople(s)) if(!named.has(p.id)) opts.push([p.id,'🏠 '+p.label]);
+    r.appendChild(stSelect(opts,'',v=>{ if(!v) return; snapshot(); const sp=storyStartSpot(s); const f={id:newFigId(),x:snapV(sp[0]+1),z:snapV(sp[1]),dir:180};
+      if(v==='_neu'){ s.figuren=s.figuren||[]; s.figuren.push(f); changed(); renderRight(); figPick(f); return; }
+      f.wer=v; const p=storyPlacePeople(s).find(q=>q.id===v); if(p){ f.x=p.x; f.z=p.z; f.dir=p.dir||0; }
+      (s.figuren=s.figuren||[]).push(f); changed(); renderRight(); })); R.appendChild(r); }
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ziehe die Personen auf der Karte an ihren Startplatz. Neue Personen erscheinen nur für die Szene und gehen danach wieder.'))+'</p>');
+  }
+  // camera start
+  const ks=s.kameraStart=s.kameraStart||{};
+  const cs=H('🎬 Kamera-Szene Start'); cs.style.cssText+=';cursor:pointer;'+(storyStep==='start'?'color:var(--sel)':''); cs.onclick=()=>{ storyStep='start'; draw(); renderRight(); };
+  R.appendChild(stCheck('Bild abblenden, während alle an ihren Platz gehen',!!ks.abblenden,v=>{ snapshot(); if(v) ks.abblenden=true; else delete ks.abblenden; changed(); }));
+  R.appendChild(stCheck('Kamera beginnt an einem Punkt',!!ks.kamera,v=>{ snapshot(); if(v){ ks.kamera=true; const sp=storyStartSpot(s); if(ks.x==null){ ks.x=snapV(sp[0]); ks.z=snapV(sp[1]); } } else delete ks.kamera; changed(); renderRight(); draw(); }));
+  if(ks.kamera) R.appendChild(stXZ('Kamera',ks,'cam'));
+  // steps
+  H('Ablauf',` <span class="tag">${(s.szene||[]).length}</span>`);
+  const list=document.createElement('div'); R.appendChild(list);
+  const steps=s.szene=s.szene||[];
+  let t=0;
+  steps.forEach((x,i)=>{ list.appendChild(storyStepCard(s,x,i,t)); if(!x.zugleich) t+=storyDur(x); });
+  { const r=stRow(''); r.appendChild(stSelect([['',T('+ Schritt hinzufügen …')]].concat(ST_ARTEN.map(([v,n])=>[v,T(n)])),'',v=>{ if(!v) return; storyAddStep(s,v,storyStep>=0&&typeof storyStep==='number'?storyStep+1:steps.length); })); R.appendChild(r); }
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ziehe einen Schritt am Griff ⠿, um ihn zu verschieben. „Mit dem vorigen“: der Schritt beginnt zugleich mit dem davor (Kamera, Gehen, Drehen, Gesten, Blenden). 60 F sind eine Sekunde.'))+' '+esc(T('Gesamt etwa'))+' '+(t/60).toFixed(1)+' s</p>');
+  // camera end
+  const ke=s.kameraEnde=s.kameraEnde||{};
+  const ce=H('🎬 Kamera-Szene Ende'); ce.style.cssText+=';cursor:pointer;'+(storyStep==='ende'?'color:var(--sel)':''); ce.onclick=()=>{ storyStep='ende'; draw(); renderRight(); };
+  R.appendChild(stCheck('Abblenden, Kamera zurück, aufblenden',!!ke.abblenden,v=>{ snapshot(); if(v) ke.abblenden=true; else delete ke.abblenden; changed(); renderRight(); }));
+  R.appendChild(stNum(ke.abblenden?'Blende':'Kamera zurück',ke,'dauer',0,120,10,ke.abblenden?20:30,' F'));
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Danach gehen die neuen Personen der Szene, die Gruppe kann wieder laufen, und der Merker der Szene wird gesetzt.'))+'</p>');
+  R.appendChild(stCheck('Szene beim Bauen weglassen',!!s.aus,v=>{ snapshot(); if(v) s.aus=true; else delete s.aus; changed(); renderLeft(); }));
+  // checks
+  const ch=storyChecks(s);
+  if(ch.length){ H('Prüfung'); const ul=document.createElement('div'); ch.forEach(c=>{ const e=document.createElement('div'); e.className='hint'; e.style.cssText='cursor:pointer;color:'+(c.lvl==='err'?'var(--warn)':'var(--gold)');
+    e.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t); e.onclick=()=>{ if(c.step!=null){ storyStep=c.step; renderRight(); draw(); } }; ul.appendChild(e); }); R.appendChild(ul); }
+}
+function storyAddStep(s,art,at){
+  snapshot(); const steps=s.szene=s.szene||[]; const x={art}; const prev=steps[at-1];
+  const firstGuest=(s.figuren||[]).find(f=>!f.wer)||(s.figuren||[])[0];
+  if(['sagen','blick','richtung','anim','blase','gehen','platz','folgen'].includes(art)) x.wer=(prev&&prev.wer&&art!=='sagen')?prev.wer:(prev&&prev.art==='sagen'?stOther(s,prev.wer):(firstGuest?firstGuest.id:'matthew'));
+  if(art==='blick'){ x.wen=stOther(s,x.wer); }
+  if(art==='anim') x.anim='YES';
+  if(art==='gehen'||art==='platz'||art==='kamera'){ const sim=stSim(s,at-1); const p=sim.pos[(((s.figuren||[]).find(f=>f.id===x.wer)||{}).wer)||x.wer]||{x:0,z:0}; x.x=snapV(p.x+(art==='kamera'?0:1)); x.z=snapV(p.z); }
+  if(art==='musik'){ const ml=musList(); if(ml.length) x.musik=ml[0].nr; x.dauer=30; }
+  if(art==='merker'){ x.merker=allocFlag()||undefined; }
+  if(['abblenden','aufblenden'].includes(art)) x.dauer=20;
+  if(art==='blase') x.blase=1;
+  steps.splice(at,0,x); storyStep=at; changed(); renderRight(); draw();
+  if(art==='gehen'||art==='platz'){ storyPick={o:x,kind:'step'}; toast(T('Klicke auf der Karte auf das Ziel.')); }
+}
+// the other speaker of a two-person talk
+function stOther(s,w){ const all=stWho(s,false).map(x=>x[0]); const sp=new Set((s.szene||[]).filter(x=>x.art==='sagen'&&x.wer&&x.wer!=='erzaehler').map(x=>x.wer)); for(const v of sp) if(v!==w) return v; const f=(s.figuren||[]).find(q=>q.id!==w&&q.wer!==w); return f?f.id:(all.find(v=>v!==w)||'matthew'); }
+let stDragFrom=-1;
+function storyStepCard(s,x,i,t){
+  const steps=s.szene, d=document.createElement('div'), on=storyStep===i;
+  d.style.cssText='border:1px solid '+(on?'var(--sel,#ffd56a)':'var(--line,#444)')+';border-radius:6px;padding:4px 6px;margin:4px 0'+(x.zugleich?';border-bottom-style:dashed':'');
+  if(i>0&&steps[i-1].zugleich) d.style.marginLeft='14px';
+  d.addEventListener('dragover',e=>{ if(stDragFrom<0) return; e.preventDefault(); d.style.borderTop='3px solid var(--gold)'; });
+  d.addEventListener('dragleave',()=>{ d.style.borderTop=''; });
+  d.addEventListener('drop',e=>{ e.preventDefault(); d.style.borderTop=''; const from=stDragFrom; stDragFrom=-1; if(from<0||from===i) return; snapshot(); const [m]=steps.splice(from,1); steps.splice(from<i?i-1:i,0,m); storyStep=from<i?i-1:i; changed(); renderRight(); draw(); });
+  const head=document.createElement('div'); head.className='row'; head.style.cssText='flex-wrap:nowrap;cursor:pointer;gap:4px';
+  const grip=document.createElement('span'); grip.textContent='⠿'; grip.draggable=true; grip.title=T('Ziehen zum Verschieben'); grip.style.cssText='cursor:grab;flex:none;opacity:.7';
+  grip.addEventListener('dragstart',e=>{ stDragFrom=i; e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',String(i)); }catch(_){} });
+  head.appendChild(grip);
+  head.insertAdjacentHTML('beforeend',`<span style="flex:none;opacity:.6;font-size:11px;width:34px">${(t/60).toFixed(1)}s</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${i+1}.</b> ${esc(T(ST_ART[x.art]||x.art))}<br><small>${esc(stSummary(s,x))}</small></span>`);
+  const sb=(h,f,tt)=>{ const b=btn(h,false,e=>{ e.stopPropagation(); f(); },tt); b.style.cssText='padding:1px 6px;flex:none'; return b; };
+  if(on){
+  head.appendChild(sb('↑',()=>{ if(!i) return; snapshot(); [steps[i-1],steps[i]]=[steps[i],steps[i-1]]; storyStep=i-1; changed(); renderRight(); draw(); },T('Nach oben')));
+  head.appendChild(sb('↓',()=>{ if(i===steps.length-1) return; snapshot(); [steps[i+1],steps[i]]=[steps[i],steps[i+1]]; storyStep=i+1; changed(); renderRight(); draw(); },T('Nach unten')));
+  head.appendChild(sb('⧉',()=>{ snapshot(); steps.splice(i+1,0,JSON.parse(JSON.stringify(x))); storyStep=i+1; changed(); renderRight(); draw(); },T('Verdoppeln')));
+  head.appendChild(sb('✕',()=>{ snapshot(); steps.splice(i,1); storyStep=-1; changed(); renderRight(); draw(); },T('Entfernen')));
+  }
+  head.onclick=()=>{ storyStep=on?-1:i; storyPick=null; renderRight(); draw(); };
+  d.appendChild(head);
+  if(!on) return d;
+  const body=document.createElement('div'); body.style.marginTop='4px'; d.appendChild(body);
+  const art=document.createElement('div'); art.className='row'; art.appendChild(stSelect(ST_ARTEN.map(([v,n])=>[v,T(n)]),x.art,v=>{ snapshot(); const keep={art:v}; if(x.wer) keep.wer=x.wer; steps[i]=keep; changed(); renderRight(); draw(); })); body.appendChild(art);
+  const who=(label,key,narr)=>{ const r=stRow(label); r.appendChild(stSelect([['',T('– wählen –')]].concat(stWho(s,narr)),x[key]||'',v=>{ snapshot(); if(v) x[key]=v; else delete x[key]; changed(); renderRight(); draw(); })); return r; };
+  const a=x.art;
+  if(a==='sagen'){ body.appendChild(who('Wer',  'wer',true));
+    body.appendChild((()=>{ const r=stRow('Fenster'); r.appendChild(stSelect(ST_STILE.map(([v,n])=>[v,T(n)]),x.stil||'',v=>{ snapshot(); if(v) x.stil=v; else delete x.stil; changed(); renderRight(); })); return r; })());
+    body.appendChild((()=>{ const r=stRow('Lage'); r.appendChild(stSelect(ST_LAGEN.map(([v,n])=>[v,T(n)]),x.lage||'',v=>{ snapshot(); if(v) x.lage=v; else delete x.lage; changed(); })); return r; })());
+    const ta=document.createElement('textarea'); ta.className='figtext'; ta.rows=3; ta.style.width='100%'; body.appendChild(langField(x,'text',ta,()=>{ const sm=d.querySelector('small'); if(sm) sm.textContent=stSummary(s,x); },'…')); body.appendChild(ta);
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Eine leere Zeile beginnt ein neues Textfenster.'))+'</p>');
+    const r=stRow(''); r.appendChild(btn('💬 '+T('Antwort darunter'),false,()=>{ storyAddStep(s,'sagen',i+1); },T('Der andere Sprecher antwortet im nächsten Schritt'))); body.appendChild(r); }
+  if(a==='blick'){ body.appendChild(who('Wer','wer')); body.appendChild(who('Zu wem','wen')); }
+  if(a==='richtung'){ body.appendChild(who('Wer','wer')); body.appendChild(stNum('Richtung',x,'wert',0,315,45,0,'°')); body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('0° oben (Norden), 90° rechts, 180° unten, 270° links.'))+'</p>'); }
+  if(a==='anim'){ body.appendChild(who('Wer','wer'));
+    const own=stAnimsOf(s,x.wer)||[]; const list=[...new Set(ST_ANIMS.concat(own.filter(n=>!/^(WALK|RUN|TALK)$/.test(n))))];
+    if(x.anim&&!list.includes(x.anim)) list.push(x.anim);
+    const r=stRow('Bewegung'); r.appendChild(stSelect(list.map(n=>[n,stAnimName(n)+(ST_ANIMS.includes(n)&&!own.includes(n)?' *':'')+' ('+n+')']),x.anim||'',v=>{ snapshot(); x.anim=v; changed(); renderRight(); })); body.appendChild(r);
+    body.appendChild((()=>{ const r=stRow('Danach'); r.appendChild(stSelect([['',T('wieder normal stehen')],['halten',T('so stehen bleiben')],['wiederholen',T('immer wiederholen')]],x.modus||'',v=>{ snapshot(); if(v) x.modus=v; else delete x.modus; changed(); })); return r; })());
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Liste zeigt, was das Modell der Person kann. * : die allgemeinen Bewegungen des Spiels, nicht jede Figur hat sie.'))+'</p>'); }
+  if(a==='blase'){ body.appendChild(who('Über wem','wer')); const r=stRow('Blase'); r.appendChild(stSelect(SZ_BLASEN.map(([v,n])=>[v,T(n)]),x.blase||1,v=>{ snapshot(); x.blase=+v; changed(); renderRight(); })); body.appendChild(r); }
+  if(a==='gehen'||a==='platz'){ body.appendChild(who('Wer','wer')); body.appendChild(stXZ(a==='gehen'?'Wohin':'Wo',x,'step'));
+    if(a==='platz'){ body.appendChild(stCheck('Danach in eine Richtung schauen',x.dir!=null,v=>{ snapshot(); if(v) x.dir=180; else delete x.dir; changed(); renderRight(); })); if(x.dir!=null) body.appendChild(stNum('Richtung',x,'dir',0,315,45,180,'°')); } }
+  if(a==='kamera') body.appendChild(stXZ('Punkt',x,'step'));
+  if(a==='folgen') body.appendChild(who('Wem','wer'));
+  if(a==='abstand') body.appendChild(stNum('Abstand',x,'wert',0.3,2,0.05,1,' ×'));
+  if(a==='drehen') body.appendChild(stNum('Drehung',x,'wert',-180,180,5,0,'°'));
+  if(a==='hoehe') body.appendChild(stNum('Blick von oben',x,'wert',10,85,5,45,'°'));
+  if(a==='musik'){ const ml=musList(); const r=stRow('Stück'); const ms=stSelect(ml.map(m=>[m.nr,musLabel(m)]),x.musik,v=>{ snapshot(); x.musik=+v; changed(); if(musPlaying!=null) musPlay(x.musik); renderRight(); });
+    r.appendChild(ms); r.appendChild(musPlayBtn(()=>x.musik||0)); body.appendChild(r);
+    if(!ml.length) body.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
+    body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F')); }
+  if(a==='ortsmusik') body.appendChild(stNum('Einblenden',x,'dauer',0,120,10,0,' F'));
+  if(a==='merker'){ const r=stRow('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="1" max="8191" value="${x.merker||''}" style="width:80px">`);
+    const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) x.merker=v; else delete x.merker; changed(); };
+    r.appendChild(stSelect([['',T('setzen')],['1',T('löschen')]],x.loeschen?'1':'',v=>{ snapshot(); if(v) x.loeschen=true; else delete x.loeschen; changed(); })); body.appendChild(r); }
+  if(['kamera','folgen','abstand','drehen','hoehe','zurueck','warten','musikaus','abblenden','aufblenden'].includes(a)) body.appendChild(stNum('Dauer',x,'dauer',0,240,10,a==='warten'?60:30,' F'));
+  if(i>0&&ST_ZUGLEICH.has(steps[i-1].art)) body.appendChild(stCheck('Mit dem vorigen Schritt zugleich beginnen',!!steps[i-1].zugleich,v=>{ snapshot(); if(v) steps[i-1].zugleich=true; else delete steps[i-1].zugleich; changed(); renderRight(); }));
+  return d;
+}
+// ---- the map: people, ways, camera ----
+function drawStory(){
+  const s=curStory(); if(!s||!storyOnMap(s)) { if(s&&s.ort){ ctx.fillStyle='#fff'; ctx.font='14px system-ui'; ctx.fillText(T('Ort wird geöffnet …'),20,30); } return; }
+  const upto=storyPrev?storyPrev.step:(typeof storyStep==='number'?storyStep:-1);
+  const sim=storyPrev?storyPrev.sim:stSim(s,upto), st=s.start||{};
+  if(st.art==='zone'){ const X=sx(st.x||0),Y=sy(st.z||0),Rr=Math.max(5,(st.radius||1.5)*view.s); ctx.save(); ctx.fillStyle='rgba(255,214,106,.15)'; ctx.strokeStyle='#ffd66a'; ctx.setLineDash([5,4]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(X,Y,Rr,0,7); ctx.fill(); ctx.stroke(); ctx.restore(); label(X,Y-Rr-4,'▶ '+T('Start der Szene')); }
+  // the selected step's way
+  const steps=s.szene||[]; const cur=!storyPrev&&typeof storyStep==='number'?steps[storyStep]:null;
+  if(cur&&(cur.art==='gehen'||cur.art==='platz')){ const before=stSim(s,storyStep-1); const k=(((s.figuren||[]).find(f=>f.id===cur.wer)||{}).wer)||cur.wer; const p=before.pos[k];
+    if(p){ ctx.save(); ctx.strokeStyle=getCss('--sel'); ctx.lineWidth=2.5; ctx.setLineDash(cur.art==='platz'?[2,4]:[7,4]); ctx.beginPath(); ctx.moveTo(sx(p.x),sy(p.z)); ctx.lineTo(sx(cur.x||0),sy(cur.z||0)); ctx.stroke(); ctx.restore();
+      ctx.fillStyle=stWalkable(s,cur.x||0,cur.z||0)?getCss('--sel'):getCss('--warn'); ctx.beginPath(); ctx.arc(sx(cur.x||0),sy(cur.z||0),6,0,7); ctx.fill(); } }
+  // all ways of the scene, faint
+  if(!storyPrev){ const pos0=stSim(s,-1).pos; const last={}; for(const k in pos0) last[k]=[pos0[k].x,pos0[k].z];
+    steps.forEach((x,i)=>{ if(x.art!=='gehen'&&x.art!=='platz') return; const k=(((s.figuren||[]).find(f=>f.id===x.wer)||{}).wer)||x.wer; const p=last[k]; if(!p) return;
+      ctx.save(); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([3,4]); ctx.beginPath(); ctx.moveTo(sx(p[0]),sy(p[1])); ctx.lineTo(sx(x.x||0),sy(x.z||0)); ctx.stroke(); ctx.restore();
+      if(view.s>4){ ctx.fillStyle='#fff'; ctx.font='10px system-ui'; ctx.fillText(String(i+1),sx(x.x||0)+5,sy(x.z||0)-5); } last[k]=[x.x||0,x.z||0]; }); }
+  // people
+  const drawn=new Set();
+  const person=(key,p,lab,icon,hl)=>{ if(drawn.has(p)) return; drawn.add(p); const X=sx(p.x),Y=sy(p.z),S=Math.max(20,view.s*2.4),R=Math.max(7,view.s*0.8), a=(p.dir||0)*Math.PI/180;
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(X,Y,R,R*0.55,0,0,7); ctx.fill();
+    ctx.strokeStyle=hl?getCss('--sel'):'#9ef'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+Math.sin(a)*R*1.7,Y-Math.cos(a)*R*1.7); ctx.stroke();
+    if(icon&&icon.complete) ctx.drawImage(icon,X-S/2,Y-S*0.95,S,S); else { ctx.fillStyle='#9ef'; ctx.beginPath(); ctx.arc(X,Y-S*0.4,R,0,7); ctx.fill(); }
+    ctx.strokeStyle=hl?getCss('--sel'):'rgba(150,230,255,.9)'; ctx.lineWidth=hl?2.5:1.5; ctx.beginPath(); ctx.arc(X,Y-S*0.45,S*0.55,0,7); ctx.stroke();
+    if(view.s>3) label(X,Y+S*0.35+12,lab); };
+  const hlWho=cur?[cur.wer,cur.wen]:[];
+  for(const f of s.figuren||[]){ const p=sim.pos[f.wer||f.id]; if(p) person(f.id,p,stFigLabel(f),stFigIcon(f),hlWho.includes(f.id)||hlWho.includes(f.wer)); }
+  if(!(s.figuren||[]).some(f=>f.wer==='matthew')&&sim.pos.matthew) person('matthew',sim.pos.matthew,'Matthew',stFigIcon({wer:'matthew'}),hlWho.includes('matthew'));
+  // the camera: what it shows (about 16 × 12 map units at the usual distance)
+  const cam=sim.cam; if(cam){ const w=16*cam.dist, h=12*cam.dist*(45/Math.max(20,cam.steep||45))**0.3;
+    ctx.save(); ctx.translate(sx(cam.x),sy(cam.z)); ctx.rotate((cam.turn||0)*Math.PI/180); ctx.strokeStyle='rgba(255,120,200,.9)'; ctx.lineWidth=2; ctx.setLineDash([8,5]); ctx.strokeRect(-w/2*view.s,-h/2*view.s,w*view.s,h*view.s); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,120,200,.9)'; ctx.font='14px system-ui'; ctx.fillText('🎥',-8,6); ctx.restore(); }
+  // camera points of the steps
+  if(!storyPrev) steps.forEach((x,i)=>{ if(x.art!=='kamera') return; const on=storyStep===i; ctx.fillStyle=on?getCss('--sel'):'rgba(255,120,200,.8)'; ctx.font=(on?'bold 16px':'12px')+' system-ui'; ctx.fillText('🎥'+(i+1),sx(x.x||0)-8,sy(x.z||0)+5); });
+  const ks=s.kameraStart||{}; if(ks.kamera&&!storyPrev){ ctx.fillStyle='rgba(255,120,200,.8)'; ctx.font='12px system-ui'; ctx.fillText('🎬',sx(ks.x||0)-8,sy(ks.z||0)+5); }
+  // speech of the preview
+  if(storyPrev&&storyPrev.say){ const q=storyPrev.say, p=q.who&&sim.pos[q.who]; const X=p?sx(p.x):viewEl.clientWidth/2, Y=p?sy(p.z)-Math.max(20,view.s*2.4)-10:40;
+    const lines=String(q.text).replace(/\{F0[0-9A-F]{2}\}/g,'').split('\n').slice(0,4); ctx.font='14px system-ui'; const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+20, h=lines.length*18+12;
+    ctx.save(); const jag=q.stil==='schreien'; ctx.fillStyle=q.stil==='dunkel'?'#2c2440':q.stil==='kasten'?'#11575c':'#fff8ee'; ctx.strokeStyle=jag?'#c33':'#333'; ctx.lineWidth=jag?3:1.5;
+    ctx.beginPath(); ctx.rect(X-w/2,Y-h,w,h); ctx.fill(); ctx.stroke(); ctx.fillStyle=q.stil==='dunkel'||q.stil==='kasten'?'#fff':'#222';
+    lines.forEach((l,k)=>ctx.fillText(l,X-w/2+10,Y-h+20+k*18)); if(q.name){ ctx.font='bold 12px system-ui'; ctx.fillStyle='#ffd56a'; ctx.fillText(q.name,X-w/2,Y-h-4); } ctx.restore(); }
+  if(storyPrev&&storyPrev.fade>0){ ctx.fillStyle=`rgba(${storyPrev.fadeCol||'0,0,0'},${Math.min(1,storyPrev.fade)})`; ctx.fillRect(0,0,viewEl.clientWidth,viewEl.clientHeight); }
+  if(storyPrev){ ctx.fillStyle='#fff'; ctx.font='bold 13px system-ui'; const t=T('Vorschau')+' · '+(storyPrev.phase==='start'?T('Kamera-Szene Start'):storyPrev.phase==='ende'?T('Kamera-Szene Ende'):T('Schritt')+' '+(storyPrev.step+1)+'/'+steps.length)+(storyPrev.music?' · ♪ '+storyPrev.music:''); ctx.fillText(t,12,viewEl.clientHeight-12); }
+}
+function storyHit(s,p){ if(!storyOnMap(s)) return null; const sim=stSim(s,-1);
+  for(const f of (s.figuren||[]).slice().reverse()){ if(f.fest) continue; const q=sim.pos[f.wer||f.id]; if(q&&Math.hypot(q.x-p.x,(q.z-0.9)-p.z)<1.3) return f; } return null; }
+function storyDown(e,px,py){
+  const s=curStory(); if(!s) return; const p={x:wx(px),z:wz(py)};
+  if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
+  if(storyPick){ snapshot(); storyPick.o.x=snapV(p.x); storyPick.o.z=snapV(p.z); storyPick=null; changed(); renderRight(); draw(); return; }
+  const f=storyHit(s,p); if(f){ snapshot(); storyDrag={f,dx:f.x-p.x,dz:f.z-p.z,moved:false}; storyStep='start'; renderRight(); draw(); return; }
+  if((s.start||{}).art==='zone'&&Math.hypot((s.start.x||0)-p.x,(s.start.z||0)-p.z)<(s.start.radius||1.5)){ snapshot(); storyDrag={f:s.start,dx:s.start.x-p.x,dz:s.start.z-p.z,moved:false}; return; }
+}
+function storyMove(px,py){ if(!storyDrag) return false; const o=storyDrag.f; const nx=snapV(wx(px)+storyDrag.dx), nz=snapV(wz(py)+storyDrag.dz); if(nx!==o.x||nz!==o.z){ o.x=nx; o.z=nz; storyDrag.moved=true; changed(); } return true; }
+function storyUp(){ if(!storyDrag) return false; if(!storyDrag.moved) undoS.pop(); else renderRight(); storyDrag=null; return true; }
+// ---- ▶ Vorschau: the scene on the map, in real time ----
+function storyStopPreview(){ if(storyPrev){ cancelAnimationFrame(storyPrev.raf); storyPrev=null; if(musPlaying!=null) musStop(); if(mode==='story'){ renderRight(); draw(); } } }
+function storyPreview(s){
+  if(!storyOnMap(s)){ storyShowPlace(s); toast(T('Der Ort wird geöffnet, dann noch einmal ▶')); return; }
+  storyStopPreview(); storyPick=null;
+  const steps=s.szene||[]; const sim=stSim(s,-1);
+  const ks=s.kameraStart||{}, ke=s.kameraEnde||{};
+  const pv={step:-1,sim,t:0,fade:ks.abblenden?1:0,say:null,raf:0,queue:[],music:''}; storyPrev=pv; renderRight();
+  // Kamera-Szene Start and Ende around the steps, as the build makes them (story.go)
+  const fadeOf=k=>k.dauer>0?k.dauer:20;
+  const run=[].concat(ks.abblenden?[{art:'aufblenden',dauer:fadeOf(ks),_phase:'start'}]:[], steps,
+    ke.abblenden?[{art:'abblenden',dauer:fadeOf(ke),_phase:'ende'},{art:'zurueck',dauer:1,_phase:'ende'},{art:'aufblenden',dauer:fadeOf(ke),_phase:'ende'}]:[{art:'zurueck',dauer:ke.dauer>0?ke.dauer:30,_phase:'ende'}]);
+  const off=ks.abblenden?1:0;
+  const key=w=>{ const f=(s.figuren||[]).find(x=>x.id===w); return f?(f.wer||f.id):w; };
+  // the running steps: {st, t, dur, from}
+  let i=0, last=performance.now(), active=[], waitSay=null;
+  const startStep=st=>{ const a={st,t:0,dur:Math.max(1,storyDur(st))};
+    const w=key(st.wer), p=pv.sim.pos[w];
+    if((st.art==='gehen')&&p){ a.from=[p.x,p.z]; const d=Math.hypot((st.x||0)-p.x,(st.z||0)-p.z); a.dur=Math.max(20,d*20); if(d) p.dir=(Math.atan2((st.x||0)-p.x,-((st.z||0)-p.z))*180/Math.PI+360)%360; }
+    if(st.art==='platz'&&p){ p.x=st.x||0; p.z=st.z||0; if(st.dir!=null) p.dir=st.dir; }
+    if(st.art==='richtung'&&p) p.dir=st.wert||0;
+    if(st.art==='blick'&&p&&pv.sim.pos[key(st.wen)]){ const b=pv.sim.pos[key(st.wen)]; p.dir=(Math.atan2(b.x-p.x,-(b.z-p.z))*180/Math.PI+360)%360; }
+    if(st.art==='kamera'){ a.from=[pv.sim.cam.x,pv.sim.cam.z]; pv.sim.cam.follow=null; }
+    if(st.art==='folgen') pv.sim.cam.follow=w;
+    if(st.art==='abstand'){ a.from=pv.sim.cam.dist; }
+    if(st.art==='drehen'){ a.from=pv.sim.cam.turn; }
+    if(st.art==='zurueck'){ a.from=[pv.sim.cam.x,pv.sim.cam.z]; pv.sim.cam.dist=1; pv.sim.cam.turn=0; pv.sim.cam.follow=null; }
+    if(st.art==='sagen'){ const f=(s.figuren||[]).find(x=>x.id===st.wer); pv.say={who:st.wer==='erzaehler'?null:w,text:st.text||'',stil:st.stil,name:st.wer==='erzaehler'?'':stWhoLabel(s,st.wer)}; a.dur=storyDur(st); }
+    if(st.art==='musik'){ const m=musList().find(q=>q.nr===st.musik); pv.music=m?musLabel(m):'#'+st.musik; if(APP) musPlay(st.musik); }
+    if(st.art==='musikaus'||st.art==='ortsmusik'){ pv.music=st.art==='ortsmusik'?T('Musik des Ortes'):''; if(musPlaying!=null) musStop(); }
+    if(st.art==='abblenden'){ a.fade=[pv.fade,1]; pv.fadeCol='0,0,0'; }
+    if(st.art==='aufblenden'){ a.fade=[pv.fade,0]; }
+    return a; };
+  const tick=now=>{ if(storyPrev!==pv) return; const dt=Math.min(4,(now-last)/(1000/60)); last=now;
+    // start the next steps while nothing holds them back
+    while(i<run.length&&!active.some(a=>!a.st.zugleich)){ const st=run[i]; pv.step=i-off; pv.phase=st._phase||''; active.push(startStep(st)); i++; if(!st.zugleich) break; }
+    for(const a of active){ a.t+=dt; const k=Math.min(1,a.t/a.dur), st=a.st, w=key(st.wer), p=pv.sim.pos[w];
+      if(st.art==='gehen'&&p&&a.from){ p.x=a.from[0]+((st.x||0)-a.from[0])*k; p.z=a.from[1]+((st.z||0)-a.from[1])*k; }
+      if(st.art==='kamera'&&a.from){ pv.sim.cam.x=a.from[0]+((st.x||0)-a.from[0])*k; pv.sim.cam.z=a.from[1]+((st.z||0)-a.from[1])*k; }
+      if(st.art==='zurueck'&&a.from){ const m=pv.sim.pos.matthew; pv.sim.cam.x=a.from[0]+(m.x-a.from[0])*k; pv.sim.cam.z=a.from[1]+(m.z-a.from[1])*k; if(k>=1) pv.sim.cam.follow='matthew'; }
+      if(st.art==='abstand') pv.sim.cam.dist=a.from+((st.wert||1)-a.from)*k;
+      if(st.art==='drehen') pv.sim.cam.turn=a.from+((st.wert||0)-a.from)*k;
+      if(a.fade) pv.fade=a.fade[0]+(a.fade[1]-a.fade[0])*k;
+      if(st.art==='sagen'&&k>=1) pv.say=null; }
+    if(pv.sim.cam.follow&&pv.sim.pos[pv.sim.cam.follow]){ const q=pv.sim.pos[pv.sim.cam.follow]; pv.sim.cam.x=q.x; pv.sim.cam.z=q.z; }
+    active=active.filter(a=>a.t<a.dur);
+    draw();
+    if(i>=run.length&&!active.length){ if(!pv.end){ pv.end=performance.now(); } if(performance.now()-pv.end>700){ storyStopPreview(); return; } }
+    pv.raf=requestAnimationFrame(tick); };
+  pv.raf=requestAnimationFrame(tick);
+}
+// ---- 🎮 Im Spiel abspielen ----
+function storyDlg(){ let d=document.getElementById('storyDlg'); if(d) return d;
+  d=document.createElement('div'); d.id='storyDlg'; d.style.cssText='position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:13';
+  d.innerHTML='<div class="dlg wide" id="storyDlgBody"></div>'; document.body.appendChild(d); return d; }
+async function storyPlayDlg(s){
+  const bad=storyChecks(s).filter(c=>c.lvl==='err'); if(bad.length){ toast(T('Erst die Fehler der Szene beheben')+': '+T(bad[0].t)); return; }
+  const d=storyDlg(); d.classList.remove('hide'); d.style.display='flex'; const B=document.getElementById('storyDlgBody');
+  const close=()=>{ d.style.display='none'; };
+  B.innerHTML=`<h2>🎮 ${esc(T('Szene im Spiel abspielen'))}</h2><p class="hint">${esc(T('Der Baukasten baut eine Test-ROM, in der diese Szene sofort beginnt, und einen Spielstand, der am Ort der Szene steht (eine Kopie eines deiner Spielstände: Fortschritt, Gruppe und Gegenstände bleiben). Dein eigener Spielstand wird nicht verändert.'))}</p><div id="stPlayBox"></div><pre id="stPlayLog" class="hint" style="max-height:180px;overflow:auto;white-space:pre-wrap"></pre><div class="row" id="stPlayBtns"></div>`;
+  const box=document.getElementById('stPlayBox'), logEl=document.getElementById('stPlayLog'), bt=document.getElementById('stPlayBtns');
+  const log=t=>{ logEl.textContent+=t+'\n'; logEl.scrollTop=logEl.scrollHeight; };
+  bt.appendChild(btn(T('Schließen'),false,close));
+  if(APP){
+    let info={saves:[],silverDawn:''}; try{ info=await (await fetch('/api/bk/spielstaende')).json(); }catch(err){}
+    const r=stRow('Spielstand'); const own=(info.saves||[]).filter(g=>!g.test);
+    const sel=stSelect([['',T('der neueste')]].concat(own.map(g=>[g.path,g.name+' · '+g.time])),'',()=>{}); r.appendChild(sel); box.appendChild(r);
+    if(!own.length) box.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn)">'+esc(T('Silver Dawn hat noch keinen Spielstand. Spiele einmal und speichere, dann geht der Test.'))+'</p>');
+    const r2=stRow('Silver Dawn'); const pi=document.createElement('input'); pi.style.cssText='flex:1;min-width:0'; pi.value=info.set||''; pi.placeholder=info.silverDawn||T('silver-dawn.exe neben Silver Dusk');
+    pi.onchange=async()=>{ try{ const j=await (await fetch('/api/bk/silverdawn',{method:'POST',body:JSON.stringify({path:pi.value})})).json(); note.textContent=j.silverDawn?'✓ '+j.silverDawn:T('Silver Dawn nicht gefunden'); }catch(err){} };
+    r2.appendChild(pi); box.appendChild(r2);
+    const note=document.createElement('p'); note.className='hint'; note.textContent=info.silverDawn?'✓ '+info.silverDawn:T('Silver Dawn nicht gefunden: trage den Pfad zu silver-dawn.exe ein. Ohne ihn liegen Test-ROM und Spielstand bereit, und du startest selbst.'); box.appendChild(note);
+    const go=btn('▶ '+T('Bauen und starten'),true,async()=>{ go.disabled=true; logEl.textContent=''; log(T('Test-ROM wird gebaut …'));
+      try{ const j=await (await fetch('/api/bk/szenetest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proj:P,id:s.id,save:sel.value})})).json();
+        for(const l of j.log||[]) if(/Story|Gebiet|Fehler|Szene/.test(l)) log(l);
+        if(j.error){ log('⛔ '+T(j.error)); go.disabled=false; return; }
+        log('✓ '+T('Test-ROM')+': '+j.rom); log('✓ '+T('Spielstand')+': '+j.save+' ('+T('aus')+' '+j.from+')');
+        log(j.started?'▶ '+T('Silver Dawn startet. Wähle „Weiter“ und lade den neuesten Spielstand: die Szene beginnt sofort.'):T('Starte Silver Dawn mit der Test-ROM und lade den neuesten Spielstand: die Szene beginnt sofort.'));
+      }catch(err){ log('⛔ '+err); } go.disabled=false; });
+    bt.prepend(go);
+  } else {
+    box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Im Browser: wähle einen Spielstand (.sav, z. B. aus Silver Dawns Ordner „saves“ oder deinem Emulator). Du bekommst die Test-ROM und den Spielstand zum Herunterladen; lege den Spielstand unter dem angegebenen Namen zu Silver Dawns Spielständen (oder neben die ROM für einen Emulator).'))+'</p>');
+    const fi=document.createElement('input'); fi.type='file'; fi.accept='.sav,.dsv,.bin'; box.appendChild(fi);
+    const go=btn('▶ '+T('Test-ROM bauen'),true,async()=>{ if(!romData){ toast(T('Erst die ROM laden')); return; } const f=fi.files&&fi.files[0]; if(!f){ toast(T('Wähle einen Spielstand')); return; }
+      go.disabled=true; logEl.textContent=''; log(T('Test-ROM wird gebaut …'));
+      try{ const save=new Uint8Array(await f.arrayBuffer()); const r=await storyWorker(romData,JSON.stringify(P),s.id,save,t=>{ if(/Story|Gebiet|Szene/.test(t)) log(t); });
+        saveBytes(r.rom,'SilverDusk_Szenentest.nds'); setTimeout(()=>saveBytes(r.save,r.saveName),600);
+        log('✓ '+T('Heruntergeladen')+': SilverDusk_Szenentest.nds, '+r.saveName); }catch(err){ log('⛔ '+T(String(err))); } go.disabled=false; });
+    bt.prepend(go);
+  }
+}
+function storyWorker(rom,proj,id,save,onLog){
+  return new Promise(async (resolve,reject)=>{
+    const src=document.getElementById('wasmExec').textContent+'\n'+WORKER_SRC;
+    const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    w.onmessage=e=>{ const d=e.data; if(d.log!==undefined) onLog(d.log); else if(d.done){ resolve(d); w.terminate(); } else if(d.error!==undefined){ reject(d.error); w.terminate(); } };
+    w.onerror=e=>{ reject(e.message||'Fehler im Baukasten-Motor'); w.terminate(); };
+    let gz; try{ gz=(await engineBytes()).slice(); }catch(err){ reject(String(err)); return; }
+    const copy=rom.slice(); w.postMessage({op:'szenetest',gz,rom:copy,proj,id,save},[gz.buffer,copy.buffer]); });
+}
+// ---- all scenes' checks for the Projekt tab ----
+function storyAllChecks(){ const out=[]; stories().forEach((s,i)=>{ if(s.aus) return; for(const c of storyChecks(s)) if(c.lvl==='err') out.push({t:'Story „'+(s.name||i+1)+'“: '+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t),i}); }); return out; }
