@@ -94,6 +94,8 @@ textarea.figtext{width:100%;min-height:110px;background:#0006;color:inherit;bord
 #startDrop.ok{border-style:solid;border-color:var(--ok)}
 #startLog{background:#0006;border-radius:6px;padding:8px;min-height:40px;max-height:200px;overflow:auto;font-size:12px;white-space:pre-wrap}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(640px,94vw);max-height:90vh;overflow:auto}
+.dlgx{position:sticky;top:-18px;float:right;margin:-10px -12px 0 8px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#3a3142;color:#fff;font-size:20px;line-height:30px;text-align:center;cursor:pointer;z-index:2;padding:0}
+.dlgx:hover{background:#c0392b;border-color:#e74c3c}
 .dlg h2{margin:0 0 8px;font-size:18px;color:var(--gold)}
 #romLog{background:#0006;border-radius:6px;padding:8px;min-height:60px;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap}
 .chk{font-size:12px;padding:4px 6px;margin:3px 0;border-radius:5px;cursor:pointer;background:#ffffff0c;border-left:3px solid var(--gold)}
@@ -3648,6 +3650,33 @@ resize();
 if(APP){ document.getElementById('tabEd').classList.remove('hide');
   if(new URLSearchParams(location.search).has('editor')){ document.getElementById('startDlg').classList.add('behind'); setMode('ed'); }
   fetch('/api/settings').then(r=>r.json()).then(j=>{ if(UI_LANGS.includes(j.uiLang)){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+
+// ---- every window gets a clear ✕, closes with Esc and with a click beside it ----
+// The ✕ (and Esc, and a click on the dark area around the window) press the
+// window's own close or cancel button, so it closes exactly as before.
+const DLG_SKIP=new Set(['startDlg']);
+const DLG_CLOSE_WORDS=['Schließen','Abbrechen','Fertig','Close','Cancel','Done'];
+function dlgOverlays(){ return [...document.querySelectorAll('body > div[id$="Dlg"]')].filter(d=>!DLG_SKIP.has(d.id)&&getComputedStyle(d).position==='fixed'); }
+function dlgCloseBtn(d){
+  const byId=d.querySelector('button[id$="Close"],button[id$="No"]'); if(byId&&!byId.classList.contains('dlgx')) return byId;
+  const words=new Set(DLG_CLOSE_WORDS.flatMap(w=>[w,T(w)]));
+  const bs=[...d.querySelectorAll('button')].filter(b=>!b.classList.contains('dlgx')&&words.has(b.textContent.trim()));
+  return bs.length?bs[bs.length-1]:null; }
+function dlgDecorate(){
+  for(const d of dlgOverlays()){ const box=d.firstElementChild; if(!box) continue;
+    const cb=dlgCloseBtn(d); let x=box.querySelector(':scope > .dlgx');
+    if(!cb){ if(x) x.remove(); continue; }
+    if(!x){ x=document.createElement('button'); x.className='dlgx'; x.textContent='✕'; x.title=T('Schließen')+' (Esc)';
+      x.onclick=e=>{ e.stopPropagation(); const c=dlgCloseBtn(d); if(c) c.click(); }; box.insertBefore(x,box.firstChild); }
+    if(!d.dataset.dlgx){ d.dataset.dlgx='1'; let downOn=null;
+      d.addEventListener('mousedown',e=>{ downOn=e.target; });
+      d.addEventListener('click',e=>{ if(e.target===d&&downOn===d){ const c=dlgCloseBtn(d); if(c) c.click(); } downOn=null; }); } } }
+function dlgTop(){ const open=dlgOverlays().filter(d=>getComputedStyle(d).display!=='none'&&!d.classList.contains('hide'));
+  open.sort((a,b)=>(+getComputedStyle(a).zIndex||0)-(+getComputedStyle(b).zIndex||0)); return open.length?open[open.length-1]:null; }
+window.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const d=dlgTop(); if(!d) return; const c=dlgCloseBtn(d); if(!c) return;
+  e.preventDefault(); e.stopImmediatePropagation(); c.click(); },true);
+new MutationObserver(()=>{ clearTimeout(dlgDecorate.t); dlgDecorate.t=setTimeout(dlgDecorate,30); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+dlgDecorate();
 </script>
 </body>
 </html>
