@@ -133,8 +133,8 @@ var figDefs = map[string]figDef{
 	"sd_stamigi": {grpBoss, bName(572), ""},
 	"sd_dulahn":  {grpBoss, bName(579), ""},
 	"mimick":     {grpBoss, bName(503), ""},
-	"d_lobster":  {grpBoss, figSource{}, "Ungeheuer"},
-	"d_horn":     {grpBoss, figSource{}, "Ungeheuer"},
+	"d_lobster":  {grpBoss, bName(366 + 137 - enemyFirst), ""},
+	"d_horn":     {grpBoss, bName(366 + 140 - enemyFirst), ""},
 	"d_eater":    {grpBoss, figSource{}, "Ungeheuer"},
 }
 
@@ -265,6 +265,7 @@ func (r *ROM) figureSlots(pr *Projekt, logf func(string, ...any)) error {
 		}
 		slot[c] = free[0]
 		free = free[1:]
+		r.noteCharSource(slot[c], c)
 		if err := r.setCharModel(slot[c], fid); err != nil {
 			return err
 		}

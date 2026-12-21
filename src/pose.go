@@ -190,6 +190,7 @@ func (r *ROM) buildPoses(pr *Projekt, logf func(string, ...any)) error {
 		}
 		char[k] = free[0]
 		free = free[1:]
+		r.noteCharSource(char[k], k.char)
 		files = append(files, addFile{Name: fmt.Sprintf("f_sdp_%d.narc", char[k]), Data: b})
 		logf("  Figur %d mit %s/%s → Figur %d", k.char, k.pose, k.geste, char[k])
 	}

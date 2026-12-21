@@ -55,6 +55,7 @@ type ROM struct {
 	itemsByLang       map[int][]gameItem // item lists per language (reward texts)
 	bosse             *bossBuild         // placed bosses (boss.go)
 	itcmUsed          bool               // code added to the ITCM block (boss_kampf.go)
+	charSource        map[int]int        // handed-out character number -> the one it copies (figurbild.go)
 }
 
 func LoadROM(path string) (*ROM, error) {

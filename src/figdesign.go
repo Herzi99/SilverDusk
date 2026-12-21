@@ -456,26 +456,29 @@ func buildDesign(r *ROM, d FigDesign) ([]byte, error) {
 
 // freeCharSlots are character numbers without a model, then those of the
 // developers' test figures (akiko_test00, chibitest_02, male01 … female04,
-// 252–263: no place of the game has them, in either release). Numbers
-// below 100 are left out: below 8 is the party, and scenes read numbers
-// below 100 as actor slots.
+// 252–263: no place of the game has them, in either release), and last
+// 245–251, the tutorials' portraits (figurbild.go: a person there would
+// show its own portrait in the tutorials too). Numbers below 100 are left
+// out: below 8 is the party, and scenes read numbers below 100 as actor
+// slots.
 func freeCharSlots(r *ROM) ([]int, error) {
 	tab, err := charTable(r)
 	if err != nil {
 		return nil, err
 	}
-	var out, test []int
+	var out, test, tut []int
 	for i, fid := range tab {
-		if i < 100 {
-			continue
-		}
-		if fid == mapFileFidBase {
+		switch {
+		case i < 100:
+		case fid == mapFileFidBase && i >= 245 && i <= 251:
+			tut = append(tut, i)
+		case fid == mapFileFidBase:
 			out = append(out, i)
-		} else if testFigure(r.Names[fid]) {
+		case testFigure(r.Names[fid]):
 			test = append(test, i)
 		}
 	}
-	return append(out, test...), nil
+	return append(append(out, test...), tut...), nil
 }
 
 // testFigure: a model of the developers' test figures.
@@ -557,6 +560,7 @@ func (r *ROM) buildDesigns(pr *Projekt, logf func(string, ...any)) error {
 		}
 		char[d.ID] = free[0]
 		free = free[1:]
+		r.noteCharSource(char[d.ID], d.Base) // townsfolk: no portrait
 		files = append(files, addFile{Name: fmt.Sprintf("f_sd_%d.narc", char[d.ID]), Data: b})
 		ids = append(ids, d.ID)
 		logf("  %s → Figur %d", d.Name, char[d.ID])

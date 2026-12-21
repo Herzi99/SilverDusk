@@ -1067,6 +1067,10 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		if err := step("Zusammenfassungen", func() error { return r.buildRecaps(&pr, logf) }); err != nil {
 			return nil, err
 		}
+		// after the boss battles: their code goes into ITCM first
+		if err := step("Figuren: Bilder beim Sprechen", func() error { return r.figurePortraits(logf) }); err != nil {
+			return nil, err
+		}
 	}
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {

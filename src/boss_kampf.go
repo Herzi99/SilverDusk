@@ -288,7 +288,8 @@ const (
 )
 
 // itcmAppend puts code at the end of the ITCM block of arm9 and returns its
-// address. The block grows by the zeros it had (the game's variables stay
+// address (one append after another: the boss battles, then the portraits
+// of figurbild.go). The block grows by the zeros it had (the game's variables stay
 // where they are) and the code; what follows it in arm9 (the DTCM block and
 // the list of blocks) moves back, and the module parameters with it.
 func (r *ROM) itcmAppend(code []byte) (uint32, error) {
@@ -296,9 +297,8 @@ func (r *ROM) itcmAppend(code []byte) (uint32, error) {
 	if err != nil {
 		return 0, err
 	}
-	if r.itcmUsed {
-		return 0, errors.New("ITCM: schon erweitert")
-	}
+	// a second append goes behind the first: the block has no zeros left
+	// then, and the arena's literal names the end of the first
 	ls, lend, data := le.Uint32(a9[pp:]), le.Uint32(a9[pp+4:]), le.Uint32(a9[pp+8:])
 	if ls < 0x2000000 || lend < ls || int(lend-0x2000000) != len(a9) || (lend-ls)%12 != 0 {
 		return 0, errors.New("ITCM: Ladeliste nicht erkannt")

@@ -79,7 +79,36 @@ func TestFigurenROM(t *testing.T) {
 	if !strings.HasSuffix(r.Names[tab[ty]], "f_terry00.narc") || !strings.HasSuffix(r.Names[tab[mm]], "f_maskman.narc") {
 		t.Errorf("models: %s, %s", r.Names[tab[ty]], r.Names[tab[mm]])
 	}
+	// their portraits and names: Tyrell's and the game's Masked Man's
+	if err := r.figurePortraits(func(string, ...any) {}); err != nil {
+		t.Fatal(err)
+	}
+	rel, a9, err := r.faceRel()
+	if err == nil {
+		t.Fatal("the routines are still the game's after figurePortraits")
+	}
+	a9, _, _ = r.arm9Dec()
+	rel = faceRels[releaseCode(r)]
+	tyF, tyS := faceOf(a9, rel, 2)
+	for _, c := range []int{ty, mm} {
+		want := [2]uint32{tyF, tyS}
+		if c == mm {
+			f, s := faceOf(a9, rel, 112)
+			want = [2]uint32{f, s}
+		}
+		if c < faceRows {
+			if f, s := faceOf(a9, rel, c); f != want[0] || s != want[1] {
+				t.Errorf("character %d: portrait %#x speaker %#x, want %#x", c, f, s, want)
+			}
+		}
+	}
+	if le.Uint32(a9[rel.faceFn-0x2000000:]) != 0xe51ff004 || le.Uint32(a9[rel.speakFn-0x2000000:]) != 0xe51ff004 {
+		t.Error("the game's routines do not go to the new ones")
+	}
 	free, _ := freeCharSlots(r)
+	if len(free) > 0 && free[len(free)-1] != 251 {
+		t.Errorf("the tutorials' rows are not last: %v", free)
+	}
 	for _, c := range free {
 		if c == ty || c == mm {
 			t.Errorf("character %d still free", c)
