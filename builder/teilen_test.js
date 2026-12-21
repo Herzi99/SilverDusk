@@ -148,4 +148,51 @@ assert.throws(() => T.tlParse('nope'));
 assert.throws(() => T.tlParse(JSON.stringify({ format: 'x', szenen: [] })));
 assert.throws(() => T.tlParse(JSON.stringify(Object.assign({}, pkg, { version: 99 }))), /neueren/);
 assert.strictEqual(T.tlPackageName(pkg), 'Am Brunnen.sdszene');
+
+// ---- stage sets: a scene in an own town goes with the town, its room, its world map place ----
+const o2 = JSON.parse(JSON.stringify(owner));
+o2.staedte[0].objekte = [{ typ: 'haus', x: 1, z: 1, innen: { typ: 'stadt', stadt: 'Hafenstube' } }];
+o2.staedte[0].marken = [{ typ: 'eingang', id: 0, x: 0, z: 0, dir: 0 }, { typ: 'ausgang', id: 1, x: 3, z: 3, dir: 0, ziel: { typ: 'stadt', stadt: 'Bergdorf', eingang: 0 } },
+  { typ: 'ausgang', id: 2, x: 3, z: 0, dir: 0, ziel: { typ: 'welt', ort: 'neu1' } }];
+o2.staedte.push({ name: 'Hafenstube', x0: 0, z0: 0, w: 2, h: 2, boden: ['..'], hoehe: ['44'], objekte: [], marken: [{ typ: 'ausgang', id: 0, x: 0, z: 0, dir: 0, ziel: { typ: 'tuer' } }], figuren: [{ id: 'f9', char: 3, x: 0, z: 0, dir: 0, text: 'Stubengeheimnis' }] });
+o2.staedte.push({ name: 'Bergdorf', x0: 0, z0: 0, w: 2, h: 2, boden: ['..'], hoehe: ['44'], objekte: [], marken: [], figuren: [{ id: 'f8', char: 3, x: 0, z: 0, dir: 0, text: 'Bergdorfgeheimnis' }] });
+o2.welt = { orte: { 12: { label: 'Hafen', ziel: { typ: 'stadt', stadt: 'Hafenstadt' } }, 13: { label: 'Berg', ziel: { typ: 'stadt', stadt: 'Bergdorf' } } },
+  neu: [{ label: 'Anderes' }, { label: 'Hafen Süd', ziel: { typ: 'stadt', stadt: 'Hafenstadt' } }] };
+o2.story.push({ id: 'sC', name: 'Im Hafen', ort: 'stadt:Hafenstadt', start: { art: 'betreten' }, merker: 0x1007, figuren: [], szene: [] });
+assert.deepStrictEqual(T.tlStageTowns(o2, 'Hafenstube'), ['Hafenstube', 'Hafenstadt']);
+const kp = T.tlExport(o2, ['sC'], { helfer: true });
+assert.deepStrictEqual(kp.orte.map(o => o.ort), ['stadt:Hafenstadt', 'stadt:Hafenstube']);
+assert(kp.orte.every(o => o.plan.kulisse.von === 'prOWNER'));
+const kt = JSON.stringify(kp); for (const secret of ['Bergdorfgeheimnis', 'Stubengeheimnis', 'geheimes Wissen']) assert(!kt.includes(secret), secret);
+assert.deepStrictEqual(Object.keys(kp.welt.orte), ['12']);
+assert.deepStrictEqual(kp.welt.neu.map(n => n.k), [1]);
+const hk0 = JSON.parse(JSON.stringify(helper)); hk0.welt = { orte: {}, neu: [{ label: 'Eigener Ort' }] };
+const rk = T.tlImport(hk0, kp, {}); const HK = rk.Q;
+const hafen = HK.staedte.find(c => c.name === 'Hafenstadt');
+assert(hafen.kulisse && HK.staedte.find(c => c.name === 'Hafenstube').kulisse);
+assert.strictEqual(hafen.marken[1].ziel.stadt, 'Bergdorf', 'the exit stays; the build leads it back as a placeholder');
+assert.strictEqual(hafen.marken[2].ziel.ort, 'neu1', 'new world place renumbered');
+assert.strictEqual(HK.welt.neu[1].label, 'Hafen Süd');
+assert(HK.welt.orte[12]);
+assert(rk.notes.some(n => n.art === 'warn' && /Bergdorf/.test(n.t)));
+// back to the owner: the owner's towns stay as they are
+const kb = T.tlExport(HK, [HK.story.find(s => s.name === 'Im Hafen').id], { helfer: true });
+const ok2 = T.tlImport(o2, kb, { ersetzen: true }).Q;
+assert.deepStrictEqual(ok2.staedte, o2.staedte);
+assert.deepStrictEqual(ok2.welt, o2.welt);
+
+// ---- proposals: the helper moved the owner's person and gave them a line ----
+const hp2 = JSON.parse(JSON.stringify(H));
+const d1 = hp2.ddOrte.find(o => o.ort === 'dd:69').figuren.find(f => f.id === 'd1');
+assert.strictEqual(d1.paketVon, 'prOWNER');
+d1.x = 5; d1.text = 'Neuer Satz vom Helfer';
+const pb = T.tlExport(hp2, [hs.id], { helfer: true });
+const rp = T.tlImport(owner, pb, { ersetzen: true });
+assert.strictEqual(rp.vorschlaege.length, 1);
+assert.deepStrictEqual(rp.vorschlaege[0].felder.map(f => f[0]).sort(), ['text', 'x']);
+assert.strictEqual(rp.Q.ddOrte[0].figuren[0].x, 2, 'nothing changes before it is accepted');
+T.tlApplyProposals(rp.Q, rp.vorschlaege, [0]);
+assert.strictEqual(rp.Q.ddOrte[0].figuren[0].x, 5);
+assert.strictEqual(rp.Q.ddOrte[0].figuren[0].text, 'Neuer Satz vom Helfer');
+assert.strictEqual(rp.Q.ddOrte[0].figuren[0].paketVon, undefined);
 console.log('teilen: ok');

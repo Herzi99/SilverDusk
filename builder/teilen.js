@@ -74,20 +74,39 @@ function tlFlagsOf(Q,ids,helfer){
   return [...roles.entries()].sort((a,b)=>a[0]-b[0]).map(([nr,r])=>({nr,roles:r,extern:!!helfer&&!r.has('eigen')&&!r.has('setzt')}));
 }
 // the places of the scenes as they go into the package
+function tlStrip(f){ if(f.paketVon) return tlClone(f); const g={}; for(const k of TL_FIG_KEEP) if(f[k]!==undefined) g[k]=f[k]; return g; }
+// the towns a town needs to be tested: itself, its rooms (houses with an
+// inside) and the town whose door leads into it (when it is a room)
+function tlStageTowns(Q,name){ const all=Q.staedte||[], out=[name];
+  const add=n=>{ if(n&&!out.includes(n)&&all.some(c=>c.name===n)) out.push(n); };
+  const c=all.find(t=>t.name===name);
+  for(const o of (c&&c.objekte)||[]) if(o.innen&&o.innen.typ==='stadt') add(o.innen.stadt);
+  for(const t of all) if((t.objekte||[]).some(o=>o.innen&&o.innen.typ==='stadt'&&o.innen.stadt===name)) add(t.name);
+  return out; }
+// the places of the scenes as they go into the package. For a helper an own
+// town becomes a stage set („Kulisse“): the town, its rooms, the town around
+// it and their places on the world map, without texts, to build scenes in
+// and test them, not to change.
 function tlPlaces(Q,scenes,helfer){
-  const out=[], seen=new Set();
+  const out=[], seen=new Set(), pid=Q.projektId;
   for(const s of scenes){ const ort=s.ort; if(!ort||seen.has(ort)) continue; seen.add(ort);
     const refs=new Set(); for(const x of scenes) if(x.ort===ort) for(const w of tlSceneRefs(x).who) refs.add(w);
-    if(ort.startsWith('stadt:')){ const c=(Q.staedte||[]).find(t=>t.name===ort.slice(6)); if(!c) continue;
-      const plan=tlClone(c); delete plan.platz;
-      if(helfer){ plan.figuren=(plan.figuren||[]).map(f=>{ const g={}; for(const k of TL_FIG_KEEP) if(f[k]!==undefined) g[k]=f[k]; return g; });
-        delete plan.ausloeser; delete plan.raetsel; }
-      out.push({ort,plan}); }
-    else if(ort.startsWith('dd:')){ const e=(Q.ddOrte||[]).find(o=>o.ort===ort); const figs=((e&&e.figuren)||[]).filter(f=>refs.has(f.id)).map(f=>{
-        if(!helfer) return tlClone(f); const g={}; for(const k of TL_FIG_KEEP) if(f[k]!==undefined) g[k]=f[k]; return g; });
+    if(ort.startsWith('stadt:')){
+      for(const n of (helfer?tlStageTowns(Q,ort.slice(6)):[ort.slice(6)])){ const key='stadt:'+n; if(n!==ort.slice(6)&&seen.has(key)) continue; seen.add(key);
+        const c=(Q.staedte||[]).find(t=>t.name===n); if(!c) continue;
+        const plan=tlClone(c); delete plan.platz;
+        if(helfer){ plan.figuren=(plan.figuren||[]).map(tlStrip); delete plan.ausloeser; delete plan.raetsel; if(!plan.kulisse) plan.kulisse={von:pid}; }
+        out.push({ort:key,plan}); } }
+    else if(ort.startsWith('dd:')){ const e=(Q.ddOrte||[]).find(o=>o.ort===ort); const figs=((e&&e.figuren)||[]).filter(f=>refs.has(f.id)).map(f=>helfer?tlStrip(f):tlClone(f));
       out.push(figs.length?{ort,figuren:figs}:{ort}); } }
   return out;
 }
+// the world map places that lead into the package's towns
+function tlWorld(Q,orte){ const names=new Set(orte.filter(o=>o.plan).map(o=>o.ort.slice(6))), w=Q.welt||{}, out={orte:{},neu:[]};
+  const into=o=>o&&o.ziel&&o.ziel.typ==='stadt'&&names.has(o.ziel.stadt);
+  for(const [k,o] of Object.entries(w.orte||{})) if(into(o)) out.orte[k]=tlClone(o);
+  (w.neu||[]).forEach((o,k)=>{ if(!o.geloescht&&into(o)) out.neu.push({k,ort:tlClone(o)}); });
+  return out; }
 // gives the scene's own people new ids (m: old → new) and renames them in the steps
 function tlRenameFigs(s,m){
   for(const f of s.figuren||[]) if(m.has(f.id)) f.id=m.get(f.id);
@@ -99,7 +118,7 @@ function tlExport(Q,ids,opt){
   opt=opt||{}; const pid=tlProjId(Q), helfer=!!opt.helfer;
   const src=(Q.story||[]).filter(s=>ids.includes(s.id)); if(!src.length) throw new Error('Keine Szene gewählt');
   const pkg={format:TL_FORMAT,version:TL_VERSION,erstellt:new Date().toISOString(),projekt:pid,autor:opt.autor!=null?opt.autor:(Q.autorName||''),
-    fuerHelfer:helfer,textSprache:Q.textSprache||'de',szenen:[],orte:tlPlaces(Q,src,helfer),designs:[],merker:[],musik:[],steckbriefe:[],stilregeln:''};
+    fuerHelfer:helfer,textSprache:Q.textSprache||'de',szenen:[],orte:tlPlaces(Q,src,helfer),welt:null,designs:[],merker:[],musik:[],steckbriefe:[],stilregeln:''};
   const designs=new Set(), profiles=new Set(), music=new Set();
   for(const s0 of src){ const s=tlClone(s0);
     if(!s.ursprung) s.ursprung={projekt:pid,id:s.id};
@@ -110,6 +129,7 @@ function tlExport(Q,ids,opt){
     for(const p of (s.brief&&s.brief.profile)||[]) profiles.add(p);
     for(const x of s.szene||[]) if(x.art==='musik'&&x.musik!=null) music.add(x.musik);
     pkg.szenen.push(s); }
+  pkg.welt=tlWorld(Q,pkg.orte);
   for(const o of pkg.orte) for(const f of (o.plan?o.plan.figuren:o.figuren)||[]) if(f.design) designs.add(f.design);
   pkg.designs=(Q.figurDesigns||[]).filter(d=>designs.has(d.id)).map(tlClone);
   let ext=0;
@@ -169,17 +189,30 @@ function tlImport(Q0,pkg,opt){
       note('info','Figur-Design „'+(d.name||d.id)+'“ ist im Projekt anders: das Paket bringt es als „'+c.name+'“ mit.'); } }
   const mapDesign=o=>{ if(o&&o.design&&dmap.has(o.design)) o.design=dmap.get(o.design); };
   // places
-  const added=[];
+  const added=[], vorschlaege=[];
   for(const o of pkg.orte||[]){
     if(o.ort.startsWith('stadt:')&&o.plan){ const name=o.ort.slice(6);
+      // the project's own town stays as it is, with its real exits
       if(Q.staedte.some(c=>c.name===name)){ note('info','Ort „'+name+'“ ist schon im Projekt und bleibt, wie er ist.'); continue; }
-      const plan=tlClone(o.plan); plan.name=name; delete plan.platz; (plan.figuren||[]).forEach(mapDesign); tlWalkFlags(plan,mapFlag);
-      Q.staedte.push(plan); added.push(plan); note('neu','Ort „'+name+'“ (Plan aus dem Paket)'); }
+      const plan=tlClone(o.plan); plan.name=name; delete plan.platz; if(plan.kulisse&&plan.kulisse.von===pid) delete plan.kulisse;
+      (plan.figuren||[]).forEach(mapDesign); tlWalkFlags(plan,mapFlag);
+      Q.staedte.push(plan); added.push(plan); note('neu',(plan.kulisse?'Kulisse „':'Ort „')+name+(plan.kulisse?'“ (zum Testen, nicht zum Ändern)':'“ (Plan aus dem Paket)')); }
     else if(o.ort.startsWith('dd:')&&(o.figuren||[]).length){ Q.ddOrte=Q.ddOrte||[]; let e=Q.ddOrte.find(x=>x.ort===o.ort); if(!e){ e={ort:o.ort,figuren:[]}; Q.ddOrte.push(e); } e.figuren=e.figuren||[];
-      let n=0; for(const f of o.figuren){ if(e.figuren.some(x=>x.id===f.id)) continue; const g=tlClone(f); mapDesign(g); tlWalkFlags(g,mapFlag); e.figuren.push(g); n++; }
+      let n=0; for(const f of o.figuren){ const ex=e.figuren.find(x=>x.id===f.id);
+        if(ex){ if(!own){ const v=tlProposal(o.ort,ex,f,dmap); if(v) vorschlaege.push(v); } continue; }
+        const g=tlClone(f); mapDesign(g); tlWalkFlags(g,mapFlag); if(!own&&!g.paketVon) g.paketVon=pkg.projekt; if(g.paketVon===pid) delete g.paketVon; e.figuren.push(g); n++; }
       if(n) note('neu',n+' eigene Person(en) am Ort '+o.ort); } }
-  // exits of new towns into towns this project does not have go out to the world map
-  for(const c of added) for(const m of c.marken||[]) if(m.ziel&&m.ziel.typ==='stadt'&&!Q.staedte.some(t=>t.name===m.ziel.stadt)) m.ziel={typ:'welt'};
+  if(vorschlaege.length) note('info',vorschlaege.length+' Änderung(en) an deinen Personen als Vorschlag – unten einzeln annehmen oder ablehnen.');
+  // world map places of new towns (stage sets): a place that is taken stays the project's
+  if(added.length&&pkg.welt){ Q.welt=Q.welt||{orte:{},neu:[]}; Q.welt.orte=Q.welt.orte||{}; Q.welt.neu=Q.welt.neu||[];
+    const names=new Set(added.map(c=>c.name)), nmap=new Map();
+    for(const [k,w] of Object.entries(pkg.welt.orte||{})){ if(!(w.ziel&&names.has(w.ziel.stadt))) continue;
+      if(Q.welt.orte[k]) note('warn','Weltkarte: der Ort '+k+' ist in deinem Projekt schon belegt; „'+w.ziel.stadt+'“ ist im Test nur über einen Platzhalter erreichbar.'); else Q.welt.orte[k]=tlClone(w); }
+    for(const {k,ort} of pkg.welt.neu||[]){ if(!(ort.ziel&&names.has(ort.ziel.stadt))) continue; nmap.set(k,Q.welt.neu.length); Q.welt.neu.push(tlClone(ort)); }
+    for(const c of added) for(const m of c.marken||[]) if(m.ziel&&m.ziel.typ==='welt'&&typeof m.ziel.ort==='string'&&/^neu\d+$/.test(m.ziel.ort)){
+      const k=+m.ziel.ort.slice(3); if(nmap.has(k)) m.ziel.ort='neu'+nmap.get(k); else delete m.ziel.ort; } }
+  // exits of a stage set into places this project lacks lead back into the town in the test build (stadtplan.go kulisseExit)
+  for(const c of added) if(c.kulisse) for(const m of c.marken||[]) if(m.ziel&&m.ziel.typ==='stadt'&&!Q.staedte.some(t=>t.name===m.ziel.stadt)) note('warn','Kulisse „'+c.name+'“: der Ausgang zu „'+m.ziel.stadt+'“ führt im Test zurück in die Stadt (Platzhalter).');
   // profiles and style rules of another project
   if(!own){ Q.steckbriefe=Q.steckbriefe||[];
     for(const p of pkg.steckbriefe||[]){ const i=Q.steckbriefe.findIndex(x=>x.id===p.id);
@@ -224,8 +257,20 @@ function tlImport(Q0,pkg,opt){
     if(to&&to!==s.id) s.start.nach=to; else { s.paketNach=n; note('info','„'+(s.name||'?')+'“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt.'); } }
   // credits
   if(!own&&pkg.autor&&pkg.autor!==Q.autorName) tlCreditAdd(Q,pkg.autor,mine.map(s=>s.name||'Szene'));
-  return {Q,notes,ids};
+  return {Q,notes,ids,vorschlaege};
 }
+// ---- proposals: a helper's changes to the owner's people of a place ----
+const TL_PROP_KEYS=['x','z','dir','text','char','design','laeuft','weg','pose','geste'];
+function tlProposal(ort,mine,theirs,dmap){ const felder=[];
+  for(const k of TL_PROP_KEYS){ if(!(k in theirs)&&!(k==='design'||k==='laeuft'||k==='weg')) continue; // texts a helper never had stay out
+    let v=theirs[k]; if(k==='design'&&v&&dmap&&dmap.has(v)) v=dmap.get(v);
+    if(JSON.stringify(v===undefined?null:v)!==JSON.stringify(mine[k]===undefined?null:mine[k])) felder.push([k,mine[k],v]); }
+  if(theirs.tr&&theirs.tr.text&&JSON.stringify(theirs.tr.text)!==JSON.stringify((mine.tr||{}).text)) felder.push(['tr.text',(mine.tr||{}).text,theirs.tr.text]);
+  return felder.length?{ort,id:mine.id,felder}:null; }
+// takes the accepted proposals (indexes into vorschlaege) into Q
+function tlApplyProposals(Q,vorschlaege,accepted){
+  vorschlaege.forEach((v,i)=>{ if(!accepted.includes(i)) return; const e=(Q.ddOrte||[]).find(o=>o.ort===v.ort); const f=e&&(e.figuren||[]).find(x=>x.id===v.id); if(!f) return;
+    for(const [k,,nv] of v.felder){ if(k==='tr.text'){ f.tr=f.tr||{}; f.tr.text=tlClone(nv); continue; } if(nv===undefined||nv===null) delete f[k]; else f[k]=tlClone(nv); } }); }
 // ---- credits ----
 function tlCreditAdd(Q,name,what){ name=String(name||'').trim(); if(!name) return; Q.credits=Q.credits||[];
   let c=Q.credits.find(x=>x.name.toLowerCase()===name.toLowerCase()); if(!c){ c={name,beitrag:''}; Q.credits.push(c); }
@@ -338,11 +383,43 @@ function tlImportDlg(pkg){
     const ul=document.createElement('div'); ul.style.cssText='max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px';
     for(const n of res.notes){ const e=document.createElement('div'); e.className='hint'; e.style.color=n.art==='warn'?'var(--warn)':n.art==='ersetzt'?'var(--gold)':''; e.textContent=ic[n.art]+' '+tlNoteT(n.t); ul.appendChild(e); }
     body.appendChild(ul);
+    if(res.vorschlaege.length) tlProposalsView(body,res.vorschlaege,accepted);
   };
+  const accepted=new Set();
   render();
-  bt.appendChild(btn('✓ '+T('Übernehmen'),true,()=>{ if(!res) return; snapshot(); P=res.Q; const first=res.ids[0]; storyIdx=Math.max(0,stories().findIndex(s=>s.id===first)); storyStep=-1; changed(); tlClose(); refreshAll(); if(curStory()) storyShowPlace(curStory()); toast(T('Paket übernommen')); }));
+  bt.appendChild(btn('✓ '+T('Übernehmen'),true,()=>{ if(!res) return; snapshot(); tlApplyProposals(res.Q,res.vorschlaege,[...accepted]); P=res.Q; const first=res.ids[0]; storyIdx=Math.max(0,stories().findIndex(s=>s.id===first)); storyStep=-1; changed(); tlClose(); refreshAll(); if(curStory()) storyShowPlace(curStory()); toast(T('Paket übernommen')); }));
   bt.appendChild(btn(T('Abbrechen'),false,tlClose));
 }
+// a helper's changes to the owner's people, side by side, each taken or not
+const TL_PROP_LABEL={x:'Platz x',z:'Platz z',dir:'Blick',text:'Text','tr.text':'Übersetzungen',char:'Aussehen',design:'Aussehen (eigenes Design)',laeuft:'Läuft umher',weg:'Weg',pose:'Haltung',geste:'Geste'};
+function tlPropVal(k,v){ if(v===undefined||v===null||v==='') return '–';
+  if(k==='char'){ const p=typeof PERSON!=='undefined'?PERSON[v]:null; return p?p.model:'#'+v; }
+  if(k==='design'){ const d=typeof figDesign==='function'?figDesign(v):null; return d?'★ '+d.name:String(v); }
+  if(k==='weg') return v.length+' '+T('Punkte'); if(k==='laeuft') return v?T('ja'):T('nein');
+  if(k==='tr.text') return Object.keys(v).filter(l=>l[0]!=='@').map(l=>l+': '+v[l]).join(' · ');
+  return String(v); }
+function tlProposalsView(body,props,accepted){
+  body.insertAdjacentHTML('beforeend',`<h3>${esc(T('Vorschläge des Helfers für deine Personen'))}</h3><p class="hint">${esc(T('Der Helfer hat Personen geändert, die dir gehören. Nichts davon gilt, bis du es annimmst.'))}</p>`);
+  props.forEach((v,i)=>{ const e=(P.ddOrte||[]).find(o=>o.ort===v.ort), f=e&&(e.figuren||[]).find(x=>x.id===v.id);
+    const who=f?(f.name||tlPropVal('char',f.char)):v.id;
+    const d=document.createElement('div'); d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:6px;margin:6px 0';
+    d.innerHTML=`<b>${esc(who)}</b> <span class="hint">· ${esc(typeof storyPlaceLabel==='function'?storyPlaceLabel(v.ort):v.ort)}</span>
+      <table style="width:100%;border-collapse:collapse;margin:4px 0;font-size:13px"><tr><th style="text-align:left;width:22%">${esc(T('Was'))}</th><th style="text-align:left">${esc(T('Deins'))}</th><th style="text-align:left">${esc(T('Vom Helfer'))}</th></tr>`+
+      v.felder.map(([k,a,b])=>`<tr><td class="hint">${esc(T(TL_PROP_LABEL[k]||k))}</td><td style="white-space:pre-wrap">${esc(tlPropVal(k,a))}</td><td style="white-space:pre-wrap;color:var(--gold)">${esc(tlPropVal(k,b))}</td></tr>`).join('')+'</table>';
+    const r=document.createElement('div'); r.className='row';
+    const k=btn(T('Deins behalten'),!accepted.has(i),()=>{ accepted.delete(i); k.classList.add('on'); a.classList.remove('on'); });
+    const a=btn(T('Vorschlag annehmen'),accepted.has(i),()=>{ accepted.add(i); a.classList.add('on'); k.classList.remove('on'); });
+    r.appendChild(k); r.appendChild(a); d.appendChild(r); body.appendChild(d); });
+}
+// ---- stage sets: a town of the owner that came with a package stays as it came ----
+const tlKulisseSeen=new Map();
+function tlGuardKulisse(){ if(typeof P==='undefined'||!P||!P.staedte) return;
+  for(const c of P.staedte){ if(!c.kulisse) continue; const j=JSON.stringify(c), was=tlKulisseSeen.get(c.name);
+    if(was===undefined){ tlKulisseSeen.set(c.name,j); continue; }
+    if(was!==j){ const o=JSON.parse(was); for(const k of Object.keys(c)) delete c[k]; Object.assign(c,o);
+      toast('🎭 '+T('Kulisse: diese Stadt gehört zur Story des Besitzers und bleibt, wie sie ist. Szenen baust du im Reiter Story.'));
+      if(typeof renderRight==='function') setTimeout(()=>{ try{ renderLeft(); renderRight(); draw(); }catch(e){} },0); } }
+  for(const n of [...tlKulisseSeen.keys()]) if(!P.staedte.some(c=>c.name===n&&c.kulisse)) tlKulisseSeen.delete(n); }
 // notes carry names: translate their fixed parts
 function tlNoteT(t){ if(LANG!=='en') return t; for(const [re,rep] of TL_NOTES_EN){ if(re.test(t)) return t.replace(re,rep); } return T(t); }
 const TL_NOTES_EN=[
@@ -352,6 +429,10 @@ const TL_NOTES_EN=[
   [/^Figur-Design „(.*)“$/,'Character design “$1”'],
   [/^Ort „(.*)“ ist schon im Projekt und bleibt, wie er ist\.$/,'Place “$1” is in the project already and stays as it is.'],
   [/^Ort „(.*)“ \(Plan aus dem Paket\)$/,'Place “$1” (plan from the package)'],
+  [/^Kulisse „(.*)“ \(zum Testen, nicht zum Ändern\)$/,'Stage set “$1” (for testing, not for changing)'],
+  [/^Kulisse „(.*)“: der Ausgang zu „(.*)“ führt im Test zurück in die Stadt \(Platzhalter\)\.$/,'Stage set “$1”: the exit to “$2” leads back into the town in the test (placeholder).'],
+  [/^Weltkarte: der Ort (.*) ist in deinem Projekt schon belegt; „(.*)“ ist im Test nur über einen Platzhalter erreichbar\.$/,'World map: place $1 is taken in your project; “$2” can only be reached through a placeholder in the test.'],
+  [/^(\d+) Änderung\(en\) an deinen Personen als Vorschlag – unten einzeln annehmen oder ablehnen\.$/,'$1 change(s) to your people as proposals – accept or reject them one by one below.'],
   [/^(\d+) eigene Person\(en\) am Ort (.*)$/,'$1 own person(s) in place $2'],
   [/^Steckbrief „(.*)“ aktualisiert$/,'Character profile “$1” updated'],
   [/^Steckbrief „(.*)“$/,'Character profile “$1”'],
@@ -393,4 +474,4 @@ function tlProjectDlg(){
   render();
   bt.appendChild(btn(T('Schließen'),false,()=>{ tlClose(); refreshAll(); }));
 }
-if(typeof module!=='undefined') module.exports={tlExport,tlImport,tlParse,tlFlagsOf,tlTargetOf,tlCreditsCollect,tlCreditsText,tlAllocFlag,tlPackageName,TL_FORMAT,TL_VERSION};
+if(typeof module!=='undefined') module.exports={tlApplyProposals,tlStageTowns,tlExport,tlImport,tlParse,tlFlagsOf,tlTargetOf,tlCreditsCollect,tlCreditsText,tlAllocFlag,tlPackageName,TL_FORMAT,TL_VERSION};

@@ -835,3 +835,9 @@ Object.assign(EN,{
 "Baue die Story deiner Mod: Szenen mit Kamerafahrten, Personen und Dialogen, Missionen und Auslöser, und teile einzelne Szenen mit Helfern. Die Bilder der Orte und Figuren kommen aus deinem eigenen Spiel: wähle dazu die unveränderte ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.":"Build your mod's story: scenes with camera moves, people and dialogue, missions and triggers, and share single scenes with helpers. The pictures of places and characters come from your own game: choose the unchanged ROM of Golden Sun: Dark Dawn (Europe or USA/Australia). It stays on your computer."
 });
 ENP.push([/^Szene „(.*)“ gespielt$/,'Scene “$1” played'],[/^Szene „(.*)“: Auslöser$/,'Scene “$1”: trigger'],[/^Merker von außen (\d+)$/,'Flag from outside $1'],[/^Merker des Ortes (\d+)$/,'Flag of the place $1'],[/^Merker (0x[0-9a-f]+)$/,'Flag $1']);
+Object.assign(EN,{
+"Vorschläge des Helfers für deine Personen":"The helper's proposals for your people","Der Helfer hat Personen geändert, die dir gehören. Nichts davon gilt, bis du es annimmst.":"The helper changed people who belong to you. None of it counts until you accept it.",
+"Was":"What","Deins":"Yours","Vom Helfer":"From the helper","Deins behalten":"Keep yours","Vorschlag annehmen":"Accept the proposal","Punkte":"points","ja":"yes","nein":"no",
+"Platz x":"Spot x","Platz z":"Spot z","Blick":"Facing","Text":"Text","Übersetzungen":"Translations","Aussehen":"Looks","Aussehen (eigenes Design)":"Looks (own design)","Läuft umher":"Walks around","Weg":"Path","Haltung":"Pose","Geste":"Gesture",
+"Kulisse: diese Stadt gehört zur Story des Besitzers und bleibt, wie sie ist. Szenen baust du im Reiter Story.":"Stage set: this town belongs to the owner's story and stays as it is. You build scenes in the Story tab."
+});

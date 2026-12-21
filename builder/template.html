@@ -804,7 +804,7 @@ function snapshot(){ undoS.push(JSON.stringify(P)); if(undoS.length>80) undoS.sh
 function undo(){ if(!undoS.length) return; redoS.push(JSON.stringify(P)); P=JSON.parse(undoS.pop()); cityIdx=Math.max(0,Math.min(cityIdx,P.staedte.length-1)); sel=null; refreshAll(); }
 function redo(){ if(!redoS.length) return; undoS.push(JSON.stringify(P)); P=JSON.parse(redoS.pop()); sel=null; refreshAll(); }
 let saveT=null;
-function changed(){ if(typeof ensureFlags==='function') ensureFlags(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(PROJ_KEY,JSON.stringify(P));}catch(e){} if(SP&&APP&&typeof spSave==='function') spSave(); },400); groundDirty=true; draw(); updateBudget(); }
+function changed(){ if(typeof ensureFlags==='function') ensureFlags(); if(typeof tlGuardKulisse==='function') tlGuardKulisse(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(PROJ_KEY,JSON.stringify(P));}catch(e){} if(SP&&APP&&typeof spSave==='function') spSave(); },400); groundDirty=true; draw(); updateBudget(); }
 
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2200); }
 
