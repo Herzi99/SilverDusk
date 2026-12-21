@@ -225,8 +225,9 @@ Bosses placed in the world: a figure on the map of a place and a battle against 
   „Psynergie-Wirbel“ (a text added to the battle texts of every language: Psynergy Vortex, Vortex
   psynergique, Vortice psichico, Vórtice psinérgico) and looks like the vortex in the field (model
   kym_eh of kym_cave_3 with its swirl); the enemy chosen for it gives only its values. It stands in the
-  group as enemy 219 (Thunder Ball, unused by the game), whose battle model is replaced by the field vortex
-  when a project has a vortex; enemy 219 itself cannot be chosen for a boss battle.
+  group as enemy 198 (unused by the game; its battle model rock_boss_r is loaded by no other enemy), whose
+  battle model is replaced by the field vortex when a project has a vortex, 8 times larger and floating at
+  the height of the battle's target ring; enemy 198 itself cannot be chosen for a boss battle.
 - `musik`: a piece of the sound archive (else the game's battle music), `hintergrund`: the background of a
   battle zone of the game (zone number mod 100; 0: the place's).
 - `flucht`: the party can flee; a lost battle sends it to the last sanctum (game over), or with `nochmal`
