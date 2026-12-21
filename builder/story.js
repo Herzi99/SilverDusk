@@ -177,7 +177,7 @@ function renderStoryLeft(L){
   if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
   const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew())); L.appendChild(r);
   renderItemsLeft(L);
-  const s=curStory(); if(!s) return;
+  const s=curStory(); if(!s){ if(typeof teilenLeft==='function') teilenLeft(L); return; }
   const r2=document.createElement('div'); r2.className='row';
   r2.appendChild(btn('↑',false,()=>{ if(storyIdx<=0) return; snapshot(); const a=stories(); [a[storyIdx-1],a[storyIdx]]=[a[storyIdx],a[storyIdx-1]]; storyIdx--; changed(); refreshAll(); },T('Nach oben')));
   r2.appendChild(btn('↓',false,()=>{ const a=stories(); if(storyIdx>=a.length-1) return; snapshot(); [a[storyIdx+1],a[storyIdx]]=[a[storyIdx],a[storyIdx+1]]; storyIdx++; changed(); refreshAll(); },T('Nach unten')));
@@ -186,6 +186,7 @@ function renderStoryLeft(L){
   L.appendChild(r2);
   const mem=storyMemory(s);
   if(mem){ const pc=Math.min(100,Math.round(mem.used/mem.free*100)); L.insertAdjacentHTML('beforeend',`<h3>${esc(T('Speicher des Ortes'))}</h3><div style="height:10px;border-radius:5px;background:#0004;overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc>100||mem.used>mem.free?'var(--warn)':pc>85?'var(--gold)':'var(--ok,#79c98a)'}"></div></div><p class="hint">${esc(T('etwa'))} ${mem.used} ${esc(T('von'))} ${mem.free} ${esc(T('Bytes für Szenen, Auslöser und Figuren an diesem Ort (geschätzt; der Bau prüft es genau).'))}</p>`); }
+  if(typeof teilenLeft==='function') teilenLeft(L); // story with helpers (teilen.js)
 }
 function storyNew(){
   snapshot(); const m=allocFlag(), a=allocFlag(); if(!m||!a){ toast(T('Keine Merker mehr frei')); return; }
@@ -239,6 +240,7 @@ function renderStoryRight(R){
   pr.appendChild(btn(storyPrev?'⏹ '+T('Stopp'):'▶ '+T('Vorschau'),!!storyPrev,()=>storyPrev?storyStopPreview():storyPreview(s),T('Die Szene hier auf der Karte abspielen (von oben gesehen)')));
   pr.appendChild(btn('🎮 '+T('Im Spiel abspielen'),false,()=>storyPlayDlg(s),T('Testbau der ROM: Silver Dawn startet mit einem Spielstand am Ort, die Szene läuft sofort')));
   R.appendChild(pr);
+  if(typeof teilenBrief==='function') teilenBrief(R,s); // the helper's brief (teilen.js)
   // scene
   if(fold('szene','Szene',(s.name||'')+' · '+storyPlaceLabel(s.ort),!many||!s.ort)){
   { const r=stRow('Name'); const i=document.createElement('input'); i.value=s.name||''; i.style.flex='1'; i.onchange=()=>{ snapshot(); s.name=i.value; changed(); renderLeft(); }; r.appendChild(i); R.appendChild(r); }

@@ -46,6 +46,10 @@ type Plan struct {
 	Kampf int `json:"kampf,omitempty"`
 	// Raetsel: puzzle objects (raetsel.go)
 	Raetsel []PlanRaetsel `json:"raetsel,omitempty"`
+	// Kulisse: a stage set, a town that came with a helper's scene package
+	// (builder/teilen.js): exits and doors into places the package does not
+	// have lead back into the town instead of stopping the build
+	Kulisse *PlanKulisse `json:"kulisse,omitempty"`
 	// doorCells: cells in front of house doors that keep their floor (tueren.go)
 	doorCells map[[2]int]bool
 }
@@ -414,12 +418,20 @@ func (pr *Projekt) resolve() error {
 				if idx < 0 {
 					idx = worldOf(c.Name)
 				}
+				if idx < 0 && c.Kulisse != nil {
+					kulisseExit(c, m, areaOf[c.Name], "kein Ort auf der Weltkarte")
+					continue
+				}
 				if idx < 0 {
 					return fmt.Errorf("Stadt %q, Ausgang %d: kein Ort auf der Weltkarte führt in diese Stadt", c.Name, m.ID)
 				}
 				m.Area, m.Ent = 3, idx+40
 			case "stadt":
 				a, ok := areaOf[m.Ziel.Stadt]
+				if !ok && c.Kulisse != nil {
+					kulisseExit(c, m, areaOf[c.Name], fmt.Sprintf("Stadt %q ist nicht im Paket", m.Ziel.Stadt))
+					continue
+				}
 				if !ok {
 					return fmt.Errorf("Ausgang %d: Stadt %q gibt es nicht", m.ID, m.Ziel.Stadt)
 				}
@@ -428,6 +440,10 @@ func (pr *Projekt) resolve() error {
 				m.Area, m.Ent = m.Ziel.Gebiet, m.Ziel.Eingang
 			case "tuer":
 				a, ent, ok := pr.doorInto(c.Name, areaOf)
+				if !ok && c.Kulisse != nil {
+					kulisseExit(c, m, areaOf[c.Name], "keine Tür führt in diesen Raum")
+					continue
+				}
 				if !ok {
 					return fmt.Errorf("Raum %q, Ausgang %d: keine Tür eines Hauses führt in diesen Raum", c.Name, m.ID)
 				}
@@ -440,6 +456,11 @@ func (pr *Projekt) resolve() error {
 				continue
 			}
 			a, ok := areaOf[o.Innen.Stadt]
+			if !ok && c.Kulisse != nil {
+				fmt.Printf("HINWEIS Kulisse %q: der Raum %q ist nicht im Paket – die Tür führt im Test zurück in die Stadt\n", c.Name, o.Innen.Stadt)
+				a = areaOf[c.Name]
+				ok = true
+			}
 			if !ok {
 				return fmt.Errorf("Stadt %q: der Raum %q für ein Haus fehlt", c.Name, o.Innen.Stadt)
 			}
@@ -456,6 +477,25 @@ func (pr *Projekt) resolve() error {
 		}
 	}
 	return nil
+}
+
+// PlanKulisse: where a stage set comes from (the project that made the town).
+type PlanKulisse struct {
+	Von string `json:"von,omitempty"`
+}
+
+// kulisseExit: an exit of a stage set whose goal the project does not have
+// leads to the town's own first entrance (a placeholder for the test build).
+func kulisseExit(c *Plan, m *PlanMark, area int, why string) {
+	ent := 0
+	for _, k := range c.Marken {
+		if k.Typ == "eingang" {
+			ent = k.ID
+			break
+		}
+	}
+	m.Area, m.Ent = area, ent
+	fmt.Printf("HINWEIS Kulisse %q, Ausgang %d: %s – führt im Test zurück in die Stadt\n", c.Name, m.ID, why)
 }
 
 // ground types

@@ -236,3 +236,82 @@ the part of the place behind it („Schloss Belinsk – 1. Etg., Raum 2“). The
 number are in the tooltip and can be searched. Music is listed in words and in groups (towns,
 dungeons, battles, moods and events, world map, short tunes); the sound archive's name is the tooltip.
 Long lists have a search box. The words for parts and pieces are in `src/namen.go`.
+
+## Story mit Helfern bauen (`.sdszene`)
+The owner of a story can hand single scenes to helpers, who build them in the Story tab and send
+them back (builder/teilen.js). Story tab → „Mit Helfern bauen“:
+
+- **📦 Paket exportieren**: the chosen scenes go into one file `<scene>.sdszene` (JSON, nothing from
+  the ROM). With „Für Helfer“ (the default) only what the package needs goes along: no other scenes,
+  no names of other flags, the people of a town without their texts, no triggers or puzzles of the
+  town. Flags can be given names in the dialog (kept in `merkerNamen`).
+- **📥 Paket importieren** shows what is added or replaced, then applies it. Ids that are taken in
+  the project (scene, the scene's own people, a design that differs) get new ones; the scene goes
+  back with its first ids. Story flags: a flag made in this project keeps its number; another is
+  found again by its key or its name, else it gets a new number. „Szene mit gleicher Kennung
+  ersetzen“ puts a scene that comes back over the scene it was made from (owner → helper → owner).
+  A scene from someone else keeps who built it (`autor`) and adds them to the credits.
+- **📋 Auftrag für Helfer** (per scene, spoiler-free): who is in it, mood, what it must achieve,
+  place and time, what may change, what is fixed, notes, and the character profiles that go along.
+  A helper sees it framed at the top of the scene.
+- **👥 Helfer, Steckbriefe, Credits**: your name (for packages you send), style rules, character
+  profiles (how someone speaks, typical words, what they would never say) and the credits list
+  (collected from the scenes, editable, exported as text).
+
+Package:
+`{"format": "silverdusk-szene", "version": 1, "erstellt", "projekt", "autor", "fuerHelfer",
+"textSprache", "szenen": [scene + "ursprung": {"projekt", "id"} + "brief"], "orte": [{"ort", "plan"} |
+{"ort", "figuren"}], "designs": [...], "merker": [{"nr", "key", "name", "benannt", "extern"}],
+"musik": [{"nr"}], "steckbriefe": [...], "stilregeln"}`. `key` is `<projekt>:<nr>` of the project
+that made the flag; `extern` marks a flag the package only checks (no name).
+
+In the project: `projektId`, `autorName`, `merkerNamen`, `merkerHerkunft` (flags that came with a
+package: key, name), `steckbriefe`, `stilregeln`, `fremdeStilregeln`, `credits` [{`name`,
+`beitrag`}]; in a scene: `brief`, `autor`, `ursprung`, `paketIds`, `paketNach` (a scene to wait for
+that is not in this project, kept for the way back). The build ignores all of these.
+Test: `node builder/teilen_test.js` (also run by `go test`).
+
+### Kulissen, Vorschläge, Sprachen
+- **Kulisse (stage set):** a helper package takes an own town along with its rooms, the town whose
+  door leads into it and their world map places (`welt`), without the people's texts, triggers or
+  puzzles, marked `"kulisse": {"von": <project>}`. The helper builds and tests scenes there but cannot
+  change the town (the builder puts it back). In the build an exit or a door of a stage set into a
+  place the project lacks leads back to the town's first entrance, with a note
+  (`HINWEIS Kulisse …`, stadtplan.go `kulisseExit`). Back in the owner's project the owner's town
+  stays as it is.
+- **Vorschläge (proposals):** when a helper changed the owner's people of a Dark Dawn place (spot,
+  facing, text, looks, walking), the import shows owner's and helper's values side by side; each
+  person is kept or taken. People a helper adds are marked `paketVon`.
+- **Sprachen:** a package names its written language (`textSprache`). Imported into a project
+  written in another language, a text whose translation into the project's language is there gets it
+  as its written text; otherwise it keeps the package's text (the game shows it) and waits as
+  `trOffen: {field: lang}` („braucht eine Übersetzung“).
+- **Automatische Übersetzung** (`uebersetzen.js`, `sptranslate.go`, settings in the app's
+  `config.json` under `uebersetzer`): Bergamot offline (engine npm `@browsermt/bergamot-translator`
+  0.4.9 and Firefox Translations models from Mozilla's Remote Settings, downloaded on request into
+  `<settings folder>/bergamot/`, pairs via English), Ollama or LM Studio on this computer (loopback
+  only; the prompt carries the glossary terms, the speaker's profile and the style rules) or DeepL
+  with the user's key. A dialog lists every text and language before anything is translated (DeepL:
+  a second confirmation). Control codes (`{F015}5`, `{F01C}¯`, …) and glossary terms become
+  placeholders; a result that lost one is not taken; soft line breaks are wrapped again to 34.
+  Results are marked `trAuto: {field: [langs]}` („automatisch übersetzt – bitte prüfen“) until edited.
+  Buttons: after an import, in the scene („Übersetzen …“) and in Projekt → Übersetzungen (per text
+  🌐 and „Fehlende automatisch übersetzen“).
+- **Glossar:** `glossar: [{id, de, en, fr, it, es}]` in the project (helper dialog); the game's own names
+  (items, Psynergy and moves, enemies, place names) are read from the ROM at run time
+  (`/api/sp/glossar`, glossar.go) and never stored. Packages carry the project's entries their texts use.
+- **Oberfläche:** Silver Dawn Story Patch has Deutsch, English, Français, Italiano, Español
+  (`i18n_sp.js`: the Story tab, the helpers' dialogs, the start page and the top bar; other texts fall
+  back to English).
+
+## Silver Dawn Story Patch
+The same program as Silver Dusk under its own name, for story makers and helpers: `./build.sh`
+also writes `build/SilverDawnStoryPatch.exe` (Windows), `build/silverdawn-storypatch` (Linux)
+and `build/SilverDawnStoryPatch.html` (browser), the same code with
+`-ldflags "-X main.appVariant=storypatch"` (storypatch.go). It has every tab of Silver Dusk, opens
+on the Story tab and shows its own name in the window title, the header and the start page.
+It has its own icon (tools/icon/storypatch_icon.py → `src/winres/storypatch.syso`, linked only into
+its exe). It keeps its settings and the open project in its own folder, never in Silver Dusk's:
+`%AppData%\SilverDawnStoryPatch\config.json` and `projekt.json` (Linux `~/.config/SilverDawnStoryPatch/`);
+the browser version keeps its project under its own key. Projects and packages move between the two
+programs as files (the project file and `.sdszene` packages).

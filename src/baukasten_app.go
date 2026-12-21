@@ -69,7 +69,7 @@ func (a *App) cleanROMFile() (string, []byte, error) {
 				return bp, bd, nil
 			}
 		}
-		return "", nil, errors.New("Diese ROM wurde mit dem Baukasten gebaut. Öffne einmal die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung). Silver Dusk merkt sie sich, danach kannst du wieder die gebaute ROM öffnen")
+		return "", nil, errors.New("Diese ROM wurde mit dem Baukasten gebaut. Öffne einmal die ROM, aus der sie entstanden ist (meist die unveränderte Sicherung). " + appName() + " merkt sie sich, danach kannst du wieder die gebaute ROM öffnen")
 	}
 	if _, _, err := romBase(d); err != nil {
 		return "", nil, err

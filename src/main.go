@@ -37,6 +37,8 @@ type Config struct {
 	TestSaves  []string `json:"testSaves,omitempty"`
 	// AccessCode: the code that unlocked a test version (applock.go)
 	AccessCode string `json:"accessCode,omitempty"`
+	// Uebersetzer: the automatic translation the user set up (sptranslate.go)
+	Uebersetzer *TrSettings `json:"uebersetzer,omitempty"`
 }
 
 type App struct {
@@ -70,9 +72,9 @@ func (a *App) loadConfig() {
 	if dir == "" {
 		dir = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	a.cfgPath = filepath.Join(dir, "silverdusk", "config.json")
+	a.cfgPath = filepath.Join(dir, configFolder(), "config.json")
 	b, err := os.ReadFile(a.cfgPath)
-	if err != nil { // settings of an earlier DawnLab-based version
+	if err != nil && !isStoryPatch() { // settings of an earlier DawnLab-based version
 		b, err = os.ReadFile(filepath.Join(dir, "dawnlab", "config.json"))
 	}
 	if err == nil {
@@ -198,7 +200,7 @@ func winPick(save bool, start string) (string, error) {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $d = New-Object System.Windows.Forms.` + kind + `
-$d.Title = 'Silver Dusk'
+$d.Title = '` + appName() + `'
 $d.Filter = 'Nintendo DS ROM (*.nds)|*.nds|All files (*.*)|*.*'
 $s = $env:DAWNLAB_START
 if ($s) { try { $d.InitialDirectory = [IO.Path]::GetDirectoryName($s); $d.FileName = [IO.Path]::GetFileName($s) } catch {} }
@@ -236,7 +238,7 @@ func pickFile(save bool, start string) (string, error) {
 	if runtime.GOOS == "windows" {
 		return winPick(save, start)
 	}
-	args := []string{"--file-selection", "--title=Silver Dusk"}
+	args := []string{"--file-selection", "--title=" + appName()}
 	if save {
 		args = append(args, "--save", "--confirm-overwrite")
 	}
@@ -270,6 +272,8 @@ func (a *App) routes() *http.ServeMux {
 	a.routes2(mux)
 	a.routesBuild(mux)
 	a.routesBaukasten(mux)
+	a.routesStoryPatch(mux)
+	a.routesTranslate(mux)
 	mux.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/i18n.js")
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -281,7 +285,7 @@ func (a *App) routes() *http.ServeMux {
 		if r.URL.Path == "/" {
 			b, _ := bkFS.ReadFile("web/baukasten.html")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(b)
+			w.Write(storyPatchPage(b))
 			return
 		}
 		b, _ := webFS.ReadFile("web/index.html")
@@ -358,7 +362,7 @@ func (a *App) routes() *http.ServeMux {
 				fail(w, err)
 				return
 			}
-			if req.UILang != "en" && req.UILang != "de" {
+			if !uiLangOK(req.UILang) {
 				fail(w, errors.New("unknown interface language"))
 				return
 			}
@@ -658,7 +662,7 @@ func takeLangArg() string {
 	}
 	os.Args = args
 	lang = strings.ToLower(lang)
-	if lang != "de" && lang != "en" {
+	if !uiLangOK(lang) {
 		return ""
 	}
 	return lang
@@ -677,7 +681,7 @@ func main() {
 	lang := takeLangArg()
 	editor := takeFlag("--editor")
 	if appLocked() && len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") {
-		fmt.Println("Silver Dusk (test version): command line tools are not available.")
+		fmt.Println(appName() + " (test version): command line tools are not available.")
 		return
 	}
 	if runDevTool() {
@@ -718,6 +722,6 @@ func main() {
 		}
 	}()
 	openWindow(url)
-	fmt.Println("Silver Dusk running at", url)
+	fmt.Println(appName()+" running at", url)
 	http.Serve(ln, a.lockGate(a.routes()))
 }

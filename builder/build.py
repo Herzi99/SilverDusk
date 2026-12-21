@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# Builds the Silver Dusk builder pages from template.html, i18n_bk.js, namen.js, story.js and the
+# Builds the Silver Dusk builder pages from template.html, i18n_bk.js, namen.js, story.js, teilen.js and the
 # engine (build/sd.wasm.gz, made by build.sh). Nothing from the game goes into
 # them; the parts are read from the player's ROM when the page starts.
 #   src/web/baukasten.html                 page served by the app (not in git)
 #   build/SilverDusk_Baukasten.html    single file with the engine inside
+#   build/SilverDawnStoryPatch.html        the same as Silver Dawn Story Patch
 #   build/SilverDusk_Baukasten_Test.html   engine locked by access codes
 #   src/applock.json                       hashes of the codes for the app (not in git)
 #   docs/baukasten/index.html          the open page, for GitHub
@@ -25,9 +26,11 @@ t = open(os.path.join(HERE, 'template.html')).read()
 plan = json.load(open(os.path.join(HERE, 'kalay_vorlage.json')))['staedte'][0]
 for m in plan['marken']:
     m.pop('ziel', None); m.pop('schiff', None)
-t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
+t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_sp.js')).read() + open(os.path.join(HERE, 'i18n_bk.js')).read())
       .replace('/*NAMEN*/', open(os.path.join(HERE, 'namen.js')).read())
       .replace('/*STORY*/', open(os.path.join(HERE, 'story.js')).read())
+      .replace('/*TEILEN*/', open(os.path.join(HERE, 'teilen.js')).read() + '\n' + open(os.path.join(HERE, 'uebersetzen.js')).read())
+      .replace('/*STORYPATCH*/', open(os.path.join(HERE, 'storypatch.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
 assert '/*KATALOG*/' not in t and '/*BG*/' not in t
@@ -40,6 +43,9 @@ if os.path.exists(old):
 engine = open(wasm_gz, 'rb').read()
 single = t.replace('/*WASM*/', base64.b64encode(engine).decode())
 open(os.path.join(OUT, 'SilverDusk_Baukasten.html'), 'w').write(single)
+# Silver Dawn Story Patch for the browser: the same page under its own name
+open(os.path.join(OUT, 'SilverDawnStoryPatch.html'), 'w').write(
+    single.replace('<head>', '<head><script>window.SD_VARIANT="storypatch"</script>', 1))
 print('pages', len(page), len(single))
 
 # Test version: the engine encrypted (AES-GCM); every access code in
