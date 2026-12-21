@@ -1397,6 +1397,9 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 				return fmt.Errorf("%s: %w", folder, err)
 			}
 		}
+		if err := r.vortexAnimFiles(folder, pp); err != nil {
+			return fmt.Errorf("%s: %w", folder, err)
+		}
 		if err := a.placePuzzles(folder, pp, floor); err != nil {
 			return fmt.Errorf("%s: %w", folder, err)
 		}
@@ -1450,6 +1453,9 @@ func (r *ROM) buildDDBarriers(logf func(string, ...any)) error {
 			ov = append(ov, 0)
 		}
 		ov, err = appendBarriersAt(ov, d.vt+4*3, &barrierGuard{Cur: cur, Area: b.area}, e, b.plan, b.ground)
+		if err == nil {
+			ov, err = appendVortexes(ov, d.vt+4*3, &barrierGuard{Cur: cur, Area: b.area}, e, b.plan, b.ground)
+		}
 		if err != nil {
 			return fmt.Errorf("Gebiet %d: %w", b.area, err)
 		}

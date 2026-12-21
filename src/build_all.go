@@ -1236,6 +1236,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		if ov, err = appendBarriers(ov, e, pl, pt.hcell); err != nil {
 			return err
 		}
+		if ov, err = appendVortexes(ov, tmplFrameSlot, nil, e, pl, pt.hcell); err != nil {
+			return err
+		}
 	}
 	if pl.Kampf > 0 {
 		e, err := r.engine()

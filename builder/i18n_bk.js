@@ -900,3 +900,18 @@ Object.assign(EN,{
 "Platzhalter fehlt":"a placeholder is missing","Keine automatische Übersetzung eingerichtet":"No automatic translation set up","Sprache":"Language"
 });
 Object.assign(EN,{"automatisch":"automatic"});
+Object.assign(EN,{
+"Psynergie-Wirbel":"Psynergy Vortex","🌀 Psynergie-Wirbel erscheint / verschwindet":"🌀 Psynergy Vortex appears / vanishes",
+"Der Psynergie-Wirbel aus Dark Dawn (Modell und Wirbeln aus deiner ROM). Die Gruppe läuft um ihn herum.":"The Psynergy Vortex of Dark Dawn (model and swirling from your ROM). The party walks around it.",
+"So heißt er in den Schritten der Story.":"Its name in the story's steps.","Diesen Namen hat schon ein anderer Wirbel":"Another vortex already has this name",
+"Schwebt über dem Boden":"Floats above the ground","Da":"There","immer":"always","solange ein Merker gesetzt ist":"while a flag is set","solange ein Merker nicht gesetzt ist":"while a flag is not set",
+"Ändert sich der Merker (durch eine Szene, einen Auslöser, eine Mission), wächst der Wirbel heran oder schrumpft weg, mit dem Leuchten und dem Klang aus dem Spiel. Beim Betreten des Ortes ist er gleich so, wie der Merker es sagt.":"When the flag changes (by a scene, a trigger, a mission), the vortex grows or shrinks away, with the game's glow and sound. On entering the place it is already as the flag says.",
+"Entzieht Psynergie (die PP der Gruppe sinken in seiner Nähe auf 0)":"Drains Psynergy (the party's PP fall to 0 near it)","Reichweite":"Reach",
+"Solange Matthew im Kreis steht, verliert jeder in der Gruppe einen PP pro Bild: Psynergie geht dort bald nicht mehr. Außerhalb füllen sich die PP beim Gehen wie sonst wieder auf. Im Spiel selbst entzieht ein Wirbel nur in Szenen Psynergie; das hier ist eine Regel des Baukastens.":"While Matthew stands in the circle, everyone in the party loses one PP per frame: Psynergy soon fails there. Outside, PP fill up again while walking as usual. In the game itself a vortex drains Psynergy only in scenes; this is a rule of the builder.",
+"In der Story:":"In the story:","Im Reiter „Story“ lässt ihn der Schritt „🌀 Psynergie-Wirbel erscheint / verschwindet“ mitten in einer Szene kommen oder gehen.":"In the “Story” tab the step “🌀 Psynergy Vortex appears / vanishes” makes it come or go in the middle of a scene.",
+"immer da":"always there","da, solange Merker gesetzt":"there while flag set","da, solange Merker nicht gesetzt":"there while flag not set",
+"Wirbel":"Vortex","Der Wirbel":"The vortex","Warten":"Wait","Was":"What","erscheint":"appears","verschwindet":"vanishes","erscheint (wächst heran)":"appears (grows)","verschwindet (schrumpft weg)":"vanishes (shrinks away)",
+"Kamera vorher auf den Wirbel":"Camera onto the vortex first","noch nicht da":"not there yet","Kein Wirbel gewählt.":"No vortex chosen.",
+"An diesem Ort steht kein Psynergie-Wirbel (im Reiter „Stadt“ aus dem Katalog „Rätsel“ setzen).":"There is no Psynergy Vortex in this place (set one in the “Town” tab from the “Puzzle” catalogue).",
+"Der Schritt setzt oder löscht seinen Merker; im Spiel wächst er dann heran oder schrumpft weg, mit Leuchten und Klang. „Warten“: so lange, bevor der nächste Schritt beginnt (0: gleich).":"The step sets or clears its flag; in the game it then grows or shrinks away, with glow and sound. “Wait”: this long before the next step begins (0: at once)."
+});

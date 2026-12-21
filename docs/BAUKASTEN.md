@@ -315,3 +315,27 @@ its exe). It keeps its settings and the open project in its own folder, never in
 `%AppData%\SilverDawnStoryPatch\config.json` and `projekt.json` (Linux `~/.config/SilverDawnStoryPatch/`);
 the browser version keeps its project under its own key. Projects and packages move between the two
 programs as files (the project file and `.sdszene` packages).
+
+## Psynergie-Wirbel (`r:wirbel`)
+A Psynergy Vortex of Dark Dawn for towns, rooms and Dark Dawn's own places: an object of the
+catalogue („Rätsel“) with `"wirbel": {id, groesse, merker, aus, sog, reichweite, hoehe}`.
+
+- The model is the game's vortex of the cave where Tyrell lies (`kym_eh` of `kym_cave_3`), copied
+  from the ROM into the place's map with its swirling (joints, texture and material animations)
+  and its sphere collision; `groesse` scales it (1 as in the cave, the game's own go up to 8),
+  `hoehe` lets it float.
+- `merker`: shown only while that story flag is set (`aus`: while it is clear); 0 or none: always.
+  When the flag changes the vortex grows or shrinks away (about ¾ s) with the game's corona
+  (`energy_hall_corona`, animation CORONA_A) and the sound the game plays with it; on entering
+  the place it is at once as the flag says.
+- `sog`: while Matthew is within `reichweite` (default 3 × size), everyone in the party loses
+  one PP a frame, so Psynergy fails near it. The game itself has no such rule on the field (its
+  vortexes drain only in scenes); this is the builder's.
+- Story step `wirbel` (`wirbel`: the vortex's id, `modus`: `erscheint`/`verschwindet`): sets or
+  clears the vortex's flag (`merker`, `loeschen`, filled in by the builder) and waits `dauer`
+  frames (60) while it comes or goes. The builder gives a vortex without a flag one when a step
+  uses it (hidden until „erscheint“, shown until „verschwindet“).
+
+The build (wirbel.go) wraps the area's per-frame routine once more, like the barriers
+(schalter.go); a Dark Dawn map that lacks animation files for the swirling gets empty ones,
+as built towns have.

@@ -225,6 +225,8 @@ type PlanObj struct {
 	HausStock int     `json:"hausStock,omitempty"`
 	HausWand  string  `json:"hausWand,omitempty"`
 	HausDach  string  `json:"hausDach,omitempty"`
+	// a Psynergy Vortex (r:wirbel): size, story flag, drain (wirbel.go)
+	Wirbel *PlanWirbel `json:"wirbel,omitempty"`
 }
 
 type PlanMark struct {

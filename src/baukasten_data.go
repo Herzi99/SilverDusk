@@ -111,6 +111,7 @@ func buildCatalog(r *ROM) ([]katItem, map[string]int) {
 		items = append(items, it)
 	}
 	items = append(items, raetselKat()...)
+	items = append(items, vortexKat()...)
 	return items, texSizes
 }
 
