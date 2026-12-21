@@ -155,8 +155,15 @@ const extraCharBase = 2000
 var extraModels = []string{"maskman"}
 
 // isFigureSlot: a character the build gives a number of its own: a party
-// member (2–7; Matthew and Karis have theirs) or a model of extraModels.
+// member (2–7, and Matthew and Karis as the editor offers them: the game's
+// twins 153 and 103, which have no portrait and which the game uses itself)
+// or a model of extraModels.
 func isFigureSlot(char int) bool {
+	for _, tw := range partyFieldChar {
+		if char == tw {
+			return true
+		}
+	}
 	return (char >= 2 && char < 8) || (char >= extraCharBase && char < extraCharBase+len(extraModels))
 }
 
@@ -252,7 +259,7 @@ func (r *ROM) figureSlots(pr *Projekt, logf func(string, ...any)) error {
 	slot := map[int]int{}
 	for _, c := range want {
 		fid := 0
-		if c < 8 {
+		if c < len(tab) {
 			fid = tab[c]
 		} else if id, ok := r.ByName["flmodel/f_"+extraModels[c-extraCharBase]+".narc"]; ok {
 			fid = id

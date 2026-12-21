@@ -65,7 +65,7 @@ func TestFigurenROM(t *testing.T) {
 
 	// building: Tyrell (2) in a town and a scene, the Masked Man as a boss
 	pr := Projekt{}
-	pr.Staedte = []Plan{{Figuren: []PlanFigur{{Char: 2}, {Char: 100}}}}
+	pr.Staedte = []Plan{{Figuren: []PlanFigur{{Char: 2}, {Char: 100}, {Char: 153}}}}
 	pr.Bosse = []Boss{{Char: extraCharBase}}
 	pr.Story = []StorySzene{{Figuren: []StoryFigur{{Char: 2}, {Char: 3, Wer: "c3"}}}}
 	if err := r.figureSlots(&pr, func(string, ...any) {}); err != nil {
@@ -75,6 +75,9 @@ func TestFigurenROM(t *testing.T) {
 	ty, mm := pr.Staedte[0].Figuren[0].Char, pr.Bosse[0].Char
 	if ty < 100 || pr.Story[0].Figuren[0].Char != ty || pr.Staedte[0].Figuren[1].Char != 100 || pr.Story[0].Figuren[1].Char != 3 {
 		t.Fatalf("numbers after building: %+v %+v", pr.Staedte[0].Figuren, pr.Story[0].Figuren)
+	}
+	if mt := pr.Staedte[0].Figuren[2].Char; mt == 153 || !strings.HasSuffix(r.Names[tab[mt]], "f_mut00.narc") || r.charSource[mt] != 153 {
+		t.Errorf("placed Matthew: character %d", mt)
 	}
 	if !strings.HasSuffix(r.Names[tab[ty]], "f_terry00.narc") || !strings.HasSuffix(r.Names[tab[mm]], "f_maskman.narc") {
 		t.Errorf("models: %s, %s", r.Names[tab[ty]], r.Names[tab[mm]])

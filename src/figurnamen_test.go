@@ -22,15 +22,15 @@ func TestFigDefs(t *testing.T) {
 			t.Errorf("extra model %s without a name", m)
 		}
 	}
-	for c, want := range map[int]bool{0: false, 1: false, 2: true, 7: true, 8: false, 100: false, 153: false,
+	for c, want := range map[int]bool{0: false, 1: false, 2: true, 7: true, 8: false, 100: false, 153: true, 103: true,
 		extraCharBase - 1: false, extraCharBase: true, extraCharBase + len(extraModels): false} {
 		if isFigureSlot(c) != want {
 			t.Errorf("isFigureSlot(%d) = %v", c, !want)
 		}
 	}
-	for tw := range partyFieldChar {
-		if isFigureSlot(tw) {
-			t.Errorf("party member %d has the game's own twin", tw)
+	for p, tw := range partyFieldChar {
+		if isFigureSlot(p) || !isFigureSlot(tw) || faceSource(tw) != p {
+			t.Errorf("party member %d: placed as %d", p, tw)
 		}
 	}
 }

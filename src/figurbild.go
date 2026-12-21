@@ -48,8 +48,14 @@ var faceRels = map[string]faceRel{
 const faceRows = 252 // rows of the two tables
 
 // faceSource: the character whose portrait a handed-out number shows
-// (party members as they are; the Masked Man as the game's, 112).
+// (party members as they are, Matthew and Karis placed as the game's
+// twins as themselves; the Masked Man as the game's, 112).
 func faceSource(c int) int {
+	for p, tw := range partyFieldChar {
+		if c == tw {
+			return p
+		}
+	}
 	if c >= extraCharBase && c < extraCharBase+len(extraModels) && extraModels[c-extraCharBase] == "maskman" {
 		return 112
 	}
@@ -170,7 +176,9 @@ func (r *ROM) figurePortraits(logf func(string, ...any)) error {
 			}
 		}
 		face, spk := faceOf(a9, rel, faceSource(src))
-		if s >= 100 && s < faceRows && (s < 245 || s > 251) {
+		// a row of the tables cannot say "Matthew" (0 is none there for
+		// every character but 0): his goes into the list
+		if s >= 100 && s < faceRows && (s < 245 || s > 251) && spk != 0 {
 			le.PutUint32(a9[int(rel.faceTab-0x2000000)+4*s:], face)
 			le.PutUint32(a9[int(rel.spkTab-0x2000000)+4*s:], spk)
 			continue

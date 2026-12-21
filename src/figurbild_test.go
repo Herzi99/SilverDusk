@@ -28,7 +28,7 @@ func TestFaceCode(t *testing.T) {
 }
 
 func TestFaceSource(t *testing.T) {
-	if faceSource(extraCharBase) != 112 || faceSource(3) != 3 || faceSource(100) != 100 {
+	if faceSource(extraCharBase) != 112 || faceSource(3) != 3 || faceSource(100) != 100 || faceSource(153) != 0 || faceSource(103) != 1 {
 		t.Error("faceSource")
 	}
 }
