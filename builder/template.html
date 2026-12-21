@@ -3189,6 +3189,7 @@ document.getElementById('fdDel').onclick=()=>{
 
 function draw(){ if(mode==='stadt') drawCity(); else if(mode==='welt') drawWorld(); else if(mode==='story'){ const s=curStory(); if(s&&storyOnMap(s)) drawCity(); else { const dpr=devicePixelRatio; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#2a1a0c'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#ccc'; ctx.font='15px system-ui'; ctx.textAlign='center'; ctx.fillText(T(s?(s.ort?'Ort wird geöffnet …':'Wähle rechts den Ort der Szene.'):'Lege links eine Szene an.'),viewEl.clientWidth/2,viewEl.clientHeight/2); ctx.textAlign='left'; } drawStory(); } }
 /*STORY*/
+/*TEILEN*/
 // ---------- missions ----------
 // A mission is a list of steps: talk to someone, or win a battle against an
 // enemy group the game already has. In the game every step has a story flag;

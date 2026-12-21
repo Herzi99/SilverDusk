@@ -1,0 +1,396 @@
+// ---------- Story mit Helfern: scene packages (.sdszene) ----------
+// The owner of a story hands single scenes to helpers: „Paket exportieren“
+// writes the chosen scenes with all they need into one file (JSON, no data
+// from the game): the scenes with their brief („Auftrag“), their places (a
+// town's plan, or the own people of a Dark Dawn place the scenes name), the
+// designs of their people, the story flags they use (with names and a stable
+// key), the music they play, character profiles and the style rules.
+// „Paket importieren“ adds the scenes to another project. Ids that are taken
+// there get new ones; story flags keep their number when the package comes
+// back into the project they were made in (the key names that project),
+// else they are found again by their key or their name, or get new numbers.
+// „Szene mit gleicher Kennung ersetzen“ puts a scene that comes back over
+// the one it was made from, so owner → helper → owner keeps one scene.
+//
+// Package: {format:"silverdusk-szene", version:1, erstellt, projekt (the id of
+// the exporting project), autor, fuerHelfer, textSprache, szenen:[scene with
+// ursprung {projekt, id}], orte:[{ort, plan}|{ort, figuren}], designs:[…],
+// merker:[{nr, name, key, benannt, extern}], musik:[{nr, name}],
+// steckbriefe:[{id, name, spricht, worte, nie}], stilregeln}
+// The project keeps: projektId, autorName, merkerNamen {nr: name} (names the
+// owner gave), merkerHerkunft {nr: {key, name, benannt, extern}} (flags that
+// came with a package), steckbriefe, stilregeln, fremdeStilregeln (style
+// rules of packages from other projects), credits [{name, beitrag}].
+const TL_FORMAT='silverdusk-szene', TL_VERSION=1, TL_EXT='.sdszene';
+// fields that hold a story flag, anywhere in a scene or a place's plan
+const TL_FLAG_KEYS=['merker','merkerB','setzt','bedingung','ausMerker','szeneMerker'];
+// a person in a town's plan, as a helper's package shows it: where they stand
+// and how they look, nothing of what they say
+const TL_FIG_KEEP=['id','char','design','x','z','dir','laeuft','weg','warte','pose','geste'];
+// only the mod's own flags are mapped; the game's flags are the same everywhere
+function tlModFlag(n){ return typeof n==='number'&&((n>=0x1000&&n<0x1400)||(n>=0x1c00&&n<0x1d7f)); }
+function tlClone(o){ return o==null?o:JSON.parse(JSON.stringify(o)); }
+function tlRand(p){ return p+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function tlProjId(Q){ if(!Q.projektId) Q.projektId=tlRand('pr'); return Q.projektId; }
+function tlHex(n){ return '0x'+n.toString(16); }
+// calls fn(value, key, obj) for every story flag field in o (deep); fn returns the new value
+function tlWalkFlags(o,fn){
+  if(Array.isArray(o)){ for(const x of o) tlWalkFlags(x,fn); return; }
+  if(!o||typeof o!=='object') return;
+  for(const k of Object.keys(o)){ const v=o[k];
+    if(TL_FLAG_KEYS.includes(k)&&tlModFlag(v)) o[k]=fn(v,k,o);
+    else if(v&&typeof v==='object'&&k!=='brief'&&k!=='tr') tlWalkFlags(v,fn); }
+}
+// the next free flag of a project (as allocFlag, for any project object)
+function tlBumpFlags(Q){ let mx=0; tlWalkFlags(Q,v=>{ if(v>mx) mx=v; return v; });
+  for(const k of Object.keys(Q.merkerHerkunft||{})){ const n=+k; if(tlModFlag(n)&&n>mx) mx=n; }
+  if(mx&&(Q.merkerNext||0x1000)<=mx) Q.merkerNext=mx+1; }
+function tlAllocFlag(Q){ let n=Q.merkerNext||0x1000; if(n>=0x1400&&n<0x1c00) n=0x1c00; if(n>=0x1d7f) return 0; Q.merkerNext=n+1; return n; }
+// the name of a flag: given by the owner, brought by a package, or made from the scene it belongs to
+function tlFlagName(Q,nr){
+  const n=(Q.merkerNamen||{})[nr]; if(n) return {name:n,benannt:true};
+  const h=(Q.merkerHerkunft||{})[nr]; if(h&&h.name) return {name:h.name,benannt:!!h.benannt,extern:!!h.extern};
+  for(const s of Q.story||[]){ if(s.merker===nr) return {name:'Szene „'+(s.name||'?')+'“ gespielt'}; if(s.ausMerker===nr) return {name:'Szene „'+(s.name||'?')+'“: Auslöser'}; }
+  return {name:'Merker '+tlHex(nr)};
+}
+function tlFlagKey(Q,nr){ const h=(Q.merkerHerkunft||{})[nr]; return h&&h.key?h.key:tlProjId(Q)+':'+nr; }
+// the ids a scene names: people of the place, designs
+function tlSceneRefs(s){
+  const who=new Set(), designs=new Set();
+  if(s.start&&s.start.figur) who.add(s.start.figur);
+  for(const f of s.figuren||[]){ if(f.wer) who.add(f.wer); if(f.design) designs.add(f.design); }
+  for(const x of s.szene||[]){ if(x.wer) who.add(x.wer); if(x.wen) who.add(x.wen); for(const f of x.figuren||[]) if(f.design) designs.add(f.design); }
+  return {who,designs};
+}
+// the story flags of the chosen scenes (and of their places), with what they are for
+function tlFlagsOf(Q,ids,helfer){
+  const scenes=(Q.story||[]).filter(s=>ids.includes(s.id)), roles=new Map();
+  const use=(n,r)=>{ if(!tlModFlag(n)) return; if(!roles.has(n)) roles.set(n,new Set()); roles.get(n).add(r); };
+  for(const s of scenes){ use(s.merker,'eigen'); use(s.ausMerker,'eigen');
+    if(s.start) use(s.start.bedingung,'bedingung');
+    for(const x of s.szene||[]) if(x.art==='merker') use(x.merker,'setzt');
+    tlWalkFlags(tlClone(s),v=>{ use(v,'bedingung'); return v; }); }
+  for(const o of tlPlaces(Q,scenes,helfer)) tlWalkFlags(o,v=>{ use(v,'ort'); return v; });
+  return [...roles.entries()].sort((a,b)=>a[0]-b[0]).map(([nr,r])=>({nr,roles:r,extern:!!helfer&&!r.has('eigen')&&!r.has('setzt')}));
+}
+// the places of the scenes as they go into the package
+function tlPlaces(Q,scenes,helfer){
+  const out=[], seen=new Set();
+  for(const s of scenes){ const ort=s.ort; if(!ort||seen.has(ort)) continue; seen.add(ort);
+    const refs=new Set(); for(const x of scenes) if(x.ort===ort) for(const w of tlSceneRefs(x).who) refs.add(w);
+    if(ort.startsWith('stadt:')){ const c=(Q.staedte||[]).find(t=>t.name===ort.slice(6)); if(!c) continue;
+      const plan=tlClone(c); delete plan.platz;
+      if(helfer){ plan.figuren=(plan.figuren||[]).map(f=>{ const g={}; for(const k of TL_FIG_KEEP) if(f[k]!==undefined) g[k]=f[k]; return g; });
+        delete plan.ausloeser; delete plan.raetsel; }
+      out.push({ort,plan}); }
+    else if(ort.startsWith('dd:')){ const e=(Q.ddOrte||[]).find(o=>o.ort===ort); const figs=((e&&e.figuren)||[]).filter(f=>refs.has(f.id)).map(f=>{
+        if(!helfer) return tlClone(f); const g={}; for(const k of TL_FIG_KEEP) if(f[k]!==undefined) g[k]=f[k]; return g; });
+      out.push(figs.length?{ort,figuren:figs}:{ort}); } }
+  return out;
+}
+// gives the scene's own people new ids (m: old → new) and renames them in the steps
+function tlRenameFigs(s,m){
+  for(const f of s.figuren||[]) if(m.has(f.id)) f.id=m.get(f.id);
+  for(const x of s.szene||[]){ if(m.has(x.wer)) x.wer=m.get(x.wer); if(m.has(x.wen)) x.wen=m.get(x.wen); for(const f of x.figuren||[]) if(m.has(f.id)) f.id=m.get(f.id); } }
+// ---- export ----
+// opt: {helfer: only what the package needs, nothing of the rest of the story;
+//       stil: add the style rules; autor: who exports}
+function tlExport(Q,ids,opt){
+  opt=opt||{}; const pid=tlProjId(Q), helfer=!!opt.helfer;
+  const src=(Q.story||[]).filter(s=>ids.includes(s.id)); if(!src.length) throw new Error('Keine Szene gewählt');
+  const pkg={format:TL_FORMAT,version:TL_VERSION,erstellt:new Date().toISOString(),projekt:pid,autor:opt.autor!=null?opt.autor:(Q.autorName||''),
+    fuerHelfer:helfer,textSprache:Q.textSprache||'de',szenen:[],orte:tlPlaces(Q,src,helfer),designs:[],merker:[],musik:[],steckbriefe:[],stilregeln:''};
+  const designs=new Set(), profiles=new Set(), music=new Set();
+  for(const s0 of src){ const s=tlClone(s0);
+    if(!s.ursprung) s.ursprung={projekt:pid,id:s.id};
+    if(s.paketIds){ tlRenameFigs(s,new Map(Object.entries(s.paketIds))); delete s.paketIds; }
+    if(s.paketNach){ s.start=s.start||{}; if(!s.start.nach) s.start.nach=s.paketNach; delete s.paketNach; }
+    // a scene before it that is not in the package stays only as its id (no name)
+    for(const d of tlSceneRefs(s).designs) designs.add(d);
+    for(const p of (s.brief&&s.brief.profile)||[]) profiles.add(p);
+    for(const x of s.szene||[]) if(x.art==='musik'&&x.musik!=null) music.add(x.musik);
+    pkg.szenen.push(s); }
+  for(const o of pkg.orte) for(const f of (o.plan?o.plan.figuren:o.figuren)||[]) if(f.design) designs.add(f.design);
+  pkg.designs=(Q.figurDesigns||[]).filter(d=>designs.has(d.id)).map(tlClone);
+  let ext=0;
+  for(const f of tlFlagsOf(Q,ids,helfer)){ const nm=tlFlagName(Q,f.nr);
+    const e={nr:f.nr,key:tlFlagKey(Q,f.nr),name:nm.name}; if(nm.benannt) e.benannt=true;
+    if(f.extern||nm.extern){ e.extern=true; e.name=f.roles.has('ort')&&f.roles.size===1?'Merker des Ortes '+(++ext):'Merker von außen '+(++ext); delete e.benannt; }
+    pkg.merker.push(e); }
+  for(const nr of [...music].sort((a,b)=>a-b)){ const m=typeof musList==='function'?musList().find(q=>q.nr===nr):null; const de=m&&typeof MUS_DE!=='undefined'?MUS_DE[m.name]:''; pkg.musik.push(de?{nr,name:de}:{nr}); }
+  pkg.steckbriefe=(Q.steckbriefe||[]).filter(p=>profiles.has(p.id)).map(tlClone);
+  if(opt.stil&&String(Q.stilregeln||'').trim()) pkg.stilregeln=Q.stilregeln;
+  if(!helfer&&Q.merkerNamen){ /* names of the package's flags are in merker[] already */ }
+  return pkg;
+}
+function tlPackageName(pkg){ const n=pkg.szenen.length===1?(pkg.szenen[0].name||'Szene'):pkg.szenen.length+' Szenen';
+  return n.replace(/[\\/:*?"<>|]+/g,'_').trim()+TL_EXT; }
+// ---- import ----
+// Returns {Q: the project with the package added, notes: [{art, t}], ids: the
+// scenes' ids in Q}; Q0 itself is not changed. opt.ersetzen: a scene that came
+// from a scene of this project (or the same scene of an earlier package)
+// replaces it.
+function tlParse(txt){ let pkg; try{ pkg=JSON.parse(txt); }catch(e){ throw new Error('Diese Datei ist kein Szenen-Paket'); }
+  if(!pkg||pkg.format!==TL_FORMAT||!Array.isArray(pkg.szenen)) throw new Error('Diese Datei ist kein Szenen-Paket');
+  if((pkg.version||0)>TL_VERSION) throw new Error('Das Paket ist von einer neueren Version von Silver Dusk');
+  return pkg; }
+function tlTargetOf(Q,pkg,ps){ const u=ps.ursprung||{projekt:pkg.projekt,id:ps.id};
+  if(u.projekt===Q.projektId) return (Q.story||[]).findIndex(s=>s.id===u.id);
+  // a scene of another project: the one an earlier package of it brought (an
+  // unrelated scene that only has the same id by chance is never replaced)
+  return (Q.story||[]).findIndex(s=>s.ursprung&&s.ursprung.projekt===u.projekt&&s.ursprung.id===u.id); }
+function tlImport(Q0,pkg,opt){
+  opt=opt||{}; const Q=tlClone(Q0); const pid=tlProjId(Q); const own=pkg.projekt===pid;
+  const notes=[], note=(art,t)=>notes.push({art,t});
+  Q.story=Q.story||[]; Q.figurDesigns=Q.figurDesigns||[]; Q.staedte=Q.staedte||[];
+  Q.merkerHerkunft=Q.merkerHerkunft||{};
+  tlBumpFlags(Q);
+  if((pkg.textSprache||'de')!==(Q.textSprache||'de')) note('warn','Das Paket ist in einer anderen Sprache geschrieben ('+(pkg.textSprache||'de')+') als dein Projekt ('+(Q.textSprache||'de')+').');
+  // story flags
+  const fmap=new Map();
+  for(const f of pkg.merker||[]){ if(!tlModFlag(f.nr)) continue; const key=String(f.key||''); const cut=key.lastIndexOf(':');
+    const kp=cut>0?key.slice(0,cut):'', kn=cut>0?+key.slice(cut+1):NaN;
+    let to=0;
+    if(kp===pid&&tlModFlag(kn)) to=kn;
+    if(!to){ const k=Object.keys(Q.merkerHerkunft).find(n=>Q.merkerHerkunft[n].key===key); if(k) to=+k; }
+    if(!to&&f.benannt&&!f.extern){ const k=Object.keys(Q.merkerNamen||{}).find(n=>Q.merkerNamen[n]===f.name)||Object.keys(Q.merkerHerkunft).find(n=>Q.merkerHerkunft[n].benannt&&Q.merkerHerkunft[n].name===f.name);
+      if(k){ to=+k; note('info','Merker „'+f.name+'“ ist schon im Projekt ('+tlHex(to)+').'); } }
+    if(!to){ to=tlAllocFlag(Q); if(!to) throw new Error('Keine Merker mehr frei');
+      const h={key,name:f.name||''}; if(f.benannt) h.benannt=true; if(f.extern) h.extern=true; Q.merkerHerkunft[to]=h;
+      note('neu','Merker „'+(f.name||tlHex(f.nr))+'“ bekommt die Nummer '+tlHex(to)+'.'); }
+    fmap.set(f.nr,to); }
+  const mapFlag=v=>{ if(fmap.has(v)) return fmap.get(v); const n=tlAllocFlag(Q); if(!n) throw new Error('Keine Merker mehr frei'); fmap.set(v,n); return n; };
+  // designs
+  const dmap=new Map();
+  for(const d of pkg.designs||[]){ const ex=Q.figurDesigns.find(x=>x.id===d.id);
+    if(!ex){ Q.figurDesigns.push(tlClone(d)); dmap.set(d.id,d.id); note('neu','Figur-Design „'+(d.name||d.id)+'“'); }
+    else if(JSON.stringify(ex)===JSON.stringify(d)) dmap.set(d.id,d.id);
+    else { const c=tlClone(d); c.id=tlRand('f'); c.name=(d.name||'Design')+' ('+(pkg.autor||'Paket')+')'; Q.figurDesigns.push(c); dmap.set(d.id,c.id);
+      note('info','Figur-Design „'+(d.name||d.id)+'“ ist im Projekt anders: das Paket bringt es als „'+c.name+'“ mit.'); } }
+  const mapDesign=o=>{ if(o&&o.design&&dmap.has(o.design)) o.design=dmap.get(o.design); };
+  // places
+  const added=[];
+  for(const o of pkg.orte||[]){
+    if(o.ort.startsWith('stadt:')&&o.plan){ const name=o.ort.slice(6);
+      if(Q.staedte.some(c=>c.name===name)){ note('info','Ort „'+name+'“ ist schon im Projekt und bleibt, wie er ist.'); continue; }
+      const plan=tlClone(o.plan); plan.name=name; delete plan.platz; (plan.figuren||[]).forEach(mapDesign); tlWalkFlags(plan,mapFlag);
+      Q.staedte.push(plan); added.push(plan); note('neu','Ort „'+name+'“ (Plan aus dem Paket)'); }
+    else if(o.ort.startsWith('dd:')&&(o.figuren||[]).length){ Q.ddOrte=Q.ddOrte||[]; let e=Q.ddOrte.find(x=>x.ort===o.ort); if(!e){ e={ort:o.ort,figuren:[]}; Q.ddOrte.push(e); } e.figuren=e.figuren||[];
+      let n=0; for(const f of o.figuren){ if(e.figuren.some(x=>x.id===f.id)) continue; const g=tlClone(f); mapDesign(g); tlWalkFlags(g,mapFlag); e.figuren.push(g); n++; }
+      if(n) note('neu',n+' eigene Person(en) am Ort '+o.ort); } }
+  // exits of new towns into towns this project does not have go out to the world map
+  for(const c of added) for(const m of c.marken||[]) if(m.ziel&&m.ziel.typ==='stadt'&&!Q.staedte.some(t=>t.name===m.ziel.stadt)) m.ziel={typ:'welt'};
+  // profiles and style rules of another project
+  if(!own){ Q.steckbriefe=Q.steckbriefe||[];
+    for(const p of pkg.steckbriefe||[]){ const i=Q.steckbriefe.findIndex(x=>x.id===p.id);
+      const c=Object.assign(tlClone(p),{von:p.von||pkg.projekt});
+      // the project's own profiles are never overwritten, only those that came with a package
+      if(c.von===pid) continue;
+      if(i<0){ Q.steckbriefe.push(c); note('neu','Steckbrief „'+(p.name||'?')+'“'); }
+      else if(Q.steckbriefe[i].von&&JSON.stringify(Q.steckbriefe[i])!==JSON.stringify(c)){ Q.steckbriefe[i]=c; note('info','Steckbrief „'+(p.name||'?')+'“ aktualisiert'); } }
+    if(String(pkg.stilregeln||'').trim()&&pkg.stilregeln!==Q.stilregeln){ Q.fremdeStilregeln=Q.fremdeStilregeln||{}; Q.fremdeStilregeln[pkg.projekt]={von:pkg.autor||'',text:pkg.stilregeln}; note('info','Stilregeln des Pakets'); } }
+  // figure ids that are taken in the project (not counting the scenes that are replaced)
+  const targets=pkg.szenen.map(ps=>opt.ersetzen?tlTargetOf(Q,pkg,ps):-1);
+  const takenFig=new Set();
+  for(const c of [...Q.staedte,...(Q.ddOrte||[])]) for(const f of c.figuren||[]) if(f.id) takenFig.add(f.id);
+  Q.story.forEach((s,i)=>{ if(targets.includes(i)) return; for(const f of s.figuren||[]) takenFig.add(f.id); for(const x of s.szene||[]) for(const f of x.figuren||[]) takenFig.add(f.id); });
+  const sidMap=new Map(), ids=[], mine=[];
+  const takenSid=new Set(Q.story.map(s=>s.id));
+  pkg.szenen.forEach((ps,k)=>{ const s=tlClone(ps); const ti=targets[k];
+    const u=s.ursprung||{projekt:pkg.projekt,id:ps.id};
+    tlWalkFlags(s,mapFlag);
+    (s.figuren||[]).forEach(mapDesign); for(const x of s.szene||[]) (x.figuren||[]).forEach(mapDesign);
+    // the scene's own people: new ids where the project has them already
+    const fm=new Map();
+    const figIds=[...(s.figuren||[]),...(s.szene||[]).flatMap(x=>x.figuren||[])].map(f=>f.id);
+    for(const id of new Set(figIds)) if(takenFig.has(id)) fm.set(id,tlRand('p'));
+    for(const id of figIds) takenFig.add(fm.get(id)||id);
+    if(fm.size){ tlRenameFigs(s,fm);
+      // remembered so that the scene goes back with its first ids
+      s.paketIds=Object.assign(s.paketIds||{},Object.fromEntries([...fm].map(([o,n])=>[n,(s.paketIds||{})[o]||o])));
+      note('info','„'+(s.name||'?')+'“: '+fm.size+' Person(en) der Szene bekommen eine neue Kennung.'); }
+    if(ti>=0) s.id=Q.story[ti].id;
+    else if(takenSid.has(s.id)){ s.id=tlRand('s'); note('info','„'+(s.name||'?')+'“ bekommt eine neue Kennung (die alte ist im Projekt schon vergeben).'); }
+    takenSid.add(s.id); sidMap.set(ps.id,s.id); if(u.id) sidMap.set(u.id,s.id);
+    if(u.projekt===pid) delete s.ursprung; else s.ursprung=u;
+    if(!own&&pkg.autor) s.autor=pkg.autor;
+    if(ti>=0){ note('ersetzt','Szene „'+(s.name||'?')+'“ ersetzt „'+(Q.story[ti].name||'?')+'“'); Q.story[ti]=s; }
+    else { Q.story.push(s); note('neu','Szene „'+(s.name||'?')+'“'); }
+    ids.push(s.id); mine.push(s); });
+  // „Nach Szene“: within the package, a scene of this project, or kept for the way back
+  for(const s of mine){ const n=(s.start&&s.start.nach)||s.paketNach; if(!n) continue; delete s.paketNach; if(s.start) delete s.start.nach;
+    let to=sidMap.get(n); if(!to&&Q.story.some(x=>x.id===n)) to=n;
+    if(!to){ const x=Q.story.find(x=>x.ursprung&&x.ursprung.id===n); if(x) to=x.id; }
+    if(to&&to!==s.id) s.start.nach=to; else { s.paketNach=n; note('info','„'+(s.name||'?')+'“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt.'); } }
+  // credits
+  if(!own&&pkg.autor&&pkg.autor!==Q.autorName) tlCreditAdd(Q,pkg.autor,mine.map(s=>s.name||'Szene'));
+  return {Q,notes,ids};
+}
+// ---- credits ----
+function tlCreditAdd(Q,name,what){ name=String(name||'').trim(); if(!name) return; Q.credits=Q.credits||[];
+  let c=Q.credits.find(x=>x.name.toLowerCase()===name.toLowerCase()); if(!c){ c={name,beitrag:''}; Q.credits.push(c); }
+  const have=c.beitrag?c.beitrag.split(/,\s*/):[]; for(const w of what) if(w&&!have.includes(w)) have.push(w); c.beitrag=have.join(', '); }
+// the authors of the project's scenes into the credits list
+function tlCreditsCollect(Q){ const by=new Map(); for(const s of Q.story||[]) if(s.autor&&s.autor!==Q.autorName){ if(!by.has(s.autor)) by.set(s.autor,[]); by.get(s.autor).push(s.name||'Szene'); }
+  for(const [n,w] of by) tlCreditAdd(Q,n,w); return by.size; }
+function tlCreditsText(Q,title){ const L=[title||'Story – Mitwirkende','']; for(const c of Q.credits||[]) if(c.name) L.push(c.beitrag?c.name+' – '+c.beitrag:c.name); return L.join('\n')+'\n'; }
+
+// ================= the page =================
+// (the parts above work on any project object and are tested in node)
+function tlDlg(){ let d=document.getElementById('tlDlg'); if(d) return d;
+  d=document.createElement('div'); d.id='tlDlg'; d.style.cssText='position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:13';
+  d.innerHTML='<div class="dlg wide" id="tlDlgBody"></div>'; document.body.appendChild(d);
+  const fi=document.createElement('input'); fi.type='file'; fi.accept=TL_EXT+',.json'; fi.id='tlFile'; fi.className='hide'; document.body.appendChild(fi);
+  fi.onchange=()=>{ const f=fi.files&&fi.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ fi.value=''; try{ tlImportDlg(tlParse(rd.result)); }catch(err){ toast(T(err.message||String(err))); } }; rd.readAsText(f); };
+  return d; }
+function tlOpen(html){ const d=tlDlg(); d.style.display='flex'; const B=document.getElementById('tlDlgBody'); B.innerHTML=html; return B; }
+function tlClose(){ const d=document.getElementById('tlDlg'); if(d) d.style.display='none'; }
+function tlTA(val,ph,on,rows){ const t=document.createElement('textarea'); t.className='figtext'; t.style.minHeight=(rows||3)*20+'px'; t.value=val||''; if(ph) t.placeholder=T(ph); t.onchange=()=>on(t.value); return t; }
+function tlLabel(t){ const e=document.createElement('div'); e.className='hint'; e.style.cssText='margin:8px 0 2px;font-weight:600;opacity:.9'; e.textContent=T(t); return e; }
+function tlSaveText(text,name,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); }
+function tlForeign(s){ return !!(s&&s.ursprung&&s.ursprung.projekt&&s.ursprung.projekt!==P.projektId); }
+// left: the buttons under the scenes
+function teilenLeft(L){
+  const h=document.createElement('h3'); h.textContent=T('Mit Helfern bauen'); L.appendChild(h);
+  const r=document.createElement('div'); r.className='row';
+  r.appendChild(btn('📦 '+T('Paket exportieren'),false,()=>tlExportDlg(),T('Szenen als Datei für einen Helfer (oder zurück an den Besitzer der Story) speichern')));
+  r.appendChild(btn('📥 '+T('Paket importieren'),false,()=>{ tlDlg(); document.getElementById('tlFile').click(); },T('Ein Szenen-Paket (.sdszene) in dieses Projekt holen')));
+  L.appendChild(r);
+  const r2=document.createElement('div'); r2.className='row';
+  r2.appendChild(btn('👥 '+T('Helfer, Steckbriefe, Credits'),false,()=>tlProjectDlg())); L.appendChild(r2);
+}
+// right: the brief of the scene
+const TL_BRIEF=[['wer','Wer ist in der Szene','Wer spielt mit, wer ist neu dabei …'],['stimmung','Stimmung','Wie fühlen sich die Figuren, wie ist die Lage …'],['ziel','Was die Szene erreichen muss','Was am Ende passiert sein muss, was der Spieler erfährt …'],
+  ['ortZeit','Ort und Zeit','Wo und wann (Tageszeit, vor oder nach welchem Ereignis, ohne Spoiler) …'],['darf','Was du ändern darfst','z. B. Wortwahl, Kamera, Gesten, Reihenfolge der Sätze …'],['fest','Was feststeht','z. B. diese Sätze, wer zuerst spricht, die Musik …'],['notizen','Notizen','Alles andere …']];
+function tlBriefEmpty(b){ return !b||!TL_BRIEF.some(([k])=>String(b[k]||'').trim())&&!(b.profile||[]).length; }
+function tlProfileHtml(p){ return `<div style="border-left:3px solid var(--gold);padding:2px 8px;margin:4px 0"><b>${esc(p.name||'?')}</b>`+
+  [['spricht','Wie sie spricht'],['worte','Typische Worte'],['nie','Würde nie sagen']].filter(([k])=>String(p[k]||'').trim()).map(([k,l])=>`<div class="hint"><i>${esc(T(l))}:</i> ${esc(p[k])}</div>`).join('')+'</div>'; }
+function teilenBrief(R,s){
+  const b=s.brief||{};
+  if(tlForeign(s)){
+    // a helper's view: the brief at the top, not to be missed
+    const box=document.createElement('div'); box.style.cssText='border:2px solid var(--gold);border-radius:8px;padding:8px 10px;margin:6px 0 10px;background:#ffd56a14';
+    let h=`<h3 style="margin:0 0 4px;color:var(--gold)">📋 ${esc(T('Auftrag für diese Szene'))}</h3>`;
+    if(tlBriefEmpty(b)) h+=`<p class="hint">${esc(T('Zu dieser Szene gibt es keinen Auftrag.'))}</p>`;
+    for(const [k,l] of TL_BRIEF) if(String(b[k]||'').trim()) h+=`<div style="margin:4px 0"><div class="hint" style="font-weight:600">${esc(T(l))}</div><div style="white-space:pre-wrap">${esc(b[k])}</div></div>`;
+    const profs=(P.steckbriefe||[]).filter(p=>(b.profile||[]).includes(p.id));
+    if(profs.length) h+=`<div class="hint" style="font-weight:600;margin-top:6px">${esc(T('Steckbriefe'))}</div>`+profs.map(tlProfileHtml).join('');
+    const st=((P.fremdeStilregeln||{})[s.ursprung.projekt]||{}).text;
+    if(st) h+=`<div class="hint" style="font-weight:600;margin-top:6px">${esc(T('Stilregeln'))}</div><div style="white-space:pre-wrap" class="hint">${esc(st)}</div>`;
+    box.innerHTML=h; R.appendChild(box);
+    return; }
+  const open=storyOpen.brief!==undefined?storyOpen.brief:false;
+  const H=document.createElement('h3'); H.style.cursor='pointer';
+  H.innerHTML='📋 '+esc(T('Auftrag für Helfer'))+` <small style="opacity:.7;text-transform:none;letter-spacing:0">${open?'▾':'▸ '+esc(tlBriefEmpty(b)?T('leer'):T('ausgefüllt'))}${s.autor?' · '+esc(T('gebaut von'))+' '+esc(s.autor):''}</small>`;
+  H.onclick=()=>{ storyOpen.brief=!open; renderRight(); }; R.appendChild(H);
+  if(!open) return;
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Spoilerfreier Zusammenhang für den Helfer, der diese Szene baut. Er sieht nur, was hier steht, und keine anderen Szenen.'))+'</p>');
+  const set=(k,v)=>{ snapshot(); s.brief=s.brief||{}; if(String(v).trim()) s.brief[k]=v; else delete s.brief[k]; if(tlBriefEmpty(s.brief)) delete s.brief; changed(); };
+  for(const [k,l,ph] of TL_BRIEF){ R.appendChild(tlLabel(l)); R.appendChild(tlTA(b[k],ph,v=>set(k,v),k==='notizen'||k==='ziel'?3:2)); }
+  const profs=P.steckbriefe||[];
+  R.appendChild(tlLabel('Steckbriefe im Paket'));
+  if(!profs.length) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Noch keine Steckbriefe: lege sie unter „👥 Helfer, Steckbriefe, Credits“ an.'))+'</p>');
+  for(const p of profs) R.appendChild(stCheck(p.name||'?',(b.profile||[]).includes(p.id),v=>{ snapshot(); s.brief=s.brief||{}; const a=new Set(s.brief.profile||[]); if(v) a.add(p.id); else a.delete(p.id); s.brief.profile=[...a]; if(!s.brief.profile.length) delete s.brief.profile; if(tlBriefEmpty(s.brief)) delete s.brief; changed(); }));
+  { const r=stRow('Gebaut von'); const i=document.createElement('input'); i.style.flex='1'; i.value=s.autor||''; i.placeholder=T('Name für die Credits'); i.onchange=()=>{ snapshot(); if(i.value.trim()) s.autor=i.value.trim(); else delete s.autor; changed(); renderLeft(); }; r.appendChild(i); R.appendChild(r); }
+}
+// ---- export dialog ----
+function tlExportDlg(){
+  if(!stories().length){ toast(T('Noch keine Szene')); return; }
+  const cur=curStory(); const chosen=new Set(cur?[cur.id]:[]); let helfer=true, stil=!!String(P.stilregeln||'').trim();
+  const B=tlOpen(`<h2>📦 ${esc(T('Szenen-Paket exportieren'))}</h2><p class="hint">${esc(T('Das Paket enthält die gewählten Szenen mit allem, was man zum Weiterbauen braucht: Ort, Personen, Designs, Merker, Musik, Texte mit Übersetzungen und den Auftrag. Nichts aus der ROM.'))}</p><div id="tlExBody"></div><div class="row" id="tlExBtns"></div>`);
+  const body=document.getElementById('tlExBody'), bt=document.getElementById('tlExBtns');
+  const render=()=>{ body.innerHTML='';
+    { const r=stRow('Dein Name'); const i=document.createElement('input'); i.style.flex='1'; i.value=P.autorName||''; i.placeholder=T('für die Credits'); i.onchange=()=>{ P.autorName=i.value.trim(); changed(); }; r.appendChild(i); body.appendChild(r); }
+    body.appendChild(tlLabel('Szenen'));
+    for(const s of stories()) body.appendChild(stCheck((s.name||'?')+' · '+storyPlaceLabel(s.ort)+(tlBriefEmpty(s.brief)?'':' · 📋'),chosen.has(s.id),v=>{ if(v) chosen.add(s.id); else chosen.delete(s.id); render(); }));
+    body.appendChild(stCheck('Für Helfer: nur das Paket (keine anderen Szenen, keine Namen anderer Merker, Personen des Ortes ohne ihre Texte)',helfer,v=>{ helfer=v; render(); }));
+    body.appendChild(stCheck('Stilregeln mitgeben',stil,v=>{ stil=v; }));
+    const ids=[...chosen]; if(!ids.length) return;
+    const fl=tlFlagsOf(P,ids,helfer);
+    if(fl.length){ body.appendChild(tlLabel('Merker im Paket'));
+      body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Gib Merkern, die auch andere Szenen nutzen, einen Namen: beim Import findet ein Projekt sie daran wieder. Merker von außen (nur Bedingungen) gehen im Helfer-Paket ohne Namen mit.'))+'</p>');
+      for(const f of fl){ const r=stRow(''); const nm=tlFlagName(P,f.nr);
+        r.insertAdjacentHTML('beforeend',`<span style="min-width:62px;font-family:monospace">${tlHex(f.nr)}</span>`);
+        if(f.extern){ r.insertAdjacentHTML('beforeend',`<span class="hint" style="flex:1">${esc(T('von außen (ohne Namen)'))}</span>`); }
+        else { const i=document.createElement('input'); i.style.cssText='flex:1;min-width:0'; i.value=(P.merkerNamen||{})[f.nr]||''; i.placeholder=nm.name; i.onchange=()=>{ P.merkerNamen=P.merkerNamen||{}; if(i.value.trim()) P.merkerNamen[f.nr]=i.value.trim(); else delete P.merkerNamen[f.nr]; changed(); }; r.appendChild(i); }
+        body.appendChild(r); } }
+    const pk=tlExport(P,ids,{helfer,stil});
+    body.insertAdjacentHTML('beforeend',`<p class="hint">${esc(T('Im Paket'))}: ${pk.szenen.length} ${esc(T('Szenen'))}, ${pk.orte.length} ${esc(T('Orte'))}, ${pk.designs.length} ${esc(T('Designs'))}, ${pk.merker.length} ${esc(T('Merker'))}, ${pk.musik.length} ${esc(T('Musikstücke'))}, ${pk.steckbriefe.length} ${esc(T('Steckbriefe'))}</p>`);
+  };
+  render();
+  bt.appendChild(btn('📦 '+T('Exportieren'),true,()=>{ const ids=[...chosen]; if(!ids.length){ toast(T('Keine Szene gewählt')); return; }
+    try{ const pkg=tlExport(P,ids,{helfer,stil}); changed(); tlSaveText(JSON.stringify(pkg,null,1),tlPackageName(pkg)); toast(T('Paket gespeichert')+': '+tlPackageName(pkg)); tlClose(); }catch(err){ toast(T(err.message||String(err))); } }));
+  bt.appendChild(btn(T('Schließen'),false,tlClose));
+}
+// ---- import dialog: what changes, then apply ----
+function tlImportDlg(pkg){
+  tlProjId(P);
+  const canReplace=pkg.szenen.some(ps=>tlTargetOf(P,pkg,ps)>=0); let ersetzen=canReplace;
+  const B=tlOpen(`<h2>📥 ${esc(T('Szenen-Paket importieren'))}</h2><div id="tlImBody"></div><div class="row" id="tlImBtns"></div>`);
+  const body=document.getElementById('tlImBody'), bt=document.getElementById('tlImBtns');
+  let res=null;
+  const render=()=>{ body.innerHTML='';
+    const own=pkg.projekt===P.projektId;
+    body.insertAdjacentHTML('beforeend',`<p class="hint">${esc(T('Von'))}: <b>${esc(pkg.autor||T('unbekannt'))}</b> · ${esc((pkg.erstellt||'').slice(0,10))} · ${pkg.szenen.length} ${esc(T('Szenen'))}${pkg.fuerHelfer?' · '+esc(T('Helfer-Paket')):''}${own?' · '+esc(T('kommt aus diesem Projekt zurück')):''}</p>`);
+    if(canReplace) body.appendChild(stCheck('Szene mit gleicher Kennung ersetzen (für Szenen, die vom Helfer zurückkommen)',ersetzen,v=>{ ersetzen=v; render(); }));
+    try{ res=tlImport(P,pkg,{ersetzen}); }catch(err){ res=null; body.insertAdjacentHTML('beforeend','<p style="color:var(--warn)">⛔ '+esc(T(err.message||String(err)))+'</p>'); return; }
+    const ic={neu:'＋',ersetzt:'⟳',info:'·',warn:'⚠'};
+    const ul=document.createElement('div'); ul.style.cssText='max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px';
+    for(const n of res.notes){ const e=document.createElement('div'); e.className='hint'; e.style.color=n.art==='warn'?'var(--warn)':n.art==='ersetzt'?'var(--gold)':''; e.textContent=ic[n.art]+' '+tlNoteT(n.t); ul.appendChild(e); }
+    body.appendChild(ul);
+  };
+  render();
+  bt.appendChild(btn('✓ '+T('Übernehmen'),true,()=>{ if(!res) return; snapshot(); P=res.Q; const first=res.ids[0]; storyIdx=Math.max(0,stories().findIndex(s=>s.id===first)); storyStep=-1; changed(); tlClose(); refreshAll(); if(curStory()) storyShowPlace(curStory()); toast(T('Paket übernommen')); }));
+  bt.appendChild(btn(T('Abbrechen'),false,tlClose));
+}
+// notes carry names: translate their fixed parts
+function tlNoteT(t){ if(LANG!=='en') return t; for(const [re,rep] of TL_NOTES_EN){ if(re.test(t)) return t.replace(re,rep); } return T(t); }
+const TL_NOTES_EN=[
+  [/^Merker „(.*)“ ist schon im Projekt \((.*)\)\.$/,'Flag “$1” is in the project already ($2).'],
+  [/^Merker „(.*)“ bekommt die Nummer (.*)\.$/,'Flag “$1” gets the number $2.'],
+  [/^Figur-Design „(.*)“ ist im Projekt anders: das Paket bringt es als „(.*)“ mit\.$/,'Character design “$1” differs in the project: the package brings it as “$2”.'],
+  [/^Figur-Design „(.*)“$/,'Character design “$1”'],
+  [/^Ort „(.*)“ ist schon im Projekt und bleibt, wie er ist\.$/,'Place “$1” is in the project already and stays as it is.'],
+  [/^Ort „(.*)“ \(Plan aus dem Paket\)$/,'Place “$1” (plan from the package)'],
+  [/^(\d+) eigene Person\(en\) am Ort (.*)$/,'$1 own person(s) in place $2'],
+  [/^Steckbrief „(.*)“ aktualisiert$/,'Character profile “$1” updated'],
+  [/^Steckbrief „(.*)“$/,'Character profile “$1”'],
+  [/^„(.*)“: (\d+) Person\(en\) der Szene bekommen eine neue Kennung\.$/,'“$1”: $2 person(s) of the scene get a new id.'],
+  [/^„(.*)“ bekommt eine neue Kennung \(die alte ist im Projekt schon vergeben\)\.$/,'“$1” gets a new id (the old one is taken in the project).'],
+  [/^Szene „(.*)“ ersetzt „(.*)“$/,'Scene “$1” replaces “$2”'],
+  [/^Szene „(.*)“$/,'Scene “$1”'],
+  [/^„(.*)“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt\.$/,'“$1” waits for a scene that is not in the package: this is kept for the way back.'],
+  [/^Das Paket ist in einer anderen Sprache geschrieben \((.*)\) als dein Projekt \((.*)\)\.$/,'The package is written in another language ($1) than your project ($2).']];
+// ---- project: name, style rules, character profiles, credits ----
+function tlProjectDlg(){
+  const B=tlOpen(`<h2>👥 ${esc(T('Story mit Helfern bauen'))}</h2><div id="tlPjBody"></div><div class="row" id="tlPjBtns"></div>`);
+  const body=document.getElementById('tlPjBody'), bt=document.getElementById('tlPjBtns');
+  const render=()=>{ body.innerHTML='';
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Gib einzelne Szenen als Paket an Helfer: sie bauen sie im Story-Baukasten, schicken das Paket zurück, und du holst es mit „Szene mit gleicher Kennung ersetzen“ wieder in dein Projekt.'))+'</p>');
+    { const r=stRow('Dein Name'); const i=document.createElement('input'); i.style.flex='1'; i.value=P.autorName||''; i.placeholder=T('für die Credits'); i.onchange=()=>{ snapshot(); P.autorName=i.value.trim(); changed(); }; r.appendChild(i); body.appendChild(r); }
+    body.appendChild(tlLabel('Stilregeln (für alle Szenen)'));
+    body.appendChild(tlTA(P.stilregeln,'z. B. Matthew spricht nie, Sätze kurz, keine modernen Wörter …',v=>{ snapshot(); if(v.trim()) P.stilregeln=v; else delete P.stilregeln; changed(); },4));
+    for(const [pid,f] of Object.entries(P.fremdeStilregeln||{})){ body.appendChild(tlLabel(T('Stilregeln von')+' '+(f.von||'?'))); const t=tlTA(f.text,'',()=>{}); t.readOnly=true; body.appendChild(t); }
+    body.appendChild(tlLabel('Steckbriefe'));
+    (P.steckbriefe=P.steckbriefe||[]).forEach((p,i)=>{ const d=document.createElement('div'); d.style.cssText='border:1px solid var(--line);border-radius:6px;padding:6px;margin:4px 0';
+      const r=stRow(''); const nm=document.createElement('input'); nm.style.flex='1'; nm.value=p.name||''; nm.placeholder=T('Name der Figur'); nm.onchange=()=>{ snapshot(); p.name=nm.value; changed(); }; r.appendChild(nm);
+      r.appendChild(delBtn('✕',()=>{ snapshot(); P.steckbriefe.splice(i,1); for(const s of stories()) if(s.brief&&s.brief.profile){ s.brief.profile=s.brief.profile.filter(x=>x!==p.id); if(!s.brief.profile.length) delete s.brief.profile; } changed(); render(); },T('Löschen'))); d.appendChild(r);
+      for(const [k,l,ph] of [['spricht','Wie sie spricht','Ton, Satzlänge, Anrede …'],['worte','Typische Worte','Wörter und Wendungen, die sie oft benutzt …'],['nie','Würde nie sagen','Was nicht zu ihr passt …']]){ d.appendChild(tlLabel(l)); d.appendChild(tlTA(p[k],ph,v=>{ snapshot(); if(v.trim()) p[k]=v; else delete p[k]; changed(); },2)); }
+      body.appendChild(d); });
+    { const r=stRow(''); r.appendChild(btn('+ '+T('Steckbrief'),false,()=>{ snapshot(); P.steckbriefe.push({id:tlRand('k'),name:''}); changed(); render(); })); body.appendChild(r); }
+    body.appendChild(tlLabel('Credits'));
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Wer an der Story mitgebaut hat. Importierte Szenen tragen ihren Helfer hier ein; du kannst alles ändern.'))+'</p>');
+    (P.credits=P.credits||[]).forEach((c,i)=>{ const r=stRow(''); r.style.flexWrap='nowrap';
+      const n=document.createElement('input'); n.style.cssText='width:30%'; n.value=c.name||''; n.placeholder=T('Name'); n.onchange=()=>{ snapshot(); c.name=n.value; changed(); };
+      const w=document.createElement('input'); w.style.cssText='flex:1;min-width:0'; w.value=c.beitrag||''; w.placeholder=T('Was sie gebaut haben'); w.onchange=()=>{ snapshot(); c.beitrag=w.value; changed(); };
+      r.appendChild(n); r.appendChild(w); const x=btn('✕',false,()=>{ snapshot(); P.credits.splice(i,1); changed(); render(); },T('Entfernen')); x.style.flex='none'; r.appendChild(x); body.appendChild(r); });
+    { const r=stRow(''); r.appendChild(btn('+ '+T('Eintrag'),false,()=>{ snapshot(); P.credits.push({name:'',beitrag:''}); changed(); render(); }));
+      r.appendChild(btn('⟳ '+T('Aus den Szenen sammeln'),false,()=>{ snapshot(); const n=tlCreditsCollect(P); changed(); render(); toast(n+' '+T('Helfer gefunden')); }));
+      r.appendChild(btn('📄 '+T('Als Text exportieren'),false,()=>{ tlSaveText(tlCreditsText(P,T('Story – Mitwirkende')),'Credits.txt','text/plain'); }));
+      r.appendChild(btn('📋 '+T('Kopieren'),false,async()=>{ try{ await navigator.clipboard.writeText(tlCreditsText(P,T('Story – Mitwirkende'))); toast(T('Credits kopiert')); }catch(e){ toast(T('Kopieren ging nicht')); } }));
+      body.appendChild(r); }
+  };
+  render();
+  bt.appendChild(btn(T('Schließen'),false,()=>{ tlClose(); refreshAll(); }));
+}
+if(typeof module!=='undefined') module.exports={tlExport,tlImport,tlParse,tlFlagsOf,tlTargetOf,tlCreditsCollect,tlCreditsText,tlAllocFlag,tlPackageName,TL_FORMAT,TL_VERSION};
