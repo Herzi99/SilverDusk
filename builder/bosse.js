@@ -144,7 +144,7 @@ function bossEnemyList(box,b){
   G.forEach((g,k)=>{ const t=bossEnemy(g.gegner)||{};
     const d=document.createElement('div'); d.style.cssText='border:1px solid var(--line,#444);border-radius:6px;padding:4px 6px;margin:4px 0';
     const head=document.createElement('div'); head.className='row'; head.style.flexWrap='nowrap';
-    if(g.wirbel) head.insertAdjacentHTML('beforeend','<span title="'+esc(T('Psynergie-Wirbel'))+'">🌀</span>');
+    if(g.wirbel) head.insertAdjacentHTML('beforeend','<span title="'+esc(T('Psynergie-Vortex'))+'">🌀</span>');
     if(t.bild>=0&&GEGNER.bilder[t.bild]) head.insertAdjacentHTML('beforeend',`<img src="${GEGNER.bilder[t.bild]}" style="width:36px;height:36px">`);
     const s=document.createElement('select'); s.style.cssText='flex:1;min-width:0';
     s.innerHTML=types.map(x=>`<option value="${x.id}">${x.boss?'★ ':''}${esc(enemyName(x))} (${T('Stufe')} ${x.lv})</option>`).join(''); s.value=String(g.gegner);
@@ -169,14 +169,14 @@ function bossEnemyList(box,b){
     else if(!own&&t.item&&t.rate) dr.insertAdjacentHTML('beforeend',`<span class="hint">${(100/Math.pow(2,t.rate-1)).toFixed(t.rate>3?2:0)} %</span>`);
     det.appendChild(dr);
     // a Psynergy vortex: no turns of its own; while it stands the party cannot use Psynergy
-    const wl=document.createElement('label'); wl.className='row'; wl.innerHTML=`<input type="checkbox" ${g.wirbel?'checked':''}> <span>🌀 ${esc(T('Psynergie-Wirbel'))}</span>`;
+    const wl=document.createElement('label'); wl.className='row'; wl.innerHTML=`<input type="checkbox" ${g.wirbel?'checked':''}> <span>🌀 ${esc(T('Psynergie-Vortex'))}</span>`;
     wl.querySelector('input').onchange=e=>{ snapshot(); if(e.target.checked){ g.wirbel='versiegeln'; for(const o of G) if(o!==g) delete o.wirbel; } else delete g.wirbel; delete g.wirbelStaerke; changed(); renderRight(); }; det.appendChild(wl);
-    if(g.wirbel) det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Wirbel schwebt nur und greift nicht an. Solange er steht, kann niemand aus der Gruppe Psynergie wirken; fällt er, ist das Siegel sofort gebrochen. Im Kampf heißt er „Psynergie-Wirbel“ und sieht aus wie der Wirbel im Feld; der gewählte Gegner gibt nur seine Werte. Seine KP stellst du oben ein.'))+'</p>');
+    if(g.wirbel) det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Vortex schwebt nur und greift nicht an. Solange er steht, kann niemand aus der Gruppe Psynergie wirken; fällt er, ist das Siegel sofort gebrochen. Im Kampf heißt er „Psynergie-Vortex“ und sieht aus wie der Vortex im Feld; der gewählte Gegner gibt nur seine Werte. Seine KP stellst du oben ein.'))+'</p>');
     det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Leer: wie im Spiel. Die Werte gelten nur in diesem Kampf, der Gegner bleibt sonst überall, wie er ist. Gleiche Gegner eines Kampfs haben dieselben Werte.'))+'</p>');
     d.appendChild(det); box.appendChild(d); });
   const r=document.createElement('div'); r.className='row';
   if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('+ '+T('Gegnerart'),false,()=>{ snapshot(); const used=new Set(G.map(g=>g.gegner)); const t=types.find(x=>!used.has(x.id)); G.push({gegner:t.id}); changed(); renderRight(); }));
-  if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('🌀 '+T('Psynergie-Wirbel'),false,()=>{ snapshot(); for(const o of G) delete o.wirbel; G.push({gegner:bossEnemy(18)?18:types[0].id,wirbel:'versiegeln',hp:300}); changed(); renderRight(); },T('Ein schwebender Wirbel: solange er steht, kann die Gruppe keine Psynergie wirken')));
+  if(total<BOSS_MAX_ENEMIES&&G.length<5&&types.length) r.appendChild(btn('🌀 '+T('Psynergie-Vortex'),false,()=>{ snapshot(); for(const o of G) delete o.wirbel; G.push({gegner:bossEnemy(18)?18:types[0].id,wirbel:'versiegeln',hp:300}); changed(); renderRight(); },T('Ein schwebender Vortex: solange er steht, kann die Gruppe keine Psynergie wirken')));
   r.insertAdjacentHTML('beforeend',`<span class="hint">${total} / ${BOSS_MAX_ENEMIES} ${esc(T('Gegner im Kampf'))}</span>`); box.appendChild(r);
   if(!types.length) box.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Liste der Gegner erscheint, sobald eine ROM geladen ist.'))+'</p>');
 }
