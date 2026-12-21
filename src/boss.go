@@ -564,7 +564,15 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 			o := h.enemyGroupAt + b.Gruppe*groupSize
 			copy(eov[h.enemyGroupAt+bt.group*groupSize:], eov[o:o+groupSize])
 		} else {
-			gr, err := bossGroupRow(gs)
+			// a vortex stands in the group as wirbelEnemy (its look), with
+			// the row of the enemy chosen for it
+			gg := append([]BossGegner(nil), gs...)
+			for i := range gg {
+				if gg[i].Wirbel != "" {
+					gg[i].Gegner = wirbelEnemy
+				}
+			}
+			gr, err := bossGroupRow(gg)
 			if err != nil {
 				return fmt.Errorf("Boss %q: %v", b.label(), err)
 			}
@@ -597,6 +605,9 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 				return fmt.Errorf("Boss %q: Gegner %d zweimal (eine Art mit Anzahl wählen)", b.label(), g.Gegner)
 			}
 			seen[g.Gegner] = true
+			if g.Gegner == wirbelEnemy && g.Wirbel == "" {
+				return fmt.Errorf("Boss %q: Gegner %d ist dem Psynergie-Wirbel vorbehalten", b.label(), g.Gegner)
+			}
 			if g.Gegenstand != nil && *g.Gegenstand > 0 && (*g.Gegenstand >= len(items) || items[*g.Gegenstand].Name == "") {
 				return fmt.Errorf("Boss %q: unbekannter Gegenstand %d", b.label(), *g.Gegenstand)
 			}
@@ -604,8 +615,12 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 				if k.Vortex != 0 {
 					return fmt.Errorf("Boss %q: nur eine Art Psynergie-Wirbel in einem Kampf", b.label())
 				}
-				k.Vortex = g.Gegner
+				k.Vortex = wirbelEnemy
 				vortex = true
+				nr := bossEnemyRow(row(g.Gegner), g)
+				le.PutUint32(nr, wirbelEnemy)
+				k.Rows = append(k.Rows, nr)
+				continue
 			}
 			if nr := bossEnemyRow(row(g.Gegner), g); nr != nil {
 				k.Rows = append(k.Rows, nr)
@@ -615,6 +630,15 @@ func (r *ROM) buildBossBattles(bb *bossBuild, logf func(string, ...any)) error {
 	}
 	if err := r.setOverlay(h.enemyOvl, eov); err != nil {
 		return err
+	}
+	if vortex {
+		// the vortex's look: the field vortex as wirbelEnemy's battle model
+		c, err := r.wirbelCbarc()
+		if err != nil {
+			return err
+		}
+		r.SetFile(r.ByName[wirbelModel], c)
+		logf("  Psynergie-Wirbel: Feldmodell als Kampfmodell (%d Bytes)", len(c))
 	}
 	// the routines in ITCM, at an address known only once arm9 is read
 	a9, pp, err := r.arm9Dec()

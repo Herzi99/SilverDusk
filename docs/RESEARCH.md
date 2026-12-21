@@ -537,4 +537,20 @@ Addresses EU (the US ones are found by the same byte patterns).
   through arm9 0x201e8d8 (text) and 0x2005874 (name).
 - Battle models: no path strings, no file number or folder index table for the enemies' models was found
   in arm9, the overlays or the data files; the game finds its files through a name hash list (ovl0), whose
-  hashes for the battle models are not known yet.
+  hashes for the battle models are not known yet. A card-read trace of a battle (an emulator build logging
+  each NitroFS read) shows the battle reading the FAT entry of the enemy's model/btlchr/en/<name>/<name>.cbarc
+  straight after overlays 337/340; the reads run on the file thread, so the caller is not on its stack. The
+  enemy number decides the model (models.go), so a different look is given by replacing the model file of an
+  enemy the game does not use (boss_wirbel.go: the Psynergy vortex as enemy 219, smballbl).
+- Battle model (.cbarc, NARC, members LZ-compressed): member 0 a table (u32 count, u32 offset|type<<24:
+  0 BMD0 with TEX0, 2 BTA0, 3 BVA0, 4 BMA0, 6 ?, 8 motions, 15 animation files), members 1.. one BCA0
+  each with one JNT0 animation "00", "01", …. Motions: entries (u32 name length, u32 name offset from that
+  word, u16 first, u16 last frame), u32 0, names (T_POSE, WAIT_L, ATTACK, ATTACK_K, CAST, CAST_L, DAMAGE,
+  LOSE, DAMAGE_K, ALL). Animation files: entries (u32 2, u32 name offset, u16 first, u16 last frame), the
+  file's JNT0 having last−first+1 frames. Battle JNT0 items are marked "J\1AC" (field: "J\0AC"); a field
+  animation ("J\0AC") plays in battle too. A field JNT0 item: u16 frames, u16 joints, u32, u32 pivot and
+  u32 basis table offsets, u16 joint offsets; per joint u16 flags (1 none; 2|4 no translation, 8<<k constant;
+  0x40|0x80 no rotation, 0x100 constant index; 0x200|0x400 no scale, 0x800<<k constant (8 bytes)), u16;
+  curves u32 info (first frame bits 0–15, last 16–27, bit 29 half width, bits 30–31 step shift: samples
+  (last−first)>>shift, +1 if shift) and u32 data offset; rotation samples are u16 indexes (bit 15: pivot
+  table, 6 bytes each; else basis table, 10 bytes). Checked against every joint animation of the places.

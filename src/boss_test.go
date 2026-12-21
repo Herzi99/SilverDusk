@@ -204,3 +204,35 @@ func TestBossBack(t *testing.T) {
 		t.Error("modes")
 	}
 }
+
+func TestBossWirbelModelParts(t *testing.T) {
+	names := []string{"T_POSE", "WAIT_L", "DAMAGE", "ALL"}
+	tab := frameTable(names, wirbelMotions(names, 481), 0)
+	if got := motionNames(tab); len(got) != 4 || got[1] != "WAIT_L" || got[3] != "ALL" {
+		t.Fatalf("motions %v", got)
+	}
+	// WAIT_L plays the whole swirl, the others its start
+	if le.Uint16(tab[12+8:]) != 1 || le.Uint16(tab[12+10:]) != 481 || le.Uint16(tab[24+10:]) != 30 {
+		t.Fatalf("frames % x", tab[:48])
+	}
+	// a joint animation with one joint: one translation curve, constant rotation
+	it := make([]byte, 64)
+	copy(it, "J\x00AC")
+	le.PutUint16(it[4:], 10) // frames
+	le.PutUint16(it[6:], 1)  // joints
+	le.PutUint32(it[12:], 200)
+	le.PutUint32(it[16:], 300)
+	le.PutUint16(it[20:], 24)
+	le.PutUint16(it[24:], 0x0030|0x0200|0x0100) // y, z constant; rotation constant; no scale
+	le.PutUint32(it[28:], 10<<16)               // x: frames 0..10, 4 bytes each
+	le.PutUint32(it[32:], 1000)
+	it = append(it, make([]byte, 2000)...)
+	le.PutUint16(it[44:], 0x8002) // pivot 2
+	out, err := jntAlone(it)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o := int(le.Uint32(out[32:])); o < 48 || o+40 > len(out) || len(out) > 200 {
+		t.Fatalf("curve at %d of %d", o, len(out))
+	}
+}

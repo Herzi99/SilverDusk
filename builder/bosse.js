@@ -169,7 +169,7 @@ function bossEnemyList(box,b){
     // a Psynergy vortex: no turns of its own; while it stands the party cannot use Psynergy
     const wl=document.createElement('label'); wl.className='row'; wl.innerHTML=`<input type="checkbox" ${g.wirbel?'checked':''}> <span>🌀 ${esc(T('Psynergie-Wirbel'))}</span>`;
     wl.querySelector('input').onchange=e=>{ snapshot(); if(e.target.checked){ g.wirbel='versiegeln'; for(const o of G) if(o!==g) delete o.wirbel; } else delete g.wirbel; delete g.wirbelStaerke; changed(); renderRight(); }; det.appendChild(wl);
-    if(g.wirbel) det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Wirbel schwebt nur und greift nicht an. Solange er steht, kann niemand aus der Gruppe Psynergie wirken; fällt er, ist das Siegel sofort gebrochen. Im Kampf heißt er „Psynergie-Wirbel“ und sieht aus wie der gewählte Gegner. Seine KP stellst du oben ein.'))+'</p>');
+    if(g.wirbel) det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Wirbel schwebt nur und greift nicht an. Solange er steht, kann niemand aus der Gruppe Psynergie wirken; fällt er, ist das Siegel sofort gebrochen. Im Kampf heißt er „Psynergie-Wirbel“ und sieht aus wie der Wirbel im Feld; der gewählte Gegner gibt nur seine Werte. Seine KP stellst du oben ein.'))+'</p>');
     det.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Leer: wie im Spiel. Die Werte gelten nur in diesem Kampf, der Gegner bleibt sonst überall, wie er ist. Gleiche Gegner eines Kampfs haben dieselben Werte.'))+'</p>');
     d.appendChild(det); box.appendChild(d); });
   const r=document.createElement('div'); r.className='row';
