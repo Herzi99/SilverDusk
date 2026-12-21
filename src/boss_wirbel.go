@@ -355,8 +355,8 @@ func (r *ROM) wirbelCbarc() ([]byte, error) { return r.wirbelCbarcOpt(wirbelMode
 
 // wirbelOpt: ways of packing the vortex (tried while looking for the right one).
 type wirbelOpt struct {
-	noMatAnims bool // without BTA0 and BMA0
-	stillJoint bool // joints in their rest pose
+	noMatAnims bool              // without BTA0 and BMA0
+	stillJoint bool              // joints in their rest pose
 	fix        func(blob []byte) // changes to the model
 	scale      float64
 }
