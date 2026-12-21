@@ -1270,7 +1270,7 @@ function ausChecks(c,out){ const A=(c.dd?c.e.ausloeser:c.ausloeser)||[];
     if(a.figur&&!figs().some(f=>f.id===a.figur)) out.push({lvl:'err',t:nm+': '+T('die Figur gibt es nicht mehr'),x,z,sel:{kind:'aus',i}});
     for(const m of c.marken||[]) if(Math.hypot(m.x-x,m.z-z)<(a.radius||1.5)+0.5) out.push({lvl:'warn',t:nm+': '+T(m.typ==='ausgang'?'liegt an einem Ausgang':'liegt an einem Eingang – die Szene läuft gleich beim Ankommen'),x,z,sel:{kind:'aus',i}}); });
   return out; }
-function runChecks(c){ if(c.dd) return ausChecks(c,ddChecks(c));
+function runChecks(c){ if(c.dd) return ausChecks(c,ddChecks(c)); if(c.kulisse) return []; // a stage set of a helper package (teilen.js): the owner's town, checked there
   const out=[]; const add=(lvl,t,x,z,sel)=>out.push({lvl,t,x,z,sel});
   const cell=(x,z)=>{ const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return null; return {g:c.boden[j][i], l:c.hoehe[j][i]}; };
   // loose wall pieces
@@ -3029,8 +3029,9 @@ function renderTr(){
       ta.onchange=()=>{ snap=false; trRefresh(); };
       r.appendChild(ta);
       const s=document.createElement('span'); s.className='trs'; s.textContent=st==='none'?'':T(st==='src'?'geschrieben':st==='ok'?'übersetzt':st==='old'?'veraltet':'fehlt'); s.title=st==='none'?'':T(TR_STATE[st]); r.appendChild(s);
-      if(a&&typeof ueIsAuto==='function'&&ueIsAuto(a,l)){ const u=document.createElement('span'); u.className='trs'; u.style.color='var(--gold)'; u.textContent='🤖 '+T('automatisch übersetzt – bitte prüfen'); r.appendChild(u); }
-      if(a&&a.obj&&a.obj.trOffen&&a.obj.trOffen[a.key]&&l===e.lang){ const u=document.createElement('span'); u.className='trs'; u.style.color='var(--warn)'; u.textContent='⚠ '+T('noch in')+' '+(LANG_NAMES[a.obj.trOffen[a.key]]||'')+' – '+T('braucht eine Übersetzung'); r.appendChild(u); }
+      // automatic translations (uebersetzen.js) until someone edits them; texts that wait for one
+      if(a&&typeof ueIsAuto==='function'&&ueIsAuto(a,l)){ s.textContent='🤖 '+T('automatisch'); s.style.color='var(--gold)'; s.title=T('automatisch übersetzt – bitte prüfen'); }
+      if(a&&a.obj&&a.obj.trOffen&&a.obj.trOffen[a.key]&&l===e.lang){ s.textContent='⚠ '+T('braucht eine Übersetzung'); s.style.color='var(--warn)'; s.title=T('noch in')+' '+(LANG_NAMES[a.obj.trOffen[a.key]]||''); }
       for(const x of (e.warn||[]).filter(x=>x.lang===l)){ const wv=document.createElement('div'); wv.className='trwarn'; wv.textContent='⚠ '+T(x.msg); r.appendChild(wv); }
       d.appendChild(r);
     }

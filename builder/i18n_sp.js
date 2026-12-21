@@ -495,7 +495,12 @@ var UI_TR = {
 "Übersetzen …": "Traduire …",
 "Der Ort ist eine Kulisse: du kannst hier Szenen bauen und testen, die Stadt selbst bleibt, wie sie ist. Ausgänge zu Orten, die nicht im Paket sind, führen im Test zurück in die Stadt.": "Le lieu est un décor : tu peux y construire et tester des scènes, la ville elle-même reste telle quelle. Les sorties vers des lieux absents du paquet ramènent dans la ville pendant le test.",
 "Platzhalter fehlt": "un marqueur manque",
-"Keine automatische Übersetzung eingerichtet": "Aucune traduction automatique configurée"
+"Keine automatische Übersetzung eingerichtet": "Aucune traduction automatique configurée",
+"automatisch": "automatique",
+"braucht eine Übersetzung": "a besoin d'une traduction",
+"noch in": "encore en",
+"automatisch übersetzt – bitte prüfen": "traduit automatiquement – à vérifier",
+"Deutsch": "Deutsch"
 },
 "it": {
 "Einmal": "Una volta",
@@ -990,7 +995,12 @@ var UI_TR = {
 "Übersetzen …": "Traduci …",
 "Der Ort ist eine Kulisse: du kannst hier Szenen bauen und testen, die Stadt selbst bleibt, wie sie ist. Ausgänge zu Orten, die nicht im Paket sind, führen im Test zurück in die Stadt.": "Il luogo è una scenografia: puoi costruire e provare scene qui, la città resta com'è. Le uscite verso luoghi non nel pacchetto riportano in città durante il test.",
 "Platzhalter fehlt": "manca un segnaposto",
-"Keine automatische Übersetzung eingerichtet": "Nessuna traduzione automatica impostata"
+"Keine automatische Übersetzung eingerichtet": "Nessuna traduzione automatica impostata",
+"automatisch": "automatica",
+"braucht eine Übersetzung": "serve una traduzione",
+"noch in": "ancora in",
+"automatisch übersetzt – bitte prüfen": "tradotto automaticamente – da controllare",
+"Deutsch": "Deutsch"
 },
 "es": {
 "Einmal": "Una vez",
@@ -1485,7 +1495,12 @@ var UI_TR = {
 "Übersetzen …": "Traducir …",
 "Der Ort ist eine Kulisse: du kannst hier Szenen bauen und testen, die Stadt selbst bleibt, wie sie ist. Ausgänge zu Orten, die nicht im Paket sind, führen im Test zurück in die Stadt.": "El lugar es un decorado: puedes construir y probar escenas aquí, la ciudad se queda como está. Las salidas a lugares que no están en el paquete vuelven a la ciudad en la prueba.",
 "Platzhalter fehlt": "falta un marcador",
-"Keine automatische Übersetzung eingerichtet": "No hay traducción automática configurada"
+"Keine automatische Übersetzung eingerichtet": "No hay traducción automática configurada",
+"automatisch": "automática",
+"braucht eine Übersetzung": "necesita una traducción",
+"noch in": "todavía en",
+"automatisch übersetzt – bitte prüfen": "traducido automáticamente – revísalo",
+"Deutsch": "Deutsch"
 }
 };
 // patterns (German → French, Italian, Spanish)

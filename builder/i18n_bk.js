@@ -875,3 +875,4 @@ Object.assign(EN,{
 "automatisch übersetzt – bitte prüfen":"translated automatically – please check","noch in":"still in","braucht eine Übersetzung":"needs a translation",
 "Platzhalter fehlt":"a placeholder is missing","Keine automatische Übersetzung eingerichtet":"No automatic translation set up","Sprache":"Language"
 });
+Object.assign(EN,{"automatisch":"automatic"});

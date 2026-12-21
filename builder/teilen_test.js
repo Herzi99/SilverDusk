@@ -195,4 +195,12 @@ T.tlApplyProposals(rp.Q, rp.vorschlaege, [0]);
 assert.strictEqual(rp.Q.ddOrte[0].figuren[0].x, 5);
 assert.strictEqual(rp.Q.ddOrte[0].figuren[0].text, 'Neuer Satz vom Helfer');
 assert.strictEqual(rp.Q.ddOrte[0].figuren[0].paketVon, undefined);
+// a helper writing in English: the accepted line waits for a German translation
+const hp3 = JSON.parse(JSON.stringify(hp2)); hp3.textSprache = 'en';
+hp3.ddOrte.find(o => o.ort === 'dd:69').figuren.find(f => f.id === 'd1').text = 'Welcome, traveller.';
+const rq = T.tlImport(owner, T.tlExport(hp3, [hs.id], { helfer: true }), { ersetzen: true });
+T.tlApplyProposals(rq.Q, rq.vorschlaege, [0]);
+const d1q = rq.Q.ddOrte[0].figuren[0];
+assert.deepStrictEqual(d1q.trOffen, { text: 'en' });
+assert.strictEqual(d1q.tr.text.en, 'Welcome, traveller.');
 console.log('teilen: ok');

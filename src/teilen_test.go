@@ -13,8 +13,10 @@ func TestSzenenPaketJS(t *testing.T) {
 	if err != nil {
 		t.Skip("node is not installed")
 	}
-	out, err := exec.Command(node, "../builder/teilen_test.js").CombinedOutput()
-	if err != nil {
-		t.Fatalf("builder/teilen_test.js: %v\n%s", err, out)
+	for _, f := range []string{"../builder/teilen_test.js", "../builder/uebersetzen_test.js"} {
+		out, err := exec.Command(node, f).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", f, err, out)
+		}
 	}
 }
