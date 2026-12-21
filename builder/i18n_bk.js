@@ -1,7 +1,11 @@
 // Baukasten: German is written in the page, English comes from this table.
 // Text nodes and titles are translated as they appear (MutationObserver);
 // canvas labels and log lines go through T() directly.
-let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
+// Silver Dawn Story Patch (storypatch.go) has five interface languages, Silver Dusk two;
+// in Story Patch every „Silver Dusk“ of the interface reads „Silver Dawn Story Patch“
+const SP_NAME = typeof window!=='undefined' && window.SD_VARIANT==='storypatch';
+const UI_LANGS = SP_NAME ? ['de','en','fr','it','es'] : ['de','en'];
+let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(UI_LANGS.includes(s)) return s; }catch(e){} const n=(navigator.language||'en').slice(0,2).toLowerCase(); return n==='de'?'de':UI_LANGS.includes(n)?n:'en'; })();
 const EN = {
 "⚡ Auslöser":"⚡ Trigger","Eine Stelle, an der eine Szene läuft, sobald die Gruppe hineingeht":"A place where a scene plays as soon as the party walks in","Klicke auf die Stelle für den Auslöser. Geht Matthew mit der Gruppe in den Kreis, läuft seine Szene: einmal oder jedes Mal. Einen Auslöser an einer Figur legst du rechts bei der Figur an.":"Click where the trigger goes. When Matthew walks into the circle with the party, its scene plays: once or every time. A trigger on a person is made on the right, with the person.","Auslöser":"Trigger","ohne Szene":"no scene","Wann":"When","Einmal":"Once","Jedes Mal":"Every time","Die Szene läuft jedes Mal, wenn die Gruppe in den Kreis geht (nach dem Hinausgehen wieder).":"The scene plays every time the party walks into the circle (again after walking out).","Die Szene läuft ein einziges Mal, auch über Speichern und Laden hinweg.":"The scene plays one single time, also across saving and loading.","Größe":"Size","Frei auf der Karte":"Free on the map","An":"At","Nur wenn":"Only if","gesetzt":"set","nicht gesetzt":"not set","Merker (0 = immer)":"Flag (0 = always)","Setzt danach":"Sets afterwards","Neuer Merker":"New flag","Eigener Merker des Auslösers:":"The trigger's own flag:","Für eine Geschichte: „Setzt danach“ eines Auslösers als „Nur wenn“ des nächsten – so laufen die Szenen nacheinander.":"For a story: use one trigger's “Sets afterwards” as the next one's “Only if” – so the scenes play one after the other.","Szene":"Scene","Die Figur am Auslöser":"The person at the trigger","Auslöser an dieser Figur":"Triggers on this person","jedes Mal":"every time","einmal":"once","Kommt die Gruppe der Figur nahe, läuft eine Szene – ohne dass man sie anspricht. Gut für Geschichten: die Figur ruft, kommt herüber, redet mit Matthew und den anderen.":"When the party comes near the person, a scene plays – without talking to them. Good for stories: the person calls, comes over, talks with Matthew and the others.","🚶 Geht zu einem Punkt":"🚶 Walks to a point","🧭 Dreht sich in eine Richtung":"🧭 Turns to a direction","🎵 Musik spielen":"🎵 Play music","🎵 Musik des Ortes wieder":"🎵 The place's music again","🔇 Musik ausblenden":"🔇 Fade the music out","🚩 Merker setzen oder löschen":"🚩 Set or clear a flag","2. in der Gruppe":"2nd in the party","3. in der Gruppe":"3rd in the party","4. in der Gruppe":"4th in the party","Wohin":"Where to","Auf der Karte wählen":"Pick on the map","Klicke auf der Karte auf das Ziel.":"Click the destination on the map.","Hierher":"Here","Richtung":"Direction","0° oben (Norden), 90° rechts, 180° unten, 270° links.":"0° up (north), 90° right, 180° down, 270° left.","Stück":"Piece","Einblenden":"Fade in","Merker":"Flag","setzen":"set","löschen":"clear","Mehrere „Sagt etwas“ hintereinander sind ein Gespräch; als Sprecher gehen die Figuren des Ortes, Matthew und die anderen der Gruppe.":"Several “Says something” in a row make a conversation; the speakers can be the people of the place, Matthew and the others of the party.","noch keine Szene (ohne Szene wird er nicht gebaut)":"no scene yet (without a scene it is not built)","die Figur gibt es nicht mehr":"the person is gone","liegt an einem Ausgang":"lies at an exit","liegt an einem Eingang – die Szene läuft gleich beim Ankommen":"lies at an entrance – the scene plays right on arriving",
 "Übersetzungen":"Translations",
@@ -697,10 +701,18 @@ const ENP = [
 // places named in translation notes and log lines (uebersetzung.go)
 function trWhere(s){ return s.replace(/Stadt „([^“]*)“/g,'Town “$1”').replace(/Mission „([^“]*)“/g,'Mission “$1”').replace(/ · Figur /g,' · person ').replace(/ · Variante /g,' · variant ').replace(/ · Schritt (\d+) · Text/g,' · step $1 · text').replace(/ · Schritt (\d+) · danach/g,' · step $1 · afterwards').replace(/ · Schritt (\d+) · richtige Person/g,' · step $1 · right person').replace(/ · Schritt (\d+) · falsche Personen/g,' · step $1 · wrong people').replace(/^Ort /,'Place ').replace(/; Ort /g,'; Place ').replace(/Nach dem Ende · /g,'After the end · '); }
 function T(s){
-  if(LANG!=='en'||typeof s!=='string') return s;
-  if(s.includes('\n')) return s.split('\n').map(T).join('\n');
+  if(typeof s!=='string') return s;
+  const r=LANG==='de'?s:T1(s);
+  return SP_NAME&&r.includes('Silver Dusk')?r.replace(/Silver Dusk/g,'Silver Dawn Story Patch'):r;
+}
+// French, Italian and Spanish (i18n_sp.js) fall back to English
+function T1(s){
+  if(s.includes('\n')) return s.split('\n').map(T1).join('\n');
   const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core=m[2];
   if(!core) return s;
+  const D=LANG!=='en'&&typeof UI_TR!=='undefined'?UI_TR[LANG]:null;
+  if(D&&D[core]!==undefined) return m[1]+D[core]+m[3];
+  if(D&&typeof UI_TRP!=='undefined') for(const [re,...reps] of UI_TRP){ const k={fr:0,it:1,es:2}[LANG]; if(re.test(core)) return m[1]+core.replace(re,reps[k])+m[3]; }
   if(EN[core]!==undefined) return m[1]+EN[core]+m[3];
   for(const [re,rep] of ENP){ if(re.test(core)) return m[1]+core.replace(re,rep)+m[3]; }
   return s;
@@ -735,7 +747,7 @@ function setLang(l){
     else for(const a of ['title','placeholder']){ const k='__'+a; if(n[k+'de']!==undefined&&n.getAttribute(a)===n[k+'tr']) n.setAttribute(a,n[k+'de']); n[k+'tr']=undefined; }
   }
   trTree(document.body);
-  document.title=T(typeof SP!=='undefined'&&SP?'Silver Dawn Story Patch (Beta)':'Silver Dusk – Baukasten (Beta)');
+  document.title=T(SP_NAME?'Silver Dawn Story Patch (Beta)':'Silver Dusk – Baukasten (Beta)');
   if(typeof refreshAll==='function' && typeof KATALOG!=='undefined' && KATALOG.length) refreshAll();
 }
 new MutationObserver(ms=>{ for(const m of ms){
@@ -840,4 +852,26 @@ Object.assign(EN,{
 "Was":"What","Deins":"Yours","Vom Helfer":"From the helper","Deins behalten":"Keep yours","Vorschlag annehmen":"Accept the proposal","Punkte":"points","ja":"yes","nein":"no",
 "Platz x":"Spot x","Platz z":"Spot z","Blick":"Facing","Text":"Text","Übersetzungen":"Translations","Aussehen":"Looks","Aussehen (eigenes Design)":"Looks (own design)","Läuft umher":"Walks around","Weg":"Path","Haltung":"Pose","Geste":"Gesture",
 "Kulisse: diese Stadt gehört zur Story des Besitzers und bleibt, wie sie ist. Szenen baust du im Reiter Story.":"Stage set: this town belongs to the owner's story and stays as it is. You build scenes in the Story tab."
+});
+Object.assign(EN,{
+"keiner":"none","Automatisch übersetzen":"Translate automatically","Texte brauchen noch eine Übersetzung in die Sprache deines Projekts":"texts still need a translation into your project's language",
+"Dienst":"Service","Die Texte gehen über das Internet an DeepL.":"The texts go over the internet to DeepL.","Die Texte bleiben auf deinem Rechner.":"The texts stay on your computer.","Einstellungen unter „👥 Helfer, Steckbriefe, Credits“.":"Settings under “👥 Helpers, profiles, credits”.",
+"Auch in alle anderen Sprachen des Spiels übersetzen":"Also translate into all other languages of the game","Texte":"texts","Übersetzen":"Translate",
+"Diese Texte gehen jetzt über das Internet an DeepL":"These texts now go over the internet to DeepL","Weiter?":"Continue?","Begriffe fehlen":"terms missing","übersetzt – bitte prüfen":"translated – please check",
+"Automatische Übersetzung":"Automatic translation","Die automatische Übersetzung gibt es in der App (Silver Dawn Story Patch), nicht im Browser.":"The automatic translation is in the app (Silver Dawn Story Patch), not in the browser.",
+"Gespeichert":"Saved","lokales Sprachmodell":"local language model","eigener Schlüssel":"own key",
+"Nichts wird übersetzt oder verschickt, bevor du die Texte gesehen und bestätigt hast. Spielcodes und die Namen aus dem Glossar werden geschützt.":"Nothing is translated or sent before you have seen and confirmed the texts. Game codes and the glossary's names are protected.",
+"Sprachmodelle werden gesucht …":"Looking for language models …","Die Liste der Sprachmodelle ließ sich nicht laden":"The list of language models could not be loaded",
+"Bergamot läuft hier im Programm, ohne Internet. Einmal herunterladen: der Übersetzer (etwa 5 MB) und je Sprachrichtung ein Modell. Andere Richtungen gehen über Englisch.":"Bergamot runs here in the program, without the internet. Download once: the translator (about 5 MB) and one model per direction. Other directions go through English.",
+"Lizenz: Bergamot MPL-2.0, Modelle von Mozilla (Firefox Translations).":"Licence: Bergamot MPL-2.0, models by Mozilla (Firefox Translations).",
+"geladen":"downloaded","Sprachmodell herunterladen":"Download language model","Wird geladen …":"Downloading …","Liste neu laden":"Reload the list","Adresse":"Address","Modell":"Model","Modelle suchen":"Find models","Kein Modell gefunden":"No model found","Nicht erreichbar":"Not reachable",
+"Das Modell bekommt mit jedem Text die Begriffe aus dem Glossar, den Steckbrief des Sprechers und die Stilregeln.":"With every text the model gets the glossary's terms, the speaker's profile and the style rules.",
+"Schlüssel":"Key","gespeichert":"saved","DeepL ist ein Dienst im Internet: die Texte gehen an DeepL. Der Schlüssel bleibt in den Einstellungen dieses Programms.":"DeepL is a service on the internet: the texts go to DeepL. The key stays in this program's settings.",
+"Glossar":"Glossary","Eigene Namen und Begriffe der Story in jeder Sprache. Die automatische Übersetzung nimmt sie (und die Namen des Spiels aus deiner ROM) genau so. Pakete nehmen die Einträge mit, die ihre Texte nutzen.":"The story's own names and terms in every language. The automatic translation uses them (and the game's names from your ROM) exactly like this. Packages take along the entries their texts use.",
+"Begriff":"Term","Namen des Spiels ansehen":"Load the game's names","Namen aus der ROM im Glossar":"names from the ROM in the glossary","Diesen Text automatisch übersetzen":"Translate this text automatically","Text automatisch übersetzen":"Translate the text automatically",
+"Fehlende Übersetzungen automatisch":"Missing translations automatically","Fehlende automatisch übersetzen":"Translate missing automatically","Texte des Pakets übersetzen":"Translate the package's texts","Szene übersetzen":"Translate the scene",
+"Texte brauchen eine Übersetzung in die Sprache deines Projekts":"texts need a translation into your project's language","Texte ohne alle Übersetzungen":"texts without all translations","Übersetzen …":"Translate …",
+"Der Ort ist eine Kulisse: du kannst hier Szenen bauen und testen, die Stadt selbst bleibt, wie sie ist. Ausgänge zu Orten, die nicht im Paket sind, führen im Test zurück in die Stadt.":"The place is a stage set: you can build and test scenes here, the town itself stays as it is. Exits to places not in the package lead back into the town in the test.",
+"automatisch übersetzt – bitte prüfen":"translated automatically – please check","noch in":"still in","braucht eine Übersetzung":"needs a translation",
+"Platzhalter fehlt":"a placeholder is missing","Keine automatische Übersetzung eingerichtet":"No automatic translation set up","Sprache":"Language"
 });

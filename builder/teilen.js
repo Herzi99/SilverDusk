@@ -22,6 +22,8 @@
 // came with a package), steckbriefe, stilregeln, fremdeStilregeln (style
 // rules of packages from other projects), credits [{name, beitrag}].
 const TL_FORMAT='silverdusk-szene', TL_VERSION=1, TL_EXT='.sdszene';
+// (in node, for the tests: the translation helpers of uebersetzen.js)
+if(typeof module!=='undefined'&&typeof ueSlots==='undefined'){ var {ueSlots,ueGlossUsed,ueGlossMerge}=require('./uebersetzen.js'); }
 // fields that hold a story flag, anywhere in a scene or a place's plan
 const TL_FLAG_KEYS=['merker','merkerB','setzt','bedingung','ausMerker','szeneMerker'];
 // a person in a town's plan, as a helper's package shows it: where they stand
@@ -139,6 +141,8 @@ function tlExport(Q,ids,opt){
     pkg.merker.push(e); }
   for(const nr of [...music].sort((a,b)=>a-b)){ const m=typeof musList==='function'?musList().find(q=>q.nr===nr):null; const de=m&&typeof MUS_DE!=='undefined'?MUS_DE[m.name]:''; pkg.musik.push(de?{nr,name:de}:{nr}); }
   pkg.steckbriefe=(Q.steckbriefe||[]).filter(p=>profiles.has(p.id)).map(tlClone);
+  // the project's own glossary terms the texts use
+  pkg.glossar=ueGlossUsed(Q,[pkg.szenen,pkg.orte]).map(tlClone);
   if(opt.stil&&String(Q.stilregeln||'').trim()) pkg.stilregeln=Q.stilregeln;
   if(!helfer&&Q.merkerNamen){ /* names of the package's flags are in merker[] already */ }
   return pkg;
@@ -255,6 +259,13 @@ function tlImport(Q0,pkg,opt){
     let to=sidMap.get(n); if(!to&&Q.story.some(x=>x.id===n)) to=n;
     if(!to){ const x=Q.story.find(x=>x.ursprung&&x.ursprung.id===n); if(x) to=x.id; }
     if(to&&to!==s.id) s.start.nach=to; else { s.paketNach=n; note('info','„'+(s.name||'?')+'“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt.'); } }
+  // texts written in another language: into the right language slot (uebersetzen.js)
+  const lp=pkg.textSprache||'de', lq=Q.textSprache||'de';
+  if(lp!==lq){ const newFigs=(Q.ddOrte||[]).flatMap(e=>(e.figuren||[]).filter(f=>f.paketVon===pkg.projekt));
+    const n=ueSlots([mine.map(s=>s.szene||[]),added,newFigs],lp,lq);
+    if(n.getauscht) note('info',n.getauscht+' Texte kommen in der Sprache deines Projekts (die Übersetzung aus dem Paket wird zum geschriebenen Text).');
+    if(n.offen) note('warn',n.offen+' Texte brauchen eine Übersetzung in die Sprache deines Projekts: bis dahin steht im Spiel der Text des Pakets.'); }
+  { const g=ueGlossMerge(Q,pkg.glossar); if(g) note('neu',g+' Begriffe für das Glossar'); }
   // credits
   if(!own&&pkg.autor&&pkg.autor!==Q.autorName) tlCreditAdd(Q,pkg.autor,mine.map(s=>s.name||'Szene'));
   return {Q,notes,ids,vorschlaege};
@@ -312,6 +323,10 @@ function tlProfileHtml(p){ return `<div style="border-left:3px solid var(--gold)
   [['spricht','Wie sie spricht'],['worte','Typische Worte'],['nie','Würde nie sagen']].filter(([k])=>String(p[k]||'').trim()).map(([k,l])=>`<div class="hint"><i>${esc(T(l))}:</i> ${esc(p[k])}</div>`).join('')+'</div>'; }
 function teilenBrief(R,s){
   const b=s.brief||{};
+  { const need=ueNeeds(s), items=ueSceneItems([s]), miss=items.length?ueJobs(items,ueWritten(),ueWantLangs()).length:0;
+    if(need||miss){ const r=document.createElement('div'); r.className='row'; r.style.alignItems='center';
+      r.insertAdjacentHTML('beforeend','<span class="hint" style="flex:1;'+(need?'color:var(--warn)':'')+'">🌐 '+(need?need+' '+esc(T('Texte brauchen eine Übersetzung in die Sprache deines Projekts')):miss+' '+esc(T('Texte ohne alle Übersetzungen')))+'</span>');
+      r.appendChild(btn(T('Übersetzen …'),false,()=>ueDlg(items,'Szene übersetzen'))); R.appendChild(r); } }
   if(tlForeign(s)){
     // a helper's view: the brief at the top, not to be missed
     const box=document.createElement('div'); box.style.cssText='border:2px solid var(--gold);border-radius:8px;padding:8px 10px;margin:6px 0 10px;background:#ffd56a14';
@@ -322,6 +337,8 @@ function teilenBrief(R,s){
     if(profs.length) h+=`<div class="hint" style="font-weight:600;margin-top:6px">${esc(T('Steckbriefe'))}</div>`+profs.map(tlProfileHtml).join('');
     const st=((P.fremdeStilregeln||{})[s.ursprung.projekt]||{}).text;
     if(st) h+=`<div class="hint" style="font-weight:600;margin-top:6px">${esc(T('Stilregeln'))}</div><div style="white-space:pre-wrap" class="hint">${esc(st)}</div>`;
+    const town=s.ort&&s.ort.startsWith('stadt:')&&(P.staedte||[]).find(c=>c.name===s.ort.slice(6));
+    if(town&&town.kulisse) h+=`<p class="hint" style="margin:6px 0 0">🎭 ${esc(T('Der Ort ist eine Kulisse: du kannst hier Szenen bauen und testen, die Stadt selbst bleibt, wie sie ist. Ausgänge zu Orten, die nicht im Paket sind, führen im Test zurück in die Stadt.'))}</p>`;
     box.innerHTML=h; R.appendChild(box);
     return; }
   const open=storyOpen.brief!==undefined?storyOpen.brief:false;
@@ -387,7 +404,10 @@ function tlImportDlg(pkg){
   };
   const accepted=new Set();
   render();
-  bt.appendChild(btn('✓ '+T('Übernehmen'),true,()=>{ if(!res) return; snapshot(); tlApplyProposals(res.Q,res.vorschlaege,[...accepted]); P=res.Q; const first=res.ids[0]; storyIdx=Math.max(0,stories().findIndex(s=>s.id===first)); storyStep=-1; changed(); tlClose(); refreshAll(); if(curStory()) storyShowPlace(curStory()); toast(T('Paket übernommen')); }));
+  bt.appendChild(btn('✓ '+T('Übernehmen'),true,()=>{ if(!res) return; snapshot(); tlApplyProposals(res.Q,res.vorschlaege,[...accepted]); P=res.Q; const first=res.ids[0]; storyIdx=Math.max(0,stories().findIndex(s=>s.id===first)); storyStep=-1; changed(); tlClose(); refreshAll(); if(curStory()) storyShowPlace(curStory()); toast(T('Paket übernommen'));
+    // texts that wait for a translation, or the languages the mod wants: offer the automatic translation
+    const mine=stories().filter(s=>res.ids.includes(s.id)); const items=ueSceneItems(mine);
+    if(items.length&&ueJobs(items,ueWritten(),ueWantLangs()).length) setTimeout(()=>ueDlg(items,'Texte des Pakets übersetzen'),300); }));
   bt.appendChild(btn(T('Abbrechen'),false,tlClose));
 }
 // a helper's changes to the owner's people, side by side, each taken or not
@@ -421,7 +441,8 @@ function tlGuardKulisse(){ if(typeof P==='undefined'||!P||!P.staedte) return;
       if(typeof renderRight==='function') setTimeout(()=>{ try{ renderLeft(); renderRight(); draw(); }catch(e){} },0); } }
   for(const n of [...tlKulisseSeen.keys()]) if(!P.staedte.some(c=>c.name===n&&c.kulisse)) tlKulisseSeen.delete(n); }
 // notes carry names: translate their fixed parts
-function tlNoteT(t){ if(LANG!=='en') return t; for(const [re,rep] of TL_NOTES_EN){ if(re.test(t)) return t.replace(re,rep); } return T(t); }
+function tlNoteT(t){ if(LANG==='de') return t; const k={fr:0,it:1,es:2}[LANG];
+  for(let i=0;i<TL_NOTES_EN.length;i++){ const [re,rep]=TL_NOTES_EN[i]; if(re.test(t)) return t.replace(re,k!==undefined&&TL_NOTES_ROM[i]?TL_NOTES_ROM[i][k]:rep); } return T(t); }
 const TL_NOTES_EN=[
   [/^Merker „(.*)“ ist schon im Projekt \((.*)\)\.$/,'Flag “$1” is in the project already ($2).'],
   [/^Merker „(.*)“ bekommt die Nummer (.*)\.$/,'Flag “$1” gets the number $2.'],
@@ -441,7 +462,12 @@ const TL_NOTES_EN=[
   [/^Szene „(.*)“ ersetzt „(.*)“$/,'Scene “$1” replaces “$2”'],
   [/^Szene „(.*)“$/,'Scene “$1”'],
   [/^„(.*)“ wartet auf eine Szene, die nicht im Paket ist: das bleibt für den Rückweg gemerkt\.$/,'“$1” waits for a scene that is not in the package: this is kept for the way back.'],
+  [/^(\d+) Texte kommen in der Sprache deines Projekts \(die Übersetzung aus dem Paket wird zum geschriebenen Text\)\.$/,'$1 texts come in your project\'s language (the package\'s translation becomes the written text).'],
+  [/^(\d+) Texte brauchen eine Übersetzung in die Sprache deines Projekts: bis dahin steht im Spiel der Text des Pakets\.$/,'$1 texts need a translation into your project\'s language: until then the game shows the package\'s text.'],
+  [/^(\d+) Begriffe für das Glossar$/,'$1 terms for the glossary'],
   [/^Das Paket ist in einer anderen Sprache geschrieben \((.*)\) als dein Projekt \((.*)\)\.$/,'The package is written in another language ($1) than your project ($2).']];
+// the same notes in French, Italian and Spanish (in the order of TL_NOTES_EN)
+const TL_NOTES_ROM=[["Le drapeau « $1 » est déjà dans le projet ($2).", "Il flag «$1» è già nel progetto ($2).", "La marca «$1» ya está en el proyecto ($2)."], ["Le drapeau « $1 » reçoit le numéro $2.", "Il flag «$1» riceve il numero $2.", "La marca «$1» recibe el número $2."], ["Le design « $1 » est différent dans le projet : le paquet l'apporte en tant que « $2 ».", "Il design «$1» è diverso nel progetto: il pacchetto lo porta come «$2».", "El diseño «$1» es distinto en el proyecto: el paquete lo trae como «$2»."], ["Design de personnage « $1 »", "Design del personaggio «$1»", "Diseño de personaje «$1»"], ["Le lieu « $1 » est déjà dans le projet et reste tel quel.", "Il luogo «$1» è già nel progetto e resta com'è.", "El lugar «$1» ya está en el proyecto y se queda como está."], ["Lieu « $1 » (plan du paquet)", "Luogo «$1» (pianta dal pacchetto)", "Lugar «$1» (plano del paquete)"], ["Décor « $1 » (pour tester, pas pour modifier)", "Scenografia «$1» (per provare, non per modificare)", "Decorado «$1» (para probar, no para cambiar)"], ["Décor « $1 » : la sortie vers « $2 » ramène dans la ville pendant le test (provisoire).", "Scenografia «$1»: l'uscita verso «$2» riporta in città durante il test (segnaposto).", "Decorado «$1»: la salida a «$2» vuelve a la ciudad en la prueba (provisional)."], ["Carte du monde : le lieu $1 est déjà occupé dans ton projet ; « $2 » n'est accessible en test que par un remplacement.", "Mappa del mondo: il luogo $1 è già occupato nel tuo progetto; «$2» si raggiunge nel test solo tramite un segnaposto.", "Mapa del mundo: el lugar $1 ya está ocupado en tu proyecto; «$2» solo se alcanza en la prueba mediante un sustituto."], ["$1 modification(s) de tes personnes en proposition – accepte-les ou refuse-les une par une ci-dessous.", "$1 modifiche alle tue persone come proposta – accettale o rifiutale una per una qui sotto.", "$1 cambio(s) en tus personas como propuesta – acéptalos o recházalos uno a uno abajo."], ["$1 personne(s) propre(s) au lieu $2", "$1 persona/e propria/e nel luogo $2", "$1 persona(s) propia(s) en el lugar $2"], ["Fiche « $1 » mise à jour", "Scheda «$1» aggiornata", "Ficha «$1» actualizada"], ["Fiche de personnage « $1 »", "Scheda del personaggio «$1»", "Ficha de personaje «$1»"], ["« $1 » : $2 personne(s) de la scène reçoivent un nouvel identifiant.", "«$1»: $2 persona/e della scena ricevono un nuovo ID.", "«$1»: $2 persona(s) de la escena reciben un ID nuevo."], ["« $1 » reçoit un nouvel identifiant (l'ancien est déjà pris dans le projet).", "«$1» riceve un nuovo ID (quello vecchio è già usato nel progetto).", "«$1» recibe un ID nuevo (el antiguo ya está usado en el proyecto)."], ["La scène « $1 » remplace « $2 »", "La scena «$1» sostituisce «$2»", "La escena «$1» sustituye a «$2»"], ["Scène « $1 »", "Scena «$1»", "Escena «$1»"], ["« $1 » attend une scène qui n'est pas dans le paquet : c'est gardé pour le retour.", "«$1» aspetta una scena che non è nel pacchetto: viene ricordato per il ritorno.", "«$1» espera una escena que no está en el paquete: se guarda para la vuelta."], ["$1 textes arrivent dans la langue de ton projet (la traduction du paquet devient le texte écrit).", "$1 testi arrivano nella lingua del tuo progetto (la traduzione del pacchetto diventa il testo scritto).", "$1 textos llegan en el idioma de tu proyecto (la traducción del paquete pasa a ser el texto escrito)."], ["$1 textes ont besoin d'une traduction dans la langue de ton projet : d'ici là le jeu montre le texte du paquet.", "$1 testi hanno bisogno di una traduzione nella lingua del progetto: fino ad allora il gioco mostra il testo del pacchetto.", "$1 textos necesitan una traducción al idioma de tu proyecto: hasta entonces el juego muestra el texto del paquete."], ["$1 termes pour le glossaire", "$1 termini per il glossario", "$1 términos para el glosario"], ["Le paquet est écrit dans une autre langue ($1) que ton projet ($2).", "Il pacchetto è scritto in un'altra lingua ($1) rispetto al tuo progetto ($2).", "El paquete está escrito en otro idioma ($1) que tu proyecto ($2)."]];
 // ---- project: name, style rules, character profiles, credits ----
 function tlProjectDlg(){
   const B=tlOpen(`<h2>👥 ${esc(T('Story mit Helfern bauen'))}</h2><div id="tlPjBody"></div><div class="row" id="tlPjBtns"></div>`);
@@ -459,6 +485,8 @@ function tlProjectDlg(){
       for(const [k,l,ph] of [['spricht','Wie sie spricht','Ton, Satzlänge, Anrede …'],['worte','Typische Worte','Wörter und Wendungen, die sie oft benutzt …'],['nie','Würde nie sagen','Was nicht zu ihr passt …']]){ d.appendChild(tlLabel(l)); d.appendChild(tlTA(p[k],ph,v=>{ snapshot(); if(v.trim()) p[k]=v; else delete p[k]; changed(); },2)); }
       body.appendChild(d); });
     { const r=stRow(''); r.appendChild(btn('+ '+T('Steckbrief'),false,()=>{ snapshot(); P.steckbriefe.push({id:tlRand('k'),name:''}); changed(); render(); })); body.appendChild(r); }
+    ueGlossarSection(body);
+    const ueBox=document.createElement('div'); body.appendChild(ueBox); ueSettingsSection(ueBox);
     body.appendChild(tlLabel('Credits'));
     body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Wer an der Story mitgebaut hat. Importierte Szenen tragen ihren Helfer hier ein; du kannst alles ändern.'))+'</p>');
     (P.credits=P.credits||[]).forEach((c,i)=>{ const r=stRow(''); r.style.flexWrap='nowrap';

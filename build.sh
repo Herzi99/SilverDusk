@@ -15,7 +15,11 @@ python3 builder/build.py
 # Silver Dawn Story Patch: the same program under its own name (storypatch.go)
 SP="-s -w -X main.appVariant=storypatch"
 (cd src && CGO_ENABLED=0 go build -trimpath -ldflags="$SP" -o ../build/silverdawn-storypatch .)
+# its own icon (tools/icon/storypatch_icon.py), linked only into this exe
+cp src/winres/storypatch.syso src/zz_storypatch_windows_amd64.syso
+trap 'rm -f src/zz_storypatch_windows_amd64.syso' EXIT
 (cd src && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="$SP" -o ../build/SilverDawnStoryPatch.exe .)
+rm -f src/zz_storypatch_windows_amd64.syso
 if command -v appimagetool >/dev/null; then
   mkdir -p AppDir/usr/bin
   cp build/silverdusk AppDir/usr/bin/silverdusk

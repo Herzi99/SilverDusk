@@ -26,9 +26,9 @@ t = open(os.path.join(HERE, 'template.html')).read()
 plan = json.load(open(os.path.join(HERE, 'kalay_vorlage.json')))['staedte'][0]
 for m in plan['marken']:
     m.pop('ziel', None); m.pop('schiff', None)
-t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
+t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_sp.js')).read() + open(os.path.join(HERE, 'i18n_bk.js')).read())
       .replace('/*STORY*/', open(os.path.join(HERE, 'story.js')).read())
-      .replace('/*TEILEN*/', open(os.path.join(HERE, 'teilen.js')).read())
+      .replace('/*TEILEN*/', open(os.path.join(HERE, 'teilen.js')).read() + '\n' + open(os.path.join(HERE, 'uebersetzen.js')).read())
       .replace('/*STORYPATCH*/', open(os.path.join(HERE, 'storypatch.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))

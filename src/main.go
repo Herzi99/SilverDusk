@@ -37,6 +37,8 @@ type Config struct {
 	TestSaves  []string `json:"testSaves,omitempty"`
 	// AccessCode: the code that unlocked a test version (applock.go)
 	AccessCode string `json:"accessCode,omitempty"`
+	// Uebersetzer: the automatic translation the user set up (sptranslate.go)
+	Uebersetzer *TrSettings `json:"uebersetzer,omitempty"`
 }
 
 type App struct {
@@ -271,6 +273,7 @@ func (a *App) routes() *http.ServeMux {
 	a.routesBuild(mux)
 	a.routesBaukasten(mux)
 	a.routesStoryPatch(mux)
+	a.routesTranslate(mux)
 	mux.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/i18n.js")
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -359,7 +362,7 @@ func (a *App) routes() *http.ServeMux {
 				fail(w, err)
 				return
 			}
-			if req.UILang != "en" && req.UILang != "de" {
+			if !uiLangOK(req.UILang) {
 				fail(w, errors.New("unknown interface language"))
 				return
 			}
@@ -659,7 +662,7 @@ func takeLangArg() string {
 	}
 	os.Args = args
 	lang = strings.ToLower(lang)
-	if lang != "de" && lang != "en" {
+	if !uiLangOK(lang) {
 		return ""
 	}
 	return lang

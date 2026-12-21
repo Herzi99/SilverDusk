@@ -55,6 +55,7 @@ h3:first-child{margin-top:0}
 .list div:hover{background:#ffffff10}
 .list div.on{background:#5a4423}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ltabs .auto{box-shadow:inset 0 -3px 0 var(--gold)}
 .hide{display:none!important}
 #romDlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10}
 #romDlg.hide{display:none}
@@ -780,7 +781,7 @@ function migrateProject(q){
 }
 function defaultProject(){
   // new projects start empty: no Kalay, no harbour; towns come with "+ Neue Stadt"
-  return {version:4, textSprache:LANG==='en'?'en':'de', modSprachen:'eigene', figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
+  return {version:4, textSprache:['en','fr','it','es'].includes(LANG)?LANG:'de', modSprachen:'eigene', figurDesigns:GBA_FIGUREN(), staedte:[], welt:{orte:{}, neu:[]}};
 }
 let P = null;
 try { const s = localStorage.getItem(PROJ_KEY); if (s) P = migrateProject(JSON.parse(s)); } catch(e) {}
@@ -2539,7 +2540,7 @@ document.getElementById('regBtn').onclick=()=>openRegister();
 document.getElementById('regClose').onclick=()=>document.getElementById('regDlg').classList.add('hide');
 let helpTab='start';
 function openHelp(tab){ if(tab) helpTab=tab; const tb=document.getElementById('helpTabs'); tb.innerHTML='';
-  const H=LANG==='en'?HELP_EN:HELP;
+  const H=LANG==='de'?HELP:HELP_EN;
   tb.innerHTML=''; H.forEach(([k,n])=>tb.appendChild(btn(n,helpTab===k,()=>openHelp(k))));
   document.getElementById('helpBody').innerHTML=H.find(h=>h[0]===helpTab)[2];
   document.getElementById('helpDlg').classList.remove('hide'); }
@@ -2715,7 +2716,7 @@ async function ddMapLoad(area){
   m.img=img; delete m.png; DDMAPS[area]=m; return m;
 }
 function romStep(n){ [1,2,3].forEach(k=>document.getElementById('st'+k).classList.toggle('now',k===n)); }
-function romLog(t){ const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
+function romLog(t){ if(SP_NAME) t=String(t).replace(/Silver Dusk/g,'Silver Dawn Story Patch'); const el=document.getElementById('romLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function saveBytes(bytes,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bytes])); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 // ---------- Editoren tab (app only): the editors' page in a frame, without its own header ----------
 let dataReady=false;
@@ -2813,7 +2814,7 @@ function trAll(){ return P.modSprachen==='alle'||(P.modSprachen!=='eigene'&&proj
 // FNV-1a (32 bit) of the trimmed text, as trHash in Go
 function trHash(s){ const b=new TextEncoder().encode(String(s||'').replace(/\r/g,'').trim()); let h=0x811c9dc5; for(const x of b){ h^=x; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,'0'); }
 // access to one text: its written text and its translations
-function accOf(o,key){ return {
+function accOf(o,key){ return { obj:o, key,
   src:()=>o[key]||'', setSrc:v=>{ o[key]=v; },
   map:create=>{ if(!o.tr){ if(!create) return null; o.tr={}; } if(!o.tr[key]){ if(!create) return null; o.tr[key]={}; } return o.tr[key]; },
   done:()=>{ if(o.tr&&o.tr[key]&&!Object.keys(o.tr[key]).length) delete o.tr[key]; if(o.tr&&!Object.keys(o.tr).length) delete o.tr; } }; }
@@ -2829,6 +2830,7 @@ function trAcc(id){ // by the text's path in the project (the list's id)
   return o?accOf(o,p[p.length-1]):null;
 }
 function accWrite(a,lang,v,srcLang,hash){
+  if(typeof ueUnmark==='function') ueUnmark(a,lang,srcLang);  // edited by hand: no longer „automatisch übersetzt“
   if(lang===srcLang){ a.setSrc(v); return; }
   const m=a.map(!!v.trim()); if(!m) return;
   if(v.trim()){ m[lang]=v; m['@'+lang]=hash||trHash(a.src()); } else { delete m[lang]; delete m['@'+lang]; }
@@ -2920,7 +2922,7 @@ function langField(o,key,ta,after,ph){
   let cur=trEditLang&&langs.includes(trEditLang)?trEditLang:w, snap=false;
   const bar=document.createElement('div'); bar.className='ltabs';
   const val=()=>{ if(cur===w) return a.src(); const m=a.map(false); return (m&&m[cur])||''; };
-  const paint=()=>{ for(const b of bar.children){ const l=b.dataset.l, st0=accState(a,l,w), st=st0==='miss'&&!trAll()?'':st0; b.className=(l===cur?'on ':'')+st; b.title=LANG_NAMES[l]+(st?' · '+T(TR_STATE[st]):''); }
+  const paint=()=>{ for(const b of bar.children){ const l=b.dataset.l, st0=accState(a,l,w), st=st0==='miss'&&!trAll()?'':st0; b.className=(l===cur?'on ':'')+st; b.title=LANG_NAMES[l]+(st?' · '+T(TR_STATE[st]):''); if(typeof ueIsAuto==='function'&&ueIsAuto(a,l)){ b.classList.add('auto'); b.title+=' · '+T('automatisch übersetzt – bitte prüfen'); } }
     ta.placeholder=cur===w?(ph||'…'):(a.src()||'…'); };
   for(const l of langs){ const b=document.createElement('button'); b.type='button'; b.dataset.l=l; b.textContent=l.toUpperCase();
     b.onclick=()=>{ cur=l; trEditLang=l===w?null:l; snap=false; ta.value=val(); paint(); ta.focus(); }; bar.appendChild(b); }
@@ -3004,11 +3006,12 @@ function renderTr(){
     if(q&&![e.where,e.whereEn,e.src,...Object.values(e.tr||{})].some(x=>String(x||'').toLowerCase().includes(q))) continue;
     if(++shown>400) break;
     const d=document.createElement('div'); d.className='tre';
-    const h=document.createElement('div'); h.className='trw'; h.textContent=LANG==='en'?e.whereEn:e.where;
+    const h=document.createElement('div'); h.className='trw'; h.textContent=LANG==='de'?e.where:e.whereEn;
     if(e.fixed){ const f=document.createElement('span'); f.className='fix'; f.textContent='Silver Dusk'; f.title=T('Text von Silver Dusk selbst, in allen Sprachen'); h.appendChild(f); }
     d.appendChild(h);
     const a=e.fixed?null:trAcc(e.id);
     const ro=e.fixed||!a;
+    if(!ro&&typeof ueEntryButton==='function') ueEntryButton(h,e,a);
     for(const l of [e.lang,...langs.filter(x=>x!==e.lang)]){
       if(!langs.includes(l)&&l!==e.lang) continue;
       const st=l===e.lang?'src':(e.missing||[]).includes(l)?(all?'miss':'none'):(e.old||[]).includes(l)?'old':'ok';
@@ -3026,6 +3029,8 @@ function renderTr(){
       ta.onchange=()=>{ snap=false; trRefresh(); };
       r.appendChild(ta);
       const s=document.createElement('span'); s.className='trs'; s.textContent=st==='none'?'':T(st==='src'?'geschrieben':st==='ok'?'übersetzt':st==='old'?'veraltet':'fehlt'); s.title=st==='none'?'':T(TR_STATE[st]); r.appendChild(s);
+      if(a&&typeof ueIsAuto==='function'&&ueIsAuto(a,l)){ const u=document.createElement('span'); u.className='trs'; u.style.color='var(--gold)'; u.textContent='🤖 '+T('automatisch übersetzt – bitte prüfen'); r.appendChild(u); }
+      if(a&&a.obj&&a.obj.trOffen&&a.obj.trOffen[a.key]&&l===e.lang){ const u=document.createElement('span'); u.className='trs'; u.style.color='var(--warn)'; u.textContent='⚠ '+T('noch in')+' '+(LANG_NAMES[a.obj.trOffen[a.key]]||'')+' – '+T('braucht eine Übersetzung'); r.appendChild(u); }
       for(const x of (e.warn||[]).filter(x=>x.lang===l)){ const wv=document.createElement('div'); wv.className='trwarn'; wv.textContent='⚠ '+T(x.msg); r.appendChild(wv); }
       d.appendChild(r);
     }
@@ -3052,7 +3057,7 @@ document.getElementById('trLang').onchange=e=>{
 };
 async function trExport(missing){
   const fmt=document.getElementById('trFmt').value;
-  try{ const data=await textCall('export',{format:fmt,missing,langs:trLangsShown(),en:LANG==='en'});
+  try{ const data=await textCall('export',{format:fmt,missing,langs:trLangsShown(),en:LANG!=='de'});
     const base=(P.modName||'projekt').replace(/[^\w\-äöüÄÖÜß]+/g,'_');
     saveBytes(new TextEncoder().encode(data), base+(missing?'_texte_fehlend':'_texte')+'.'+fmt); }
   catch(err){ toast(T('Export ging nicht')+': '+T(String(err))); }
@@ -3450,7 +3455,7 @@ function pickFoe(s){
 function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='miss') renderMissMain(); if(mode==='proj') renderProj(); groundDirty=true; draw(); updateBudget(); }
 window.addEventListener('keydown',e=>{ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return; if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
-function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
+function startLog(t){ if(SP_NAME) t=String(t).replace(/Silver Dusk/g,'Silver Dawn Story Patch'); const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
 function gameDataReady(d){ dataReady=true; document.getElementById('startDlg').classList.remove('behind'); ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
 async function startApp(){
   document.getElementById('startPick').classList.add('hide');
@@ -3530,11 +3535,12 @@ pickLang(LANG,true);
 document.getElementById('startBetaHelp').onclick=e=>{ e.preventDefault(); openHelp('beta'); };
 if(LOCK){ document.getElementById('startCodeRow').classList.remove('hide'); try{ document.getElementById('startCode').value=localStorage.getItem('sd_code')||''; }catch(e){}
   document.getElementById('startCode').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('startGo').click(); }); }
+if(typeof ueInit==='function') ueInit();
 if(SP&&typeof storyPatchInit==='function') storyPatchInit();
 resize();
 if(APP){ document.getElementById('tabEd').classList.remove('hide');
   if(new URLSearchParams(location.search).has('editor')){ document.getElementById('startDlg').classList.add('behind'); setMode('ed'); }
-  fetch('/api/settings').then(r=>r.json()).then(j=>{ if(j.uiLang==='de'||j.uiLang==='en'){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
+  fetch('/api/settings').then(r=>r.json()).then(j=>{ if(UI_LANGS.includes(j.uiLang)){ if(j.uiLang!==LANG) pickLang(j.uiLang,true); } else pickLang(LANG); }).catch(()=>{}); startApp(); setInterval(()=>fetch('/api/ping').catch(()=>{}),30000); }
 </script>
 </body>
 </html>
