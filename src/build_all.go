@@ -1181,7 +1181,7 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 	}
 	pev, pcbs := pl.puzzleEvents(len(cbs))
 	talk, cbs = append(talk, pev...), append(cbs, pcbs...)
-	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, append(pl.moveCells(pt), pl.growCells(pt)...)...)
+	ov := buildAreaOverlayEx(tmpl, exits, ents, cam, talk, append(append(pl.moveCells(pt), pl.growCells(pt)...), mp.trig.cells...)...)
 	if err := setTownMusic(ov, mus); err != nil {
 		return err
 	}
@@ -1189,6 +1189,9 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		ov = appendActors(ov, people, scripts)
 	}
 	if ov, err = appendShops(ov, mp.shops); err != nil {
+		return err
+	}
+	if ov, err = appendTrigScripts(ov, tmplSlot11, mp.trig.rows, mp.trig.scripts); err != nil {
 		return err
 	}
 	if len(cbs) > 0 || len(mp.start) > 0 {

@@ -5,7 +5,7 @@ package main
 // (function table slot 11) that returns a small script for each such person:
 //
 //	0x52 (0, shop, character, 0, 1)  open shop number shop (0..35) with that merchant
-//	0xffffffff                  end
+//	0                           end (op 0, as the game's shop scripts)
 //
 // Script commands are 32 bytes (u32 opcode, seven u32 arguments), as in
 // Harapa's shops (overlay 58); the shop brings its own greeting (Harapa's
@@ -44,7 +44,7 @@ func shopScript(s townShop) []byte {
 		b = append(b, c...)
 	}
 	cmd(0x52, 0, uint32(s.Shop), uint32(s.Char), 0, 1)
-	cmd(0xffffffff)
+	cmd(0)
 	return b
 }
 

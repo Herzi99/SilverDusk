@@ -46,7 +46,8 @@ type ddOverlay struct {
 	events  []uint32
 	people  []uint32
 	ents    []uint32
-	getters [3]uint32 // 7 events, 6 people, 5 entrances
+	getters [4]uint32 // 7 events, 6 people, 5 entrances, 12 trigger cells
+	cells   []uint32
 }
 
 // findFuncTable finds the 40-function table of an area overlay.
@@ -177,12 +178,13 @@ func (r *ROM) loadDDOverlay(id int) (*ddOverlay, error) {
 	if f, ok := r.ovlFixes[id]; ok { // changed earlier in this build
 		d.ram = int(f.ram + f.bss)
 	}
-	for k, idx := range []int{7, 6, 5} {
+	for k, idx := range []int{7, 6, 5, 12} {
 		d.getters[k] = le.Uint32(ov[d.vt+4*idx:])
 	}
 	d.events = getterTables(ov, d.getters[0])
 	d.people = getterTables(ov, d.getters[1])
 	d.ents = getterTables(ov, d.getters[2])
+	d.cells = getterTables(ov, d.getters[3])
 	return d, nil
 }
 
@@ -230,7 +232,7 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 		}
 	}
 	for _, o := range r.ddOrte {
-		if len(o.Figuren) == 0 && len(o.Szene) == 0 {
+		if len(o.Figuren) == 0 && len(o.Szene) == 0 && len(o.Ausloeser) == 0 {
 			continue
 		}
 		area, err := strconv.Atoi(strings.TrimPrefix(o.Ort, ddPrefix))
@@ -346,7 +348,11 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	cases := map[int][]mCase{}
 	var ents []areaEntrance
 	var start []mCase
-	var arrive []mCase // scenes on entering (DDOrt.Szene)
+	var arrive []mCase  // scenes on entering (DDOrt.Szene)
+	var trigs trigBuilt // triggers (DDOrt.Ausloeser, ausloeser.go)
+	nTrig := 0
+	trigCells := map[int][]areaCell{} // area -> trigger cells
+	var trigAreas []int
 	for _, area := range areas {
 		_, msgNr, err := r.ddAreaRow(area)
 		if err != nil {
@@ -425,6 +431,36 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			// own scenes on entering are run (type 0x0d, below)
 			arrive = append(arrive, c)
 		}
+		for _, o := range r.ddOrte {
+			if o.Ort != ddPrefix+strconv.Itoa(area) || len(o.Ausloeser) == 0 {
+				continue
+			}
+			floor, err := r.ddFloor(d, area)
+			if err != nil {
+				return err
+			}
+			tb, n, err := r.buildTriggers(o.Ausloeser, trigFirstID+nTrig, people, func(id string) (int, error) {
+				for _, q := range people {
+					if q.ID == id {
+						return q.Char, nil
+					}
+				}
+				return 0, fmt.Errorf("scene: no person %q here", id)
+			}, msgL, floor)
+			if err != nil {
+				return fmt.Errorf("Gebiet %d: %v", area, err)
+			}
+			nTrig += n
+			trigs.rows = append(trigs.rows, tb.rows...)
+			trigs.scripts = append(trigs.scripts, tb.scripts...)
+			start = append(tb.start, start...) // first: they let the others run too
+			if len(tb.cells) > 0 {
+				trigCells[area] = append(trigCells[area], tb.cells...)
+				if len(trigCells[area]) == len(tb.cells) {
+					trigAreas = append(trigAreas, area)
+				}
+			}
+		}
 		if area == trainingArea {
 			if k, ok := charIdx[trainingKeeper]; ok {
 				cs, en := trainingCases(people[k], hcell, msgL)
@@ -473,7 +509,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			return terr
 		}
 	}
-	if len(cases) == 0 && len(extraOf) == 0 && len(start) == 0 && len(arrive) == 0 {
+	if len(cases) == 0 && len(extraOf) == 0 && len(start) == 0 && len(arrive) == 0 && len(trigs.rows) == 0 {
 		return nil
 	}
 	if len(ents) > 0 && len(d.ents) == 0 {
@@ -598,6 +634,9 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 			le.PutUint32(row[12:], arriveAt)
 			ov = append(ov, row...)
 		}
+		for _, ev := range trigs.rows {
+			ov = append(ov, ev.bytes()...)
+		}
 		for _, k := range persons {
 			row := make([]byte, 16)
 			le.PutUint32(row[0:], 4)
@@ -641,37 +680,11 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		if len(ks) == 0 {
 			continue
 		}
-		folder, err := r.ddAreaFolder(area)
-		if err != nil {
-			return err
-		}
-		col, err := r.LoadCol(folder)
+		floor, col, err := r.ddFloorCol(d, area)
 		if err != nil {
 			return err
 		}
 		var rows, scripts []byte
-		// the floor the area's own people stand on, so that a figure in a
-		// room under a gallery or beside stairs is not put on the floor above
-		hint := math.NaN()
-		var ys []float64
-		for _, t := range d.people {
-			for _, p := range d.peopleRows(t) {
-				if _, _, ok := floorAt(col, p.X, p.Y, p.Z); ok {
-					ys = append(ys, p.Y)
-				}
-			}
-		}
-		if len(ys) > 0 {
-			sort.Float64s(ys)
-			hint = ys[len(ys)/2]
-		}
-		floor := func(x, z float64) float64 {
-			y, _, ok := floorAt(col, x, hint, z)
-			if !ok {
-				y, _, _ = floorAt(col, x, math.NaN(), z)
-			}
-			return y
-		}
 		type pend struct{ row, script int }
 		var fix []pend
 		for _, k := range ks {
@@ -739,6 +752,24 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		ov = append(ov, code...)
 		le.PutUint32(ov[d.vt+4*6:], at)
 	}
+	if len(trigs.rows) > 0 {
+		// the triggers' scripts, given by a new script function (slot 11)
+		if ov, err = appendTrigScripts(ov, d.vt+4*11, trigs.rows, trigs.scripts); err != nil {
+			return err
+		}
+	}
+	if len(trigAreas) > 0 {
+		oldC, newC, err := r.ddTrigCells(d, &ov, trigAreas, trigCells)
+		if err != nil {
+			return err
+		}
+		code, at, err := swapStub(d.getters[3], oldC, newC)
+		if err != nil {
+			return err
+		}
+		ov = append(ov, code...)
+		le.PutUint32(ov[d.vt+4*12:], at)
+	}
 	code, at, err := swapStub(d.getters[0], d.events, newEv)
 	if err != nil {
 		return err
@@ -774,6 +805,123 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	}
 	logf("  Gebiet %v: %d Personen mit Missionen oder Texten, %d neue Figuren", areas, len(persons), n)
 	return nil
+}
+
+// ddFloorCol: the floor height of an area's map at x, z, and its collision.
+func (r *ROM) ddFloorCol(d *ddOverlay, area int) (func(x, z float64) float64, *ColFile, error) {
+	folder, err := r.ddAreaFolder(area)
+	if err != nil {
+		return nil, nil, err
+	}
+	col, err := r.LoadCol(folder)
+	if err != nil {
+		return nil, nil, err
+	}
+	// the floor the area's own people stand on, so that a figure in a
+	// room under a gallery or beside stairs is not put on the floor above
+	hint := math.NaN()
+	var ys []float64
+	for _, t := range d.people {
+		for _, p := range d.peopleRows(t) {
+			if _, _, ok := floorAt(col, p.X, p.Y, p.Z); ok {
+				ys = append(ys, p.Y)
+			}
+		}
+	}
+	if len(ys) > 0 {
+		sort.Float64s(ys)
+		hint = ys[len(ys)/2]
+	}
+	return func(x, z float64) float64 {
+		y, _, ok := floorAt(col, x, hint, z)
+		if !ok {
+			y, _, _ = floorAt(col, x, math.NaN(), z)
+		}
+		return y
+	}, col, nil
+}
+
+func (r *ROM) ddFloor(d *ddOverlay, area int) (func(x, z float64) float64, error) {
+	f, _, err := r.ddFloorCol(d, area)
+	return f, err
+}
+
+// ddTrigCells writes new trigger cell tables behind the overlay: for every
+// cell table of the overlay that lies on a trigger's map (most of its
+// cells stand on that map's floor), the triggers' cells first, then the
+// table's own. An overlay without cell tables gets one for the triggers'
+// maps (its function then returns 0, which the swap turns into ours).
+func (r *ROM) ddTrigCells(d *ddOverlay, ov *[]byte, areas []int, byArea map[int][]areaCell) (old, nw []uint32, err error) {
+	rows := func(t uint32) []int {
+		var out []int
+		for o := d.at(t); o+20 <= len(d.ov) && len(out) < 1024; o += 20 {
+			if le.Uint32(d.ov[o+12:]) == 0 && le.Uint32(d.ov[o+16:]) == 0 {
+				break
+			}
+			out = append(out, o)
+		}
+		return out
+	}
+	cellBytes := func(cs []areaCell) []byte {
+		var b []byte
+		for _, c := range cs {
+			row := make([]byte, 20)
+			fxw(row[0:], c.X)
+			fxw(row[4:], c.Y)
+			fxw(row[8:], c.Z)
+			le.PutUint32(row[12:], c.Attr)
+			le.PutUint32(row[16:], c.ID)
+			b = append(b, row...)
+		}
+		return b
+	}
+	extra := map[uint32][]areaCell{}
+	for _, area := range areas {
+		_, col, err := r.ddFloorCol(d, area)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, t := range d.cells {
+			rs := rows(t)
+			on := 0
+			for _, o := range rs {
+				if _, _, ok := floorAt(col, fx32(d.ov, o), fx32(d.ov, o+4), fx32(d.ov, o+8)); ok {
+					on++
+				}
+			}
+			if len(rs) == 0 || on*2 >= len(rs) || len(d.cells) == 1 {
+				extra[t] = append(extra[t], byArea[area]...)
+			}
+		}
+	}
+	for len(*ov)%4 != 0 {
+		*ov = append(*ov, 0)
+	}
+	for _, t := range d.cells {
+		cs, ok := extra[t]
+		if !ok {
+			continue
+		}
+		old = append(old, t)
+		nw = append(nw, ML.FieldBase+uint32(len(*ov)))
+		*ov = append(*ov, cellBytes(cs)...)
+		for _, o := range rows(t) {
+			*ov = append(*ov, d.ov[o:o+20]...)
+		}
+		*ov = append(*ov, make([]byte, 20)...)
+	}
+	if len(old) == 0 {
+		// no table of the overlay lies on the map (or it has none)
+		var all []areaCell
+		for _, a := range areas {
+			all = append(all, byArea[a]...)
+		}
+		old = append(old, 0)
+		nw = append(nw, ML.FieldBase+uint32(len(*ov)))
+		*ov = append(*ov, cellBytes(all)...)
+		*ov = append(*ov, make([]byte, 20)...)
+	}
+	return old, nw, nil
 }
 
 // gameDirDeg turns a game direction (0 south, 0x4000 east) into the
@@ -1071,6 +1219,9 @@ type DDOrt struct {
 	// when the scene starts), so once
 	Szene       []SzeneSchritt `json:"szene,omitempty"`
 	SzeneMerker int            `json:"szeneMerker,omitempty"`
+	// Ausloeser: scenes that play when the party walks into a place of the
+	// map (ausloeser.go)
+	Ausloeser []Ausloeser `json:"ausloeser,omitempty"`
 }
 
 // buildDDObjects pastes the project's catalogue objects into the maps of

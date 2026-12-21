@@ -162,10 +162,12 @@ type mCond struct {
 	Ent  int
 }
 
-// mCase: the first case whose conditions hold runs its ops.
+// mCase: the first case whose conditions hold runs its ops (with Cont, the
+// cases after it are tried as well).
 type mCase struct {
 	Conds []mCond
 	Ops   []mOp
+	Cont  bool
 }
 
 // armAsm is a tiny ARM assembler with a literal pool behind the code.
@@ -280,7 +282,9 @@ func (a *armAsm) cases(e engineFns, cs []mCase) error {
 				return err
 			}
 		}
-		ends = append(ends, a.branch(condAL))
+		if !c.Cont {
+			ends = append(ends, a.branch(condAL))
+		}
 		for _, n := range next {
 			a.here(n)
 		}
@@ -611,6 +615,7 @@ type missionPlan struct {
 	ents  []areaEntrance  // battle return entrances
 	start []mCase         // start routine: win entrance -> step flag
 	shops []townShop      // shop scripts (talk rows with action 3)
+	trig  trigBuilt       // triggers: rows, scripts, cells (ausloeser.go)
 }
 
 // rewardWords: "You receive: X and N coins." in the game's languages.

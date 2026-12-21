@@ -45,6 +45,28 @@ func appendActors(ov []byte, rows []byte, scripts []byte) []byte {
 
 const scriptMark = 0x80000000
 
+// townWho names a town's people in scripts: by character number, or for
+// characters below 100 (which scripts read as actor slots) by their slot,
+// 8 + place in the list, as their talk rows do.
+func townWho(people []PlanFigur) func(string) (int, error) {
+	return func(id string) (int, error) {
+		for k, q := range people {
+			if q.ID == id {
+				return sceneWho(people, k), nil
+			}
+		}
+		return 0, errors.New("scene: no person " + id + " in the town")
+	}
+}
+
+// sceneWho: the script number of the k-th person of a town.
+func sceneWho(people []PlanFigur, k int) int {
+	if c := people[k].Char; c < 100 && k < 24 {
+		return 8 + k
+	}
+	return people[k].Char
+}
+
 // walkScript is a person's movement script: 32-byte commands (u32 op, then
 // words), as the game's own walkers use them: 7 walk to x,y,z at a speed,
 // 2 wait until there, 4 stand, 1 wait n frames, 0x19 start again.
@@ -263,14 +285,7 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 		}
 		cases := mp.cases[k]
 		if len(f.Szene) > 0 { // a scene when talked to (szene.go)
-			sc, err := r.sceneScript(f.Szene, f.Char, func(id string) (int, error) {
-				for _, q := range pt.p.Figuren {
-					if q.ID == id {
-						return q.Char, nil
-					}
-				}
-				return 0, errors.New("scene: no person " + id + " in the town")
-			}, msg, pt.hcell)
+			sc, err := r.sceneScript(f.Szene, sceneWho(pt.p.Figuren, k), townWho(pt.p.Figuren), msg, pt.hcell)
 			if err != nil {
 				return fail(err)
 			}
@@ -320,6 +335,17 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 			return fail(err)
 		}
 	}
+	// triggers: step-on cells and their rows (ausloeser.go)
+	tb, _, err := r.buildTriggers(pt.p.Ausloeser, trigFirstID, pt.p.Figuren, townWho(pt.p.Figuren), msg, pt.hcell)
+	if err != nil {
+		return fail(err)
+	}
+	if base == -2 {
+		return fail(err)
+	}
+	talk = append(talk, tb.rows...)
+	mp.trig = tb
+	mp.start = append(tb.start, mp.start...) // first: they let the others run too
 	if len(talk) == 0 {
 		return rows, scripts, nil, nil, mp, 0, nil
 	}
