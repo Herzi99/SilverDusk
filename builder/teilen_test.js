@@ -247,6 +247,12 @@ assert.strictEqual(os3.szene.find(x => x.art === 'gegenstand').gegenstandNeu, 'g
 assert.strictEqual(os3.szene.find(x => x.art === 'wirbel').merker, 0x1008);
 assert.strictEqual(O3.ddOrte[0].objekte.filter(o => o.typ === 'r:wirbel' && o.wirbel.id === 'w1').length, 1, 'the vortex is not doubled');
 assert(O3.ddOrte[0].objekte.some(o => o.wirbel && o.wirbel.id === 'w2'), 'a vortex the helper placed there comes along');
+// a place with only a vortex (no people of its own) comes too
+const o5 = JSON.parse(JSON.stringify(o3)); o5.ddOrte[0].figuren = []; o5.story.find(s => s.id === 'sA').figuren = o5.story.find(s => s.id === 'sA').figuren.filter(f => f.id !== 'pD');
+o5.story.find(s => s.id === 'sA').szene = o5.story.find(s => s.id === 'sA').szene.filter(x => x.wer !== 'pD');
+const p5 = T.tlExport(o5, ['sA'], { helfer: true });
+assert.deepStrictEqual(p5.orte[0].figuren, undefined);
+assert.strictEqual(T.tlImport(helper, p5, {}).Q.ddOrte[0].objekte[0].wirbel.id, 'w1');
 // a project with four items already: the item cannot come
 const h4 = JSON.parse(JSON.stringify(helper)); h4.gegenstaende = [1, 2, 3, 4].map(i => ({ id: 'x' + i, basis: i, name: 'X' + i }));
 const r7 = T.tlImport(h4, p3, {});

@@ -1,5 +1,6 @@
 // Silver Dawn Story Patch speaks five languages: French, Italian and Spanish
-// for the Story tab, the helpers' dialogs, the start page and the top bar
+// for the Story tab, the helpers' dialogs, the start page, the top bar, the
+// mod package card of the Projekt tab and the build dialog
 // (the German text is the key, as in EN; a text missing here shows in English).
 var UI_TR = {
 "fr": {
@@ -601,7 +602,30 @@ var UI_TR = {
 "Stimmungen und Ereignisse": "Ambiances et événements",
 "Weltkarte, Titel und Vorspann": "Carte du monde, titre et introduction",
 "Kurze Melodien": "Courtes mélodies",
-"Andere": "Autres"
+"Andere": "Autres",
+// mod package, releases and the build dialog (what „Patch fertigstellen“ opens)
+"Story-Patch": "Patch d'histoire",
+"Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.": "Des scènes, des personnes et des objets pour les lieux de Dark Dawn, que les joueurs continuent avec leur sauvegarde du jeu original. Silver Dawn le leur propose (seulement pour les sauvegardes du jeu non modifié). La construction vérifie que seuls des drapeaux que Dark Dawn n'utilise pas sont activés.",
+"Weitergeben darfst du nur die": "Tu ne peux partager que les",
+"Patches": "patchs",
+"(oder das Mod-Paket .sdmod mit beiden). Wer sie spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM; Silver Dawn wählt aus dem Paket selbst) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.": "(ou le paquet de mod .sdmod avec les deux). Pour y jouer, il faut sa propre ROM de la même version (patch EU seulement pour la ROM EU, patch US seulement pour la ROM US ; Silver Dawn choisit lui-même dans le paquet) et appliquer le patch avec Rom Patcher JS, Delta Patcher ou xdelta. Plus d'infos sous ☰ Menu → Aide → Partager. La construction demande environ 1,5 Go de mémoire dans le navigateur.",
+"Mod-Paket": "Paquet de mod",
+"Version": "Version",
+"Autor": "Auteur",
+"Update-Quelle": "Source des mises à jour",
+"„Mod erstellen“ schreibt einen Patch für jede Fassung, deren unveränderte ROM Silver Dusk kennt, dazu das Manifest (.sdmod.json) und das Paket (.sdmod) für Silver Dawn. Version als Major.Minor.Patch (1.0.0). Update-Quelle: ein GitHub-Repository, dessen Releases die Dateien des Pakets haben, oder die https-Adresse einer .sdmod.json; Silver Dawn bietet Spielern dann neue Versionen an.": "« Créer le mod » écrit un patch pour chaque version dont Silver Dusk connaît la ROM non modifiée, plus le manifeste (.sdmod.json) et le paquet (.sdmod) pour Silver Dawn. Version sous la forme majeure.mineure.correctif (1.0.0). Source des mises à jour : un dépôt GitHub dont les releases contiennent les fichiers du paquet, ou l'adresse https d'un .sdmod.json ; Silver Dawn propose alors les nouvelles versions aux joueurs.",
+"Fassungen": "Versions",
+"Die Mod läuft auf der europäischen (BO5P) und der amerikanischen ROM (BO5E). Kennt Silver Dusk beide unveränderten ROMs, baut „Mod erstellen“ beide Patches. Die US-ROM hat nur Englisch und Spanisch: Texte in anderen Sprachen kommen dort nicht vor.": "Le mod fonctionne sur la ROM européenne (BO5P) et la ROM américaine (BO5E). Si Silver Dusk connaît les deux ROM non modifiées, « Créer le mod » construit les deux patchs. La ROM US n'a que l'anglais et l'espagnol : les textes dans d'autres langues n'y apparaissent pas.",
+"Zweite Fassung (unveränderte ROM, freiwillig):": "Deuxième version (ROM non modifiée, facultative) :",
+"📦 Mod-Paket speichern": "📦 Enregistrer le paquet de mod",
+"Patch speichern": "Enregistrer le patch",
+"Version: bitte als Major.Minor.Patch schreiben, zum Beispiel 1.0.0": "Version : écris-la sous la forme majeure.mineure.correctif, par exemple 1.0.0",
+"Update-Quelle: ein GitHub-Repository (https://github.com/…/…) oder die https-Adresse einer .sdmod.json": "Source des mises à jour : un dépôt GitHub (https://github.com/…/…) ou l'adresse https d'un .sdmod.json",
+"Im Browser: die ROM der zweiten Fassung wählst du beim Erstellen dazu.": "Dans le navigateur : tu choisis la ROM de la deuxième version au moment de créer.",
+"Europa": "Europe",
+"USA/Australien": "États-Unis/Australie",
+"unveränderte ROM fehlt": "ROM non modifiée manquante",
+"Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa BO5P oder USA/Australien BO5E)": "Ce n'est pas une ROM non modifiée de Golden Sun: Dark Dawn (Europe BO5P ou États-Unis/Australie BO5E)"
 },
 "it": {
 "Einmal": "Una volta",
@@ -1202,7 +1226,30 @@ var UI_TR = {
 "Stimmungen und Ereignisse": "Atmosfere ed eventi",
 "Weltkarte, Titel und Vorspann": "Mappa del mondo, titolo e introduzione",
 "Kurze Melodien": "Melodie brevi",
-"Andere": "Altri"
+"Andere": "Altri",
+// mod package, releases and the build dialog (what „Patch fertigstellen“ opens)
+"Story-Patch": "Patch della storia",
+"Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.": "Scene, persone e oggetti per i luoghi di Dark Dawn, che i giocatori proseguono con il loro salvataggio del gioco originale. Silver Dawn lo propone loro (solo per i salvataggi del gioco non modificato). La creazione controlla che vengano impostati solo flag che Dark Dawn non usa.",
+"Weitergeben darfst du nur die": "Puoi condividere solo le",
+"Patches": "patch",
+"(oder das Mod-Paket .sdmod mit beiden). Wer sie spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM; Silver Dawn wählt aus dem Paket selbst) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.": "(o il pacchetto della mod .sdmod con entrambe). Chi vuole giocarci ha bisogno della propria ROM della stessa versione (patch EU solo per la ROM EU, patch US solo per la ROM US; Silver Dawn sceglie da sé dal pacchetto) e applica la patch con Rom Patcher JS, Delta Patcher o xdelta. Altro in ☰ Menu → Aiuto → Condividere. La creazione richiede circa 1,5 GB di memoria nel browser.",
+"Mod-Paket": "Pacchetto della mod",
+"Version": "Versione",
+"Autor": "Autore",
+"Update-Quelle": "Fonte degli aggiornamenti",
+"„Mod erstellen“ schreibt einen Patch für jede Fassung, deren unveränderte ROM Silver Dusk kennt, dazu das Manifest (.sdmod.json) und das Paket (.sdmod) für Silver Dawn. Version als Major.Minor.Patch (1.0.0). Update-Quelle: ein GitHub-Repository, dessen Releases die Dateien des Pakets haben, oder die https-Adresse einer .sdmod.json; Silver Dawn bietet Spielern dann neue Versionen an.": "«Crea la mod» scrive una patch per ogni versione di cui Silver Dusk conosce la ROM non modificata, più il manifesto (.sdmod.json) e il pacchetto (.sdmod) per Silver Dawn. Versione come maggiore.minore.patch (1.0.0). Fonte degli aggiornamenti: un repository GitHub le cui release contengono i file del pacchetto, o l'indirizzo https di un .sdmod.json; Silver Dawn offre poi ai giocatori le nuove versioni.",
+"Fassungen": "Versioni",
+"Die Mod läuft auf der europäischen (BO5P) und der amerikanischen ROM (BO5E). Kennt Silver Dusk beide unveränderten ROMs, baut „Mod erstellen“ beide Patches. Die US-ROM hat nur Englisch und Spanisch: Texte in anderen Sprachen kommen dort nicht vor.": "La mod funziona sulla ROM europea (BO5P) e su quella americana (BO5E). Se Silver Dusk conosce entrambe le ROM non modificate, «Crea la mod» crea entrambe le patch. La ROM US ha solo inglese e spagnolo: i testi in altre lingue lì non compaiono.",
+"Zweite Fassung (unveränderte ROM, freiwillig):": "Seconda versione (ROM non modificata, facoltativa):",
+"📦 Mod-Paket speichern": "📦 Salva il pacchetto della mod",
+"Patch speichern": "Salva la patch",
+"Version: bitte als Major.Minor.Patch schreiben, zum Beispiel 1.0.0": "Versione: scrivila come maggiore.minore.patch, per esempio 1.0.0",
+"Update-Quelle: ein GitHub-Repository (https://github.com/…/…) oder die https-Adresse einer .sdmod.json": "Fonte degli aggiornamenti: un repository GitHub (https://github.com/…/…) o l'indirizzo https di un .sdmod.json",
+"Im Browser: die ROM der zweiten Fassung wählst du beim Erstellen dazu.": "Nel browser: la ROM della seconda versione la scegli al momento della creazione.",
+"Europa": "Europa",
+"USA/Australien": "USA/Australia",
+"unveränderte ROM fehlt": "manca la ROM non modificata",
+"Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa BO5P oder USA/Australien BO5E)": "Questa non è una ROM non modificata di Golden Sun: Dark Dawn (Europa BO5P o USA/Australia BO5E)"
 },
 "es": {
 "Einmal": "Una vez",
@@ -1803,7 +1850,30 @@ var UI_TR = {
 "Stimmungen und Ereignisse": "Ambientes y sucesos",
 "Weltkarte, Titel und Vorspann": "Mapa del mundo, título e introducción",
 "Kurze Melodien": "Melodías cortas",
-"Andere": "Otros"
+"Andere": "Otros",
+// mod package, releases and the build dialog (what „Patch fertigstellen“ opens)
+"Story-Patch": "Parche de historia",
+"Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.": "Escenas, personas y objetos para los lugares de Dark Dawn, que los jugadores continúan con su partida del juego original. Silver Dawn se lo ofrece (solo con partidas del juego sin modificar). La creación comprueba que solo se activen marcas que Dark Dawn no usa.",
+"Weitergeben darfst du nur die": "Solo puedes compartir los",
+"Patches": "parches",
+"(oder das Mod-Paket .sdmod mit beiden). Wer sie spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM; Silver Dawn wählt aus dem Paket selbst) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.": "(o el paquete del mod .sdmod con ambos). Quien quiera jugarlo necesita su propia ROM de la misma versión (parche EU solo para la ROM EU, parche US solo para la ROM US; Silver Dawn elige solo del paquete) y aplica el parche con Rom Patcher JS, Delta Patcher o xdelta. Más en ☰ Menú → Ayuda → Compartir. La creación necesita unos 1,5 GB de memoria en el navegador.",
+"Mod-Paket": "Paquete del mod",
+"Version": "Versión",
+"Autor": "Autor",
+"Update-Quelle": "Fuente de actualizaciones",
+"„Mod erstellen“ schreibt einen Patch für jede Fassung, deren unveränderte ROM Silver Dusk kennt, dazu das Manifest (.sdmod.json) und das Paket (.sdmod) für Silver Dawn. Version als Major.Minor.Patch (1.0.0). Update-Quelle: ein GitHub-Repository, dessen Releases die Dateien des Pakets haben, oder die https-Adresse einer .sdmod.json; Silver Dawn bietet Spielern dann neue Versionen an.": "«Crear el mod» escribe un parche para cada versión cuya ROM sin modificar conoce Silver Dusk, además del manifiesto (.sdmod.json) y el paquete (.sdmod) para Silver Dawn. Versión como mayor.menor.parche (1.0.0). Fuente de actualizaciones: un repositorio de GitHub cuyas releases tengan los archivos del paquete, o la dirección https de un .sdmod.json; Silver Dawn ofrece entonces las nuevas versiones a los jugadores.",
+"Fassungen": "Versiones",
+"Die Mod läuft auf der europäischen (BO5P) und der amerikanischen ROM (BO5E). Kennt Silver Dusk beide unveränderten ROMs, baut „Mod erstellen“ beide Patches. Die US-ROM hat nur Englisch und Spanisch: Texte in anderen Sprachen kommen dort nicht vor.": "El mod funciona con la ROM europea (BO5P) y la americana (BO5E). Si Silver Dusk conoce ambas ROM sin modificar, «Crear el mod» crea los dos parches. La ROM US solo tiene inglés y español: los textos en otros idiomas no aparecen ahí.",
+"Zweite Fassung (unveränderte ROM, freiwillig):": "Segunda versión (ROM sin modificar, opcional):",
+"📦 Mod-Paket speichern": "📦 Guardar el paquete del mod",
+"Patch speichern": "Guardar el parche",
+"Version: bitte als Major.Minor.Patch schreiben, zum Beispiel 1.0.0": "Versión: escríbela como mayor.menor.parche, por ejemplo 1.0.0",
+"Update-Quelle: ein GitHub-Repository (https://github.com/…/…) oder die https-Adresse einer .sdmod.json": "Fuente de actualizaciones: un repositorio de GitHub (https://github.com/…/…) o la dirección https de un .sdmod.json",
+"Im Browser: die ROM der zweiten Fassung wählst du beim Erstellen dazu.": "En el navegador: la ROM de la segunda versión la eliges al crear.",
+"Europa": "Europa",
+"USA/Australien": "EE. UU./Australia",
+"unveränderte ROM fehlt": "falta la ROM sin modificar",
+"Das ist keine unveränderte ROM von Golden Sun: Dark Dawn (Europa BO5P oder USA/Australien BO5E)": "Esta no es una ROM sin modificar de Golden Sun: Dark Dawn (Europa BO5P o EE. UU./Australia BO5E)"
 }
 };
 // patterns (German → French, Italian, Spanish)

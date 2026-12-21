@@ -238,7 +238,7 @@ function tlImport(Q0,pkg,opt){
       let nv=0; for(const v of tlVortexes(o.objekte)){ const id=(v.wirbel||{}).id; if(tlVortexes(e.objekte).some(q=>(q.wirbel||{}).id===id)) continue;
         const g=tlClone(v); tlWalkFlags(g,mapFlag); e.objekte=e.objekte||[]; e.objekte.push(g); nv++; }
       if(nv) note('neu',nv+' Psynergie-Wirbel am Ort '+o.ort);
-      let n=0; for(const f of o.figuren){ const ex=e.figuren.find(x=>x.id===f.id);
+      let n=0; for(const f of o.figuren||[]){ const ex=e.figuren.find(x=>x.id===f.id);
         if(ex){ if(!own){ const v=tlProposal(o.ort,ex,f,dmap); if(v){ v.lp=pkg.textSprache||'de'; v.lq=Q.textSprache||'de'; vorschlaege.push(v); } } continue; }
         const g=tlClone(f); mapDesign(g); tlWalkFlags(g,mapFlag); if(!own&&!g.paketVon) g.paketVon=pkg.projekt; if(g.paketVon===pid) delete g.paketVon; e.figuren.push(g); n++; }
       if(n) note('neu',n+' eigene Person(en) am Ort '+o.ort); } }
