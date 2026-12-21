@@ -485,7 +485,7 @@ function tlImportDlg(pkg){
 // a helper's changes to the owner's people, side by side, each taken or not
 const TL_PROP_LABEL={x:'Platz x',z:'Platz z',dir:'Blick',text:'Text','tr.text':'Übersetzungen',char:'Aussehen',design:'Aussehen (eigenes Design)',laeuft:'Läuft umher',weg:'Weg',pose:'Haltung',geste:'Geste'};
 function tlPropVal(k,v){ if(v===undefined||v===null||v==='') return '–';
-  if(k==='char'){ const p=typeof PERSON!=='undefined'?PERSON[v]:null; return p?p.model:'#'+v; }
+  if(k==='char'){ const p=typeof PERSON!=='undefined'?PERSON[v]:null; return p?(typeof figLabel==='function'?figLabel(p):p.model):'#'+v; }
   if(k==='design'){ const d=typeof figDesign==='function'?figDesign(v):null; return d?'★ '+d.name:String(v); }
   if(k==='weg') return v.length+' '+T('Punkte'); if(k==='laeuft') return v?T('ja'):T('nein');
   if(k==='tr.text') return Object.keys(v).filter(l=>l[0]!=='@').map(l=>l+': '+v[l]).join(' · ');

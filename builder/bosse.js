@@ -71,10 +71,10 @@ function bossPanel(R,b,i){
   // the figure
   const fa=sec('Figur auf der Karte');
   { const p=figPerson(b), ic=figIcon(b), dsg=b.design?figDesign(b.design):null;
-    fa.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:(p?p.icon:'')}" style="width:56px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(p?p.model:'?')}</span></div>`);
+    fa.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:(p?p.icon:'')}" style="width:56px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(p?figLabel(p):'?')}</span></div>`);
     const r=row(''); r.appendChild(btn(T('Andere Figur …'),false,()=>figPick(b)));
     const sug=[...new Set((b.gegner||[]).map(g=>BOSS_FIG[g.gegner]).concat(b.gruppe?[]:[]).filter(c=>c&&PERSON[c]&&c!==b.char))];
-    for(const c of sug.slice(0,3)) r.appendChild(btn(T('Feldmodell des Gegners'),false,()=>{ snapshot(); delete b.design; b.char=c; changed(); renderRight(); draw(); },PERSON[c].model));
+    for(const c of sug.slice(0,3)) r.appendChild(btn(T('Feldmodell des Gegners'),false,()=>{ snapshot(); delete b.design; b.char=c; changed(); renderRight(); draw(); },figLabel(PERSON[c])));
     fa.appendChild(r);
     const pr=row('Position'); pr.insertAdjacentHTML('beforeend',`x <input type="number" step="0.5" value="${b.x}" style="width:64px"> z <input type="number" step="0.5" value="${b.z}" style="width:64px">`);
     const [ix,iz]=pr.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); b.x=+ix.value; changed(); draw(); }; iz.onchange=()=>{ snapshot(); b.z=+iz.value; changed(); draw(); }; fa.appendChild(pr);

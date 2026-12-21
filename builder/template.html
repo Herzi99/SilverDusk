@@ -73,6 +73,7 @@ h3:first-child{margin-top:0}
 .fdrow{display:flex;align-items:center;gap:6px;margin:3px 0}.fdrow .sw{width:22px;height:22px;border-radius:4px;border:1px solid #0006}
 .fdrow input[type=color]{width:40px;height:24px;border:none;background:none;padding:0}
 .pcell small{display:block;font-size:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pghead{grid-column:1/-1;font-size:11.5px;font-weight:600;opacity:.8;margin:6px 2px 0;border-bottom:1px solid #8884}
 .subtabs{display:flex;gap:4px;margin:4px 0 6px}.subtabs button{flex:1}
 .pfilter .row{gap:4px;margin:4px 0}.pfilter select{flex:1;min-width:0}
 .hairs{align-items:center}.hc{cursor:pointer;font-size:11px;padding:2px 5px;border-radius:4px;border:1px solid transparent}.hc.sw{width:16px;height:16px;padding:0;display:inline-block}.hc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
@@ -638,7 +639,7 @@ function filteredPeople(f, recolourable){
       if(f.alter&&p.alter!==f.alter) continue;
       if(f.geschl&&p.geschl!==f.geschl) continue;
       if(f.haar&&p.haar!==f.haar) continue;
-      if(q&&!(p.model.toLowerCase().includes(q)||kulturName(g).toLowerCase().includes(q))) continue;
+      if(q&&!(figSearch(p).includes(q)||kulturName(g).toLowerCase().includes(q))) continue;
       out.push(p); } }
   return out;
 }
@@ -701,7 +702,24 @@ function designPreview(d, cb){
 function figIcon(f){ if(f.design){ const d=figDesign(f.design); return d?designPreview(d):null; } return PICONS[f.char]; }
 function figPerson(f){ if(f.design){ const d=figDesign(f.design); return d?PERSON[d.base]:null; } return PERSON[f.char]; }
 const CODE_NAMES={tprn:'Tuaparang', mut:'Matthew', caris:'Karis'};
+// the party, the story's people and the bosses' field forms (figurnamen.go)
+const FIG_GROUPS={_gruppe:'Gruppe',_story:'Story-Figuren',_bosse:'Bosse (Feldform)'};
+// a person's name from the game in the page's language, with the word for a
+// second look of the same person; '' for townsfolk
+function figName(p){ if(!p) return ''; let n=p.name?(p.name[LANG]||p.name.en||Object.values(p.name)[0]||''):''; if(p.look) n=n?n+' ('+T(p.look)+')':T(p.look); return n; }
+function figLabel(p){ return p?(figName(p)||p.model):'?'; }
+function figSearch(p){ return ((p.name?Object.values(p.name).join(' '):'')+' '+(p.look?T(p.look)+' '+p.look:'')+' '+p.model+' #'+p.char).toLowerCase(); }
+// the cells of a person grid: a heading per group when the list has
+// several groups, the name under the picture of named people
+function personCells(grid, list, on, pick, dbl){
+  const groups=new Set(list.map(p=>p.kultur)); let cur=null;
+  for(const p of list){
+    if(groups.size>1&&p.kultur!==cur){ cur=p.kultur; const h=document.createElement('div'); h.className='pghead'; h.textContent=kulturName(LEUTE.find(g=>g.code===p.kultur)||{code:p.kultur}); grid.appendChild(h); }
+    const b=document.createElement('button'); b.className='pcell'+(on(p)?' on':''); const nm=figName(p); b.title=nm?nm+' · '+p.model:p.model;
+    b.innerHTML=`<img src="${p.icon}" loading="lazy">`+(nm?`<small>${esc(nm)}</small>`:''); b.onclick=()=>pick(p); if(dbl) b.ondblclick=()=>dbl(p); grid.appendChild(b); }
+}
 function kulturName(g){
+  if(FIG_GROUPS[g.code]) return T(FIG_GROUPS[g.code]);
   if(g.orte&&g.orte.length) return g.orte.map(o=>NAMES[o]?T(NAMES[o]):o.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())).join(', ');
   if(!g.code) return T('Einzelne Figuren');
   return CODE_NAMES[g.code]||T('Weitere')+' ('+g.code+')';
@@ -711,7 +729,7 @@ function selArr(kind){ const c=city(); if(kind==='boss') return bosse(); return 
 // triggers of the town or Dark Dawn place (ausloeser.go): circles that play a scene when the party walks in
 function auss(){ const c=city(); const o=c.dd?c.e:c; if(!o.ausloeser) o.ausloeser=[]; return o.ausloeser; }
 function ausAt(a){ if(a.figur){ const f=figs().find(q=>q.id===a.figur); if(f) return [f.x,f.z]; } return [a.x,a.z]; }
-function sceneWho(not){ return figs().filter(q=>q!==not&&q.id).map(q=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; }); }
+function sceneWho(not){ return figs().filter(q=>q!==not&&q.id).map(q=>{ const qp=figPerson(q); return [q.id,figLabel(qp)+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; }); }
 function newAus(x,z,figur){ const m=allocFlag(); if(!m){ toast(T('Keine Merker mehr frei')); return null; } const a={x:snapV(x),z:snapV(z),radius:1.5,merker:m,szene:[]}; if(figur) a.figur=figur; auss().push(a); return a; }
 const TOWN_SLOTS = 12; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
@@ -1498,9 +1516,9 @@ function renderLeft(){
       } else {
         L.appendChild(personFilter(figFilter, ()=>renderLeft()));
         const list=filteredPeople(figFilter,false);
-        list.slice(0,240).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(figChar===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`; b.onclick=()=>{ figChar=p.char; renderLeft(); }; grid.appendChild(b); });
+        personCells(grid,list,p=>figChar===p.char,p=>{ figChar=p.char; renderLeft(); });
         L.appendChild(grid);
-        L.insertAdjacentHTML('beforeend',`<div class="hint">${list.length} ${T('Figuren')}${list.length>240?' · '+T('die ersten 240'):''}</div>`);
+        L.insertAdjacentHTML('beforeend',`<div class="hint">${list.length} ${T('Figuren')}</div>`);
       }
       L.insertAdjacentHTML('beforeend','<p class="hint">'+(figChar?T('Klicke in die Stadt, um die Figur hinzustellen – so oft du willst.'):T('Wähle eine Figur und klicke in die Stadt.'))+'</p>');
     }
@@ -1614,7 +1632,7 @@ function renderRight(){
     { const lv=ddLevelSelect(+c.name.slice(3)); if(lv){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Bereich'))}</label>`; r.appendChild(lv); r.title=T('Andere Ebenen, Räume und Abschnitte dieses Ortes'); R.appendChild(r); } }
     if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf einen Bewohner (blauer Ring), um seine Bewegung einzustellen, oder auf eine neue Figur oder ein Gebäude, um es zu bearbeiten.'))+'</p>');
       const d=document.createElement('details'); d.className='sec'; d.open=!!(c.e.szene&&c.e.szene.length); d.innerHTML=`<summary>${esc(T('Szene beim Betreten'))}</summary>`; R.appendChild(d);
-      const who=(c.figuren||[]).filter(q=>q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(i+1)+')']; });
+      const who=(c.figuren||[]).filter(q=>q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,figLabel(qp)+' ('+T('Figur')+' '+(i+1)+')']; });
       sceneEditor(d,c.e,who,null);
       if(c.e.szene&&c.e.szene.length){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Nur einmal'))}</label><input type="number" min="0" max="8191" value="${c.e.szeneMerker||0}" style="width:90px"> <span class="hint">${esc(T('Merker (0 = jedes Mal)'))}</span>`;
         const mi=r.querySelector('input'); mi.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+mi.value||0))); if(v) c.e.szeneMerker=v; else delete c.e.szeneMerker; mi.value=v; changed(); }; d.appendChild(r);
@@ -1622,7 +1640,7 @@ function renderRight(){
       return; }
     if(sel.kind==='ddp'){ const p=(c.map.people||[])[sel.i]; if(!p){ sel=null; return renderRight(); }
       const pp=PERSON[p.char]||{}; const cur=ddMoveOf(c.e.ort,p.char);
-      R.insertAdjacentHTML('beforeend',`<h3>${esc(T('Bewohner'))}</h3><div class="mfig"><img src="${pp.icon||''}"><span>${esc(pp.model||'?')}<br><small>#${p.char} · ${esc(T('im Spiel'))}: ${esc(T(p.move==='umher'?'läuft umher':p.move==='weg'?'läuft einen Weg':'steht'))}</small></span></div><h3>${esc(T('Bewegung'))}</h3>`);
+      R.insertAdjacentHTML('beforeend',`<h3>${esc(T('Bewohner'))}</h3><div class="mfig"><img src="${pp.icon||''}"><span>${esc(PERSON[p.char]?figLabel(pp):'?')}<br><small>#${p.char} · ${esc(T('im Spiel'))}: ${esc(T(p.move==='umher'?'läuft umher':p.move==='weg'?'läuft einen Weg':'steht'))}</small></span></div><h3>${esc(T('Bewegung'))}</h3>`);
       const row=document.createElement('div'); row.className='row';
       DDMOVES.forEach(([v,n])=>row.appendChild(btn(T(n),cur===v,()=>{ snapshot(); P.ddBewegungen=(P.ddBewegungen||[]).filter(x=>!(x.ort===c.e.ort&&x.char===p.char)); if(v) P.ddBewegungen.push({ort:c.e.ort,char:p.char,bewegung:v}); if(!P.ddBewegungen.length) delete P.ddBewegungen; changed(); renderRight(); })));
       R.appendChild(row);
@@ -1671,12 +1689,12 @@ function renderRight(){
     const sec=(title,open)=>{ const d=document.createElement('details'); d.className='sec'; d.open=open!==false; const s2=document.createElement('summary'); s2.textContent=T(title); d.appendChild(s2); R.appendChild(d); return d; };
     // appearance
     const a=sec('Aussehen');
-    if(p){ const ic=figIcon(f); a.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))+'<br>'+esc(p.model)}</span></div>`); }
+    if(p){ const ic=figIcon(f); a.insertAdjacentHTML('beforeend',`<div class="row"><img src="${ic&&ic.src?ic.src:p.icon}" style="width:64px;image-rendering:pixelated"><span class="hint">${dsg?'★ '+esc(dsg.name):(figName(p)?'<b>'+esc(figName(p))+'</b><br>':'')+esc(kulturName(LEUTE.find(g=>g.code===p.kultur)||{orte:[p.kultur]}))+'<br>'+esc(p.model)}</span></div>`); }
     const ar=document.createElement('div'); ar.className='row';
     if(dsg) ar.appendChild(btn(T('Figur gestalten …'),false,()=>openDesigner(dsg.id)));
     ar.appendChild(btn(T('Andere Figur …'),false,()=>{ figPick(f); }));
     if(!dsg&&p&&p.pal>=0) ar.appendChild(btn(T('Als eigene Figur gestalten'),false,()=>{
-      const d={id:'f'+Date.now().toString(36),name:p.model,base:p.char,farben:{}}; snapshot(); P.figurDesigns=P.figurDesigns||[]; P.figurDesigns.push(d); f.design=d.id; changed(); openDesigner(d.id); }));
+      const d={id:'f'+Date.now().toString(36),name:figLabel(p),base:p.char,farben:{}}; snapshot(); P.figurDesigns=P.figurDesigns||[]; P.figurDesigns.push(d); f.design=d.id; changed(); openDesigner(d.id); }));
     a.appendChild(ar);
     // behaviour
     const b=sec('Verhalten');
@@ -1766,7 +1784,7 @@ function renderRight(){
     t.appendChild(langField(f,'text',ta,()=>{ changed(); draw(); },'…')); t.appendChild(ta);
     t.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
     { const sz=sec('Szene beim Ansprechen',!!(f.szene&&f.szene.length));
-      const who=figs().filter(q=>q!==f&&q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; });
+      const who=figs().filter(q=>q!==f&&q.id).map((q,i)=>{ const qp=figPerson(q); return [q.id,figLabel(qp)+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; });
       sceneEditor(sz,f,who,[f.x,f.z]);
       if(f.szene&&f.szene.length) sz.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Spricht man die Figur an, läuft die Szene statt ihres Textes.'))+'</p>'); }
     const row=document.createElement('div'); row.className='row';
@@ -2518,10 +2536,10 @@ function regFill(){
       c.onclick=()=>{ regSel=m.nr; regFill(); }; grid.appendChild(c); });
   } else {
     for(const g of LEUTE){ if(REG.kultur&&g.code!==REG.kultur) continue; for(const p of g.leute){
-      const pl=placesOf(p.char), hay=(p.model+' '+kulturName(g)+' '+pl.map(o=>ddLabel(o)).join(' ')+' #'+p.char).toLowerCase();
+      const pl=placesOf(p.char), hay=(figSearch(p)+' '+kulturName(g)+' '+pl.map(o=>ddLabel(o)).join(' ')).toLowerCase();
       if(t&&!hay.includes(t)) continue; list.push({p,g,pl}); } }
     list.forEach(({p,g,pl})=>{ const c=document.createElement('div'); c.className='regcard'+(regSel===p.char?' on':'');
-      c.innerHTML=`<img src="${p.icon}"><b>${esc(p.model)}</b><small>${esc(kulturName(g))}</small><small>${pl.length?T(pl.length===1?'# Ort':'# Orte').replace('#',pl.length):T('in keinem Ort')}</small>`;
+      c.innerHTML=`<img src="${p.icon}" loading="lazy"><b>${esc(figLabel(p))}</b><small>${esc(kulturName(g))}</small><small>${pl.length?T(pl.length===1?'# Ort':'# Orte').replace('#',pl.length):T('in keinem Ort')}</small>`;
       c.onclick=()=>{ regSel=p.char; regFill(); }; grid.appendChild(c); });
   }
   if(!list.length) grid.innerHTML='<p class="hint">'+T('Nichts gefunden')+'</p>';
@@ -2549,7 +2567,7 @@ function regSide(){
     if(c&&!ddOrt){ const b1=btn('🏘 '+T('Als Musik für')+' „'+c.name+'“',c.musik===m.nr,()=>{ snapshot(); c.musik=m.nr; changed(); regSide(); renderRight&&renderRight(); toast(T('Musik gewählt')); }); b1.style.width='100%'; S2.appendChild(b1); }
   } else {
     const p=PERSON[regSel]; if(!p) return; const g=LEUTE.find(x=>x.code===p.kultur); const pl=placesOf(p.char);
-    S2.innerHTML=`<img class="big" src="${p.icon}"><h3 style="margin-top:0">${esc(p.model)}</h3><table><tr><td>${T('Figur')}</td><td>#${p.char}</td></tr><tr><td>${T('Volk / Ort')}</td><td>${esc(g?kulturName(g):'')}</td></tr></table>`;
+    S2.innerHTML=`<img class="big" src="${p.icon}"><h3 style="margin-top:0">${esc(figLabel(p))}</h3><table><tr><td>${T('Figur')}</td><td>#${p.char} · ${esc(p.model)}</td></tr><tr><td>${T('Volk / Ort')}</td><td>${esc(g?kulturName(g):'')}</td></tr></table>`;
     const b1=btn('🏘 '+T('In meine Stadt setzen'),false,()=>{ document.getElementById('regDlg').classList.add('hide'); ddOrt=null; ddView=null; setMode('stadt'); tool='figur'; figTab='spiel'; figKultur=p.kultur; figChar=p.char; refreshAll(); toast(T('Klicke in die Stadt, um die Figur hinzustellen.')); }); b1.style.width='100%'; S2.appendChild(b1);
     S2.insertAdjacentHTML('beforeend',`<h3>${T('Wohnt in')} (${pl.length})</h3>`);
     if(!pl.length) S2.insertAdjacentHTML('beforeend','<p class="hint">'+T('Steht in keinem Ort, den der Baukasten kennt (zum Beispiel nur in Zwischensequenzen).')+'</p>');
@@ -3216,8 +3234,7 @@ function figPick(f){
     const g=document.getElementById('pickGrid'); g.innerHTML='';
     (P.figurDesigns||[]).forEach(d=>{ const b=document.createElement('button'); b.className='pcell'; const im=designPreview(d); b.innerHTML=`<img src="${im?im.src:(PERSON[d.base]||{}).icon||''}"><small>★ ${esc(d.name)}</small>`;
       b.onclick=()=>{ snapshot(); f.design=d.id; f.char=0; dlg.classList.add('hide'); changed(); renderRight(); }; g.appendChild(b); });
-    filteredPeople(pickFilter,false).slice(0,300).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'; b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
-      b.onclick=()=>{ snapshot(); delete f.design; f.char=p.char; dlg.classList.add('hide'); changed(); renderRight(); }; g.appendChild(b); }); };
+    personCells(g,filteredPeople(pickFilter,false),p=>!f.design&&f.char===p.char,p=>{ snapshot(); delete f.design; f.char=p.char; dlg.classList.add('hide'); changed(); renderRight(); }); };
   render();
 }
 document.getElementById('pickClose').onclick=()=>document.getElementById('pickDlg').classList.add('hide');
@@ -3241,8 +3258,7 @@ function openDesigner(id){
 function fdRender(){
   const ff=document.getElementById('fdFilter'); ff.innerHTML=''; ff.appendChild(personFilter(fdFilt,()=>fdRender()));
   const grid=document.getElementById('fdBase'); grid.innerHTML='';
-  filteredPeople(fdFilt,true).slice(0,300).forEach(p=>{ const b=document.createElement('button'); b.className='pcell'+(fdWork.base===p.char?' on':''); b.title=p.model; b.innerHTML=`<img src="${p.icon}">`;
-    b.onclick=()=>{ if(fdWork.base!==p.char){ fdWork.base=p.char; fdWork.farben={}; } fdRender(); }; grid.appendChild(b); });
+  personCells(grid,filteredPeople(fdFilt,true),p=>fdWork.base===p.char,p=>{ if(fdWork.base!==p.char){ fdWork.base=p.char; fdWork.farben={}; } fdRender(); });
   const fg=LEUTE.find(x=>x.code===document.getElementById('fdFaceK').value), fgrid=document.getElementById('fdFaces'); fgrid.innerHTML='';
   if(fg) fg.leute.filter(q=>q.face).forEach(q=>{ const b=document.createElement('button'); b.className='pcell'+((fdWork.face||0)===q.char?' on':''); b.title=q.model; b.innerHTML=`<img src="${q.face}">`;
     b.onclick=()=>{ fdWork.face=q.char===fdWork.base?0:q.char; fdRender(); }; fgrid.appendChild(b); });
@@ -3395,10 +3411,10 @@ function ddMoveDlg(start){
     o.chars.filter(c=>PERSON[c]).forEach(c=>{ const p=PERSON[c], cur=ddMoveOf(ps.value,c), e=document.createElement('div');
       e.className='pcell'+(sel===c?' on':'');
       const orig=(o.moves||{})[c]||'steht';
-      e.innerHTML=`<img src="${p.icon}"><small>${esc(p.model)}</small><small>${cur?'<b>✎ '+esc(kindName(cur))+'</b>':esc(kindName(orig))}</small>`;
+      e.innerHTML=`<img src="${p.icon}"><small>${esc(figLabel(p))}</small><small>${cur?'<b>✎ '+esc(kindName(cur))+'</b>':esc(kindName(orig))}</small>`;
       e.onclick=()=>{ sel=c; fill(); }; grid.appendChild(e); });
     if(sel!=null&&o.chars.includes(sel)){ const cur=ddMoveOf(ps.value,sel);
-      mv.insertAdjacentHTML('beforeend',`<label>${esc(PERSON[sel].model)}</label>`);
+      mv.insertAdjacentHTML('beforeend',`<label>${esc(figLabel(PERSON[sel]))}</label>`);
       DDMOVES.forEach(([v,n])=>mv.appendChild(btn(T(n),cur===v,()=>{ snapshot(); P.ddBewegungen=(P.ddBewegungen||[]).filter(x=>!(x.ort===ps.value&&x.char===sel));
         if(v) P.ddBewegungen.push({ort:ps.value,char:sel,bewegung:v}); if(!P.ddBewegungen.length) delete P.ddBewegungen; changed(); fill(); }))); }
     document.getElementById('ddmHint').textContent=T('Klicke auf eine Person und wähle, wie sie sich bewegt. Steht dieselbe Figur mehrmals im Ort, gilt es für alle.'); };
@@ -3448,7 +3464,7 @@ function renderMissMain(){
   const fl=document.createElement('div'); fl.className='mflow'; let h='<b>'+T('Im Spiel')+':</b><br>';
   if(m.ab==='dd') h+=T('Erst nach dem Ende von Dark Dawn.')+'<br>';
   else if(m.ab&&m.ab.startsWith('m:')){ const o=ms.find(x=>x.id===m.ab.slice(2)); h+=T('Erst wenn diese Mission fertig ist:')+' „'+esc(o?o.name:'?')+'“<br>'; }
-  m.schritte.forEach((s,k)=>{ const f=stepFig(s), p=f&&figPerson(f), who=f?(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?')):'?';
+  m.schritte.forEach((s,k)=>{ const f=stepFig(s), p=f&&figPerson(f), who=f?(f.design&&figDesign(f.design)?figDesign(f.design).name:figLabel(p)):'?';
     const rw=[]; if(s.gegenstand){ const x=(GEGNER.items||[]).find(i=>i.id===s.gegenstand); if(x) rw.push(itemName(x)); } if(s.muenzen) rw.push(s.muenzen+' '+T('Münzen'));
     h+=(k+1)+'. '+(s.art==='kampf'?'⚔ ':s.art==='raten'?'🧩 ':'💬 ')+esc(placeLabel(s.stadt))+': '+esc(who)+' – '+(s.art==='kampf'?T('Kampf gegen')+' '+esc(s.gruppe&&GEGNER_BY[s.gruppe]?foeName(GEGNER_BY[s.gruppe]):'?'):s.art==='raten'?T('Rätsel'):T('Gespräch'))+(rw.length?' · 🎁 '+esc(rw.join(', ')):'')+'<br>'; });
   if(m.schritte.length) h+='✓ '+T('Mission erledigt');
@@ -3464,7 +3480,7 @@ function stepCard(m,s,k){
   top.appendChild(btn('🧩 '+T('Rätsel'),s.art==='raten',()=>{ snapshot(); s.art='raten'; delete s.gruppe; s.falsche=s.falsche||[]; changed(); refreshAll(); }));
   // who
   const f=stepFig(s), who=document.createElement('span'); who.className='mfig';
-  if(f){ const ic=figIcon(f), p=figPerson(f); who.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><span>${esc(placeLabel(s.stadt))}<br><small>${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:''))}</small></span>`; }
+  if(f){ const ic=figIcon(f), p=figPerson(f); who.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><span>${esc(placeLabel(s.stadt))}<br><small>${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?figLabel(p):''))}</small></span>`; }
   else who.innerHTML=`<span class="hint">${esc(placeLabel(s.stadt))} · ${T('noch keine Figur')}</span>`;
   top.appendChild(who);
   top.appendChild(btn(T('Figur wählen …'),!f,()=>pickStepFig(s,null,(c,f2)=>{ s.stadt=c.name; s.figurId=f2.id; })));
@@ -3523,7 +3539,7 @@ function pickStepFig(s,onlyTown,apply){
   const fill=()=>{ const c=placeOf(cs.value); grid.innerHTML='';
     (c.figuren||[]).forEach((f,i)=>{ const p=figPerson(f), ic=figIcon(f), e=document.createElement('div'); e.className='pcell'+(s.figurId===f.id&&s.stadt===c.name?' on':'');
       const txt=(f.text||'').trim().slice(0,28);
-      e.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${c.dd?'':(i+1)+'. '}${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:(p?p.model:'?'))}</small><small>${esc(c.dd?'#'+f.char:(txt||'–'))}</small>`;
+      e.innerHTML=`<img src="${ic&&ic.src?ic.src:(p?p.icon:'')}"><small>${c.dd?'':(i+1)+'. '}${esc(f.design&&figDesign(f.design)?figDesign(f.design).name:figLabel(p))}</small><small>${esc(c.dd?'#'+f.char:(txt||'–'))}</small>`;
       e.onclick=()=>{ snapshot(); apply(c,f); dlg.classList.add('hide'); changed(); refreshAll(); }; grid.appendChild(e); });
     document.getElementById('mfHint').textContent=c.dd?T('Bewohner aus Dark Dawn: Ist kein Missionsschritt dran, sagen sie weiter ihren eigenen Text. Wer dieselbe Figur mehrfach im Ort hat, bekommt den Auftrag bei allen.'):((c.figuren||[]).length?T('Klicke auf die Figur.'):T('In dieser Stadt steht noch niemand. Setze im Reiter „Stadt“ mit dem Werkzeug 👤 Figur jemanden hin.')); };
   cs.onchange=fill; fill(); dlg.classList.remove('hide');

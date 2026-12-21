@@ -957,6 +957,9 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			return nil, err
 		}
 		pr.harborExits(r) // before the towns are built: their way back onto the ship
+		if err := step("Figuren aus der Gruppe und der Story", func() error { return r.figureSlots(&pr, logf) }); err != nil {
+			return nil, err
+		}
 		if err := step("Bosse", func() error { return pr.applyBosses(r, logf) }); err != nil {
 			return nil, err
 		}

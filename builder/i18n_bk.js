@@ -1023,3 +1023,7 @@ ENP.push(
  [/^Bosse …$/,'Bosses …'],[/^Bosse: (\d+)$/,'Bosses: $1'],
  [/^(\s*)Kampfcode: (\d+) Bytes im ITCM \((.*)\)$/,'$1Battle code: $2 bytes in ITCM ($3)']);
 Object.assign(EN,{"Andere Figur …":"Other figure …","Position":"Position","Blickrichtung":"Facing"});
+
+// the party, the story's people and the bosses' field forms (figurnamen.go)
+Object.assign(EN,{"Gruppe":"Party","Story-Figuren":"Story characters","Bosse (Feldform)":"Bosses (field form)","zweite Form":"second look","mit Flügeln":"with wings","als Prinz":"as a prince","im Schatten":"in shadow","im Käfig":"in a cage","gefangen":"captured","in der Finsternis":"in the darkness","mit Schwert":"with sword","aus Stein":"made of stone","Geisterkapitän":"Ghost captain","Geist":"Ghost","tanzende Statue":"dancing statue","als Bestie":"as a beast","als Bestie, dunkel":"as a beast, dark","klein":"small","mittel":"medium","Ungeheuer":"Monster","Figuren aus der Gruppe und der Story":"Characters from the party and the story","zu viele verschiedene Figuren aus der Gruppe und der Story (das Spiel hat nicht genug freie Figurennummern)":"too many different characters from the party and the story (the game has not enough free character numbers)","Die Figuren dieses Ortes sind zusammen sehr groß: das Spiel könnte sie nicht alle laden.":"The people of this place are very large together: the game might not load them all."});
+ENP.push([/^Figur (\d+): kein Modell in dieser ROM$/,'Person $1: no model in this ROM']);

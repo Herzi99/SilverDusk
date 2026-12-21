@@ -454,20 +454,42 @@ func buildDesign(r *ROM, d FigDesign) ([]byte, error) {
 	return narcBuild(r.File(tab[d.Base]), m.files), nil
 }
 
-// freeCharSlots are character numbers without a model; numbers below 8 are
-// the party, so they are left out.
+// freeCharSlots are character numbers without a model, then those of the
+// developers' test figures (akiko_test00, chibitest_02, male01 … female04,
+// 252–263: no place of the game has them, in either release). Numbers
+// below 100 are left out: below 8 is the party, and scenes read numbers
+// below 100 as actor slots.
 func freeCharSlots(r *ROM) ([]int, error) {
 	tab, err := charTable(r)
 	if err != nil {
 		return nil, err
 	}
-	var out []int
+	var out, test []int
 	for i, fid := range tab {
-		if i >= 100 && fid == mapFileFidBase {
+		if i < 100 {
+			continue
+		}
+		if fid == mapFileFidBase {
 			out = append(out, i)
+		} else if testFigure(r.Names[fid]) {
+			test = append(test, i)
 		}
 	}
-	return out, nil
+	return append(out, test...), nil
+}
+
+// testFigure: a model of the developers' test figures.
+func testFigure(path string) bool {
+	n := strings.TrimSuffix(strings.TrimPrefix(path, "flmodel/"), ".narc")
+	if n == "akiko_test00" || n == "chibitest_02" {
+		return true
+	}
+	for _, p := range []string{"male0", "female0"} {
+		if strings.HasPrefix(n, p) && len(n) == len(p)+1 && n[len(p)] >= '1' && n[len(p)] <= '9' {
+			return true
+		}
+	}
+	return false
 }
 
 // setCharModel points a character number at a model file.

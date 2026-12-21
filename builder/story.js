@@ -56,13 +56,13 @@ function storyOnMap(s){ return storyPlaceOK(s)&&(s.ort.startsWith('dd:')?ddOrt==
 // the place's own people a scene can name
 function storyPlacePeople(s){
   const out=[]; if(!storyOnMap(s)) return out; const c=city();
-  if(c.dd){ const seen=new Set(); for(const p of ((c.map||{}).people||[])){ if(seen.has(p.char)) continue; seen.add(p.char); out.push({id:'c'+p.char,char:p.char,x:p.x,z:p.z,dir:p.dir,label:(PERSON[p.char]||{}).model||('c'+p.char)}); } }
-  (c.figuren||[]).forEach((f,i)=>{ if(f.id){ const fp=figPerson(f); out.push({id:f.id,char:f.char,design:f.design,x:f.x,z:f.z,dir:f.dir,label:(fp?fp.model:'?')+' ('+T('Figur')+' '+(i+1)+')',own:true}); } });
+  if(c.dd){ const seen=new Set(); for(const p of ((c.map||{}).people||[])){ if(seen.has(p.char)) continue; seen.add(p.char); out.push({id:'c'+p.char,char:p.char,x:p.x,z:p.z,dir:p.dir,label:PERSON[p.char]?figLabel(PERSON[p.char]):('c'+p.char)}); } }
+  (c.figuren||[]).forEach((f,i)=>{ if(f.id){ const fp=figPerson(f); out.push({id:f.id,char:f.char,design:f.design,x:f.x,z:f.z,dir:f.dir,label:figLabel(fp)+' ('+T('Figur')+' '+(i+1)+')',own:true}); } });
   return out;
 }
 // ---- people of the scene ----
 function stFigLabel(f){ if(!f) return '?'; if(f.name) return f.name; const p=ST_PARTY.find(x=>x[0]===f.wer); if(p) return T(p[1]);
-  if(f.design){ const d=figDesign(f.design); if(d) return '★ '+d.name; } const pp=PERSON[f.char]||(f.wer&&/^c\d+$/.test(f.wer)?PERSON[+f.wer.slice(1)]:null); return pp?pp.model:(f.wer||'?'); }
+  if(f.design){ const d=figDesign(f.design); if(d) return '★ '+d.name; } const pp=PERSON[f.char]||(f.wer&&/^c\d+$/.test(f.wer)?PERSON[+f.wer.slice(1)]:null); return pp?figLabel(pp):(f.wer||'?'); }
 function stFigIcon(f){ if(f.wer==='matthew'||/^gruppe/.test(f.wer||'')){ const p=LEUTE.flatMap(g=>g.leute).find(q=>/^mut00/.test(q.model)); return p?PICONS[p.char]:null; }
   if(f.design){ const d=figDesign(f.design); return d?designPreview(d):null; } if(f.char) return PICONS[f.char]; if(/^c\d+$/.test(f.wer||'')) return PICONS[+f.wer.slice(1)]; return null; }
 function stFigPerson(f){ if(f.design){ const d=figDesign(f.design); return d?PERSON[d.base]:null; } if(f.char) return PERSON[f.char]; if(/^c\d+$/.test(f.wer||'')) return PERSON[+f.wer.slice(1)];
@@ -215,7 +215,8 @@ function storyNew(){
 }
 // ---- right: the scene ----
 function stRow(label){ const r=document.createElement('div'); r.className='row'; if(label) r.insertAdjacentHTML('beforeend',`<label>${esc(T(label))}</label>`); return r; }
-function stSelect(opts,val,on){ const s=document.createElement('select'); s.style.cssText='flex:1;min-width:0'; s.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join(''); s.value=val==null?'':String(val); s.onchange=()=>on(s.value); return s; }
+function stSelect(opts,val,on,groups){ const s=document.createElement('select'); s.style.cssText='flex:1;min-width:0'; const o=x=>x.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('');
+  s.innerHTML=o(opts)+(groups||[]).map(([l,x])=>`<optgroup label="${esc(l)}">${o(x)}</optgroup>`).join(''); s.value=val==null?'':String(val); s.onchange=()=>on(s.value); return s; }
 function stNum(label,o,key,min,max,step,def,unit,after){ const r=stRow(label); const v=o[key]!=null?o[key]:def;
   r.insertAdjacentHTML('beforeend',`<input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="flex:1"><span style="min-width:44px;text-align:right">${v}${unit||''}</span>`);
   const i=r.querySelector('input'); i.oninput=()=>{ o[key]=+i.value; r.querySelector('span').textContent=i.value+(unit||''); draw(); }; i.onchange=()=>{ snapshot(); changed(); if(after) after(); }; return r; }
@@ -300,10 +301,14 @@ function renderStoryRight(R){
     const named=new Set((s.figuren||[]).map(f=>f.wer).filter(Boolean));
     for(const [v,n] of ST_PARTY) if(!named.has(v)) opts.push([v,T(n)]);
     for(const p of storyPlacePeople(s)) if(!named.has(p.id)) opts.push([p.id,'🏠 '+p.label]);
+    // the party (as ordinary people), the story's people and the bosses'
+    // field forms come straight into the scene
+    const grp=LEUTE.filter(g=>FIG_GROUPS[g.code]).map(g=>[kulturName(g),g.leute.map(p=>['p:'+p.char,figLabel(p)])]);
     r.appendChild(stSelect(opts,'',v=>{ if(!v) return; snapshot(); const sp=storyStartSpot(s); const f={id:newFigId(),x:snapV(sp[0]+1),z:snapV(sp[1]),dir:180};
       if(v==='_neu'){ s.figuren=s.figuren||[]; s.figuren.push(f); changed(); renderRight(); figPick(f); return; }
+      if(v.startsWith('p:')){ f.char=+v.slice(2); (s.figuren=s.figuren||[]).push(f); changed(); renderRight(); return; }
       f.wer=v; const p=storyPlacePeople(s).find(q=>q.id===v); if(p){ f.x=p.x; f.z=p.z; f.dir=p.dir||0; }
-      (s.figuren=s.figuren||[]).push(f); changed(); renderRight(); })); R.appendChild(r); }
+      (s.figuren=s.figuren||[]).push(f); changed(); renderRight(); },grp)); R.appendChild(r); }
   R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ziehe die Personen auf der Karte an ihren Startplatz. Neue Personen erscheinen nur für die Szene und gehen danach wieder.'))+'</p>');
   }
   // camera start

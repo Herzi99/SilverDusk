@@ -633,6 +633,12 @@ type personInfo struct {
 	// Anims: the model's own animations a person can take as pose or
 	// gesture (pose.go)
 	Anims []string `json:"anims,omitempty"`
+	// Name: the person's name in the ROM's languages (figurnamen.go), Look:
+	// a word for a second look of the same person (German), Bytes: the
+	// size of the model file (the place's memory check)
+	Name  map[string]string `json:"name,omitempty"`
+	Look  string            `json:"look,omitempty"`
+	Bytes int               `json:"bytes,omitempty"`
 }
 
 // personTags reads age and sex from model names like hrpr_old_f1.
@@ -864,17 +870,40 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		}
 	}
 	groups := map[string]*cultureInfo{}
-	var order []string
+	// the party, the story's people and the bosses first (figurnamen.go)
+	order := []string{grpParty, grpStory, grpBoss}
+	for _, k := range order {
+		groups[k] = &cultureInfo{Code: k, Orte: []string{}}
+	}
+	names := figNameLists(r)
 	seen := map[string]bool{}
+	type entry struct{ ch, fid int }
+	var entries []entry
 	for ch, fid := range tab {
+		if tw, ok := partyFieldChar[ch]; ok {
+			ch, fid = tw, tab[tw] // Matthew and Karis: the game's own twins
+		}
+		entries = append(entries, entry{ch, fid})
+	}
+	for k, m := range extraModels {
+		if fid, ok := r.ByName["flmodel/f_"+m+".narc"]; ok {
+			entries = append(entries, entry{extraCharBase + k, fid})
+		}
+	}
+	for _, e := range entries {
+		ch, fid := e.ch, e.fid
 		path := r.Names[fid]
 		code, b, ok := codeOf(path)
-		if !ok || seen[b] {
+		if !ok || seen[b] || figSkip[b] {
 			continue
 		}
 		key := code
 		if len(places[code]) == 0 && count[code] < 3 {
 			key = "" // single characters
+		}
+		def, named := figDefs[b]
+		if named {
+			key = def.grp
 		}
 		g := groups[key]
 		if g == nil {
@@ -895,7 +924,11 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		pi.Steht = !modelWalks(r, path) && walkDonor(r, path) == ""
 		pi.Anims = modelPoses(r, path)
 		pi.Haar = hairClass(png)
-		if ch >= 8 {
+		pi.Bytes = len(r.File(fid))
+		if named {
+			pi.Name, pi.Look = figName(names, def.name), def.look
+		}
+		if ch >= 8 && ch < len(tab) {
 			if m, err := loadModelTex(r, ch); err == nil && m.fmt == 4 && len(m.pal) >= 512 {
 				gs, _ := colourGroups(m.pix)
 				for _, c := range gs {
@@ -907,23 +940,28 @@ func townPeopleData(r *ROM, inst []worldInstInfo, rows []worldRowInfo, pals *pal
 		}
 		g.Leute = append(g.Leute, pi)
 	}
-	// towns first, then other groups, single characters last
+	// the party, the story and the bosses first, then the towns, then other
+	// groups, single characters last
 	sort.SliceStable(order, func(i, j int) bool {
 		a, b := order[i], order[j]
 		rank := func(k string) int {
-			if k == "" {
+			switch {
+			case k == grpParty || k == grpStory || k == grpBoss:
+				return 0
+			case k == "":
+				return 3
+			case len(places[k]) == 0:
 				return 2
 			}
-			if len(places[k]) == 0 {
-				return 1
-			}
-			return 0
+			return 1
 		}
 		return rank(a) < rank(b)
 	})
 	var out []cultureInfo
 	for _, c := range order {
-		out = append(out, *groups[c])
+		if len(groups[c].Leute) > 0 {
+			out = append(out, *groups[c])
+		}
 	}
 	return out, nil
 }
