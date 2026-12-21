@@ -46,6 +46,31 @@ A Plan is a cell grid (`x0, z0, w, h`):
 # docs/baukasten/index.html: the locked page (needs builder/zugang.json)
 ```
 
+## Szenen (`szene`) und Auslöser (`ausloeser`)
+A scene is a list of steps (`art`): `sagen` (`wer` says `text`; several in a row are a
+conversation), `kamera` (looks at `x, z`), `folgen` (follows `wer`), `abstand`, `drehen`, `hoehe`,
+`zurueck` (camera), `gehen` (`wer` walks to `x, z`), `richtung` (`wer` turns to `wert` degrees,
+0 north), `blick` (`wer` turns to `wen`), `blase` (bubble `blase` over `wer`), `musik` (piece
+`musik` of the sound archive, faded in over `dauer` frames), `ortsmusik` (the place's own music
+again), `musikaus` (fades the music out), `merker` (sets the story flag `merker`, with
+`loeschen` clears it) and `warten`. `dauer` is in frames (60 a second); camera, walking and
+turning steps with `zugleich` run together with the next step. `wer`: a person's `id`,
+`matthew`, `gruppe1`–`gruppe3` (the party behind Matthew) or empty (the person the scene
+belongs to). People have a scene when talked to, Dark Dawn places one on entering, and
+towns, rooms and Dark Dawn places have triggers:
+
+`"ausloeser": [{"x": 4, "z": 2, "radius": 1.5, "modus": "einmal", "merker": 4200, "szene": [ … ]}]`
+
+- the circle `x, z, radius` (or around the person `figur`, then it moves with them);
+- `modus`: `einmal` (once, also after saving) or `immer` (every time the party walks in again);
+- `merker`: the trigger's own story flag (the builder gives one), `bedingung`: only while this
+  flag is set (`bedingungAus`: clear), `setzt`: a flag set when the scene has played. A story
+  chains scenes by giving the next trigger the `setzt` of the one before as its `bedingung`.
+
+The build uses the game's own step-on cells (event type 2) and runs the scene as a script of the
+area, as the game's own triggers do (ausloeser.go). In the builder: tool „⚡ Auslöser“ (towns,
+rooms and Dark Dawn places), or „Auslöser an dieser Figur“ in a person's panel.
+
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.

@@ -688,7 +688,12 @@ function kulturName(g){
   return CODE_NAMES[g.code]||T('Weitere')+' ('+g.code+')';
 }
 function figs(){ const c=city(); if(!c.figuren) c.figuren=[]; return c.figuren; }
-function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():c.marken; }
+function selArr(kind){ const c=city(); return kind==='obj'?c.objekte:kind==='fig'?figs():kind==='aus'?auss():c.marken; }
+// triggers of the town or Dark Dawn place (ausloeser.go): circles that play a scene when the party walks in
+function auss(){ const c=city(); const o=c.dd?c.e:c; if(!o.ausloeser) o.ausloeser=[]; return o.ausloeser; }
+function ausAt(a){ if(a.figur){ const f=figs().find(q=>q.id===a.figur); if(f) return [f.x,f.z]; } return [a.x,a.z]; }
+function sceneWho(not){ return figs().filter(q=>q!==not&&q.id).map(q=>{ const qp=figPerson(q); return [q.id,(qp?qp.model:'?')+' ('+T('Figur')+' '+(figs().indexOf(q)+1)+')']; }); }
+function newAus(x,z,figur){ const m=allocFlag(); if(!m){ toast(T('Keine Merker mehr frei')); return null; } const a={x:snapV(x),z:snapV(z),radius:1.5,merker:m,szene:[]}; if(figur) a.figur=figur; auss().push(a); return a; }
 const TOWN_SLOTS = 12; // places for own towns in the game (stadtplan.go townSlots)
 const NAMES = {harappa:'Harapa', kaocho:'Kaocho', champa:'Champa', champa_camp:'Champa-Lager', kalay:'Kalay', kalay_hafen:'Kalay (Hafen)',
   tinker:'Tüftlers Laden', woodman:'Platz der Holzfäller', gomagake_koya:'Hütte am Goma-Kliff', goma_koya:'Goma-Hütte', china:'Tonfan', sima:'Insel', ayatayu:'Ayuthay', yamatai:'Yamata', goma_road:'Goma', saha_kolyma:'Saha (Kolima)',
@@ -786,7 +791,7 @@ function makeDDView(e){ const m=DDMAPS[+e.ort.slice(3)]; const b=m?m.bounds:{min
   const span=b.size/b.scale, x0=Math.floor(b.minX), z0=Math.floor(-b.minY), w=Math.ceil(span)+1, h=w;
   return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:(e.objekte=e.objekte||[]), marken:[], linien:[]}; }
 const city = () => { if(!ddOrt) return P.staedte[cityIdx]; const e=ddEntry(ddOrt,true); if(!ddView||ddView.e!==e||(!ddView.map&&DDMAPS[+ddOrt.slice(3)])) ddView=makeDDView(e); return ddView; };
-async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place'].includes(tool)) tool='select'; setMode('stadt');
+async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place','ausloeser'].includes(tool)) tool='select'; setMode('stadt');
   if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
   ddView=null; groundDirty=true; fitCity(); refreshAll(); }
 
@@ -803,7 +808,8 @@ function toast(t){ const el=document.getElementById('toast'); el.textContent=t; 
 // ---------- state ----------
 let mode='stadt';
 let tool='select', gBrush='p', lBrush='4', brush=1, objType='hausA';
-let sel=null; // {kind:'obj'|'mark', i}
+let sel=null; // {kind:'obj'|'mark'|'fig'|'aus'|'line'|'ddp', i}
+let scenePick=null; // a scene step waiting for a point clicked on the map (gehen)
 let wsel=null; // world selection: {idx} or {neu:i}
 let view={x:0,y:0,s:9}; // stadt: screen = (world - x0)*s + offset
 let wview={x:0,y:0,s:1};
@@ -916,6 +922,11 @@ function drawCity(){
     ctx.beginPath(); pts.forEach((q,k)=>{ const X=sx(q[0]),Y=sy(q[1]); k?ctx.lineTo(X,Y):ctx.moveTo(X,Y); }); ctx.lineTo(sx(f.x),sy(f.z)); ctx.stroke(); ctx.setLineDash([]);
     f.weg.forEach((q,k)=>{ ctx.fillStyle=act?getCss('--sel'):'#fff'; ctx.beginPath(); ctx.arc(sx(q[0]),sy(q[1]),4,0,7); ctx.fill(); if(act){ ctx.fillStyle='#000'; ctx.font='10px system-ui'; ctx.fillText(k+1,sx(q[0])-3,sy(q[1])+3); } });
     ctx.restore(); });
+  // triggers: a dashed circle (on a person: around it)
+  ((c.dd?c.e.ausloeser:c.ausloeser)||[]).forEach((a,i)=>{ const isSel=sel&&sel.kind==='aus'&&sel.i===i; const [ax,az]=ausAt(a), X=sx(ax), Y=sy(az), Rr=Math.max(5,(a.radius||1.5)*view.s);
+    ctx.save(); ctx.fillStyle=a.modus==='immer'?'rgba(120,200,255,.18)':'rgba(255,214,106,.18)'; ctx.strokeStyle=isSel?getCss('--sel'):(a.modus==='immer'?'#78c8ff':'#ffd66a'); ctx.lineWidth=isSel?2.5:1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.arc(X,Y,Rr,0,7); ctx.fill(); ctx.stroke(); ctx.restore();
+    if(view.s>3) label(X,Y-Rr-4,'⚡ '+(a.id||T('Auslöser')+' '+(i+1))+(a.modus==='immer'?' ↻':' 1×')+((a.szene||[]).length?'':' – '+T('ohne Szene'))); });
   // people
   (c.figuren||[]).forEach((f,i)=>{
     const isSel=sel&&sel.kind==='fig'&&sel.i===i; const X=sx(f.x), Y=sy(f.z), R=Math.max(7,view.s*0.8);
@@ -1031,6 +1042,7 @@ function hitObj(p){
   const c=city();
   for(let i=(c.figuren||[]).length-1;i>=0;i--){ const f=c.figuren[i]; if(Math.hypot(p.x-f.x,p.z-f.z)<Math.max(0.9,8/view.s)) return {kind:'fig',i}; }
   if(c.dd&&c.map){ const ps=c.map.people||[]; for(let i=ps.length-1;i>=0;i--){ if(Math.hypot(p.x-ps[i].x,p.z-ps[i].z+0.8)<Math.max(1.1,10/view.s)) return {kind:'ddp',i}; } }
+  { const A=(c.dd?c.e.ausloeser:c.ausloeser)||[]; for(let i=A.length-1;i>=0;i--){ const [ax,az]=ausAt(A[i]); if(Math.hypot(p.x-ax,p.z-az)<Math.max(0.6,(A[i].radius||1.5))) return {kind:'aus',i}; } }
   for(let i=c.marken.length-1;i>=0;i--){ const m=c.marken[i];
     if(m.typ==='ausgang'){ if(Math.abs(p.x-m.x)<=(m.w||1)/2+0.3&&Math.abs(p.z-m.z)<=(m.d||1)/2+0.3) return {kind:'mark',i}; }
     else if(Math.hypot(p.x-m.x,p.z-m.z)<Math.max(1,8/view.s)) return {kind:'mark',i};
@@ -1053,6 +1065,7 @@ cv.addEventListener('mousedown',e=>{
   if(mode==='stadt'&&noCity()) return;
   const p={x:wx(px),z:wz(py)};
   if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
+  if(scenePick){ snapshot(); scenePick.x=snapV(p.x); scenePick.z=snapV(p.z); scenePick=null; changed(); renderRight(); return; }
   if(figWegEdit>=0){ const f=figs()[figWegEdit]; if(!f){ figWegEdit=-1; return; }
     if(e.detail>=2){ figWegEdit=-1; renderRight(); draw(); return; }
     snapshot(); f.weg=f.weg||[]; f.weg.push([snapV(p.x),snapV(p.z)]); delete f.laeuft; changed(); renderRight(); return; }
@@ -1109,6 +1122,9 @@ cv.addEventListener('mousedown',e=>{
     if(typeof figChar==='string') nf.design=figChar; else nf.char=figChar;
     figs().push(nf); sel={kind:'fig',i:figs().length-1}; renderRight(); changed(); return;
   }
+  if(tool==='ausloeser'){
+    snapshot(); const a=newAus(p.x,p.z); if(!a){ undoS.pop(); return; } sel={kind:'aus',i:auss().length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
+  }
   if(tool==='ausgang'){
     snapshot(); const used=city().marken.filter(m=>m.typ==='ausgang').map(m=>m.id); let id=100; while(used.includes(id)) id++;
     city().marken.push({typ:'ausgang',id,x:Math.floor(p.x)+0.5,z:Math.floor(p.z)+0.5,w:3,d:1,ziel:{typ:'welt'}}); sel={kind:'mark',i:city().marken.length-1}; tool='select'; renderLeft(); renderRight(); changed(); return;
@@ -1128,6 +1144,7 @@ window.addEventListener('mousemove',e=>{
     else { const dx=snapV(hover.x-drag.ox), dz=snapV(hover.z-drag.oz); if(dx||dz){ l.punkte=drag.orig.map(q=>[q[0]+dx,q[1]+dz]); drag.moved=true; changed(); } }
     return; }
   if(drag&&sel){ const o=selArr(sel.kind)[sel.i];
+    if(sel.kind==='aus'&&o.figur){ drag.moved=false; return; }
     let nx=hover.x+drag.dx, nz=hover.z+drag.dz;
     if(o.typ==='ausgang'){ nx=Math.floor(nx)+((o.w||1)%2?0.5:0); nz=Math.floor(nz)+((o.d||1)%2?0.5:0); } else { nx=snapV(nx); nz=snapV(nz); }
     if(nx!==o.x||nz!==o.z){ o.x=nx; o.z=nz; drag.moved=true; changed(); renderRight(); } return; }
@@ -1178,9 +1195,10 @@ window.addEventListener('keydown',e=>{
 });
 function deleteSel(){ snapshot(); const c=city();
   if(sel.kind==='line'){ const l=lines()[sel.i]; if(selPt>=0&&l.typ!=='platz'&&l.punkte.length>2){ l.punkte.splice(selPt,1); selPt=-1; renderRight(); changed(); return; } lines().splice(sel.i,1); }
-  else selArr(sel.kind).splice(sel.i,1);
+  else { const gone=selArr(sel.kind)[sel.i]; selArr(sel.kind).splice(sel.i,1);
+    if(sel.kind==='fig'&&gone&&gone.id) for(const a of auss()) if(a.figur===gone.id){ a.x=gone.x; a.z=gone.z; delete a.figur; } }
   sel=null; selPt=-1; renderRight(); changed(); }
-function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
+function dupSel(){ snapshot(); const c=city(); if(sel.kind==='line'){ const l=JSON.parse(JSON.stringify(lines()[sel.i])); l.punkte=l.punkte.map(q=>[q[0]+2,q[1]+2]); lines().push(l); sel={kind:'line',i:lines().length-1}; renderRight(); changed(); return; } const arr=selArr(sel.kind); const o=JSON.parse(JSON.stringify(arr[sel.i])); o.x+=2; o.z+=2; if(sel.kind==='fig') o.id=newFigId(); if(sel.kind==='aus'){ const [ax,az]=ausAt(o); o.x=ax+2; o.z=az+2; delete o.figur; o.merker=allocFlag(); } if(sel.kind==='mark'){ const used=arr.filter(m=>m.typ===o.typ).map(m=>m.id); while(used.includes(o.id)) o.id++; } arr.push(o); sel={kind:sel.kind,i:arr.length-1}; renderRight(); changed(); }
 
 // ---------- budget ----------
 // measured on the DS: model 255 KB tested fine (Tonfon-size), textures up to ~130 KB (Harapa)
@@ -1218,12 +1236,19 @@ function updateBudget(){
 // ---------- checks ----------
 function ddChecks(c){ const out=[]; const orig=new Set(((c.map||{}).people||[]).map(p=>p.char));
   (c.figuren||[]).forEach((f,i)=>{ if(!f.design&&orig.has(f.char)) out.push({lvl:'warn',t:T('Diese Figur steht hier schon. Beide sagen dann denselben Text – nimm besser eine andere.'),x:f.x,z:f.z,sel:{kind:'fig',i}});
-    if(!(f.text||'').trim()&&!figMissions(c.name,f).length) out.push({lvl:'warn',t:T('Eine neue Figur sagt nichts'),x:f.x,z:f.z,sel:{kind:'fig',i}}); });
+    if(!(f.text||'').trim()&&!(f.szene||[]).length&&!figMissions(c.name,f).length&&!auss().some(a=>a.figur===f.id)) out.push({lvl:'warn',t:T('Eine neue Figur sagt nichts'),x:f.x,z:f.z,sel:{kind:'fig',i}}); });
   const nChest=(c.objekte||[]).filter(o=>o.typ==='r:truhe').length;
   (c.objekte||[]).forEach((o,i)=>{ if(o.typ==='r:truhe'&&!o.inhalt&&!o.muenzen) out.push({lvl:'warn',t:T('Truhe ist leer (Inhalt wählen)'),x:o.x,z:o.z,sel:{kind:'obj',i}}); });
   if((c.figuren||[]).length+nChest+((c.map||{}).people||[]).length>60) out.push({lvl:'err',t:T('Zu viele Figuren an diesem Ort (höchstens etwa 60)')+(nChest?' – '+T('Truhen zählen als Figuren'):'')});
   return out; }
-function runChecks(c){ if(c.dd) return ddChecks(c);
+// triggers: a scene each; not on an exit or entrance (a scene on arriving would play at once)
+function ausChecks(c,out){ const A=(c.dd?c.e.ausloeser:c.ausloeser)||[];
+  A.forEach((a,i)=>{ const [x,z]=ausAt(a), nm=a.id||T('Auslöser')+' '+(i+1);
+    if(!(a.szene||[]).length) out.push({lvl:'warn',t:nm+': '+T('noch keine Szene (ohne Szene wird er nicht gebaut)'),x,z,sel:{kind:'aus',i}});
+    if(a.figur&&!figs().some(f=>f.id===a.figur)) out.push({lvl:'err',t:nm+': '+T('die Figur gibt es nicht mehr'),x,z,sel:{kind:'aus',i}});
+    for(const m of c.marken||[]) if(Math.hypot(m.x-x,m.z-z)<(a.radius||1.5)+0.5) out.push({lvl:'warn',t:nm+': '+T(m.typ==='ausgang'?'liegt an einem Ausgang':'liegt an einem Eingang – die Szene läuft gleich beim Ankommen'),x,z,sel:{kind:'aus',i}}); });
+  return out; }
+function runChecks(c){ if(c.dd) return ausChecks(c,ddChecks(c));
   const out=[]; const add=(lvl,t,x,z,sel)=>out.push({lvl,t,x,z,sel});
   const cell=(x,z)=>{ const i=Math.floor(x)-c.x0, j=Math.floor(z)-c.z0; if(i<0||j<0||i>=c.w||j>=c.h) return null; return {g:c.boden[j][i], l:c.hoehe[j][i]}; };
   // loose wall pieces
@@ -1313,7 +1338,7 @@ function runChecks(c){ if(c.dd) return ddChecks(c);
   if((c.figuren||[]).length+nChest>80) add('err',`${(c.figuren||[]).length} Figuren und ${nChest} Truhen: zusammen höchstens 80 pro Gebiet`,c.x0+c.w/2,c.z0+c.h/2);
   if(!worldPlacesFor(c.name).length) add('warn','Diese Stadt ist noch mit keinem Ort der Weltkarte verbunden',c.x0+c.w/2,c.z0+c.h/2);
   const b=budget(c); if(b.model>300||b.tex>128) add('err','Die Karte ist zu groß (siehe Größenanzeige)',c.x0+c.w/2,c.z0+c.h/2);
-  return out;
+  return ausChecks(c,out);
 }
 let checkMarks=[];
 function renderChecks(){
@@ -1348,7 +1373,7 @@ function renderLeft(){
    ['Wege und Plätze',[['weg','〰 Weg','Einen Weg Punkt für Punkt legen'],['platz','◯ Platz','Einen runden Platz anlegen']]],
    ['Bauen',[['place','🏠 Gebäude','Häuser und Gegenstände aus dem Katalog setzen'],['mauer','▬ Mauer','Eine Stadtmauer ziehen'],['brunnen','⛲ Brunnen','Einen Brunnen setzen'],['haus','🏡 Eigenes Haus','Ein Haus selbst bauen: Größe, Stockwerke, Wand und Dach wählen']]],
    ['Übergänge',[['eingang','● Eingang','Wo Matthew ankommt'],['anleger','⚓ Anleger','Ankunft mit dem Schiff'],['ausgang','▭ Ausgang','Wo Matthew die Stadt verlässt']]],
-   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
+   ['Leben',[['figur','👤 Figur','Bewohner hinstellen und ihnen Texte geben'],['ausloeser','⚡ Auslöser','Eine Stelle, an der eine Szene läuft, sobald die Gruppe hineingeht']]]].map(g=>isDD&&g[0]==='Bauen'?[g[0],g[1].filter(t=>t[0]==='place')]:g).filter(g=>!isDD||g[0]==='Leben'||g[0]==='Bauen').forEach(([gn,ts])=>{
     L.insertAdjacentHTML('beforeend','<div class="tgl">'+gn+'</div>');
     const g=document.createElement('div'); g.className='grid'; ts.forEach(([t,n,tt])=>g.appendChild(btn(n,tool===t,pick(t),tt))); L.appendChild(g); });
   if(tool==='ground'||tool==='level'){
@@ -1437,6 +1462,7 @@ function renderLeft(){
   if(tool==='haus') L.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+T('Klicke auf die Stelle für das Haus. Größe, Stockwerke, Wand, Dach und wohin die Tür führt stellst du danach rechts ein.')+'</p>');
   if(tool==='eingang') L.insertAdjacentHTML('beforeend','<p class="hint">Eingang = Punkt, an dem Matthew ankommt (von der Weltkarte, aus einem Haus …). Der Strich zeigt die Blickrichtung.</p>');
   if(tool==='anleger') L.insertAdjacentHTML('beforeend','<p class="hint">Anleger = Eingang für die Ankunft mit dem Schiff. Auf der Weltkarte verknüpfst du einen Hafen-Ort damit.</p>');
+  if(tool==='ausloeser') L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Klicke auf die Stelle für den Auslöser. Geht Matthew mit der Gruppe in den Kreis, läuft seine Szene: einmal oder jedes Mal. Einen Auslöser an einer Figur legst du rechts bei der Figur an.'))+'</p>');
   if(tool==='ausgang') L.insertAdjacentHTML('beforeend','<p class="hint">Ausgang = Feldstreifen; betritt Matthew ihn, wechselt die Karte (zur Weltkarte oder in eine andere Stadt).</p>');
   h('Prüfung');
   L.insertAdjacentHTML('beforeend','<div id="checks"></div>');
@@ -1502,6 +1528,32 @@ function colorRow(o,key,title){
   pick.onchange=()=>{snapshot(); o[key]=pick.value; changed(); renderRight();};
   pal.appendChild(pick); wrap.appendChild(pal); return wrap;
 }
+// a trigger: where, once or every time, the condition, and its scene
+function ausPanel(R,a,i){
+  R.insertAdjacentHTML('beforeend',`<h3>⚡ ${esc(T('Auslöser'))} ${i+1} ${betaTag()}</h3>`);
+  const row=(label)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T(label))}</label>`; R.appendChild(r); return r; };
+  { const r=row('Name'); const n=document.createElement('input'); n.style.flex='1'; n.value=a.id||''; n.placeholder=T('Auslöser')+' '+(i+1); n.onchange=()=>{ snapshot(); if(n.value.trim()) a.id=n.value.trim(); else delete a.id; changed(); }; r.appendChild(n); }
+  { const r=row('Wann'); [['','Einmal'],['immer','Jedes Mal']].forEach(([v,n])=>r.appendChild(btn(T(n),(a.modus||'')===v,()=>{ snapshot(); if(v) a.modus=v; else delete a.modus; changed(); renderRight(); })));
+    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T(a.modus==='immer'?'Die Szene läuft jedes Mal, wenn die Gruppe in den Kreis geht (nach dem Hinausgehen wieder).':'Die Szene läuft ein einziges Mal, auch über Speichern und Laden hinweg.'))+'</p>'); }
+  { const r=row('Größe'); const v=a.radius||1.5; r.insertAdjacentHTML('beforeend',`<input type="range" min="0.5" max="8" step="0.5" value="${v}" style="flex:1"><span>${v}</span>`);
+    const rg=r.querySelector('input'); rg.onpointerdown=()=>snapshot(); rg.oninput=()=>{ a.radius=+rg.value; r.querySelector('span').textContent=rg.value; changed(); }; }
+  { const r=row('Ort'); const s2=document.createElement('select'); s2.style.flex='1';
+    s2.innerHTML=`<option value="">${esc(T('Frei auf der Karte'))}</option>`+sceneWho(null).map(([v,n])=>`<option value="${esc(v)}">${esc(T('An'))} ${esc(n)}</option>`).join(''); s2.value=a.figur||'';
+    s2.onchange=()=>{ snapshot(); const [ax,az]=ausAt(a); if(s2.value) a.figur=s2.value; else { delete a.figur; a.x=ax; a.z=az; } changed(); renderRight(); }; r.appendChild(s2); }
+  { const r=row('Nur wenn'); const ip=document.createElement('input'); ip.type='number'; ip.min=0; ip.max=8191; ip.style.width='80px'; ip.value=a.bedingung||0;
+    const ss=document.createElement('select'); ss.innerHTML=`<option value="">${esc(T('gesetzt'))}</option><option value="aus">${esc(T('nicht gesetzt'))}</option>`; ss.value=a.bedingungAus?'aus':'';
+    ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) a.bedingung=v; else delete a.bedingung; ip.value=v; changed(); };
+    ss.onchange=()=>{ snapshot(); if(ss.value) a.bedingungAus=true; else delete a.bedingungAus; changed(); };
+    r.appendChild(ip); r.appendChild(ss); r.insertAdjacentHTML('beforeend',' <span class="hint">'+esc(T('Merker (0 = immer)'))+'</span>'); }
+  { const r=row('Setzt danach'); const ip=document.createElement('input'); ip.type='number'; ip.min=0; ip.max=8191; ip.style.width='80px'; ip.value=a.setzt||0;
+    ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) a.setzt=v; else delete a.setzt; ip.value=v; changed(); };
+    r.appendChild(ip); r.appendChild(btn(T('Neuer Merker'),false,()=>{ const m=allocFlag(); if(!m){ toast(T('Keine Merker mehr frei')); return; } snapshot(); a.setzt=m; changed(); renderRight(); }));
+    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Eigener Merker des Auslösers:'))+' '+(a.merker||'?')+'. '+esc(T('Für eine Geschichte: „Setzt danach“ eines Auslösers als „Nur wenn“ des nächsten – so laufen die Szenen nacheinander.'))+'</p>'); }
+  const d=document.createElement('details'); d.className='sec'; d.open=true; d.innerHTML=`<summary>${esc(T('Szene'))}</summary>`; R.appendChild(d);
+  sceneEditor(d,a,sceneWho(null),ausAt(a),a.figur?'Die Figur am Auslöser':null);
+  const r2=document.createElement('div'); r2.className='row';
+  r2.appendChild(btn(T('Kopieren'),false,()=>dupSel())); r2.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(r2);
+}
 function renderRight(){
   const R=document.getElementById('right'); R.innerHTML='';
   if(mode==='proj'||mode==='ed') return;
@@ -1560,6 +1612,7 @@ function renderRight(){
   R.appendChild(delBtn(c.art==='innen'?'Diesen Raum löschen':'Diese Stadt löschen',()=>{ snapshot(); deleteCity(cityIdx); refreshAll(); }));
   }
   if(!sel){ R.insertAdjacentHTML('beforeend','<p class="hint">Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.</p>'); return; }
+  if(sel.kind==='aus'){ const a=auss()[sel.i]; if(!a){ sel=null; return renderRight(); } return ausPanel(R,a,sel.i); }
   if(sel.kind==='fig'){
     const f=figs()[sel.i]; if(!f){sel=null; return renderRight();}
     const p=figPerson(f), dsg=f.design?figDesign(f.design):null;
@@ -1650,6 +1703,10 @@ function renderRight(){
           h.appendChild(langField(fn,key,ta,()=>changed(),def)); h.appendChild(ta); }
         h.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+(fn.art==='gasthaus'?T('Ein eigenes Gasthaus: Übernachten kostet den Preis und füllt die KP und PP der ganzen Gruppe.'):T('Ein eigener Heiler: Für den Preis füllt er die KP und PP der Gruppe und holt Kampfunfähige zurück.'))+' '+T('Leere Felder nehmen die Worte in der Vorschau, in allen Sprachen. {preis} wird zum Preis.')+'</p>'); }
     }
+    { const mine=auss().map((a,k)=>[a,k]).filter(([a])=>f.id&&a.figur===f.id); const ts=sec('Auslöser an dieser Figur',mine.length>0);
+      mine.forEach(([a,k])=>{ const r=document.createElement('div'); r.className='row'; r.appendChild(btn('⚡ '+(a.id||T('Auslöser')+' '+(k+1))+' · '+T(a.modus==='immer'?'jedes Mal':'einmal')+' · '+(a.szene||[]).length+' '+T('Schritte'),false,()=>{ sel={kind:'aus',i:k}; renderRight(); draw(); })); ts.appendChild(r); });
+      const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Auslöser an dieser Figur'),false,()=>{ if(!f.id) f.id=newFigId(); snapshot(); const a=newAus(f.x,f.z,f.id); if(!a){ undoS.pop(); return; } a.radius=2; sel={kind:'aus',i:auss().length-1}; changed(); renderRight(); })); ts.appendChild(r);
+      ts.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Kommt die Gruppe der Figur nahe, läuft eine Szene – ohne dass man sie anspricht. Gut für Geschichten: die Figur ruft, kommt herüber, redet mit Matthew und den anderen.'))+'</p>'); }
     if(f.laden!=null||(f.waren&&f.waren.length)){ const row=document.createElement('div'); row.className='row';
       row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
     // text
@@ -2748,9 +2805,12 @@ function trLangsShown(){ const all=Object.keys(LANG_NAMES); return GAME_LANGS.le
 let trEditLang=null;   // the language being edited (null: the written one); stays when another person is chosen
 // scenes: steps of a cutscene (szene.go). obj.szene is the list; who: the
 // people a step can name ([id,label]); here: [x,z] for "look at this person"
-const SZ_ARTEN=[['sagen','💬 Sagt etwas'],['kamera','🎥 Kamera schaut auf einen Punkt'],['folgen','🎥 Kamera folgt einer Person'],['abstand','🎥 Kamera näher oder weiter weg'],['drehen','🎥 Kamera dreht sich'],['hoehe','🎥 Kamera schaut steiler oder flacher'],['zurueck','🎥 Kamera zurück'],['blick','👀 Dreht sich zu jemandem'],['blase','❗ Gefühlsblase'],['warten','⏳ Warten']];
+const SZ_ARTEN=[['sagen','💬 Sagt etwas'],['kamera','🎥 Kamera schaut auf einen Punkt'],['folgen','🎥 Kamera folgt einer Person'],['abstand','🎥 Kamera näher oder weiter weg'],['drehen','🎥 Kamera dreht sich'],['hoehe','🎥 Kamera schaut steiler oder flacher'],['zurueck','🎥 Kamera zurück'],['gehen','🚶 Geht zu einem Punkt'],['richtung','🧭 Dreht sich in eine Richtung'],['blick','👀 Dreht sich zu jemandem'],['blase','❗ Gefühlsblase'],['musik','🎵 Musik spielen'],['ortsmusik','🎵 Musik des Ortes wieder'],['musikaus','🔇 Musik ausblenden'],['merker','🚩 Merker setzen oder löschen'],['warten','⏳ Warten']];
+// the party behind the leader (script actors 1–3, szene.go)
+const SZ_GRUPPE=[['gruppe1','2. in der Gruppe'],['gruppe2','3. in der Gruppe'],['gruppe3','4. in der Gruppe']];
 const SZ_BLASEN=[[1,'! Überrascht'],[2,'? Verwirrt'],[3,'♥ Verliebt'],[4,'Wütend'],[5,'Idee'],[6,'Sehr wütend'],[7,'… Schweigen'],[8,'Fröhlich'],[9,'Traurig'],[10,'Mürrisch'],[11,'Besorgt'],[12,'Lacht'],[13,'Verlegen'],[14,'Grinst']];
-function sceneEditor(box,obj,who,here){
+function sceneEditor(box,obj,who,here,selfLabel){
+  const selfL=selfLabel!==undefined?selfLabel:(here?'Diese Figur':null);
   const steps=obj.szene=obj.szene||[];
   const list=document.createElement('div'); box.appendChild(list);
   const redo=()=>{ if(!steps.length) delete obj.szene; changed(); renderRight(); };
@@ -2758,7 +2818,7 @@ function sceneEditor(box,obj,who,here){
     r.innerHTML=`<label>${esc(T(label))}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="flex:1"><span>${v}${unit||''}</span>`;
     const i=r.querySelector('input'); i.oninput=()=>{ st[key]=+i.value; r.querySelector('span').textContent=i.value+(unit||''); }; i.onchange=()=>{ snapshot(); changed(); }; return r; };
   const person=(label,st,key,self)=>{ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T(label))}</label>`; const s=document.createElement('select'); s.style.flex='1';
-    const opts=(self?[['',T(self)]]:[]).concat([['matthew','Matthew']],who); s.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join(''); s.value=st[key]||'';
+    const opts=(self?[['',T(self)]]:[]).concat([['matthew','Matthew']],SZ_GRUPPE.map(([v,n])=>[v,T(n)]),who); s.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join(''); s.value=st[key]||'';
     s.onchange=()=>{ snapshot(); if(s.value) st[key]=s.value; else delete st[key]; changed(); }; r.appendChild(s); return r; };
   const dauer=(st)=>num('Dauer',st,'dauer',0,240,10,60,' F');
   const together=(st)=>{ const l=document.createElement('label'); l.className='row'; l.innerHTML=`<input type="checkbox" ${st.zugleich?'checked':''}> <span>${esc(T('Gleichzeitig mit dem nächsten Schritt'))}</span>`;
@@ -2774,26 +2834,42 @@ function sceneEditor(box,obj,who,here){
     head.appendChild(sb('✕',()=>{ snapshot(); steps.splice(i,1); redo(); },T('Entfernen')));
     d.appendChild(head);
     const a=st.art, cam=['kamera','folgen','abstand','drehen','hoehe'].includes(a);
-    if(a==='sagen'){ d.appendChild(person('Wer',st,'wer',here?'Diese Figur':null)); const ta=document.createElement('textarea'); ta.className='figtext'; ta.rows=2; d.appendChild(langField(st,'text',ta,()=>changed(),'…')); d.appendChild(ta); }
+    if(a==='sagen'){ d.appendChild(person('Wer',st,'wer',selfL)); const ta=document.createElement('textarea'); ta.className='figtext'; ta.rows=2; d.appendChild(langField(st,'text',ta,()=>changed(),'…')); d.appendChild(ta); }
     if(a==='kamera'){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Punkt'))}</label>x <input type="number" step="0.5" value="${st.x||0}" style="width:58px"> z <input type="number" step="0.5" value="${st.z||0}" style="width:58px">`;
       const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); st.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); st.z=+iz.value; changed(); };
       d.appendChild(r);
       if(here){ const r2=document.createElement('div'); r2.className='row'; r2.appendChild(btn('📍 '+T('Auf diese Figur'),false,()=>{ snapshot(); st.x=here[0]; st.z=here[1]; redo(); })); d.appendChild(r2); } }
-    if(a==='folgen') d.appendChild(person('Wem',st,'wer',here?'Diese Figur':null));
+    if(a==='folgen') d.appendChild(person('Wem',st,'wer',selfL));
     if(a==='abstand') d.appendChild(num('Abstand',st,'wert',0.3,2,0.05,1,' ×'));
     if(a==='drehen') d.appendChild(num('Drehung',st,'wert',-180,180,5,0,'°'));
     if(a==='hoehe') d.appendChild(num('Blick von oben',st,'wert',10,85,5,45,'°'));
-    if(a==='blick'){ d.appendChild(person('Wer',st,'wer',here?'Diese Figur':null)); d.appendChild(person('Zu wem',st,'wen',here?'Diese Figur':null)); }
-    if(a==='blase'){ d.appendChild(person('Über wem',st,'wer',here?'Diese Figur':null)); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Blase'))}</label>`; const s=document.createElement('select'); s.style.flex='1';
+    if(a==='blick'){ d.appendChild(person('Wer',st,'wer',selfL)); d.appendChild(person('Zu wem',st,'wen',selfL)); }
+    if(a==='blase'){ d.appendChild(person('Über wem',st,'wer',selfL)); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Blase'))}</label>`; const s=document.createElement('select'); s.style.flex='1';
       s.innerHTML=SZ_BLASEN.map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join(''); s.value=String(st.blase||1); if(!st.blase) st.blase=1; s.onchange=()=>{ snapshot(); st.blase=+s.value; changed(); }; r.appendChild(s); d.appendChild(r); }
-    if(cam||a==='zurueck'||a==='warten') d.appendChild(dauer(st));
-    if(cam) d.appendChild(together(st));
+    if(a==='gehen'){ d.appendChild(person('Wer',st,'wer',selfL)); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Wohin'))}</label>x <input type="number" step="0.5" value="${st.x||0}" style="width:58px"> z <input type="number" step="0.5" value="${st.z||0}" style="width:58px">`;
+      const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); st.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); st.z=+iz.value; changed(); }; d.appendChild(r);
+      const r2=document.createElement('div'); r2.className='row'; r2.appendChild(btn('📍 '+T('Auf der Karte wählen'),false,()=>{ scenePick=st; toast(T('Klicke auf der Karte auf das Ziel.')); })); if(here) r2.appendChild(btn(T('Hierher'),false,()=>{ snapshot(); st.x=here[0]; st.z=here[1]; redo(); })); d.appendChild(r2); }
+    if(a==='richtung'){ d.appendChild(person('Wer',st,'wer',selfL)); d.appendChild(num('Richtung',st,'wert',0,315,45,0,'°'));
+      d.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('0° oben (Norden), 90° rechts, 180° unten, 270° links.'))+'</p>'); }
+    if(a==='musik'){ const ml=musList(); const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Stück'))}</label>`; const ms=document.createElement('select'); ms.style.cssText='flex:1;min-width:0';
+      ms.innerHTML=ml.map(m=>`<option value="${m.nr}">${esc(musLabel(m))}</option>`).join(''); if(st.musik==null&&ml.length) st.musik=ml[0].nr; ms.value=String(st.musik||0);
+      ms.onchange=()=>{ snapshot(); st.musik=+ms.value; changed(); if(musPlaying!=null) musPlay(st.musik); }; r.appendChild(ms); r.appendChild(musPlayBtn(()=>st.musik||0));
+      r.appendChild(btn('🎵',false,()=>openRegister('musik',st.musik),T('Musik im Register ansehen'))); d.appendChild(r);
+      if(!ml.length) d.insertAdjacentHTML('beforeend','<div class="hint">'+esc(T('Die Liste der Musikstücke erscheint, sobald eine ROM geladen ist.'))+'</div>');
+      d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F')); }
+    if(a==='ortsmusik') d.appendChild(num('Einblenden',st,'dauer',0,120,10,0,' F'));
+    if(a==='merker'){ const r=document.createElement('div'); r.className='row'; r.innerHTML=`<label>${esc(T('Merker'))}</label><input type="number" min="1" max="8191" value="${st.merker||''}" style="width:80px">`;
+      const ip=r.querySelector('input'); ip.onchange=()=>{ snapshot(); const v=Math.max(0,Math.min(8191,Math.round(+ip.value||0))); if(v) st.merker=v; else delete st.merker; changed(); };
+      const ss=document.createElement('select'); ss.innerHTML=`<option value="">${esc(T('setzen'))}</option><option value="1">${esc(T('löschen'))}</option>`; ss.value=st.loeschen?'1':''; ss.onchange=()=>{ snapshot(); if(ss.value) st.loeschen=true; else delete st.loeschen; changed(); };
+      r.appendChild(ss); r.appendChild(btn(T('Neuer Merker'),false,()=>{ const m=allocFlag(); if(!m){ toast(T('Keine Merker mehr frei')); return; } snapshot(); st.merker=m; redo(); })); d.appendChild(r); }
+    if(cam||a==='zurueck'||a==='warten'||a==='musikaus') d.appendChild(dauer(st));
+    if(cam||a==='gehen'||a==='richtung') d.appendChild(together(st));
     list.appendChild(d);
   });
   const add=document.createElement('div'); add.className='row'; const as=document.createElement('select'); as.style.cssText='flex:1;min-width:0';
   as.innerHTML=`<option value="">${esc(T('+ Schritt hinzufügen …'))}</option>`+SZ_ARTEN.map(([v,n])=>`<option value="${v}">${esc(T(n))}</option>`).join('');
-  as.onchange=()=>{ if(!as.value) return; snapshot(); const st={art:as.value}; if(st.art==='kamera'&&here){ st.x=here[0]; st.z=here[1]; } steps.push(st); redo(); }; add.appendChild(as); box.appendChild(add);
-  box.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+esc(T('Die Schritte laufen nacheinander; 60 F sind eine Sekunde. Kamera-Schritte mit „Gleichzeitig“ laufen zusammen mit dem nächsten. Die Kamera beginnt beim üblichen Blick und fährt am Ende von selbst zurück, wenn kein Schritt „Kamera zurück“ sie zurückholt.'))+'</p>');
+  as.onchange=()=>{ if(!as.value) return; snapshot(); const st={art:as.value}; if((st.art==='kamera'||st.art==='gehen')&&here){ st.x=here[0]; st.z=here[1]; } steps.push(st); redo(); }; add.appendChild(as); box.appendChild(add);
+  box.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+esc(T('Die Schritte laufen nacheinander; 60 F sind eine Sekunde. Kamera-Schritte mit „Gleichzeitig“ laufen zusammen mit dem nächsten. Die Kamera beginnt beim üblichen Blick und fährt am Ende von selbst zurück, wenn kein Schritt „Kamera zurück“ sie zurückholt.'))+' '+esc(T('Mehrere „Sagt etwas“ hintereinander sind ein Gespräch; als Sprecher gehen die Figuren des Ortes, Matthew und die anderen der Gruppe.'))+'</p>');
 }
 function langField(o,key,ta,after,ph){
   const a=accOf(o,key), w=wLang(), langs=trLangsShown().slice().sort((x,y)=>(y===w)-(x===w));
@@ -3100,9 +3176,15 @@ function allocFlag(){ let n=P.merkerNext||0x1000; if(n>=0x1400&&n<0x1c00) n=0x1c
 function flagsLeft(){ const n=P.merkerNext||0x1000; return n<0x1400?(0x1400-n)+0x200:Math.max(0,0x1d7f-Math.max(n,0x1c00)); }
 function ensureFlags(){
   if(P.staedte){ ensurePlaetze(); straightenFest(); }
+  // triggers (ausloeser.go) each keep a story flag of their own; new flags come after theirs
+  { const A=[...(P.staedte||[]),...(P.ddOrte||[])].flatMap(o=>o.ausloeser||[]);
+    const mx=Math.max(0,...A.flatMap(a=>[a.merker||0,a.setzt||0]).filter(v=>v>=0x1000&&v<0x1d7f));
+    if(mx&&(P.merkerNext||0x1000)<=mx) P.merkerNext=mx+1;
+    for(const a of A) if(!a.merker) a.merker=allocFlag(); }
   if(!P.missionen) return;
   // projects from before: the numbers the build used then (32 per mission)
   if(P.merkerNext===undefined){ let mx=0x0fff; P.missionen.forEach((m,mi)=>m.schritte.forEach((st,si)=>{ if(!st.merker&&mi<32&&si<16){ st.merker=0x1000+32*mi+si; if(st.art==='kampf'&&(st.muenzen||st.gegenstand)) st.merkerB=0x1000+32*mi+16+si; } mx=Math.max(mx,st.merker||0,st.merkerB||0); })); P.merkerNext=mx+1; }
+
   for(const m of P.missionen) for(const st of m.schritte){
     if(!st.merker) st.merker=allocFlag();
     if(st.art==='kampf'&&(st.muenzen||st.gegenstand)&&!st.merkerB) st.merkerB=allocFlag();
