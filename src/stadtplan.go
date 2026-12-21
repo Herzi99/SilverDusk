@@ -32,6 +32,9 @@ type Plan struct {
 	Linien  []PlanLine  `json:"linien,omitempty"`
 	Marken  []PlanMark  `json:"marken"`
 	Figuren []PlanFigur `json:"figuren,omitempty"`
+	// Ausloeser: scenes that play when the party walks into a place of the
+	// map (ausloeser.go)
+	Ausloeser []Ausloeser `json:"ausloeser,omitempty"`
 	// Musik: background music, number of the piece in the sound archive
 	// (none: the town template's own); musik.go
 	Musik *int `json:"musik,omitempty"`

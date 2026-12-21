@@ -238,13 +238,36 @@ func (pr *Projekt) textRefs() []textRef {
 			}
 		}
 	}
+	// the speech of scenes (szene.go): of people, on entering, of triggers
+	scene := func(id, where, whereEN string, steps []SzeneSchritt) {
+		for j := range steps {
+			st := &steps[j]
+			if st.Art != "sagen" || strings.TrimSpace(st.Text) == "" {
+				continue
+			}
+			out = append(out, textRef{ID: fmt.Sprintf("%s/szene/%d/text", id, j), Kind: "szene",
+				Where: fmt.Sprintf("%s · Szene %d", where, j+1), WhereEN: fmt.Sprintf("%s · scene %d", whereEN, j+1),
+				Lang: w, Src: st.Text, tr: objTr(&st.Tr, "text")})
+		}
+	}
+	scenes := func(id, where, whereEN string, figs []PlanFigur, ts []Ausloeser) {
+		for k := range figs {
+			scene(fmt.Sprintf("%s/figuren/%d", id, k), fmt.Sprintf("%s · Figur %d", where, k+1), fmt.Sprintf("%s · person %d", whereEN, k+1), figs[k].Szene)
+		}
+		for k := range ts {
+			scene(fmt.Sprintf("%s/ausloeser/%d", id, k), fmt.Sprintf("%s · Auslöser %d", where, k+1), fmt.Sprintf("%s · trigger %d", whereEN, k+1), ts[k].Szene)
+		}
+	}
 	for i := range pr.Staedte {
 		c := &pr.Staedte[i]
 		people(fmt.Sprintf("staedte/%d", i), "Stadt „"+c.Name+"“", "Town “"+c.Name+"”", c.Figuren)
+		scenes(fmt.Sprintf("staedte/%d", i), "Stadt „"+c.Name+"“", "Town “"+c.Name+"”", c.Figuren, c.Ausloeser)
 	}
 	for i := range pr.DDOrte {
 		o := &pr.DDOrte[i]
 		people(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort, "Place "+o.Ort, o.Figuren)
+		scenes(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort, "Place "+o.Ort, o.Figuren, o.Ausloeser)
+		scene(fmt.Sprintf("ddOrte/%d", i), "Ort "+o.Ort+" · beim Betreten", "Place "+o.Ort+" · on entering", o.Szene)
 	}
 	fields := []struct{ key, de, en string }{
 		{"text", "Text", "text"}, {"danach", "danach", "afterwards"},

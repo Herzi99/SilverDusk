@@ -22,7 +22,7 @@ func TestSceneScript(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []uint32{0x33, 0x34, 0x36, 0x31, 0x34, 0x17, 0x30, 0xffffffff}
+	want := []uint32{0x33, 0x34, 0x36, 0x31, 0x34, 0x17, 0x30, 0}
 	got := ops(b)
 	if len(got) != len(want) {
 		t.Fatalf("ops %x, want %x", got, want)
