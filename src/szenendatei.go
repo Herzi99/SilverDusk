@@ -172,12 +172,12 @@ func loaderCode(e engineFns, f fileFns, at uint32) ([]byte, error) {
 	a.w(0xE2871004) // add r1, r7, #4     offsets
 	a.w(0xE0812100) // add r2, r1, r0, lsl #2  script
 	loop := len(a.code)
-	a.w(0xE2500001) // subs r0, r0, #1
+	a.w(0xE2500001)       // subs r0, r0, #1
 	done := a.branch(0x4) // bmi
-	a.w(0xE4913004) // ldr r3, [r1], #4
-	a.w(0xE792C003) // ldr ip, [r2, r3]
-	a.w(0xE08CC002) // add ip, ip, r2
-	a.w(0xE782C003) // str ip, [r2, r3]
+	a.w(0xE4913004)       // ldr r3, [r1], #4
+	a.w(0xE792C003)       // ldr ip, [r2, r3]
+	a.w(0xE08CC002)       // add ip, ip, r2
+	a.w(0xE782C003)       // str ip, [r2, r3]
 	a.branchBack(condAL, loop)
 	a.here(done)
 	a.w(0xE1A00004) // mov r0, r4
