@@ -1269,7 +1269,6 @@ func ddWalkGrid(c *ColFile, b Bounds) *ddWalk {
 	return out
 }
 
-
 // DDOrt: what the project adds to one of Dark Dawn's own places.
 type DDOrt struct {
 	Ort     string      `json:"ort"` // "dd:69"
