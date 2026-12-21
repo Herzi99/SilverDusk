@@ -254,12 +254,7 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 		}
 	}
 	// the training ground's entrance: its keeper offers practice battles
-	// (European release only: Silver Dawn's window for the battle knows
-	// the European game's memory)
-	if ML.Code != "BO5P" {
-		logf("  Trainingsgelände: eigene Übungskämpfe nur in der europäischen Fassung")
-	}
-	if ovl, _, err := r.ddAreaRow(trainingArea); err == nil && ML.Code == "BO5P" {
+	if ovl, _, err := r.ddAreaRow(trainingArea); err == nil {
 		if _, ok := byOvl[ovl]; !ok {
 			order = append(order, ovl)
 		}
