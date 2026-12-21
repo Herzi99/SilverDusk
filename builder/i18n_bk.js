@@ -735,7 +735,7 @@ function setLang(l){
     else for(const a of ['title','placeholder']){ const k='__'+a; if(n[k+'de']!==undefined&&n.getAttribute(a)===n[k+'tr']) n.setAttribute(a,n[k+'de']); n[k+'tr']=undefined; }
   }
   trTree(document.body);
-  document.title=T('Silver Dusk – Baukasten (Beta)');
+  document.title=T(typeof SP!=='undefined'&&SP?'Silver Dawn Story Patch (Beta)':'Silver Dusk – Baukasten (Beta)');
   if(typeof refreshAll==='function' && typeof KATALOG!=='undefined' && KATALOG.length) refreshAll();
 }
 new MutationObserver(ms=>{ for(const m of ms){
@@ -800,3 +800,38 @@ Object.assign(EN,{
 "Test-ROM bauen":"Build the test ROM","Erst die ROM laden":"Load the ROM first","Wähle einen Spielstand":"Choose a saved game","Heruntergeladen":"Downloaded","Erst die Fehler der Szene beheben":"First fix the scene's errors",
 "Diese Szene gibt es im Projekt nicht":"This scene is not in the project","Für den Test fehlt ein Spielstand von Dark Dawn":"A saved game of Dark Dawn is missing for the test","Kein Spielstand gefunden: spiele einmal in Silver Dawn und speichere, oder wähle einen Spielstand":"No saved game found: play once in Silver Dawn and save, or choose a saved game","im Spielstand ist kein gültiger Speicherstand":"the save file has no valid save"
 });
+// Story mit Helfern (teilen.js) and Silver Dawn Story Patch (storypatch.js)
+Object.assign(EN,{
+"Keine Szene gewählt":"No scene chosen","Diese Datei ist kein Szenen-Paket":"This file is not a scene package","Das Paket ist von einer neueren Version von Silver Dusk":"The package is from a newer version of Silver Dusk",
+"Mit Helfern bauen":"Build with helpers","Paket exportieren":"Export package","Szenen als Datei für einen Helfer (oder zurück an den Besitzer der Story) speichern":"Save scenes as a file for a helper (or back to the story's owner)",
+"Paket importieren":"Import package","Ein Szenen-Paket (.sdszene) in dieses Projekt holen":"Bring a scene package (.sdszene) into this project","Helfer, Steckbriefe, Credits":"Helpers, profiles, credits",
+"Wer ist in der Szene":"Who is in the scene","Wer spielt mit, wer ist neu dabei …":"Who takes part, who is new …","Stimmung":"Mood","Wie fühlen sich die Figuren, wie ist die Lage …":"How the characters feel, how things stand …",
+"Was die Szene erreichen muss":"What the scene must achieve","Was am Ende passiert sein muss, was der Spieler erfährt …":"What must have happened at the end, what the player learns …",
+"Ort und Zeit":"Place and time","Wo und wann (Tageszeit, vor oder nach welchem Ereignis, ohne Spoiler) …":"Where and when (time of day, before or after which event, no spoilers) …",
+"Was du ändern darfst":"What you may change","z. B. Wortwahl, Kamera, Gesten, Reihenfolge der Sätze …":"e.g. wording, camera, gestures, order of the lines …",
+"Was feststeht":"What is fixed","z. B. diese Sätze, wer zuerst spricht, die Musik …":"e.g. these lines, who speaks first, the music …","Notizen":"Notes","Alles andere …":"Anything else …",
+"Wie sie spricht":"How they speak","Typische Worte":"Typical words","Würde nie sagen":"Would never say",
+"Auftrag für diese Szene":"Brief for this scene","Zu dieser Szene gibt es keinen Auftrag.":"This scene has no brief.","Steckbriefe":"Character profiles","Stilregeln":"Style rules",
+"Auftrag für Helfer":"Brief for helpers","leer":"empty","ausgefüllt":"filled in","gebaut von":"built by",
+"Spoilerfreier Zusammenhang für den Helfer, der diese Szene baut. Er sieht nur, was hier steht, und keine anderen Szenen.":"Spoiler-free context for the helper who builds this scene. They see only what is written here, and no other scenes.",
+"Steckbriefe im Paket":"Character profiles in the package","Noch keine Steckbriefe: lege sie unter „👥 Helfer, Steckbriefe, Credits“ an.":"No character profiles yet: make them under “👥 Helpers, profiles, credits”.",
+"Gebaut von":"Built by","Name für die Credits":"Name for the credits","Noch keine Szene":"No scene yet","Szenen-Paket exportieren":"Export scene package",
+"Das Paket enthält die gewählten Szenen mit allem, was man zum Weiterbauen braucht: Ort, Personen, Designs, Merker, Musik, Texte mit Übersetzungen und den Auftrag. Nichts aus der ROM.":"The package holds the chosen scenes with everything needed to build on them: place, people, designs, flags, music, texts with translations and the brief. Nothing from the ROM.",
+"Dein Name":"Your name","für die Credits":"for the credits","Szenen":"Scenes",
+"Für Helfer: nur das Paket (keine anderen Szenen, keine Namen anderer Merker, Personen des Ortes ohne ihre Texte)":"For helpers: only the package (no other scenes, no names of other flags, the place's people without their texts)",
+"Stilregeln mitgeben":"Include the style rules","Merker im Paket":"Flags in the package",
+"Gib Merkern, die auch andere Szenen nutzen, einen Namen: beim Import findet ein Projekt sie daran wieder. Merker von außen (nur Bedingungen) gehen im Helfer-Paket ohne Namen mit.":"Give flags that other scenes use too a name: on import a project finds them again by it. Flags from outside (conditions only) go into a helper package without a name.",
+"von außen (ohne Namen)":"from outside (no name)","Im Paket":"In the package","Orte":"places","Designs":"designs","Merker":"Flags","Musikstücke":"pieces of music",
+"Exportieren":"Export","Paket gespeichert":"Package saved","Szenen-Paket importieren":"Import scene package","Von":"From","unbekannt":"unknown","Helfer-Paket":"helper package","kommt aus diesem Projekt zurück":"comes back from this project",
+"Szene mit gleicher Kennung ersetzen (für Szenen, die vom Helfer zurückkommen)":"Replace the scene with the same id (for scenes that come back from a helper)","Übernehmen":"Apply","Paket übernommen":"Package applied","Abbrechen":"Cancel",
+"Story mit Helfern bauen":"Build the story with helpers",
+"Gib einzelne Szenen als Paket an Helfer: sie bauen sie im Story-Baukasten, schicken das Paket zurück, und du holst es mit „Szene mit gleicher Kennung ersetzen“ wieder in dein Projekt.":"Give single scenes to helpers as a package: they build them in the story builder, send the package back, and you bring it into your project again with “Replace the scene with the same id”.",
+"Stilregeln (für alle Szenen)":"Style rules (for all scenes)","z. B. Matthew spricht nie, Sätze kurz, keine modernen Wörter …":"e.g. Matthew never speaks, short sentences, no modern words …","Stilregeln von":"Style rules of",
+"Name der Figur":"Character's name","Ton, Satzlänge, Anrede …":"Tone, sentence length, forms of address …","Wörter und Wendungen, die sie oft benutzt …":"Words and phrases they often use …","Was nicht zu ihr passt …":"What does not fit them …",
+"Steckbrief":"Character profile","Credits":"Credits","Wer an der Story mitgebaut hat. Importierte Szenen tragen ihren Helfer hier ein; du kannst alles ändern.":"Who helped build the story. Imported scenes add their helper here; you can change everything.",
+"Name":"Name","Was sie gebaut haben":"What they built","Eintrag":"Entry","Aus den Szenen sammeln":"Collect from the scenes","Helfer gefunden":"helpers found","Als Text exportieren":"Export as text","Kopieren":"Copy","Credits kopiert":"Credits copied","Kopieren ging nicht":"Copying failed",
+"Story – Mitwirkende":"Story – Contributors","Stilregeln des Pakets":"Style rules of the package",
+"Silver Dawn Story Patch (Beta)":"Silver Dawn Story Patch (Beta)","Silver Dawn Story Patch: der Story-Baukasten für Silver Dawn":"Silver Dawn Story Patch: the story builder for Silver Dawn",
+"Baue die Story deiner Mod: Szenen mit Kamerafahrten, Personen und Dialogen, Missionen und Auslöser, und teile einzelne Szenen mit Helfern. Die Bilder der Orte und Figuren kommen aus deinem eigenen Spiel: wähle dazu die unveränderte ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien). Sie bleibt auf deinem Rechner.":"Build your mod's story: scenes with camera moves, people and dialogue, missions and triggers, and share single scenes with helpers. The pictures of places and characters come from your own game: choose the unchanged ROM of Golden Sun: Dark Dawn (Europe or USA/Australia). It stays on your computer."
+});
+ENP.push([/^Szene „(.*)“ gespielt$/,'Scene “$1” played'],[/^Szene „(.*)“: Auslöser$/,'Scene “$1”: trigger'],[/^Merker von außen (\d+)$/,'Flag from outside $1'],[/^Merker des Ortes (\d+)$/,'Flag of the place $1'],[/^Merker (0x[0-9a-f]+)$/,'Flag $1']);

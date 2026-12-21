@@ -201,3 +201,48 @@ checks, the language tabs (dashed) and the build log (one line: „N Texte noch 
 Projekt → Übersetzungen“) name missing translations; the checks of texts that are written (line
 length, codes, font) and the fallback in the ROM are the same either way. Not set: `"alle"` when
 the project already has translations of its own texts, else `"eigene"`.
+
+## Story mit Helfern bauen (`.sdszene`)
+The owner of a story can hand single scenes to helpers, who build them in the Story tab and send
+them back (builder/teilen.js). Story tab → „Mit Helfern bauen“:
+
+- **📦 Paket exportieren**: the chosen scenes go into one file `<scene>.sdszene` (JSON, nothing from
+  the ROM). With „Für Helfer“ (the default) only what the package needs goes along: no other scenes,
+  no names of other flags, the people of a town without their texts, no triggers or puzzles of the
+  town. Flags can be given names in the dialog (kept in `merkerNamen`).
+- **📥 Paket importieren** shows what is added or replaced, then applies it. Ids that are taken in
+  the project (scene, the scene's own people, a design that differs) get new ones; the scene goes
+  back with its first ids. Story flags: a flag made in this project keeps its number; another is
+  found again by its key or its name, else it gets a new number. „Szene mit gleicher Kennung
+  ersetzen“ puts a scene that comes back over the scene it was made from (owner → helper → owner).
+  A scene from someone else keeps who built it (`autor`) and adds them to the credits.
+- **📋 Auftrag für Helfer** (per scene, spoiler-free): who is in it, mood, what it must achieve,
+  place and time, what may change, what is fixed, notes, and the character profiles that go along.
+  A helper sees it framed at the top of the scene.
+- **👥 Helfer, Steckbriefe, Credits**: your name (for packages you send), style rules, character
+  profiles (how someone speaks, typical words, what they would never say) and the credits list
+  (collected from the scenes, editable, exported as text).
+
+Package:
+`{"format": "silverdusk-szene", "version": 1, "erstellt", "projekt", "autor", "fuerHelfer",
+"textSprache", "szenen": [scene + "ursprung": {"projekt", "id"} + "brief"], "orte": [{"ort", "plan"} |
+{"ort", "figuren"}], "designs": [...], "merker": [{"nr", "key", "name", "benannt", "extern"}],
+"musik": [{"nr"}], "steckbriefe": [...], "stilregeln"}`. `key` is `<projekt>:<nr>` of the project
+that made the flag; `extern` marks a flag the package only checks (no name).
+
+In the project: `projektId`, `autorName`, `merkerNamen`, `merkerHerkunft` (flags that came with a
+package: key, name), `steckbriefe`, `stilregeln`, `fremdeStilregeln`, `credits` [{`name`,
+`beitrag`}]; in a scene: `brief`, `autor`, `ursprung`, `paketIds`, `paketNach` (a scene to wait for
+that is not in this project, kept for the way back). The build ignores all of these.
+Test: `node builder/teilen_test.js` (also run by `go test`).
+
+## Silver Dawn Story Patch
+The same program as Silver Dusk under its own name, for story makers and helpers: `./build.sh`
+also writes `build/SilverDawnStoryPatch.exe` (Windows), `build/silverdawn-storypatch` (Linux)
+and `build/SilverDawnStoryPatch.html` (browser), the same code with
+`-ldflags "-X main.appVariant=storypatch"` (storypatch.go). It has every tab of Silver Dusk, opens
+on the Story tab and shows its own name in the window title, the header and the start page.
+It keeps its settings and the open project in its own folder, never in Silver Dusk's:
+`%AppData%\SilverDawnStoryPatch\config.json` and `projekt.json` (Linux `~/.config/SilverDawnStoryPatch/`);
+the browser version keeps its project under its own key. Projects and packages move between the two
+programs as files (the project file and `.sdszene` packages).
