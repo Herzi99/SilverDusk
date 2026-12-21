@@ -218,6 +218,10 @@ Bosses placed in the world: a figure on the map of a place and a battle against 
   "stufe", "erfahrung", "muenzen", "gegenstand", "chance"}]` (at most five in a battle; a value left out is the
   game's; the changes hold only in this battle; `gegenstand`/`chance` is what the enemy drops, rounded to the
   game's halves 100, 50, 25 … %).
+- A Psynergy vortex is an own enemy with `"wirbel": "versiegeln"` (its moves are the game's Bind: one of
+  the party cannot use Psynergy) or `"pp"` (Psy Drain: takes PP), `"wirbelStaerke"` 1–3 (in a quarter,
+  half or all of its turns; it gets 300 PP when none are given). It looks like and is named as the enemy it
+  is made from; when it falls the restriction stops (a seal wears off by the game's rules).
 - `musik`: a piece of the sound archive (else the game's battle music), `hintergrund`: the background of a
   battle zone of the game (zone number mod 100; 0: the place's).
 - `flucht`: the party can flee; a lost battle sends it to the last sanctum (game over), or with `nochmal`
@@ -231,4 +235,6 @@ Bosses placed in the world: a figure on the map of a place and a battle against 
 
 In the builder: tool „👹 Boss“ in the town tab (towns, rooms and Dark Dawn's places), the step „⚔ Kampf
 beginnen“ in scenes, and „Sieg über …“ under „Nach Szene“ in the Story tab. How the build does it:
-boss.go, boss_kampf.go.
+boss.go, boss_kampf.go (EU and US: the battle code's places are found by their instructions).
+A saved game restores the people of the area it was saved in: a boss added later appears once the party
+comes into the place again.
