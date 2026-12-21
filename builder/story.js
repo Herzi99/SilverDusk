@@ -5,6 +5,9 @@
 // „Kamera-Szene Ende“. ▶ Vorschau plays it here on the map; ▶ Im Spiel
 // builds a test ROM and starts Silver Dawn with a saved game in the place.
 let storyIdx=0, storyStep=-1, storyPick=null, storyDrag=null, storyPrev=null, storyOpen={};
+// ✏ Weg zeichnen: the walking step whose way is being drawn ({o: the step,
+// n: points clicked so far; the first click starts a new way})
+let storyWeg=null;
 function stories(){ if(!P.story) P.story=[]; return P.story; }
 function curStory(){ const s=stories(); if(storyIdx>=s.length) storyIdx=s.length-1; return storyIdx>=0?s[storyIdx]:null; }
 function newStoryId(){ return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
@@ -94,7 +97,7 @@ function stSim(s,upto){
   if(s.kameraStart&&s.kameraStart.kamera){ cam.x=s.kameraStart.x; cam.z=s.kameraStart.z; cam.follow=null; }
   const steps=s.szene||[]; const key=w=>{ const f=(s.figuren||[]).find(x=>x.id===w); return f?(f.wer||f.id):w; };
   for(let i=0;i<=upto&&i<steps.length;i++){ const st=steps[i], w=key(st.wer);
-    if((st.art==='gehen'||st.art==='platz')&&pos[w]){ const p=pos[w]; if(st.art==='gehen'){ const dx=st.x-p.x,dz=st.z-p.z; if(dx||dz) p.dir=(Math.atan2(dx,-dz)*180/Math.PI+360)%360; } p.x=st.x; p.z=st.z; if(st.art==='platz'&&st.dir!=null) p.dir=st.dir; }
+    if((st.art==='gehen'||st.art==='platz')&&pos[w]){ const p=pos[w]; if(st.art==='gehen'){ const d=stWalkDir(stWalkPts([p.x,p.z],st)); if(d!=null) p.dir=d; } p.x=st.x; p.z=st.z; if(st.art==='platz'&&st.dir!=null) p.dir=st.dir; }
     if(st.art==='richtung'&&pos[w]) pos[w].dir=st.wert||0;
     if(st.art==='blick'&&pos[w]&&pos[key(st.wen)]){ const a=pos[w],b=pos[key(st.wen)]; a.dir=(Math.atan2(b.x-a.x,-(b.z-a.z))*180/Math.PI+360)%360; }
     if(st.art==='kamera'){ cam.x=st.x||0; cam.z=st.z||0; cam.follow=null; }
@@ -107,6 +110,22 @@ function stSim(s,upto){
   if(cam.follow&&pos[cam.follow]){ cam.x=pos[cam.follow].x; cam.z=pos[cam.follow].z; }
   return {pos,cam};
 }
+// a walking step's points: where the person stands (from), the points of
+// its way (weg, szene.go: one walk to each), the target
+function stWalkPts(from,x){ return [from].concat((x.weg||[]).map(q=>[q[0],q[1]])).concat([[x.x||0,x.z||0]]); }
+function stWalkLen(pts){ let d=0; for(let k=1;k<pts.length;k++) d+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]); return d; }
+function stDirTo(a,b){ return (Math.atan2(b[0]-a[0],-(b[1]-a[1]))*180/Math.PI+360)%360; }
+// the facing at the end of a walk: along its last part that moves
+function stWalkDir(pts){ for(let k=pts.length-1;k>0;k--) if(pts[k][0]!==pts[k-1][0]||pts[k][1]!==pts[k-1][1]) return stDirTo(pts[k-1],pts[k]); return null; }
+function stKey(s,w){ const f=(s.figuren||[]).find(x=>x.id===w); return f?(f.wer||f.id):w; }
+// where the person of step i stands before it
+function stFrom(s,i){ const x=(s.szene||[])[i]; const p=stSim(s,i-1).pos[stKey(s,x.wer)]; return p?[p.x,p.z]:[x.x||0,x.z||0]; }
+// frames until the next step starts: a walk takes as long as its way (as
+// ▶ Vorschau plays it); with „zugleich“ the next step starts with the last
+// part of the way (szene.go waits at each point before it)
+function stStepTime(s,x,i){
+  if(x.art==='gehen'){ const pts=stWalkPts(stFrom(s,i),x); return x.zugleich?stWalkLen(pts.slice(0,-1))*20:storyDur(x,pts); }
+  return x.zugleich?0:storyDur(x); }
 function storyStartSpot(s){ const m=(s.figuren||[]).find(f=>f.wer==='matthew'); if(m) return [m.x,m.z];
   const st=s.start||{}; if(st.art==='zone') return [st.x||0,st.z||0];
   if(storyOnMap(s)){ const c=city(); const e=(c.marken||[]).find(m=>m.typ==='eingang'); if(e) return [e.x,e.z]; if(c.dd&&c.map&&c.map.people&&c.map.people.length) return [c.map.people[0].x,c.map.people[0].z+2]; }
@@ -119,7 +138,7 @@ function stWalkable(s,x,z){
 }
 // ---- checks ----
 function storyChecks(s){
-  const out=[], add=(lvl,t,step)=>out.push({lvl,t,step});
+  const out=[], add=(lvl,t,step,more)=>out.push({lvl,t,step,more});
   if(!storyPlaceOK(s)) add('err','Die Szene hat keinen Ort.');
   const st=s.start||{};
   if(!st.art) add('err','Die Szene hat keinen Start.');
@@ -136,6 +155,7 @@ function storyChecks(s){
     if(['blick','anim','gehen','platz','blase','richtung'].includes(x.art)&&!x.wer) add('err','Wer fehlt.',i);
     if(x.art==='blick'&&(!x.wen||!who.has(x.wen))) add('err','Zu wem fehlt.',i);
     if((x.art==='gehen'||x.art==='platz')&&storyOnMap(s)&&!stWalkable(s,x.x||0,x.z||0)) add('warn','Das Ziel liegt nicht auf begehbarem Boden.',i);
+    if(x.art==='gehen'&&storyOnMap(s)) (x.weg||[]).forEach((q,k)=>{ if(!stWalkable(s,q[0],q[1])) add('warn','Ein Punkt des Weges liegt nicht auf begehbarem Boden.',i,' ('+T('Punkt')+' '+(k+1)+')'); });
     if(x.art==='anim'){ if(!x.anim) add('err','Keine Bewegung gewählt.',i); else { const a=stAnimsOf(s,x.wer); if(a&&!ST_ANIMS.includes(x.anim)&&!a.includes(x.anim)) add('warn','Diese Figur hat die Bewegung vielleicht nicht.',i); } }
     if(x.art==='musik'&&x.musik==null) add('err','Kein Musikstück gewählt.',i);
     if(x.art==='merker'&&!x.merker) add('err','Kein Merker.',i);
@@ -151,7 +171,7 @@ function storyChecks(s){
 }
 // overlay memory of a Dark Dawn place: an estimate of what the project's
 // scenes, triggers and people there take (the build checks it exactly)
-function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]) if(x.art==='platz') n++; return n; }
+function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]){ if(x.art==='platz') n++; if(x.art==='gehen') n+=(x.weg||[]).length; } return n; }
 function storyMemory(s){
   if(!s||!s.ort||!s.ort.startsWith('dd:')) return null; const m=DDMAPS[+s.ort.slice(3)]; if(!m||!m.frei) return null;
   const et=m.ereignisTabellen||1; let used=0, cells=false, anyFile=false;
@@ -189,7 +209,7 @@ function renderStoryLeft(L){
   stories().forEach((s,i)=>{ const b=document.createElement('div'); if(i===storyIdx) b.className='on'; b.style.cssText='display:block';
     const bad=storyChecks(s).some(c=>c.lvl==='err');
     b.innerHTML=`🎬 ${i+1}. ${esc(s.name||T('Szene'))}${s.aus?' <span class="tag">'+esc(T('aus'))+'</span>':''}${bad?' <span style="color:var(--warn)">⚠</span>':''}<br><small style="opacity:.75">${esc(storyPlaceLabel(s.ort))} · ${esc(T((ST_STARTS.find(x=>x[0]===(s.start||{}).art)||['','?'])[1]))}${(s.start||{}).nach?' · '+esc(T('nach'))+' '+esc(((stories().find(x=>x.id===s.start.nach))||{}).name||(bossByRef(s.start.nach)?bossLabel(bossByRef(s.start.nach)):'?')):''} · ${(s.szene||[]).length} ${esc(T('Schritte'))}</small>`;
-    b.onclick=()=>{ storyIdx=i; storyStep=-1; storyPick=null; storyStopPreview(); refreshAll(); storyShowPlace(s); };
+    b.onclick=()=>{ storyIdx=i; storyStep=-1; storyPick=null; storyWeg=null; storyStopPreview(); refreshAll(); storyShowPlace(s); };
     box.appendChild(b); });
   if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
   const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew()));
@@ -225,7 +245,7 @@ function stXZ(label,o,pickKind){ const r=stRow(label);
   const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); o.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); o.z=+iz.value; changed(); };
   const b=btn('📍',storyPick&&storyPick.o===o,()=>{ storyPick={o,kind:pickKind}; toast(T('Klicke auf der Karte auf den Punkt.')); renderRight(); draw(); },T('Auf der Karte wählen')); b.style.flex='none'; r.appendChild(b); return r; }
 function stCheck(label,on,fn){ const l=document.createElement('label'); l.style.cssText='display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:4px 0;width:auto'; l.innerHTML=`<input type="checkbox" ${on?'checked':''}> <span>${esc(T(label))}</span>`; l.querySelector('input').onchange=e=>fn(e.target.checked); return l; }
-function storyDur(x){ if(x.art==='sagen') return Math.max(90,String(x.text||'').length*3+40); if(x.art==='gegenstand'||x.art==='muenzen') return 120; if(['richtung','blick','blase','platz','merker','ortsmusik','musik','erscheinen'].includes(x.art)) return x.art==='blase'?60:x.art==='blick'?20:0;
+function storyDur(x,walk){ if(x.art==='gehen'&&walk) return Math.max(20,stWalkLen(walk)*20); if(x.art==='sagen') return Math.max(90,String(x.text||'').length*3+40); if(x.art==='gegenstand'||x.art==='muenzen') return 120; if(['richtung','blick','blase','platz','merker','ortsmusik','musik','erscheinen'].includes(x.art)) return x.art==='blase'?60:x.art==='blick'?20:0;
   if(x.art==='anim') return 60; if(x.art==='gehen') return 90; return x.dauer!=null?x.dauer:(x.art==='warten'?60:30); }
 function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
   switch(x.art){
@@ -234,7 +254,7 @@ function stSummary(s,x){ const w=stWhoLabel(s,x.wer);
     case 'richtung': return w+' '+(x.wert||0)+'°';
     case 'anim': return w+': '+(x.anim?stAnimName(x.anim):'?');
     case 'blase': return w+': '+T(((SZ_BLASEN.find(b=>b[0]===(x.blase||1)))||[0,'?'])[1]);
-    case 'gehen': case 'platz': return w+' → '+(x.x||0)+' / '+(x.z||0);
+    case 'gehen': case 'platz': { const n=x.art==='gehen'?(x.weg||[]).length:0; return w+' → '+(n?n+' '+T(n===1?'Punkt':'Punkte')+' → ':'')+(x.x||0)+' / '+(x.z||0); }
     case 'kamera': return (x.x||0)+' / '+(x.z||0);
     case 'folgen': return w;
     case 'abstand': return (x.wert||1)+'×';
@@ -317,7 +337,7 @@ function renderStoryRight(R){
   const list=document.createElement('div'); R.appendChild(list);
   const steps=s.szene=s.szene||[];
   let t=0;
-  steps.forEach((x,i)=>{ list.appendChild(storyStepCard(s,x,i,t)); if(!x.zugleich) t+=storyDur(x); });
+  steps.forEach((x,i)=>{ list.appendChild(storyStepCard(s,x,i,t)); t+=stStepTime(s,x,i); });
   { const r=stRow(''); r.appendChild(stSelect([['',T('+ Schritt hinzufügen …')]].concat(ST_ARTEN.map(([v,n])=>[v,T(n)])),'',v=>{ if(!v) return; storyAddStep(s,v,storyStep>=0&&typeof storyStep==='number'?storyStep+1:steps.length); })); R.appendChild(r); }
   R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ziehe einen Schritt am Griff ⠿, um ihn zu verschieben. „Mit dem vorigen“: der Schritt beginnt zugleich mit dem davor (Kamera, Gehen, Drehen, Gesten, Blenden). 60 F sind eine Sekunde.'))+' '+esc(T('Gesamt etwa'))+' '+(t/60).toFixed(1)+' s</p>');
   // camera end
@@ -331,7 +351,7 @@ function renderStoryRight(R){
   // checks
   const ch=storyChecks(s);
   if(ch.length){ H('Prüfung'); const ul=document.createElement('div'); ch.forEach(c=>{ const e=document.createElement('div'); e.className='hint'; e.style.cssText='cursor:pointer;color:'+(c.lvl==='err'?'var(--warn)':'var(--gold)');
-    e.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t); e.onclick=()=>{ if(c.step!=null){ storyStep=c.step; renderRight(); draw(); } }; ul.appendChild(e); }); R.appendChild(ul); }
+    e.textContent=(c.lvl==='err'?'⛔ ':'⚠ ')+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t)+(c.more||''); e.onclick=()=>{ if(c.step!=null){ storyStep=c.step; renderRight(); draw(); } }; ul.appendChild(e); }); R.appendChild(ul); }
 }
 function storyAddStep(s,art,at){
   snapshot(); const steps=s.szene=s.szene||[]; const x={art}; const prev=steps[at-1];
@@ -350,6 +370,26 @@ function storyAddStep(s,art,at){
   steps.splice(at,0,x); storyStep=at; changed(); renderRight(); draw();
   if(art==='gehen'||art==='platz'){ storyPick={o:x,kind:'step'}; toast(T('Klicke auf der Karte auf das Ziel.')); }
 }
+// ✏ Weg zeichnen: a walk through several points (weg) to the target
+function stWegFields(s,x,body){
+  const on=!!storyWeg&&storyWeg.o===x, n=(x.weg||[]).length;
+  const r=stRow('Weg');
+  r.appendChild(btn(on?'✓ '+esc(T('Fertig')):'✏ '+esc(T('Weg zeichnen')),on,()=>{ if(on){ storyWegEnd(); return; } storyPick=null; storyWeg={o:x,n:0}; toast(T('Klicke den Weg Punkt für Punkt auf die Karte.')); renderRight(); draw(); },T('Punkt für Punkt auf der Karte klicken: die Person geht der Reihe nach hindurch zum Ziel.')));
+  if(n) r.appendChild(btn('✕ '+esc(T('Punkte löschen')),false,()=>{ snapshot(); delete x.weg; changed(); renderRight(); draw(); },T('Die Punkte des Weges entfernen: die Person geht geradeaus zum Ziel.')));
+  body.appendChild(r);
+  if(on) body.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--gold)">'+esc(T('Klicke Punkt für Punkt auf die Karte, der letzte Punkt ist das Ziel. Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg. Der neue Weg ersetzt den alten.'))+'</p>');
+  else if(n) body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Person geht durch die Punkte zum Ziel. Ziehe die Punkte auf der Karte, um sie zu verschieben.'))+(x.zugleich?' '+esc(T('Mit einem Weg beginnt der nächste Schritt „zugleich“ erst mit dem letzten Stück des Weges.')):'')+'</p>');
+  else body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.'))+'</p>');
+}
+function storyWegEnd(){ storyWeg=null; renderRight(); draw(); }
+// keys while a way is drawn (template.html's keydown): true when used
+function storyKey(e){
+  if(!storyWeg) return false; const x=storyWeg.o;
+  if(e.key==='Enter'||e.key==='Escape'){ e.preventDefault(); storyWegEnd(); return true; }
+  if(e.key==='Backspace'||e.key==='Delete'){ e.preventDefault();
+    if((x.weg||[]).length){ snapshot(); const q=x.weg.pop(); x.x=q[0]; x.z=q[1]; if(!x.weg.length) delete x.weg; changed(); renderRight(); draw(); }
+    return true; }
+  return false; }
 // the other speaker of a two-person talk
 function stOther(s,w){ const all=stWho(s,false).map(x=>x[0]); const sp=new Set((s.szene||[]).filter(x=>x.art==='sagen'&&x.wer&&x.wer!=='erzaehler').map(x=>x.wer)); for(const v of sp) if(v!==w) return v; const f=(s.figuren||[]).find(q=>q.id!==w&&q.wer!==w); return f?f.id:(all.find(v=>v!==w)||'matthew'); }
 let stDragFrom=-1;
@@ -372,7 +412,7 @@ function storyStepCard(s,x,i,t){
   head.appendChild(sb('⧉',()=>{ snapshot(); steps.splice(i+1,0,JSON.parse(JSON.stringify(x))); storyStep=i+1; changed(); renderRight(); draw(); },T('Verdoppeln')));
   head.appendChild(sb('✕',()=>{ snapshot(); steps.splice(i,1); storyStep=-1; changed(); renderRight(); draw(); },T('Entfernen')));
   }
-  head.onclick=()=>{ storyStep=on?-1:i; storyPick=null; renderRight(); draw(); };
+  head.onclick=()=>{ storyStep=on?-1:i; storyPick=null; storyWeg=null; renderRight(); draw(); };
   d.appendChild(head);
   if(!on) return d;
   const body=document.createElement('div'); body.style.marginTop='4px'; d.appendChild(body);
@@ -395,6 +435,7 @@ function storyStepCard(s,x,i,t){
     body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Die Liste zeigt, was das Modell der Person kann. * : die allgemeinen Bewegungen des Spiels, nicht jede Figur hat sie.'))+'</p>'); }
   if(a==='blase'){ body.appendChild(who('Über wem','wer')); const r=stRow('Blase'); r.appendChild(stSelect(SZ_BLASEN.map(([v,n])=>[v,T(n)]),x.blase||1,v=>{ snapshot(); x.blase=+v; changed(); renderRight(); })); body.appendChild(r); }
   if(a==='gehen'||a==='platz'){ body.appendChild(who('Wer','wer')); body.appendChild(stXZ(a==='gehen'?'Wohin':'Wo',x,'step'));
+    if(a==='gehen') stWegFields(s,x,body);
     if(a==='platz'){ body.appendChild(stCheck('Danach in eine Richtung schauen',x.dir!=null,v=>{ snapshot(); if(v) x.dir=180; else delete x.dir; changed(); renderRight(); })); if(x.dir!=null) body.appendChild(stNum('Richtung',x,'dir',0,315,45,180,'°')); } }
   if(a==='kamera') body.appendChild(stXZ('Punkt',x,'step'));
   if(a==='folgen') body.appendChild(who('Wem','wer'));
@@ -432,12 +473,22 @@ function drawStory(){
   // the selected step's way
   const steps=s.szene||[]; const cur=!storyPrev&&typeof storyStep==='number'?steps[storyStep]:null;
   if(cur&&(cur.art==='gehen'||cur.art==='platz')){ const before=stSim(s,storyStep-1); const k=(((s.figuren||[]).find(f=>f.id===cur.wer)||{}).wer)||cur.wer; const p=before.pos[k];
-    if(p){ ctx.save(); ctx.strokeStyle=getCss('--sel'); ctx.lineWidth=2.5; ctx.setLineDash(cur.art==='platz'?[2,4]:[7,4]); ctx.beginPath(); ctx.moveTo(sx(p.x),sy(p.z)); ctx.lineTo(sx(cur.x||0),sy(cur.z||0)); ctx.stroke(); ctx.restore();
+    if(p){ const pts=cur.art==='gehen'?stWalkPts([p.x,p.z],cur):[[p.x,p.z],[cur.x||0,cur.z||0]];
+      ctx.save(); ctx.beginPath(); pts.forEach((q,k)=>k?ctx.lineTo(sx(q[0]),sy(q[1])):ctx.moveTo(sx(q[0]),sy(q[1]))); ctx.lineJoin='round';
+      ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=5; ctx.stroke(); ctx.strokeStyle=getCss('--sel'); ctx.lineWidth=2.5; ctx.setLineDash(cur.art==='platz'?[2,4]:[7,4]); ctx.stroke(); ctx.restore();
+      // the points of the way, numbered
+      ctx.save(); ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      pts.slice(1,-1).forEach((q,k)=>{ const X=sx(q[0]),Y=sy(q[1]); ctx.fillStyle=stWalkable(s,q[0],q[1])?getCss('--sel'):getCss('--warn'); ctx.strokeStyle='rgba(0,0,0,.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(X,Y,8,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#000'; ctx.fillText(String(k+1),X,Y+0.5); });
+      ctx.restore();
       ctx.fillStyle=stWalkable(s,cur.x||0,cur.z||0)?getCss('--sel'):getCss('--warn'); ctx.beginPath(); ctx.arc(sx(cur.x||0),sy(cur.z||0),6,0,7); ctx.fill(); } }
+  if(storyWeg&&!storyPrev){ const t='✏ '+T('Weg zeichnen')+' · '+T('Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg'); ctx.save(); ctx.font='bold 13px system-ui'; const w=ctx.measureText(t).width;
+    ctx.fillStyle='rgba(30,20,10,.85)'; ctx.fillRect(8,8,w+16,26); ctx.fillStyle=getCss('--sel'); ctx.fillText(t,16,26); ctx.restore(); }
   // all ways of the scene, faint
   if(!storyPrev){ const pos0=stSim(s,-1).pos; const last={}; for(const k in pos0) last[k]=[pos0[k].x,pos0[k].z];
     steps.forEach((x,i)=>{ if(x.art!=='gehen'&&x.art!=='platz') return; const k=(((s.figuren||[]).find(f=>f.id===x.wer)||{}).wer)||x.wer; const p=last[k]; if(!p) return;
-      ctx.save(); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([3,4]); ctx.beginPath(); ctx.moveTo(sx(p[0]),sy(p[1])); ctx.lineTo(sx(x.x||0),sy(x.z||0)); ctx.stroke(); ctx.restore();
+      const pts=x.art==='gehen'?stWalkPts(p,x):[p,[x.x||0,x.z||0]];
+      ctx.save(); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([3,4]); ctx.beginPath(); pts.forEach((q,k)=>k?ctx.lineTo(sx(q[0]),sy(q[1])):ctx.moveTo(sx(q[0]),sy(q[1]))); ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.55)'; for(const q of pts.slice(1,-1)){ ctx.beginPath(); ctx.arc(sx(q[0]),sy(q[1]),3,0,7); ctx.fill(); } ctx.restore();
       if(view.s>4){ ctx.fillStyle='#fff'; ctx.font='10px system-ui'; ctx.fillText(String(i+1),sx(x.x||0)+5,sy(x.z||0)-5); } last[k]=[x.x||0,x.z||0]; }); }
   wirbelDrawStory(s,upto); // vortexes that come or go (wirbel.js)
   // people
@@ -472,11 +523,22 @@ function storyHit(s,p){ if(!storyOnMap(s)) return null; const sim=stSim(s,-1);
 function storyDown(e,px,py){
   const s=curStory(); if(!s) return; const p={x:wx(px),z:wz(py)};
   if(e.button===1||e.button===2||(e.button===0&&e.altKey)){ panDrag={px,py,vx:view.x,vy:view.y}; return; }
+  // ✏ Weg zeichnen: each click a point; the last one is the target
+  if(storyWeg&&!(s.szene||[]).includes(storyWeg.o)) storyWeg=null;
+  if(storyWeg){ const x=storyWeg.o; if(e.detail>=2){ storyWegEnd(); return; }
+    snapshot(); if(storyWeg.n) (x.weg=x.weg||[]).push([x.x||0,x.z||0]); else delete x.weg;
+    x.x=snapV(p.x); x.z=snapV(p.z); storyWeg.n++; changed(); renderRight(); draw(); return; }
   if(storyPick){ snapshot(); storyPick.o.x=snapV(p.x); storyPick.o.z=snapV(p.z); storyPick=null; changed(); renderRight(); draw(); return; }
+  // the selected walk's points and target can be dragged
+  const cur=typeof storyStep==='number'?(s.szene||[])[storyStep]:null;
+  if(cur&&cur.art==='gehen'){ const hs=[{o:cur,x:cur.x||0,z:cur.z||0}].concat((cur.weg||[]).map(q=>({a:q,x:q[0],z:q[1]})).reverse());
+    for(const h of hs) if(Math.hypot(sx(h.x)-px,sy(h.z)-py)<9){ snapshot(); storyDrag={f:h.o,arr:h.a,dx:h.x-p.x,dz:h.z-p.z,moved:false}; return; } }
   const f=storyHit(s,p); if(f){ snapshot(); storyDrag={f,dx:f.x-p.x,dz:f.z-p.z,moved:false}; storyStep='start'; renderRight(); draw(); return; }
   if((s.start||{}).art==='zone'&&Math.hypot((s.start.x||0)-p.x,(s.start.z||0)-p.z)<(s.start.radius||1.5)){ snapshot(); storyDrag={f:s.start,dx:s.start.x-p.x,dz:s.start.z-p.z,moved:false}; return; }
 }
-function storyMove(px,py){ if(!storyDrag) return false; const o=storyDrag.f; const nx=snapV(wx(px)+storyDrag.dx), nz=snapV(wz(py)+storyDrag.dz); if(nx!==o.x||nz!==o.z){ o.x=nx; o.z=nz; storyDrag.moved=true; changed(); } return true; }
+function storyMove(px,py){ if(!storyDrag) return false; const d=storyDrag, nx=snapV(wx(px)+d.dx), nz=snapV(wz(py)+d.dz);
+  if(d.arr){ if(nx!==d.arr[0]||nz!==d.arr[1]){ d.arr[0]=nx; d.arr[1]=nz; d.moved=true; changed(); } return true; } // a point of a way
+  const o=d.f; if(nx!==o.x||nz!==o.z){ o.x=nx; o.z=nz; d.moved=true; changed(); } return true; }
 function storyUp(){ if(!storyDrag) return false; if(!storyDrag.moved) undoS.pop(); else renderRight(); storyDrag=null; return true; }
 // ---- ▶ Vorschau: the scene on the map, in real time ----
 function storyStopPreview(){ if(storyPrev){ cancelAnimationFrame(storyPrev.raf); storyPrev=null; if(musPlaying!=null) musStop(); if(mode==='story'){ renderRight(); draw(); } } }
@@ -496,7 +558,10 @@ function storyPreview(s){
   let i=0, last=performance.now(), active=[], waitSay=null;
   const startStep=st=>{ const a={st,t:0,dur:Math.max(1,storyDur(st))};
     const w=key(st.wer), p=pv.sim.pos[w];
-    if((st.art==='gehen')&&p){ a.from=[p.x,p.z]; const d=Math.hypot((st.x||0)-p.x,(st.z||0)-p.z); a.dur=Math.max(20,d*20); if(d) p.dir=(Math.atan2((st.x||0)-p.x,-((st.z||0)-p.z))*180/Math.PI+360)%360; }
+    // a walk: through the points of its way at the same speed; with
+    // „zugleich“ the next step waits for its last part (as szene.go builds it)
+    if((st.art==='gehen')&&p){ a.pts=stWalkPts([p.x,p.z],st); a.cum=[0]; for(let k=1;k<a.pts.length;k++) a.cum.push(a.cum[k-1]+Math.hypot(a.pts[k][0]-a.pts[k-1][0],a.pts[k][1]-a.pts[k-1][1]));
+      const d=a.cum[a.cum.length-1]; a.dur=storyDur(st,a.pts); if(st.zugleich&&a.pts.length>2&&d>0) a.hold=a.dur*a.cum[a.cum.length-2]/d; }
     if(st.art==='platz'&&p){ p.x=st.x||0; p.z=st.z||0; if(st.dir!=null) p.dir=st.dir; }
     if(st.art==='richtung'&&p) p.dir=st.wert||0;
     if(st.art==='blick'&&p&&pv.sim.pos[key(st.wen)]){ const b=pv.sim.pos[key(st.wen)]; p.dir=(Math.atan2(b.x-p.x,-(b.z-p.z))*180/Math.PI+360)%360; }
@@ -515,9 +580,11 @@ function storyPreview(s){
     return a; };
   const tick=now=>{ if(storyPrev!==pv) return; const dt=Math.min(4,(now-last)/(1000/60)); last=now;
     // start the next steps while nothing holds them back
-    while(i<run.length&&!active.some(a=>!a.st.zugleich)){ const st=run[i]; pv.step=i-off; pv.phase=st._phase||''; active.push(startStep(st)); i++; if(!st.zugleich) break; }
+    while(i<run.length&&!active.some(a=>!a.st.zugleich||a.t<(a.hold||0))){ const st=run[i]; pv.step=i-off; pv.phase=st._phase||''; active.push(startStep(st)); i++; if(!st.zugleich) break; }
     for(const a of active){ a.t+=dt; const k=Math.min(1,a.t/a.dur), st=a.st, w=key(st.wer), p=pv.sim.pos[w];
-      if(st.art==='gehen'&&p&&a.from){ p.x=a.from[0]+((st.x||0)-a.from[0])*k; p.z=a.from[1]+((st.z||0)-a.from[1])*k; }
+      if(st.art==='gehen'&&p&&a.pts){ const L=a.cum[a.cum.length-1]*k; let j=1; while(j<a.pts.length-1&&a.cum[j]<L) j++;
+        const q0=a.pts[j-1], q1=a.pts[j], seg=a.cum[j]-a.cum[j-1], f=seg>0?Math.min(1,Math.max(0,(L-a.cum[j-1])/seg)):1;
+        p.x=q0[0]+(q1[0]-q0[0])*f; p.z=q0[1]+(q1[1]-q0[1])*f; if(seg>0) p.dir=stDirTo(q0,q1); }
       if(st.art==='kamera'&&a.from){ pv.sim.cam.x=a.from[0]+((st.x||0)-a.from[0])*k; pv.sim.cam.z=a.from[1]+((st.z||0)-a.from[1])*k; }
       if(st.art==='zurueck'&&a.from){ const m=pv.sim.pos.matthew; pv.sim.cam.x=a.from[0]+(m.x-a.from[0])*k; pv.sim.cam.z=a.from[1]+(m.z-a.from[1])*k; if(k>=1) pv.sim.cam.follow='matthew'; }
       if(st.art==='abstand') pv.sim.cam.dist=a.from+((st.wert||1)-a.from)*k;
@@ -581,7 +648,7 @@ function storyWorker(rom,proj,id,save,onLog){
     const copy=rom.slice(); w.postMessage({op:'szenetest',gz,rom:copy,proj,id,save},[gz.buffer,copy.buffer]); });
 }
 // ---- all scenes' checks for the Projekt tab ----
-function storyAllChecks(){ const out=[]; stories().forEach((s,i)=>{ if(s.aus) return; for(const c of storyChecks(s)) if(c.lvl==='err') out.push({t:'Story „'+(s.name||i+1)+'“: '+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t),i}); }); return out; }
+function storyAllChecks(){ const out=[]; stories().forEach((s,i)=>{ if(s.aus) return; for(const c of storyChecks(s)) if(c.lvl==='err') out.push({t:'Story „'+(s.name||i+1)+'“: '+(c.step!=null?T('Schritt')+' '+(c.step+1)+': ':'')+T(c.t)+(c.more||''),i}); }); return out; }
 // ---------- items of the story (src/gegenstand.go) ----------
 // GITEMS: every item of the game (names and descriptions by language, the
 // icon); P.gegenstaende: the project's new items, copies of one of them in a

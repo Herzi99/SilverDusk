@@ -49,12 +49,14 @@ A Plan is a cell grid (`x0, z0, w, h`):
 ## Szenen (`szene`) und Auslöser (`ausloeser`)
 A scene is a list of steps (`art`): `sagen` (`wer` says `text`; several in a row are a
 conversation), `kamera` (looks at `x, z`), `folgen` (follows `wer`), `abstand`, `drehen`, `hoehe`,
-`zurueck` (camera), `gehen` (`wer` walks to `x, z`), `richtung` (`wer` turns to `wert` degrees,
+`zurueck` (camera), `gehen` (`wer` walks to `x, z`; with `weg: [[x, z], …]` first through
+those points in order, one walk command each, waiting at each point), `richtung` (`wer` turns to `wert` degrees,
 0 north), `blick` (`wer` turns to `wen`), `blase` (bubble `blase` over `wer`), `musik` (piece
 `musik` of the sound archive, faded in over `dauer` frames), `ortsmusik` (the place's own music
 again), `musikaus` (fades the music out), `merker` (sets the story flag `merker`, with
 `loeschen` clears it) and `warten`. `dauer` is in frames (60 a second); camera, walking and
-turning steps with `zugleich` run together with the next step. `wer`: a person's `id`,
+turning steps with `zugleich` run together with the next step (a walk with a `weg`: the next
+step starts with its last part, from the last point to `x, z`). `wer`: a person's `id`,
 `matthew`, `gruppe1`–`gruppe3` (the party behind Matthew) or empty (the person the scene
 belongs to). People have a scene when talked to, Dark Dawn places one on entering, and
 towns, rooms and Dark Dawn places have triggers:

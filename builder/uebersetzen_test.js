@@ -23,6 +23,10 @@ assert.strictEqual(U.ueSlot(c, 'text', 'de', 'en'), 'offen');
 assert.strictEqual(U.ueSlot({ text: 'x' }, 'text', 'de', 'de'), '');
 const sc = { szene: [{ art: 'sagen', text: 'Eins' }, { art: 'sagen', text: 'Zwei', tr: { text: { en: 'Two', '@en': U.ueHash('Zwei') } } }, { art: 'warten' }] };
 assert.deepStrictEqual(U.ueSlots(sc, 'de', 'en'), { getauscht: 1, offen: 1 });
+// a walk along a way has no text: its points stay as they are
+const sw = { szene: [{ art: 'gehen', wer: 'x', x: 3, z: 2, weg: [[1, 0], [2, 2]] }, { art: 'sagen', text: 'Hier' }] };
+assert.deepStrictEqual(U.ueSlots(sw, 'de', 'en'), { getauscht: 0, offen: 1 });
+assert.deepStrictEqual(sw.szene[0], { art: 'gehen', wer: 'x', x: 3, z: 2, weg: [[1, 0], [2, 2]] });
 
 // ---- jobs and applying ----
 const items = [{ acc: U.ueAcc(b, 'text'), label: 'b' }, { acc: U.ueAcc(a, 'text'), label: 'a' }];

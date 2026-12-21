@@ -3,6 +3,7 @@
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
 ## Unveröffentlicht
+- **Story: Wege mit Ecken in einem Schritt:** „🚶 Geht zu einem Punkt“ hat „✏ Weg zeichnen“: Punkt für Punkt auf die Karte klicken (Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg), die Person geht der Reihe nach hindurch zum Ziel. Die Punkte lassen sich auf der Karte verschieben; Vorschau, Zeiten und Speicherschätzung rechnen den ganzen Weg.
 - **Mods für EU und US:** „Mod erstellen“ baut dasselbe Projekt für beide Fassungen, wenn Silver Dusk beide unveränderten ROMs kennt (Reiter „Projekt“ → „Fassungen“), und schreibt `<Mod>_EU.xdelta`, `<Mod>_US.xdelta`, das Manifest `<Mod>.sdmod.json` und das Paket `<Mod>.sdmod` für Silver Dawn. Mit nur einer ROM sagt der Bau, welche Fassung fehlt.
 - **Mod-Paket:** Version, Autor, Beschreibung und Update-Quelle (GitHub-Repository oder .sdmod.json) im Reiter „Projekt“; Silver Dawn bietet Spielern neue Versionen an.
 - **Vor dem Veröffentlichen:** `SilverDusk --check-mod <Mod>.sdmod EU.nds US.nds` prüft, dass beide Patches da und richtig sind; `--build-mod` baut ohne Fenster.

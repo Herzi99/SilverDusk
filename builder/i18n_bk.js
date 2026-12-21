@@ -1023,3 +1023,16 @@ ENP.push(
  [/^Bosse …$/,'Bosses …'],[/^Bosse: (\d+)$/,'Bosses: $1'],
  [/^(\s*)Kampfcode: (\d+) Bytes im ITCM \((.*)\)$/,'$1Battle code: $2 bytes in ITCM ($3)']);
 Object.assign(EN,{"Andere Figur …":"Other figure …","Position":"Position","Blickrichtung":"Facing"});
+// ✏ Weg zeichnen: a walking step through several points (story.js)
+Object.assign(EN,{
+"Weg zeichnen":"Draw a path",
+"Punkte löschen":"Clear the points",
+"Klicke den Weg Punkt für Punkt auf die Karte.":"Click the path on the map, point by point.",
+"Punkt für Punkt auf der Karte klicken: die Person geht der Reihe nach hindurch zum Ziel.":"Click point by point on the map: the person walks through them in order to the target.",
+"Die Punkte des Weges entfernen: die Person geht geradeaus zum Ziel.":"Remove the points of the path: the person walks straight to the target.",
+"Klicke Punkt für Punkt auf die Karte, der letzte Punkt ist das Ziel. Doppelklick, Enter oder Esc = fertig, Rücktaste = letzten Punkt weg. Der neue Weg ersetzt den alten.":"Click point by point on the map; the last point is the target. Double-click, Enter or Esc = done, Backspace = remove the last point. The new path replaces the old one.",
+"Die Person geht durch die Punkte zum Ziel. Ziehe die Punkte auf der Karte, um sie zu verschieben.":"The person walks through the points to the target. Drag the points on the map to move them.",
+"Mit einem Weg beginnt der nächste Schritt „zugleich“ erst mit dem letzten Stück des Weges.":"With a path, the next step “together” only starts with the last stretch of the path.",
+"Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.":"For a path around corners: “Draw a path” and click point by point.",
+"Ein Punkt des Weges liegt nicht auf begehbarem Boden.":"A point of the path is not on walkable ground.",
+"Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg":"Double-click or Enter = done, Backspace = remove the last point"});
