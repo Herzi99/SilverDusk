@@ -88,6 +88,9 @@ type PlanFigur struct {
 	Funktion *FigFunktion `json:"funktion,omitempty"`
 	// Tr: Text in the game's other languages (uebersetzung.go)
 	Tr trMap `json:"tr,omitempty"`
+	// Verschwindet: the person is gone while this story flag is set (the
+	// people row's flag; a placed boss after its win, boss.go)
+	Verschwindet int `json:"verschwindet,omitempty"`
 }
 
 // FigVariante is a text shown while Flag is set (Gesetzt) or clear.
@@ -278,6 +281,8 @@ type Projekt struct {
 	// of the scene a test ROM plays as soon as a game is loaded (szenentest.go)
 	Story     []StorySzene `json:"story,omitempty"`
 	StoryTest string       `json:"storyTest,omitempty"`
+	// Bosse: bosses placed in the world (boss.go)
+	Bosse []Boss `json:"bosse,omitempty"`
 	// storyDesignChars: the character numbers of own characters that come
 	// into places only for a story scene (buildDesigns)
 	storyDesignChars []map[string]int

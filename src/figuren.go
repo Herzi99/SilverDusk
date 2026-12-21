@@ -243,12 +243,15 @@ func (r *ROM) townPeople(pt *planTerr, area int) (rows []byte, scripts []byte, t
 	if err != nil {
 		return fail(err)
 	}
+	if err = r.addBossPlan(mp, area, pt.p.Figuren, pt.hcell, msg); err != nil { // placed bosses (boss.go)
+		return fail(err)
+	}
 	for k, f := range pt.p.Figuren {
 		if f.Char < 8 || f.Char >= 0xffff {
 			return fail(errors.New("unknown person"))
 		}
 		row := make([]byte, 24)
-		le.PutUint32(row[0:], uint32(f.Char))
+		le.PutUint32(row[0:], uint32(f.Char)|figFlag(f)<<16)
 		walks := charWalks(r, f.Char) // walks, or gets the WALK of a look-alike (walklend.go)
 		switch {
 		case !walks:

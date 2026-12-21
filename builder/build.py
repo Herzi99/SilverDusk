@@ -27,6 +27,7 @@ for m in plan['marken']:
     m.pop('ziel', None); m.pop('schiff', None)
 t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
       .replace('/*STORY*/', open(os.path.join(HERE, 'story.js')).read())
+      .replace('/*BOSSE*/', open(os.path.join(HERE, 'bosse.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
 assert '/*KATALOG*/' not in t and '/*BG*/' not in t

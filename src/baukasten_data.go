@@ -961,6 +961,10 @@ type enemyTypeInfo struct {
 	Boss    bool   `json:"boss,omitempty"`
 	Bild    int    `json:"bild"`
 	Gruppen []int  `json:"gruppen"`
+	// for placed bosses (boss.go): the values a boss battle may change
+	PP   int `json:"pp"`
+	Item int `json:"item,omitempty"`
+	Rate int `json:"rate,omitempty"`
 }
 
 func enemyData(r *ROM) (map[string]any, error) {
@@ -1059,7 +1063,7 @@ func enemyData(r *ROM) (map[string]any, error) {
 				t := types[e.ID]
 				if t == nil {
 					t = &enemyTypeInfo{ID: e.ID, EN: e.Name, DE: de[e.ID], Lv: e.Level, HP: e.HP, Atk: e.Atk, Def: e.Def, Agi: e.Agi,
-						Element: e.Element, Exp: e.Exp, Coins: e.Coins, Boss: e.HP >= 1500, Bild: picFor(e.ID)}
+						Element: e.Element, Exp: e.Exp, Coins: e.Coins, Boss: e.HP >= 1500, Bild: picFor(e.ID), PP: e.PP, Item: e.Item, Rate: e.Rate}
 					types[e.ID] = t
 				}
 				if n := len(t.Gruppen); n == 0 || t.Gruppen[n-1] != gr.ID {

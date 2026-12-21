@@ -201,3 +201,34 @@ checks, the language tabs (dashed) and the build log (one line: „N Texte noch 
 Projekt → Übersetzungen“) name missing translations; the checks of texts that are written (line
 length, codes, font) and the fallback in the ROM are the same either way. Not set: `"alle"` when
 the project already has translations of its own texts, else `"eigene"`.
+
+## Bosse (`bosse`)
+Bosses placed in the world: a figure on the map of a place and a battle against it.
+
+`{"id", "name", "ort": "dd:206" | "stadt:<name>", "x", "z", "dir", "char" | "design", "start", "radius", "text",
+"textVorher", "bedingung", "bedingungAus", "gruppe" | "gegner": [ … ], "musik", "hintergrund", "flucht", "nochmal",
+"beute": [{"gegenstand", "anzahl", "chance"}], "muenzen", "merker", "zoneMerker", "aus"}`
+
+- `start`: `reden` (talking to the boss: it says `text`, then the battle), `zone` (walking into the circle
+  `radius` around it), `szene` (a scene's step `{"art": "kampf", "boss": "<id>"}` „Kampf beginnen“; talked
+  to, the boss only says `text`). With `bedingung` the fight starts only while that story flag is set
+  (`bedingungAus`: clear); before, the boss says `textVorher`.
+- The battle: one of the game's enemy groups (`gruppe`, copied, the game's own fights stay as they are) or
+  own enemies, `gegner: [{"gegner": <enemy id>, "anzahl": 1–3, "hp", "pp", "angriff", "abwehr", "tempo",
+  "stufe", "erfahrung", "muenzen", "gegenstand", "chance"}]` (at most five in a battle; a value left out is the
+  game's; the changes hold only in this battle; `gegenstand`/`chance` is what the enemy drops, rounded to the
+  game's halves 100, 50, 25 … %).
+- `musik`: a piece of the sound archive (else the game's battle music), `hintergrund`: the background of a
+  battle zone of the game (zone number mod 100; 0: the place's).
+- `flucht`: the party can flee; a lost battle sends it to the last sanctum (game over), or with `nochmal`
+  back in front of the boss with 1 HP, as after the game's own boss battles (then it cannot flee).
+- `beute`: items the party gets at the end of the battle with the battle's own message („… gefunden!“), each
+  with its chance in percent; at most six in all with the enemies' drops (the battle's list). `muenzen`: coins
+  on top. With a full bag the game does what it always does.
+- A win sets `merker`: the boss is gone (its people row carries the flag), also after saving. After the
+  battle the party stands in front of the boss. A story scene with `"start": {"nach": "boss:<id>"}` plays
+  after the win (in the boss's place right where the party comes back).
+
+In the builder: tool „👹 Boss“ in the town tab (towns, rooms and Dark Dawn's places), the step „⚔ Kampf
+beginnen“ in scenes, and „Sieg über …“ under „Nach Szene“ in the Story tab. How the build does it:
+boss.go, boss_kampf.go.

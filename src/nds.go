@@ -50,6 +50,8 @@ type ROM struct {
 	areaTexts         map[string][]langText // texts added to Dark Dawn's own text files (by first file name)
 	items             []gameItem
 	itemsByLang       map[int][]gameItem // item lists per language (reward texts)
+	bosse             *bossBuild         // placed bosses (boss.go)
+	itcmUsed          bool               // code added to the ITCM block (boss_kampf.go)
 }
 
 func LoadROM(path string) (*ROM, error) {
