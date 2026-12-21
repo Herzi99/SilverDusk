@@ -69,6 +69,13 @@ Output in `build/`: `silverdusk`, `SilverDusk.exe`, `SilverDusk_Baukasten.html`
 
 ![Help: beta and in progress](docs/img/hilfe_de.png)
 
+## How this is made
+Silver Dusk is developed by Herzi99 with the help of an AI coding assistant
+(Claude by Anthropic), which writes much of the program code under his
+direction. Herzi99 decides what is built, tests everything in the game and is
+responsible for the project. Stories, characters and scenes made with Silver
+Dusk are written by people; no AI wrote or writes any of the story.
+
 ## Folders
 - `src/` – the program (Go): game data, building, editors, the app's server
 - `builder/` – the builder page (`template.html`, `i18n_bk.js`, `build.py`);
@@ -98,3 +105,10 @@ Lizenz: [MIT](LICENSE).
   und ein Patch-Programm wie Rom Patcher JS.
 
 Selbst bauen (nur für Entwickler, zum Benutzen nicht nötig): `./build.sh` mit Go 1.24 und Python 3, die Ergebnisse liegen in `build/`.
+
+**Wie das gemacht wird:** Silver Dusk entwickelt Herzi99 mit Hilfe eines
+KI-Programmierassistenten (Claude von Anthropic), der einen großen Teil des
+Programmcodes nach seinen Vorgaben schreibt. Herzi99 entscheidet, was gebaut
+wird, testet alles im Spiel und ist für das Projekt verantwortlich. Storys,
+Figuren und Szenen, die mit Silver Dusk entstehen, schreiben Menschen; keine
+KI hat an der Story geschrieben oder schreibt daran.
