@@ -201,3 +201,11 @@ checks, the language tabs (dashed) and the build log (one line: „N Texte noch 
 Projekt → Übersetzungen“) name missing translations; the checks of texts that are written (line
 length, codes, font) and the fallback in the ROM are the same either way. Not set: `"alle"` when
 the project already has translations of its own texts, else `"eigene"`.
+
+## Names in the lists
+Dark Dawn's places are listed by the names the game itself uses (its list of place names and its
+floor words, read from the ROM in the builder's language), grouped by place in story order, with
+the part of the place behind it („Schloss Belinsk – 1. Etg., Raum 2“). The map folder and area
+number are in the tooltip and can be searched. Music is listed in words and in groups (towns,
+dungeons, battles, moods and events, world map, short tunes); the sound archive's name is the tooltip.
+Long lists have a search box. The words for parts and pieces are in `src/namen.go`.

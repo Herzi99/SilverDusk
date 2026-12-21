@@ -59,6 +59,10 @@ type musicInfo struct {
 	Nr   int      `json:"nr"`
 	Name string   `json:"name"`
 	Orte []string `json:"orte,omitempty"` // map folders whose area code plays it
+	// the piece in words and its group (namen.go)
+	De     string `json:"de"`
+	En     string `json:"en"`
+	Gruppe string `json:"gruppe"`
 }
 
 // musicList: every sequence of the sound archive with the places that play it.
@@ -91,6 +95,8 @@ func musicList(r *ROM) ([]musicInfo, error) {
 		if o := int(le.Uint32(sdat[ro+4+4*k:])); o != 0 {
 			list[k].Name = str(s + o)
 		}
+		m := musikNameOf(k, list[k].Name)
+		list[k].De, list[k].En, list[k].Gruppe = m.de, m.en, m.gruppe
 	}
 	// where each piece plays: area code calling "play music" with a constant
 	fn, err := r.musicFn()

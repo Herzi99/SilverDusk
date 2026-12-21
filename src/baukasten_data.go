@@ -593,6 +593,7 @@ func BaukastenData(r *ROM) ([]byte, error) {
 		"paletten":   pals.list,
 		"gegner":     foes,
 		"ddOrte":     ddp,
+		"gebiete":    areaNameList(r),
 		"bg":         "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic),
 	})
 }

@@ -593,7 +593,9 @@ const EN = {
 "Schild mit Schrift":"Sign with writing","Hafenschild":"Harbour sign","Zeichen Gegenstände":"Symbol: items","Zeichen Rüstung":"Symbol: armour","Zeichen Rundschild":"Symbol: round shield",
 "Oben aufsetzen (auf Dach, Terrasse oder Theke darunter)":"Set on top (of the roof, terrace or counter below)","Höhe darüber":"Height above it","Höhe über dem Boden":"Height above the ground",
 "Ein Schild hängt an einer Wand (Höhe wählen und vor die Wand schieben), steht auf einer Theke oder auf einem Dach: auf ein Haus gesetzt, kommt es von selbst aufs Dach. Man läuft nicht dagegen.":"A sign hangs on a wall (choose the height and move it in front of the wall), stands on a counter or on a roof: set onto a house, it goes onto the roof by itself. One does not bump into it.",
-"Höher gesetzt (an eine Wand, auf eine Theke oder ein Dach) blockiert das Teil den Weg nicht.":"Set higher (on a wall, a counter or a roof), the piece does not block the way."
+"Höher gesetzt (an eine Wand, auf eine Theke oder ein Dach) blockiert das Teil den Weg nicht.":"Set higher (on a wall, a counter or a roof), the piece does not block the way.",
+"Gebiet":"Area","Hauptkarte":"Main map","Bereich":"Section","Andere Ebenen, Räume und Abschnitte dieses Ortes":"Other levels, rooms and sections of this place",
+"Städte und Dörfer":"Towns and villages","Höhlen, Ruinen und Wälder":"Caves, ruins and forests","Stimmungen und Ereignisse":"Moods and events","Weltkarte, Titel und Vorspann":"World map, title and opening","Kurze Melodien":"Short tunes","Andere":"Other","Weitere Gebiete":"More areas"
 };
 const ENP = [
  [/^Steuercodes fehlen: (.*)$/,'Control codes missing: $1'],
