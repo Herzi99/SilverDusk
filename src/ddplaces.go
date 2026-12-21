@@ -252,7 +252,8 @@ func (r *ROM) buildDDMissions(logf func(string, ...any)) error {
 		}
 	}
 	// the training ground's entrance: its keeper offers practice battles
-	if ovl, _, err := r.ddAreaRow(trainingArea); err == nil && ML.Code == "BO5P" {
+	// (both releases: Silver Dawn knows the battle's memory of each)
+	if ovl, _, err := r.ddAreaRow(trainingArea); err == nil {
 		if _, ok := byOvl[ovl]; !ok {
 			order = append(order, ovl)
 		}

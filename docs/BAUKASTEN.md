@@ -84,6 +84,12 @@ A saved game remembers area numbers, world map places by number and story flags.
 - mission flags are handed out once and never reused (`merkerNext`).
 Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) again.
 
+## Trainingsgelände (training ground)
+Every build adds to the training ground (Tüftlers Laden, area 28) a choice at the keeper: once the
+basic training is passed, he offers the ground again or a battle of your own, which Silver Dawn
+lets you put together (enemies, strength, party). Built into both releases, the European (BO5P)
+and the American (BO5E) ROM (training.go).
+
 ## Nach dem Ende (`nachEndeOffen`)
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
 Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende

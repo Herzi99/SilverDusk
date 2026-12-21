@@ -2,6 +2,9 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.10 Beta (2026-12-21)
+- **Trainingsgelände auch in der US-Fassung:** Die eigenen Übungskämpfe beim Wärter in Tüftlers Laden werden jetzt auch in die amerikanische ROM (BO5E) gebaut, nicht nur in die europäische. / The keeper's own practice battles are now built into the American ROM (BO5E) too.
+
 ## 0.2.9 Beta (2026-12-20)
 - **Gebaute Städte nachträglich bearbeiten:** Eine mit Silver Dusk gebaute ROM wird neu gebaut, wenn sich der Baukasten geändert hat; eine Stadt aus einer älteren Version lässt sich weiter bearbeiten.
 - **Platzhalter-Texturen für Silver Dawn** (abschaltbar): sparen Texturspeicher in großen Städten.
