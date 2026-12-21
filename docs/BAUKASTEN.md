@@ -111,6 +111,19 @@ prompt until the party moves.
 Dark Dawn's places have little memory for what is added (the overlay must end before the shop
 overlays); the scene's place shows a bar, and the build names how many bytes are missing.
 
+## Gegenstände der Story (`gegenstaende`)
+`[{"id", "basis": 248, "name", "beschreibung", "farbe": {"ton", "saett", "hell", "wie"}, "art": "" | "schluessel" | "brief", "brief", "stil": "" | "pergament", "tr": {…}}]`
+
+New items are copies of a game item (`basis`) in the four rows the game does not use (269–272):
+own name and description in every language (`tr` like other texts), the model's icon recoloured
+(hue shift in degrees or, with `wie: 1`, all in one hue; saturation and lightness −100…100; the
+result takes only colours of the items' palette and goes into the free row's own icon file),
+`schluessel` makes a key item, `brief` a letter that shows `brief` in the letter (or parchment)
+window when used (overlay 324, gegenstand.go). Scene steps: `gegenstand` (`gegenstand`: the game's
+item number, or `gegenstandNeu`: an own item's id; `merker`: given only once) and `muenzen`
+(`wert` coins), both with the game's own "Matthew erhält …" (command 0x56). The Story tab lists
+all items of the game with their icons and texts (📦 Alle Gegenstände).
+
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.

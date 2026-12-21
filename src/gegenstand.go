@@ -6,7 +6,9 @@ package main
 // The game's item table lies in arm9 (278 rows of 28 bytes, arm9.go): u16
 // id, u16 price, u16 icon, u8 kind, u8 flags (8: a key item, not sold or
 // thrown away), …, u16 the ability used when the item is used (+0x0e). The
-// icon is the number of a file of data/icon/item_icon: 24 × 24 pixels, one
+// icon is a file of data/icon/item_icon, counted 366 files before its file
+// number (itemIconBase: King Uwon's letter, icon 1659, is
+// letter_from_uou.bin, file 2025 of the EU ROM): 24 × 24 pixels, one
 // byte each into the shared palette data/stdpalet.bin (0 is see-through),
 // LZ compressed. A recoloured icon goes into the free row's own icon file. Names are kernel messages 181 + id, the plural 459 + id,
 // the description 737 + id (msg_kernel.dat<lang>).
@@ -135,6 +137,14 @@ func (r *ROM) itemPalette() ([]color.NRGBA, error) {
 		pal[i] = color.NRGBA{uint8(c&31) << 3, uint8(c>>5&31) << 3, uint8(c>>10&31) << 3, 255}
 	}
 	return pal, nil
+}
+
+// itemIconBase: the file number of icon 0 (found by Uwon's letter).
+func (r *ROM) itemIconBase(a9 []byte, tab int) int {
+	if fid, ok := r.ByName["data/icon/item_icon/letter_from_uou.bin"]; ok {
+		return fid - int(le.Uint16(a9[tab+248*itemSize+4:]))
+	}
+	return 366
 }
 
 // itemIconPixels: an icon's pixels (palette indices) and its size.
@@ -297,6 +307,7 @@ func gameItemsData(r *ROM) ([]GameItem, error) {
 			}
 		}
 	}
+	iconBase := r.itemIconBase(a9, tab)
 	free := map[int]bool{}
 	for _, s := range storyItemSlots {
 		free[s] = true
@@ -307,7 +318,7 @@ func gameItemsData(r *ROM) ([]GameItem, error) {
 		it := GameItem{ID: i, Kind: int(b[6]), Key: b[7]&8 != 0, Price: int(le.Uint16(b[2:])), Name: map[string]string{}, Desc: map[string]string{}, Frei: free[i]}
 		abil := le.Uint16(b[14:])
 		it.Brief = abil == 463 || abil == 464
-		if pix, n, err := r.itemIconPixels(int(le.Uint16(b[4:]))); err == nil {
+		if pix, n, err := r.itemIconPixels(iconBase + int(le.Uint16(b[4:]))); err == nil {
 			it.Icon = "data:image/png;base64," + base64.StdEncoding.EncodeToString(iconPNG(pix, n, pal))
 		}
 		for code, ss := range texts {
@@ -450,13 +461,14 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 	if err != nil {
 		return err
 	}
+	iconBase := r.itemIconBase(a9, tab)
 	for i, g := range items {
 		if g.Basis <= 0 || g.Basis >= itemCount {
 			return fmt.Errorf("Gegenstand %q: kein Vorbild", g.Name)
 		}
 		src := a9[tab+g.Basis*itemSize : tab+(g.Basis+1)*itemSize]
 		row := a9[tab+slots[i]*itemSize : tab+(slots[i]+1)*itemSize]
-		ownIcon := int(le.Uint16(row[4:])) // the unused row's own icon file
+		ownIcon := int(le.Uint16(row[4:])) // the unused row's own icon
 		copy(row, src)
 		le.PutUint16(row[0:], uint16(slots[i]))
 		if g.Art == "brief" || g.Art == "schluessel" {
@@ -467,7 +479,7 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 			le.PutUint16(row[14:], 463) // as Uwon's letter (the routine shows the own text)
 		}
 		if g.Farbe != nil && (g.Farbe.Ton != 0 || g.Farbe.Saett != 0 || g.Farbe.Hell != 0 || g.Farbe.Wie != 0) {
-			pix, _, err := r.itemIconPixels(int(le.Uint16(src[4:])))
+			pix, _, err := r.itemIconPixels(iconBase + int(le.Uint16(src[4:])))
 			if err != nil {
 				return fmt.Errorf("Gegenstand %q: %v", g.Name, err)
 			}
@@ -478,7 +490,7 @@ func (r *ROM) buildStoryItems(items []Gegenstand, logf func(string, ...any)) err
 			// the unused row's own icon file takes the picture: the game
 			// shows icons only from the files of data/icon/item_icon (a
 			// file added elsewhere draws garbage)
-			r.SetFile(ownIcon, data)
+			r.SetFile(iconBase+ownIcon, data)
 			le.PutUint16(row[4:], uint16(ownIcon))
 		}
 	}
