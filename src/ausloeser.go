@@ -87,6 +87,10 @@ const trigKind = 0x201
 
 func (a *Ausloeser) once() bool { return a.Modus != "immer" }
 
+// trigOnLoad: the Modus of a trigger that plays each time its area starts
+// (without the ring of "immer"); only the story builder's test uses it.
+const trigOnLoad = "laden"
+
 func (a *Ausloeser) radius() float64 {
 	if a.Radius <= 0 {
 		return 1.5
@@ -264,6 +268,11 @@ func (r *ROM) buildTriggers(ts []Ausloeser, firstID int, people []PlanFigur, who
 			cells[k].Attr = a.cellKind()
 		}
 		out.cells = append(out.cells, cells...)
+		if a.Modus == trigOnLoad {
+			// a test of a story scene (szenentest.go): again each time the
+			// area starts, so after every loading of the saved game
+			out.start = append(out.start, mCase{Ops: []mOp{{Kind: "unflag", A: a.Merker}}, Cont: true})
+		}
 		if !a.once() {
 			// the ring: one and a half cells wide, so that no step across it
 			// is missed

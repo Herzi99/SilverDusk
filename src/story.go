@@ -21,6 +21,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -239,9 +240,9 @@ func (pr *Projekt) applyStory(test string, logf func(string, ...any)) error {
 		}
 		if s.ID == test {
 			// the test: an every-time trigger around the party's start
-			x, z := pr.storyStartSpot(s)
+			x, z := storyTestSpot(pr.storyStartSpot(s))
 			steps = append([]SzeneSchritt{{Art: "warten", Dauer: 1}}, steps...)
-			st = StoryStart{Art: "zone", X: x, Z: z, Radius: 1, Modus: "immer"}
+			st = StoryStart{Art: "zone", X: x, Z: z, Radius: 0.5, Modus: trigOnLoad}
 			cond = 0
 		}
 		flag := s.AusMerker
@@ -250,7 +251,7 @@ func (pr *Projekt) applyStory(test string, logf func(string, ...any)) error {
 		}
 		trig := func(x, z, r float64, fig string) Ausloeser {
 			a := Ausloeser{ID: s.label(), X: x, Z: z, Radius: r, Figur: fig, Modus: st.Modus, Merker: flag, Bedingung: cond, BedingungAus: condAus, Szene: steps}
-			if a.Modus != "immer" {
+			if a.Modus != "immer" && a.Modus != trigOnLoad {
 				a.Modus = "einmal"
 			}
 			return a
@@ -383,6 +384,12 @@ func (pr *Projekt) storyStartSpot(s *StorySzene) (float64, float64) {
 		return f.X, f.Z
 	}
 	return 0, 0
+}
+
+// storyTestSpot: the middle of the cell of a spot (the test's saved game
+// puts the party there, its trigger is that one cell).
+func storyTestSpot(x, z float64) (float64, float64) {
+	return math.Floor(x) + 0.5, math.Floor(z) + 0.5
 }
 
 // storyDesigns: the own characters the story's scenes bring into places.

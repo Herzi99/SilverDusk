@@ -131,7 +131,7 @@ func TestStorySteps(t *testing.T) {
 	if err := pr2.applyStory("s1", func(string, ...any) {}); err != nil {
 		t.Fatal(err)
 	}
-	if a := pr2.DDOrte[0].Ausloeser; len(a) != 1 || a[0].Modus != "immer" || a[0].X != 1 || a[0].Z != 1 {
+	if a := pr2.DDOrte[0].Ausloeser; len(a) != 1 || a[0].Modus != trigOnLoad || a[0].X != 1.5 || a[0].Z != 1.5 {
 		t.Errorf("test trigger %+v", pr2.DDOrte[0])
 	}
 }

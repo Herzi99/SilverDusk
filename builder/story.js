@@ -49,7 +49,7 @@ async function storyShowPlace(s){
     if(ddOrt!==s.ort){ ddOrt=s.ort; ddView=null; sel=null; }
     if(!DDMAPS[a]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(a); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); } ddView=null; }
   } else { const i=P.staedte.findIndex(c=>c.name===s.ort.slice(6)); if(i>=0){ ddOrt=null; ddView=null; cityIdx=i; sel=null; } }
-  groundDirty=true; fitCity(); draw();
+  groundDirty=true; fitCity(); if(mode==='story'){ renderLeft(); renderRight(); } draw();
 }
 function storyPlaceOK(s){ if(!s||!s.ort) return false; if(s.ort.startsWith('stadt:')) return P.staedte.some(c=>c.name===s.ort.slice(6)); return true; }
 function storyOnMap(s){ return storyPlaceOK(s)&&(s.ort.startsWith('dd:')?ddOrt===s.ort:!ddOrt&&P.staedte[cityIdx]&&P.staedte[cityIdx].name===s.ort.slice(6)); }
@@ -151,9 +151,14 @@ function storyChecks(s){
 function storyCmdCount(s){ let n=(s.szene||[]).length+6+(s.figuren||[]).length*2; for(const x of s.szene||[]) if(x.art==='platz') n++; return n; }
 function storyMemory(s){
   if(!s||!s.ort||!s.ort.startsWith('dd:')) return null; const m=DDMAPS[+s.ort.slice(3)]; if(!m||!m.frei) return null;
-  let used=600; // event and cell tables copied, the script function
-  for(const x of stories()) if(x.ort===s.ort&&!x.aus) used+=storyCmdCount(x)*32+120+(x.figuren||[]).filter(f=>!f.wer).length*24;
-  const e=(P.ddOrte||[]).find(o=>o.ort===s.ort); if(e){ used+=(e.figuren||[]).length*200; for(const a of e.ausloeser||[]) used+=((a.szene||[]).length+4)*32+120; used+=((e.szene||[]).length)*32; }
+  const et=m.ereignisTabellen||1; let used=0, cells=false;
+  const trig=(r,immer)=>{ cells=true; const n=Math.PI*(r||1.5)**2+(immer?Math.PI*((r||1.5)+1.5)**2:0); return Math.round(n)*20+16*et*(immer?2:1)+80; };
+  for(const x of stories()){ if(x.ort!==s.ort||x.aus) continue; const st=x.start||{};
+    used+=storyCmdCount(x)*32+64+(x.figuren||[]).filter(f=>!f.wer).length*24;
+    if(st.art==='betreten') used+=140+(m.eingaenge||4)*16*et; else if(st.art==='zone') used+=trig(st.radius,st.modus==='immer'); else used+=160; }
+  const e=(P.ddOrte||[]).find(o=>o.ort===s.ort);
+  if(e){ used+=(e.figuren||[]).length*(24*4+160); for(const a of e.ausloeser||[]) used+=((a.szene||[]).length+4)*32+trig(a.radius,a.modus==='immer'); if((e.szene||[]).length) used+=(e.szene.length+2)*32+140+(m.eingaenge||4)*16*et; }
+  if(used>0) used+=(m.tabellen||0)+240+(cells?(m.zellen||0):0);
   return {used,free:m.frei};
 }
 // ---- left: the scenes ----
@@ -193,7 +198,7 @@ function stNum(label,o,key,min,max,step,def,unit,after){ const r=stRow(label); c
   r.insertAdjacentHTML('beforeend',`<input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="flex:1"><span style="min-width:44px;text-align:right">${v}${unit||''}</span>`);
   const i=r.querySelector('input'); i.oninput=()=>{ o[key]=+i.value; r.querySelector('span').textContent=i.value+(unit||''); draw(); }; i.onchange=()=>{ snapshot(); changed(); if(after) after(); }; return r; }
 function stXZ(label,o,pickKind){ const r=stRow(label);
-  r.insertAdjacentHTML('beforeend',`x <input type="number" step="0.5" value="${o.x||0}" style="width:66px"> z <input type="number" step="0.5" value="${o.z||0}" style="width:66px">`);
+  r.insertAdjacentHTML('beforeend',`x <input type="number" step="0.5" value="${o.x||0}" style="width:56px"> z <input type="number" step="0.5" value="${o.z||0}" style="width:56px">`);
   r.style.flexWrap='nowrap';
   const [ix,iz]=r.querySelectorAll('input'); ix.onchange=()=>{ snapshot(); o.x=+ix.value; changed(); }; iz.onchange=()=>{ snapshot(); o.z=+iz.value; changed(); };
   const b=btn('📍',storyPick&&storyPick.o===o,()=>{ storyPick={o,kind:pickKind}; toast(T('Klicke auf der Karte auf den Punkt.')); renderRight(); draw(); },T('Auf der Karte wählen')); b.style.flex='none'; r.appendChild(b); return r; }
@@ -225,7 +230,7 @@ function renderStoryRight(R){
     e.onclick=()=>{ storyOpen[key]=!open; renderRight(); }; return open; };
   const many=(s.szene||[]).length>0;
   // play
-  const pr=document.createElement('div'); pr.className='row'; pr.style.cssText='position:sticky;top:0;z-index:2;background:var(--panel);padding:4px 0';
+  const pr=document.createElement('div'); pr.className='row'; pr.style.cssText='position:sticky;top:-12px;z-index:2;background:var(--panel);padding:10px 0 6px;margin-top:-10px';
   pr.appendChild(btn(storyPrev?'⏹ '+T('Stopp'):'▶ '+T('Vorschau'),!!storyPrev,()=>storyPrev?storyStopPreview():storyPreview(s),T('Die Szene hier auf der Karte abspielen (von oben gesehen)')));
   pr.appendChild(btn('🎮 '+T('Im Spiel abspielen'),false,()=>storyPlayDlg(s),T('Testbau der ROM: Silver Dawn startet mit einem Spielstand am Ort, die Szene läuft sofort')));
   R.appendChild(pr);
@@ -417,7 +422,7 @@ function drawStory(){
     ctx.beginPath(); ctx.rect(X-w/2,Y-h,w,h); ctx.fill(); ctx.stroke(); ctx.fillStyle=q.stil==='dunkel'||q.stil==='kasten'?'#fff':'#222';
     lines.forEach((l,k)=>ctx.fillText(l,X-w/2+10,Y-h+20+k*18)); if(q.name){ ctx.font='bold 12px system-ui'; ctx.fillStyle='#ffd56a'; ctx.fillText(q.name,X-w/2,Y-h-4); } ctx.restore(); }
   if(storyPrev&&storyPrev.fade>0){ ctx.fillStyle=`rgba(${storyPrev.fadeCol||'0,0,0'},${Math.min(1,storyPrev.fade)})`; ctx.fillRect(0,0,viewEl.clientWidth,viewEl.clientHeight); }
-  if(storyPrev){ ctx.fillStyle='#fff'; ctx.font='bold 13px system-ui'; const t=T('Vorschau')+' · '+(storyPrev.phase==='start'?T('Kamera-Szene Start'):storyPrev.phase==='ende'?T('Kamera-Szene Ende'):T('Schritt')+' '+(storyPrev.step+1)+'/'+steps.length)+(storyPrev.music?' · ♪ '+storyPrev.music:''); ctx.fillText(t,12,viewEl.clientHeight-12); }
+  if(storyPrev){ ctx.fillStyle='#fff'; ctx.font='bold 13px system-ui'; const t=T('Vorschau')+' · '+(storyPrev.phase==='start'?T('Kamera-Szene Start'):storyPrev.phase==='ende'?T('Kamera-Szene Ende'):T('Schritt')+' '+(storyPrev.step+1)+'/'+steps.length)+(storyPrev.music?' · ♪ '+storyPrev.music:''); ctx.fillText(t,12,viewEl.clientHeight-34); }
 }
 function storyHit(s,p){ if(!storyOnMap(s)) return null; const sim=stSim(s,-1);
   for(const f of (s.figuren||[]).slice().reverse()){ if(f.fest) continue; const q=sim.pos[f.wer||f.id]; if(q&&Math.hypot(q.x-p.x,(q.z-0.9)-p.z)<1.3) return f; } return null; }

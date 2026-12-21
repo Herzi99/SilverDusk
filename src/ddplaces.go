@@ -22,7 +22,6 @@ package main
 // slot holds them in every people table of the overlay.
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -798,7 +797,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		le.PutUint32(ov[d.vt+4*2:], at)
 	}
 	if len(ov) > ddFieldLimit {
-		return errors.New(fmt.Sprintf("Gebiet %d: zu viele Missionen, neue Figuren oder Truhen für diesen Ort (Platz im Speicher reicht nicht)", areas[0]))
+		return fmt.Errorf("Gebiet %d: zu viele Missionen, Szenen, neue Figuren oder Truhen für diesen Ort (Platz im Speicher reicht nicht: %d Bytes mehr, als frei sind)", areas[0], len(ov)-ddFieldLimit)
 	}
 	r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
 	r.fixOvl(ovl, uint32(len(ov)), 0, -1)
@@ -806,7 +805,7 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 	for _, ks := range extraOf {
 		n += len(ks)
 	}
-	logf("  Gebiet %v: %d Personen mit Missionen oder Texten, %d neue Figuren", areas, len(persons), n)
+	logf("  Gebiet %v: %d Personen mit Missionen oder Texten, %d neue Figuren; Speicher %d von %d Bytes", areas, len(persons), n, len(ov)-d.ram, ddFieldLimit-d.ram)
 	return nil
 }
 
@@ -1165,6 +1164,14 @@ type ddMapInfo struct {
 	// Frei: bytes left in the area's overlay before the shop overlays
 	// (ddFieldLimit), for what the project adds there (triggers, scenes)
 	Frei int `json:"frei"`
+	// Tabellen: what copying the area's event tables takes (every scene
+	// or person added needs them), Zellen: its trigger cell tables (for
+	// triggers), Eingaenge: entrances (a scene on entering has a row for
+	// each in every event table)
+	Tabellen  int `json:"tabellen"`
+	Zellen    int `json:"zellen"`
+	Eingaenge int `json:"eingaenge"`
+	Ereignis  int `json:"ereignisTabellen"`
 	// Begehbar: where there is floor, one character per map unit from
 	// (X0, Z0): '1' floor, '0' none (the story builder's checks)
 	Begehbar *ddWalk `json:"begehbar,omitempty"`
@@ -1222,6 +1229,21 @@ func ddMapData(r *ROM, area int) (*ddMapInfo, error) {
 		}
 	}
 	out.Frei = ddFieldLimit - d.ram
+	for _, t := range d.events {
+		out.Tabellen += 16 * (len(d.eventRows(t)) + 1)
+	}
+	out.Ereignis = len(d.events)
+	for _, t := range d.cells {
+		for o := d.at(t); o+20 <= len(d.ov) && !(le.Uint32(d.ov[o+12:]) == 0 && le.Uint32(d.ov[o+16:]) == 0); o += 20 {
+			out.Zellen += 20
+		}
+		out.Zellen += 20
+	}
+	for _, t := range d.ents {
+		for o := d.at(t); o+32 <= len(d.ov) && le.Uint32(d.ov[o:]) != 0xffff; o += 32 {
+			out.Eingaenge++
+		}
+	}
 	out.Begehbar = ddWalkGrid(c, b)
 	return out, nil
 }

@@ -218,7 +218,7 @@ func szenenTest(clean, proj []byte, id string, base []byte) (*SzenenTest, error)
 	if len(base) == 0 {
 		return nil, errors.New("Für den Test fehlt ein Spielstand von Dark Dawn")
 	}
-	x, z := pr.storyStartSpot(sc)
+	x, z := storyTestSpot(pr.storyStartSpot(sc))
 	r, err := LoadROMBytes(clean)
 	if err != nil {
 		return nil, err

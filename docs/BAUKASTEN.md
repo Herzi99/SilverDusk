@@ -71,6 +71,46 @@ The build uses the game's own step-on cells (event type 2) and runs the scene as
 area, as the game's own triggers do (ausloeser.go). In the builder: tool „⚡ Auslöser“ (towns,
 rooms and Dark Dawn places), or „Auslöser an dieser Figur“ in a person's panel.
 
+More steps of a scene: `anim` (`wer` plays the animation `anim` of their model: the game's own
+numbers for STAND, YES, NO, KI, DO, AI, RAKU, BIKU, EVMOT_SPC1–8, any other name of the model by
+its name; `modus` `""` back to standing, `halten`, `wiederholen`), `platz` (`wer` stands at `x, z`
+at once, `dir` facing), `abblenden`/`aufblenden` (the screen fades out or in over `dauer`),
+`erscheinen` (the people of `figuren`, `[{id, char, x, z, dir}]`, come into the place for the scene;
+`verschwinden` and the scene's end take them away). `sagen` has `stil`, the speech window
+(`schreien` jagged, `leise`, `dunkel`, `geist`, `stimme` without a window, `band`, `kasten`,
+`gold`, `brief`, `pergament`, `schild`, `stein`, `gross`; the game's code `{F015}` in front of the
+text), `lage` (`oben`, `links`, `rechts`) and `wer: "erzaehler"` (no one speaks).
+
+## Story-Baukasten (`story`)
+The tab „Story“ builds the story's scenes. A scene:
+
+`{"id", "name", "ort": "dd:206" | "stadt:<name>", "start": {…}, "merker", "ausMerker",
+"kameraStart": {"abblenden", "kamera", "x", "z", "dauer"}, "kameraEnde": {"abblenden", "dauer"},
+"figuren": [{"id", "name", "wer", "char", "design", "x", "z", "dir", "fest"}], "szene": [ … ], "aus"}`
+
+- `start.art`: `betreten` (a Dark Dawn place: its scene on entering; a town: a trigger on every
+  arrival mark), `zone` (`x, z, radius`, a trigger), `figur` (talking to the own person `figur`);
+  `modus` `einmal`/`immer`; `nach`: another scene's id (plays only once that one has set its
+  `merker`); `bedingung`/`bedingungAus` as for triggers.
+- `figuren`: who takes part. `wer` is `matthew`, `gruppe1`–`gruppe3`, a person of the place (`c518`,
+  or an own person's id) or empty for someone who comes only for the scene (`char` or `design`).
+  At the start everyone is put on their spot (`fest`: stays where the place has them). Steps name
+  them by their `id`.
+- The build (story.go) adds the start (fade out, the scene's people, the spots, fade in), the
+  steps, the end (camera back or fade, the scene's people leave) and sets `merker`.
+
+▶ Vorschau plays a scene on the map. ▶ Im Spiel (szenentest.go) builds a test ROM in which the
+scene plays as soon as a saved game is loaded in its place, and a copy of a save (the newest of
+Silver Dawn, or one chosen) whose newest slot stands in that place at Matthew's spot; the app puts
+it into Silver Dawn's `saves` folder under the test ROM's own save name (`BO5P-<code>.sav`, the
+CRC-32 of its program code) and starts `silver-dawn` next to Silver Dusk (or the one set in the
+dialog) with the test ROM. Load the newest save: the scene begins. In the browser both files are
+downloaded. After a scene that began while the party stood still the game shows its „Vorwärts!“
+prompt until the party moves.
+
+Dark Dawn's places have little memory for what is added (the overlay must end before the shop
+overlays); the scene's place shows a bar, and the build names how many bytes are missing.
+
 ## Bewegung der Leute in Dark Dawn (`ddBewegungen`)
 `[{"ort":"dd:69","char":354,"bewegung":"umher"}]` – `bewegung`: `steht` or `umher`. Every person
 with that character in the place's overlay moves that way.
