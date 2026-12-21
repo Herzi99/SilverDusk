@@ -120,6 +120,7 @@ var figDefs = map[string]figDef{
 	"maskman":    {grpStory, kName(50), ""},
 	"trea_cap_g": {grpStory, figSource{}, "Geisterkapitän"},
 	"ghost_skl1": {grpStory, figSource{}, "Geist"},
+	"ghost1":     {grpStory, figSource{}, "Irrlicht"},
 	"odoru":      {grpStory, figSource{}, "tanzende Statue"},
 	// field forms of bosses and monsters
 	"borte_bst":  {grpBoss, kName(51), ""},
