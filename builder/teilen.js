@@ -361,7 +361,10 @@ function tlCreditAdd(Q,name,what){ name=String(name||'').trim(); if(!name) retur
 // the authors of the project's scenes into the credits list
 function tlCreditsCollect(Q){ const by=new Map(); for(const s of Q.story||[]) if(s.autor&&s.autor!==Q.autorName){ if(!by.has(s.autor)) by.set(s.autor,[]); by.get(s.autor).push(s.name||'Szene'); }
   for(const [n,w] of by) tlCreditAdd(Q,n,w); return by.size; }
-function tlCreditsText(Q,title){ const L=[title||'Story – Mitwirkende','']; for(const c of Q.credits||[]) if(c.name) L.push(c.beitrag?c.name+' – '+c.beitrag:c.name); return L.join('\n')+'\n'; }
+// the technical helper, fixed in every credits list: technical help only, no part in the story
+const TL_TECH_CREDIT='Claude (Anthropic) – Programmcode und Werkzeuge. An der Story und am Bau der Story-Szenen nicht beteiligt; hat keine Story geschrieben.';
+function tlTr(s){ return typeof T==='function'?T(s):s; }
+function tlCreditsText(Q,title){ const L=[title||'Story – Mitwirkende','']; for(const c of Q.credits||[]) if(c.name) L.push(c.beitrag?c.name+' – '+c.beitrag:c.name); L.push('',tlTr('Technik'),tlTr(TL_TECH_CREDIT)); return L.join('\n')+'\n'; }
 
 // ================= the page =================
 // (the parts above work on any project object and are tested in node)
@@ -569,6 +572,7 @@ function tlProjectDlg(){
     const ueBox=document.createElement('div'); body.appendChild(ueBox); ueSettingsSection(ueBox);
     body.appendChild(tlLabel('Credits'));
     body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Wer an der Story mitgebaut hat. Importierte Szenen tragen ihren Helfer hier ein; du kannst alles ändern.'))+'</p>');
+    body.insertAdjacentHTML('beforeend','<p class="hint" style="border-left:3px solid var(--line);padding-left:8px"><b>'+esc(T('Technik'))+'</b> ('+esc(T('steht immer in den Credits'))+'): '+esc(T(TL_TECH_CREDIT))+'</p>');
     (P.credits=P.credits||[]).forEach((c,i)=>{ const r=stRow(''); r.style.flexWrap='nowrap';
       const n=document.createElement('input'); n.style.cssText='width:30%'; n.value=c.name||''; n.placeholder=T('Name'); n.onchange=()=>{ snapshot(); c.name=n.value; changed(); };
       const w=document.createElement('input'); w.style.cssText='flex:1;min-width:0'; w.value=c.beitrag||''; w.placeholder=T('Was sie gebaut haben'); w.onchange=()=>{ snapshot(); c.beitrag=w.value; changed(); };

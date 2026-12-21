@@ -1040,3 +1040,5 @@ Object.assign(EN,{
 "Für einen Weg um Ecken: „Weg zeichnen“ und Punkt für Punkt klicken.":"For a path around corners: “Draw a path” and click point by point.",
 "Ein Punkt des Weges liegt nicht auf begehbarem Boden.":"A point of the path is not on walkable ground.",
 "Doppelklick oder Enter = fertig, Rücktaste = letzten Punkt weg":"Double-click or Enter = done, Backspace = remove the last point"});
+
+Object.assign(EN,{"Technik": "Technology", "steht immer in den Credits": "always in the credits", "Claude (Anthropic) – Programmcode und Werkzeuge. An der Story und am Bau der Story-Szenen nicht beteiligt; hat keine Story geschrieben.": "Claude (Anthropic) – program code and tools. Not involved in the story or in building the story scenes; has not written any story."});
