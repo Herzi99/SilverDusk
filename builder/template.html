@@ -440,6 +440,7 @@ a{color:var(--rib2)}
     <div class="row"><label class="pfield" style="flex:1">Update-Quelle <input id="pjUpdate" placeholder="https://github.com/name/meine-mod" maxlength="200" spellcheck="false" style="width:100%"></label></div>
     <div class="row"><label class="pfield" style="flex:1">Beschreibung <select id="pjDescLang"><option value="de">DE</option><option value="en">EN</option><option value="fr">FR</option><option value="it">IT</option><option value="es">ES</option></select><textarea id="pjDesc" rows="2" maxlength="400" style="width:100%"></textarea></label></div>
     <div class="psub" id="pjPkgNote">„Mod erstellen“ schreibt einen Patch für jede Fassung, deren unveränderte ROM Silver Dusk kennt, dazu das Manifest (.sdmod.json) und das Paket (.sdmod) für Silver Dawn. Version als Major.Minor.Patch (1.0.0). Update-Quelle: ein GitHub-Repository, dessen Releases die Dateien des Pakets haben, oder die https-Adresse einer .sdmod.json; Silver Dawn bietet Spielern dann neue Versionen an.</div>
+    <label class="pchk"><input type="checkbox" id="pjStory"><span class="box"></span><span><b>Story-Patch</b><span class="pdesc">Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.</span></span></label>
     <div id="pjPkgErr" class="psub" style="color:#b03020"></div></div>
   <div class="pcard" id="pjReleases"><div class="ptitle">Fassungen</div>
     <div id="pjRelList"></div>
@@ -2802,6 +2803,7 @@ function renderPkg(){
   const set=(id,v)=>{ const el=document.getElementById(id); if(document.activeElement!==el) el.value=v||''; };
   set('pjVersion',P.modVersion); set('pjAuthor',P.modAutor); set('pjUpdate',P.modUpdate);
   set('pjDesc',(P.modBeschreibung||{})[document.getElementById('pjDescLang').value]);
+  document.getElementById('pjStory').checked=P.modArt==='story';
   document.getElementById('pjPkgErr').textContent=pkgProblem();
   renderReleases();
 }
@@ -2811,6 +2813,7 @@ const pkgField=(id,key)=>{ let snap=false; const el=document.getElementById(id);
 pkgField('pjVersion','modVersion'); pkgField('pjAuthor','modAutor'); pkgField('pjUpdate','modUpdate');
 document.getElementById('pjDescLang').value=LANG==='en'?'en':'de';
 document.getElementById('pjDescLang').onchange=()=>renderPkg();
+document.getElementById('pjStory').onchange=e=>{ snapshot(); if(e.target.checked) P.modArt='story'; else delete P.modArt; changed(); renderPkg(); };
 (()=>{ let snap=false; const el=document.getElementById('pjDesc'); el.onfocus=()=>{ snap=false; };
   el.oninput=()=>{ if(!snap){ snapshot(); snap=true; } const l=document.getElementById('pjDescLang').value, v=el.value.trim();
     const d=Object.assign({},P.modBeschreibung||{}); if(v) d[l]=v; else delete d[l];

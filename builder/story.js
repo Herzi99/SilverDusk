@@ -174,7 +174,8 @@ function renderStoryLeft(L){
     b.onclick=()=>{ storyIdx=i; storyStep=-1; storyPick=null; storyStopPreview(); refreshAll(); storyShowPlace(s); };
     box.appendChild(b); });
   if(!stories().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
-  const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew())); L.appendChild(r);
+  const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neue Szene'),false,()=>storyNew()));
+  r.appendChild(btn('📦 '+T('Patch fertigstellen'),false,()=>storyFinish(),T('Den fertigen Story-Patch bauen: für die europäische und die amerikanische ROM, mit Manifest und Paket für Silver Dawn. Spieler spielen ihn mit ihrem Spielstand des Originals weiter.'))); L.appendChild(r);
   renderItemsLeft(L);
   const s=curStory(); if(!s) return;
   const r2=document.createElement('div'); r2.className='row';
@@ -642,4 +643,14 @@ function renderItemsLeft(L){
   if(!ownItems().length) box.insertAdjacentHTML('beforeend',`<div class="hint" style="cursor:default">${esc(T('Noch keine'))}</div>`);
   const r=document.createElement('div'); r.className='row'; r.appendChild(btn('+ '+T('Neuer Gegenstand'),false,newOwnItem)); r.appendChild(btn('📦 '+T('Alle Gegenstände'),false,()=>itemPickDlg(true,()=>{}))); L.appendChild(r);
   L.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Neue Gegenstände sind Kopien eines Gegenstands des Spiels mit eigenem Namen, eigener Farbe und – für Briefe – eigenem Text. Eine Szene gibt sie mit „🎁 Gegenstand erhalten“.'))+'</p>');
+}
+
+// ---- 📦 Patch fertigstellen: the finished story patch (modpaket.go, kind "story") ----
+function storyFinish(){
+  if(P.modArt!=='story'){
+    if(!confirm(T('Als Story-Patch fertigstellen? Silver Dawn lässt Spieler ihn dann mit ihrem Spielstand des Originals weiterspielen (nicht mit Spielständen anderer Mods). Ein Story-Patch setzt nur Merker, die Dark Dawn nicht benutzt.'))) return;
+    snapshot(); P.modArt='story'; changed();
+  }
+  if(!P.modName){ const n=prompt(T('Name des Story-Patches'),''); if(!n||!n.trim()) return; snapshot(); P.modName=n.trim(); changed(); }
+  document.getElementById('romBtn').onclick();
 }

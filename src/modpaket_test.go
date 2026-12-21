@@ -87,3 +87,22 @@ func TestModReleaseCheck(t *testing.T) {
 		t.Error("changed patch accepted")
 	}
 }
+
+func TestStoryPatchFlags(t *testing.T) {
+	ok := []byte(`{"modArt":"story","story":[{"id":"s1","name":"A","merker":4200,"ausMerker":4201,"szene":[{"art":"merker","merker":7200},{"art":"gegenstand","merker":4300}]}],
+		"ddOrte":[{"ort":"dd:23","ausloeser":[{"merker":4400,"setzt":4401,"bedingung":1809}]}]}`)
+	if p := storyPatchFlags(ok); len(p) != 0 {
+		t.Error(p)
+	}
+	bad := []byte(`{"story":[{"id":"s1","name":"A","merker":1809,"szene":[{"art":"merker","merker":100}]}],
+		"ddOrte":[{"ort":"dd:23","ausloeser":[{"merker":4400,"setzt":5200}]}]}`)
+	if p := storyPatchFlags(bad); len(p) != 3 {
+		t.Error(p)
+	}
+	if _, err := BuildMod(nil, []byte(`{"modArt":"story","story":[{"id":"s","merker":100}]}`), nil, nil); err == nil || !strings.Contains(err.Error(), "Story-Patch") {
+		t.Error(err)
+	}
+	if _, err := BuildMod(nil, []byte(`{"modArt":"stadt"}`), nil, nil); err == nil {
+		t.Error("unknown kind accepted")
+	}
+}

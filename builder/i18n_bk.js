@@ -3,6 +3,12 @@
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Patch fertigstellen":"Finish the patch",
+"Den fertigen Story-Patch bauen: für die europäische und die amerikanische ROM, mit Manifest und Paket für Silver Dawn. Spieler spielen ihn mit ihrem Spielstand des Originals weiter.":"Build the finished story patch: for the European and the American ROM, with manifest and package for Silver Dawn. Players play it on from their save of the original game.",
+"Als Story-Patch fertigstellen? Silver Dawn lässt Spieler ihn dann mit ihrem Spielstand des Originals weiterspielen (nicht mit Spielständen anderer Mods). Ein Story-Patch setzt nur Merker, die Dark Dawn nicht benutzt.":"Finish as a story patch? Silver Dawn then lets players play it on from their save of the original game (not from saves of other mods). A story patch sets only flags Dark Dawn does not use.",
+"Name des Story-Patches":"Name of the story patch",
+"Story-Patch":"Story patch",
+"Szenen, Leute und Gegenstände für die Orte von Dark Dawn, die Spieler mit ihrem Spielstand des Originals weiterspielen. Silver Dawn bietet ihnen das an (nur Spielstände des unveränderten Spiels). Der Bau prüft, dass nur Merker gesetzt werden, die Dark Dawn nicht benutzt.":"Scenes, people and items for Dark Dawn's places that players play on from their save of the original game. Silver Dawn offers them that (only saves of the unchanged game). The build checks that only flags Dark Dawn does not use are set.",
 "Weitergeben darfst du nur die":"Share only the",
 "Patches":"patches",
 " (oder das Mod-Paket .sdmod mit beiden). Wer sie spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM; Silver Dawn wählt aus dem Paket selbst) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.":" (or the mod package .sdmod with both). Players need their own ROM of the same version (EU patch only for the EU ROM, US patch only for the US ROM; Silver Dawn picks from the package by itself) and apply the patch with Rom Patcher JS, Delta Patcher or xdelta. More under ☰ Menu → Help → Sharing. The build needs about 1.5 GB of memory in the browser.",

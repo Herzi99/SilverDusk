@@ -23,6 +23,15 @@ package main
 //	              "size": 123, "sha1": "<patch file>", "source": "<clean ROM>",
 //	              "target": "<patched ROM>"}, …]}
 //
+// "kind": "story" marks a story patch ("Patch fertigstellen" in the Story
+// tab): scenes, people and items for Dark Dawn's own places, played on from
+// a save of the original game. Silver Dawn then offers to continue from the
+// player's save of the unchanged game (and only from that one: a save of a
+// mod with own towns and missions has places and flags of its own). So a
+// story patch may set only story flags the game itself never uses
+// (0x1000–0x13ff, 0x1c00–0x1dff, missionFlagOK), which the build checks
+// (storyPatchFlags).
+//
 // The SHA-1s let the launcher check a download (sha1), choose the patch for
 // the player's ROM (source) and check the patched ROM (target). For an
 // update source on GitHub the four files are the assets of one release: the
@@ -75,6 +84,7 @@ type ModManifest struct {
 	Version       string            `json:"version"`
 	Description   map[string]string `json:"description,omitempty"`
 	Update        string            `json:"update,omitempty"`
+	Kind          string            `json:"kind,omitempty"` // "story": a story patch (below)
 	Patches       []ModPatch        `json:"patches"`
 	Built         string            `json:"built,omitempty"` // date of the build (UTC)
 }
@@ -86,6 +96,7 @@ type modInfo struct {
 	Version     string            `json:"modVersion"`
 	Update      string            `json:"modUpdate"`
 	Description map[string]string `json:"modBeschreibung"`
+	Kind        string            `json:"modArt"` // "story" for a story patch
 }
 
 var semverRE = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$`)
@@ -233,6 +244,22 @@ func BuildMod(cleans [][]byte, proj []byte, logf func(string, ...any), pack *tex
 	if err != nil {
 		return nil, err
 	}
+	if mi.Kind != "" && mi.Kind != "story" {
+		return nil, fmt.Errorf("Art der Mod %q unbekannt", mi.Kind)
+	}
+	if mi.Kind == "story" {
+		if probs := storyPatchFlags(proj); len(probs) > 0 {
+			return nil, fmt.Errorf("Story-Patch: %s – ein Story-Patch setzt nur Merker, die Dark Dawn nicht benutzt (0x1000–0x13ff, 0x1c00–0x1dff), sonst passt er nicht zu Spielständen des Originals", strings.Join(probs, "; "))
+		}
+		var own struct {
+			Staedte   []json.RawMessage `json:"staedte"`
+			Missionen []json.RawMessage `json:"missionen"`
+		}
+		_ = json.Unmarshal(proj, &own)
+		if len(own.Staedte) > 0 || len(own.Missionen) > 0 {
+			logf("⚠ Story-Patch mit eigenen Städten oder Missionen: Silver Dawn lässt ihn trotzdem nur mit Spielständen des Originals weiterspielen")
+		}
+	}
 	res := &ModResult{}
 	seen := map[string]bool{}
 	for i, clean := range cleans {
@@ -283,7 +310,7 @@ func BuildMod(cleans [][]byte, proj []byte, logf func(string, ...any), pack *tex
 	base := modFileBase(mi.Name)
 	res.Base = base
 	m := ModManifest{Format: modFormat, FormatVersion: modFormatVersion, ID: modID(mi.Name), Name: mi.Name,
-		Author: strings.TrimSpace(mi.Author), Version: mi.Version, Update: strings.TrimSpace(mi.Update),
+		Author: strings.TrimSpace(mi.Author), Version: mi.Version, Update: strings.TrimSpace(mi.Update), Kind: mi.Kind,
 		Built: time.Now().UTC().Format("2006-01-02")}
 	if m.Name == "" {
 		m.Name = "Silver Dusk"
@@ -602,4 +629,76 @@ func buildModCmd(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// storyPatchFlags: the flags a story patch sets that the game itself uses
+// (scenes' and triggers' own flags, flag steps, given items), as
+// "Szene „…“: 0x711". Flags it only reads (a scene's condition) may be the
+// game's own: they say how far the player is.
+func storyPatchFlags(proj []byte) []string {
+	var pr struct {
+		Story []struct {
+			Name      string         `json:"name"`
+			ID        string         `json:"id"`
+			Merker    int            `json:"merker"`
+			AusMerker int            `json:"ausMerker"`
+			Szene     []SzeneSchritt `json:"szene"`
+		} `json:"story"`
+		DDOrte []struct {
+			Ort         string         `json:"ort"`
+			SzeneMerker int            `json:"szeneMerker"`
+			Szene       []SzeneSchritt `json:"szene"`
+			Ausloeser   []struct {
+				Merker int            `json:"merker"`
+				Setzt  int            `json:"setzt"`
+				Szene  []SzeneSchritt `json:"szene"`
+			} `json:"ausloeser"`
+			Figuren []struct {
+				ID    string         `json:"id"`
+				Szene []SzeneSchritt `json:"szene"`
+			} `json:"figuren"`
+		} `json:"ddOrte"`
+	}
+	_ = json.Unmarshal(proj, &pr)
+	var out []string
+	seen := map[string]bool{}
+	bad := func(where string, f int) {
+		if f > 0 && !missionFlagOK(f) {
+			s := fmt.Sprintf("%s: %#x", where, f)
+			if !seen[s] {
+				seen[s] = true
+				out = append(out, s)
+			}
+		}
+	}
+	steps := func(where string, st []SzeneSchritt) {
+		for _, x := range st {
+			if x.Art == "merker" || x.Art == "gegenstand" || x.Art == "muenzen" {
+				bad(where, x.Merker)
+			}
+		}
+	}
+	for _, s := range pr.Story {
+		w := "Szene „" + s.Name + "“"
+		if s.Name == "" {
+			w = "Szene " + s.ID
+		}
+		bad(w, s.Merker)
+		bad(w, s.AusMerker)
+		steps(w, s.Szene)
+	}
+	for _, o := range pr.DDOrte {
+		w := "Ort " + o.Ort
+		bad(w, o.SzeneMerker)
+		steps(w, o.Szene)
+		for _, a := range o.Ausloeser {
+			bad(w, a.Merker)
+			bad(w, a.Setzt)
+			steps(w, a.Szene)
+		}
+		for _, f := range o.Figuren {
+			steps(w+" "+f.ID, f.Szene)
+		}
+	}
+	return out
 }

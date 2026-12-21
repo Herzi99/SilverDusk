@@ -175,6 +175,15 @@ same release.
 Players without Silver Dawn apply the patch of their release to their own unchanged dump with Rom
 Patcher JS, Delta Patcher or xdelta.
 
+### Story patches (`modArt: "story"`)
+„📦 Patch fertigstellen“ in the Story tab (or „Story-Patch“ in the Projekt tab) builds the
+finished story patch: the same build for both releases, with `"kind": "story"` in the manifest.
+Silver Dawn offers players to continue it from their save of the unchanged game (a copy; never
+from a save of another mod, whose own towns, missions and flags would collide). So a story patch
+may set only flags Dark Dawn never uses (0x1000–0x13ff, 0x1c00–0x1dff, as the builder gives them
+out): the build stops and names every scene, trigger or step that sets another one. A scene may
+still wait for one of the game's own flags (`bedingung`), which only reads it.
+
 ### Publishing a mod release (GitHub)
 CI has no ROMs, so a mod's patches are always built on the owner's computer, with both clean ROMs:
 
