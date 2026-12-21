@@ -264,7 +264,7 @@ function tlImport(Q0,pkg,opt){
       // vortexes: one of the same name at the place is the same vortex and stays the project's
       let nv=0; for(const v of tlVortexes(o.objekte)){ const id=(v.wirbel||{}).id; if(tlVortexes(e.objekte).some(q=>(q.wirbel||{}).id===id)) continue;
         const g=tlClone(v); tlWalkFlags(g,mapFlag); e.objekte=e.objekte||[]; e.objekte.push(g); nv++; }
-      if(nv) note('neu',nv+' Psynergie-Wirbel am Ort '+o.ort);
+      if(nv) note('neu',nv+' Psynergie-Vortex am Ort '+o.ort);
       let n=0; for(const f of o.figuren||[]){ const ex=e.figuren.find(x=>x.id===f.id);
         if(ex){ if(!own){ const v=tlProposal(o.ort,ex,f,dmap); if(v){ v.lp=pkg.textSprache||'de'; v.lq=Q.textSprache||'de'; vorschlaege.push(v); } } continue; }
         const g=tlClone(f); mapDesign(g); tlWalkFlags(g,mapFlag); if(!own&&!g.paketVon) g.paketVon=pkg.projekt; if(g.paketVon===pid) delete g.paketVon; e.figuren.push(g); n++; }
@@ -539,7 +539,7 @@ const TL_NOTES_EN=[
   [/^(\d+) Begriffe für das Glossar$/,'$1 terms for the glossary'],
   [/^(\d+) Merker der Szenen bekommen neue Nummern\.$/,'$1 flags of the scenes get new numbers.'],
   [/^Das Paket ist in einer anderen Sprache geschrieben \((.*)\) als dein Projekt \((.*)\)\.$/,'The package is written in another language ($1) than your project ($2).'],
-  [/^(\d+) Psynergie-Wirbel am Ort (.*)$/,'$1 Psynergy Vortex(es) in place $2'],
+  [/^(\d+) Psynergie-Vortex am Ort (.*)$/,'$1 Psynergy Vortex(es) in place $2'],
   [/^Gegenstand „(.*)“ ist schon im Projekt und bleibt, wie er ist\.$/,'Item “$1” is in the project already and stays as it is.'],
   [/^Gegenstand „(.*)“ aktualisiert$/,'Item “$1” updated'],
   [/^Boss „(.*)“ aktualisiert$/,'Boss “$1” updated'],

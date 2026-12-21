@@ -21,10 +21,10 @@ function wirbelWhen(w){ if(!w.merker) return T('immer da'); return (w.aus?T('da,
 // ---- the object's panel ----
 function wirbelPanel(R,o){
   const w=o.wirbel=o.wirbel||{id:wirbelNewId()};
-  R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+esc(T('Der Psynergie-Wirbel aus Dark Dawn (Modell und Wirbeln aus deiner ROM). Die Gruppe läuft um ihn herum.'))+'</p>');
+  R.insertAdjacentHTML('beforeend','<p class="hint">'+betaTag()+' '+esc(T('Der Psynergie-Vortex aus Dark Dawn (Modell und Wirbeln aus deiner ROM). Die Gruppe läuft um ihn herum.'))+'</p>');
   const row=l=>{ const r=document.createElement('div'); r.className='row'; if(l) r.innerHTML=`<label>${esc(T(l))}</label>`; R.appendChild(r); return r; };
   { const r=row('Name'); const i=document.createElement('input'); i.style.flex='1'; i.value=w.id||''; i.title=T('So heißt er in den Schritten der Story.');
-    i.onchange=()=>{ const v=i.value.trim().replace(/\s+/g,'_'); if(!v||wirbelAll().some(q=>q.o!==o&&(q.o.wirbel||{}).id===v)){ i.value=w.id||''; toast(T('Diesen Namen hat schon ein anderer Wirbel')); return; }
+    i.onchange=()=>{ const v=i.value.trim().replace(/\s+/g,'_'); if(!v||wirbelAll().some(q=>q.o!==o&&(q.o.wirbel||{}).id===v)){ i.value=w.id||''; toast(T('Diesen Namen hat schon ein anderer Vortex')); return; }
       snapshot(); const old=w.id; w.id=v; for(const s of (P.story||[])) for(const x of s.szene||[]) if(x.art==='wirbel'&&x.wirbel===old) x.wirbel=v; changed(); draw(); };
     r.appendChild(i); }
   const slider=(l,key,min,max,step,def,unit)=>{ const r=row(l); const v=w[key]!=null?w[key]:def;
@@ -42,16 +42,16 @@ function wirbelPanel(R,o){
   if(w.merker){ const r=row('Merker'); r.insertAdjacentHTML('beforeend',`<input type="number" min="1" max="8191" value="${w.merker}" style="width:80px">`);
     const ip=r.querySelector('input'); ip.onchange=()=>{ const v=Math.max(1,Math.min(8191,Math.round(+ip.value||0))); snapshot(); w.merker=v; wirbelSyncSteps(o); changed(); };
     r.appendChild(btn(T('Neuer Merker'),false,()=>{ const m=allocFlag(); if(!m){ toast(T('Keine Merker mehr frei')); return; } snapshot(); w.merker=m; wirbelSyncSteps(o); changed(); renderRight(); }));
-    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ändert sich der Merker (durch eine Szene, einen Auslöser, eine Mission), wächst der Wirbel heran oder schrumpft weg, mit dem Leuchten und dem Klang aus dem Spiel. Beim Betreten des Ortes ist er gleich so, wie der Merker es sagt.'))+'</p>'); }
+    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Ändert sich der Merker (durch eine Szene, einen Auslöser, eine Mission), wächst der Vortex heran oder schrumpft weg, mit dem Leuchten und dem Klang aus dem Spiel. Beim Betreten des Ortes ist er gleich so, wie der Merker es sagt.'))+'</p>'); }
   // the drain
   { const l=document.createElement('label'); l.style.cssText='display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:4px 0';
     l.innerHTML=`<input type="checkbox" ${w.sog?'checked':''}> <span>${esc(T('Entzieht Psynergie (die PP der Gruppe sinken in seiner Nähe auf 0)'))}</span>`;
     l.querySelector('input').onchange=e=>{ snapshot(); if(e.target.checked) w.sog=true; else { delete w.sog; delete w.reichweite; } changed(); renderRight(); draw(); }; R.appendChild(l); }
   if(w.sog){ slider('Reichweite','reichweite',1,15,0.5,WIRBEL_DEF_REACH*wirbelSize(o),'');
-    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Solange Matthew im Kreis steht, verliert jeder in der Gruppe einen PP pro Bild: Psynergie geht dort bald nicht mehr. Außerhalb füllen sich die PP beim Gehen wie sonst wieder auf. Im Spiel selbst entzieht ein Wirbel nur in Szenen Psynergie; das hier ist eine Regel des Baukastens.'))+'</p>'); }
+    R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Solange Matthew im Kreis steht, verliert jeder in der Gruppe einen PP pro Bild: Psynergie geht dort bald nicht mehr. Außerhalb füllen sich die PP beim Gehen wie sonst wieder auf. Im Spiel selbst entzieht ein Vortex nur in Szenen Psynergie; das hier ist eine Regel des Baukastens.'))+'</p>'); }
   const used=(P.story||[]).filter(s=>(s.szene||[]).some(x=>x.art==='wirbel'&&x.wirbel===w.id));
   if(used.length) R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('In der Story:'))+' '+used.map(s=>esc(s.name||'?')).join(', ')+'</p>');
-  else R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Im Reiter „Story“ lässt ihn der Schritt „🌀 Psynergie-Wirbel erscheint / verschwindet“ mitten in einer Szene kommen oder gehen.'))+'</p>');
+  else R.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Im Reiter „Story“ lässt ihn der Schritt „🌀 Psynergie-Vortex erscheint / verschwindet“ mitten in einer Szene kommen oder gehen.'))+'</p>');
 }
 // ---- the map ----
 // the swirl a bit turned with the time, its reach (if it drains) and its name
@@ -80,17 +80,17 @@ function wirbelSyncSteps(o){ for(const s of P.story||[]) for(const x of s.szene|
 function wirbelStepInit(s,x){ const vs=wirbelOfPlace(s.ort); x.modus='erscheint'; x.dauer=60; if(vs.length){ x.wirbel=vs[0].wirbel.id; wirbelStepSync(s,x); } }
 function wirbelSummary(s,x){ const o=wirbelById(s.ort,x.wirbel); return (o?wirbelLabel(o):'🌀 ?')+' '+(x.modus==='verschwindet'?T('verschwindet'):T('erscheint')); }
 function wirbelStepCheck(s,x,i,add){ const o=wirbelById(s.ort,x.wirbel);
-  if(!o){ add('err',wirbelOfPlace(s.ort).length?'Kein Wirbel gewählt.':'An diesem Ort steht kein Psynergie-Wirbel (im Reiter „Stadt“ aus dem Katalog „Rätsel“ setzen).',i); return; }
+  if(!o){ add('err',wirbelOfPlace(s.ort).length?'Kein Vortex gewählt.':'An diesem Ort steht kein Psynergie-Vortex (im Reiter „Stadt“ aus dem Katalog „Rätsel“ setzen).',i); return; }
   wirbelStepSync(s,x); if(!x.merker) add('err','Keine Merker mehr frei',i); }
 function wirbelStepBody(s,x,body){
   const vs=wirbelOfPlace(s.ort);
-  const r=stRow('Wirbel'); r.appendChild(stSelect([['',T('– wählen –')]].concat(vs.map(o=>[o.wirbel.id,wirbelLabel(o)+' ('+Math.round(o.x)+', '+Math.round(o.z)+')'])),x.wirbel||'',v=>{ snapshot(); if(v) x.wirbel=v; else delete x.wirbel; wirbelStepSync(s,x); changed(); renderRight(); draw(); })); body.appendChild(r);
+  const r=stRow('Vortex'); r.appendChild(stSelect([['',T('– wählen –')]].concat(vs.map(o=>[o.wirbel.id,wirbelLabel(o)+' ('+Math.round(o.x)+', '+Math.round(o.z)+')'])),x.wirbel||'',v=>{ snapshot(); if(v) x.wirbel=v; else delete x.wirbel; wirbelStepSync(s,x); changed(); renderRight(); draw(); })); body.appendChild(r);
   const r2=stRow('Was'); r2.appendChild(stSelect([['erscheint',T('erscheint (wächst heran)')],['verschwindet',T('verschwindet (schrumpft weg)')]],x.modus||'erscheint',v=>{ snapshot(); x.modus=v; wirbelStepSync(s,x); changed(); renderRight(); })); body.appendChild(r2);
   body.appendChild(stNum('Warten',x,'dauer',0,180,5,60,' F'));
   const o=wirbelById(s.ort,x.wirbel);
-  if(o){ const r3=stRow(''); r3.appendChild(btn('🎥 '+T('Kamera vorher auf den Wirbel'),false,()=>{ snapshot(); const i=s.szene.indexOf(x); s.szene.splice(i,0,{art:'kamera',x:o.x,z:o.z,dauer:40}); storyStep=i+1; changed(); renderRight(); draw(); })); body.appendChild(r3);
-    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Wirbel'))+' '+esc(wirbelWhen(o.wirbel))+'. '+esc(T('Der Schritt setzt oder löscht seinen Merker; im Spiel wächst er dann heran oder schrumpft weg, mit Leuchten und Klang. „Warten“: so lange, bevor der nächste Schritt beginnt (0: gleich).'))+'</p>'); }
-  else if(!vs.length) body.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn)">'+esc(T('An diesem Ort steht kein Psynergie-Wirbel (im Reiter „Stadt“ aus dem Katalog „Rätsel“ setzen).'))+'</p>');
+  if(o){ const r3=stRow(''); r3.appendChild(btn('🎥 '+T('Kamera vorher auf den Vortex'),false,()=>{ snapshot(); const i=s.szene.indexOf(x); s.szene.splice(i,0,{art:'kamera',x:o.x,z:o.z,dauer:40}); storyStep=i+1; changed(); renderRight(); draw(); })); body.appendChild(r3);
+    body.insertAdjacentHTML('beforeend','<p class="hint">'+esc(T('Der Vortex'))+' '+esc(wirbelWhen(o.wirbel))+'. '+esc(T('Der Schritt setzt oder löscht seinen Merker; im Spiel wächst er dann heran oder schrumpft weg, mit Leuchten und Klang. „Warten“: so lange, bevor der nächste Schritt beginnt (0: gleich).'))+'</p>'); }
+  else if(!vs.length) body.insertAdjacentHTML('beforeend','<p class="hint" style="color:var(--warn)">'+esc(T('An diesem Ort steht kein Psynergie-Vortex (im Reiter „Stadt“ aus dem Katalog „Rätsel“ setzen).'))+'</p>');
 }
 // ---- the story map: which vortexes are there at the chosen step ----
 // at the scene's start a vortex with a flag counts as its flag clear
@@ -113,4 +113,4 @@ function wirbelDrawStory(s,upto){
     ctx.restore(); }
 }
 // the step in the Story tab's list (story.js)
-ST_ARTEN.push(['wirbel','🌀 Psynergie-Wirbel erscheint / verschwindet']); ST_ART.wirbel=ST_ARTEN[ST_ARTEN.length-1][1];
+ST_ARTEN.push(['wirbel','🌀 Psynergie-Vortex erscheint / verschwindet']); ST_ART.wirbel=ST_ARTEN[ST_ARTEN.length-1][1];

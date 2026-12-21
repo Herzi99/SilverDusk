@@ -395,7 +395,7 @@ its exe). It keeps its settings and the open project in its own folder, never in
 the browser version keeps its project under its own key. Projects and packages move between the two
 programs as files (the project file and `.sdszene` packages).
 
-## Psynergie-Wirbel (`r:wirbel`)
+## Psynergie-Vortex (`r:wirbel`)
 A Psynergy Vortex of Dark Dawn for towns, rooms and Dark Dawn's own places: an object of the
 catalogue („Rätsel“) with `"wirbel": {id, groesse, merker, aus, sog, reichweite, hoehe}`.
 

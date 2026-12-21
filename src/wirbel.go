@@ -1,6 +1,6 @@
 package main
 
-// Psynergy Vortexes (Psynergie-Wirbel) in built areas and in Dark Dawn's own
+// Psynergy Vortexes (Psynergie-Vortex) in built areas and in Dark Dawn's own
 // places.
 //
 // How the game makes them: a vortex is an object type of a map (the .inst
@@ -192,7 +192,7 @@ func appendVortexes(ov []byte, slot int, guard *barrierGuard, e engineFns, pl *P
 	}
 	orig := le.Uint32(ov[slot:])
 	if orig < 0x2000000 || orig >= 0x2400000 {
-		return nil, errors.New("Wirbel: Bildroutine des Gebiets nicht gefunden")
+		return nil, errors.New("Psynergie-Vortex: Bildroutine des Gebiets nicht gefunden")
 	}
 	at := ML.FieldBase + uint32(len(ov))
 	a := &armAsm{base: at}
@@ -468,5 +468,5 @@ func vortexIcon() []byte {
 // vortexKat: the vortex's catalogue entry for the builder.
 func vortexKat() []katItem {
 	icon := "data:image/png;base64," + base64.StdEncoding.EncodeToString(vortexIcon())
-	return []katItem{{ID: vortexKatID, Name: "Psynergie-Wirbel", W: 2, D: 2, Icon: icon, Box: [4]float64{-1, -1, 1, 1}, Art: "raetsel", Fest: true}}
+	return []katItem{{ID: vortexKatID, Name: "Psynergie-Vortex", W: 2, D: 2, Icon: icon, Box: [4]float64{-1, -1, 1, 1}, Art: "raetsel", Fest: true}}
 }
