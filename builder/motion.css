@@ -63,8 +63,8 @@ html:not(.sdm-reduced) .sdm-skel b::after{animation:sdm-shimmer 1.3s ease-in-out
 .sdm-skel .g b{height:var(--sdm-cell-h,118px)}
 .sdm-skel .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sdm-cell,104px),1fr));gap:8px}
 .sdm-skel.map{padding:0;background:#2a1a0c}.sdm-skel.map>b{flex:1;border-radius:0;background:#ffffff0d}
-img.sdm-wait{background-color:var(--sdm-skel)!important;border-radius:8px}
-html:not(.sdm-reduced) img.sdm-wait{animation:sdm-pulse 1.2s ease-in-out infinite}
+.sdm-wait{background-color:var(--sdm-skel)!important;border-radius:8px}
+html:not(.sdm-reduced) .sdm-wait{animation:sdm-pulse 1.2s ease-in-out infinite}
 @keyframes sdm-pulse{0%,100%{opacity:.55}50%{opacity:1}}
 
 /* --- search expand: compact until focused or filled --- */

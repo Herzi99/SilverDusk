@@ -124,8 +124,11 @@ function appOpen(el,st){ if(!st||!st.out) return isOpen(el);
   // during the closing animation the element is kept visible: ask without that
   const v=el.style.getPropertyValue('display'), pr=el.style.getPropertyPriority('display'); el.style.removeProperty('display'); if(st.prev) el.style.setProperty('display',st.prev[0],st.prev[1]);
   const o=isOpen(el); el.style.setProperty('display',v,pr); return o; }
+// added: el was just put into the page; one that comes in open (a dialog
+// made when it is first needed) grows in like one that was shown
+let added=false;
 function popCheck(el){ let st=popState.get(el); const open=appOpen(el,st);
-  if(!st){ popState.set(el,st={open}); return; }
+  if(!st){ popState.set(el,st={open}); if(open&&added){ if(!reduced()) popOpen(el,st); else st.disp=getComputedStyle(el).display; } return; }
   if(open===st.open) return; st.open=open;
   if(open){ if(!reduced()) popOpen(el,st); else st.disp=getComputedStyle(el).display; } else popClose(el,st); }
 function popScan(n){ if(n.nodeType!==1) return; if(n.matches(POP_SEL)) popCheck(n); n.querySelectorAll&&n.querySelectorAll(POP_SEL).forEach(popCheck); }
@@ -233,7 +236,7 @@ function scan(n){ if(n.nodeType!==1) return;
 function start(){ scan(document.body);
   new MutationObserver(ms=>{ for(const m of ms){
     if(m.type==='attributes'){ const t=m.target; if(t.matches(POP_SEL)) popCheck(t); else if(t.tagName==='IMG') imgInit(t); }
-    else m.addedNodes.forEach(scan);
+    else { added=true; try{ m.addedNodes.forEach(scan); } finally{ added=false; } }
   } }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','src']}); }
 if(document.body) start(); else addEventListener('DOMContentLoaded',start);
 
