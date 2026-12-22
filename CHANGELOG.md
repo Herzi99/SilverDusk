@@ -2,6 +2,10 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.11 Beta (2026-12-22)
+- **Lebendigere Oberfläche:** Baukasten und Editoren haben jetzt sanfte Animationen: Schalter, die nachgeben, Reiter, deren Markierung gleitet, Menüs, die dort aufgehen, wo man klickt, Suchfelder, die sich öffnen, Ladeanzeigen und Fortschrittsknöpfe. Wer weniger Bewegung will, stellt „Animationen reduzieren“ ein; die Einstellung des Computers wird beachtet. / A livelier interface: gentle animations in the builder and editors (toggles, gliding tab marks, menus that open from where you click, search fields, loading and progress buttons). "Reduce animations" turns them down; the computer's setting is respected.
+- **Löschen geht wieder sofort:** Kleine Dinge sind mit einem Klick weg, „Rückgängig“ holt sie zurück. / Deleting is quick again: one click, and undo brings it back.
+
 ## 0.2.10 Beta (2026-12-21)
 - **Trainingsgelände auch in der US-Fassung:** Die eigenen Übungskämpfe beim Wärter in Tüftlers Laden werden jetzt auch in die amerikanische ROM (BO5E) gebaut, nicht nur in die europäische. / The keeper's own practice battles are now built into the American ROM (BO5E) too.
 
