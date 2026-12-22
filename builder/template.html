@@ -1310,7 +1310,7 @@ let flash=null;
 // ---------- panels: city ----------
 function btn(html,on,fn,title){ const b=document.createElement('button'); b.innerHTML=html; if(on) b.classList.add('on'); b.onclick=fn; if(title) b.title=title; return b; }
 // A delete button: press and hold (motion.js); a screen reader is asked instead.
-function delBtn(label,fn,title){ return SDM.hold(btn(label,false,null,title),fn,'Wirklich löschen?'); }
+function delBtn(label,fn,title){ return btn(label,false,fn,title); }  // quick: undo brings it back
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
   if(mode==='proj'||mode==='ed') return;
@@ -2911,7 +2911,7 @@ function fdRender(){
   });
   const ei=document.getElementById('fdEye'); ei.value=fdWork.augen||'#3a2416'; document.getElementById('fdEyeSw').style.background=fdWork.augen||'#3a2416';
   ei.oninput=()=>{ fdWork.augen=ei.value; document.getElementById('fdEyeSw').style.background=ei.value; };
-  document.getElementById('fdEyeReset').onclick=()=>{ delete fdWork.augen; fdRender(); }; SDM.hold(document.getElementById('fdEyeReset'),null,'Augenfarbe zurücksetzen?');
+  document.getElementById('fdEyeReset').onclick=()=>{ delete fdWork.augen; fdRender(); };
   const es=document.getElementById('fdEyeSw2'); es.innerHTML='';
   ['#3a2416','#1a1a1a','#2a6ae0','#2a9a4a','#7a4ad0','#b02020','#c8a030','#6a8a9a'].forEach(h=>{ const b=document.createElement('span'); b.className='sw'; b.style.cssText+=`background:${h};width:14px;height:14px;cursor:pointer`; b.onclick=()=>{ fdWork.augen=h; fdRender(); }; es.appendChild(b); });
   fdPreview();
@@ -2928,7 +2928,7 @@ document.getElementById('fdOk').onclick=()=>{
   delete designImgs[fdWork.id]; figKultur='_own'; figChar=fdWork.id;
   document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); renderRight(); draw();
 };
-SDM.hold(document.getElementById('fdDel'),null,'Diese Figur löschen?');
+
 document.getElementById('fdDel').onclick=()=>{
   const used=P.staedte.some(c=>(c.figuren||[]).some(f=>f.design===fdId));
   if(used){ toast(T('Diese Figur steht noch in einer Stadt')); return; }
