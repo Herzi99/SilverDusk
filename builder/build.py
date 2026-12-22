@@ -25,10 +25,19 @@ t = open(os.path.join(HERE, 'template.html')).read()
 plan = json.load(open(os.path.join(HERE, 'kalay_vorlage.json')))['staedte'][0]
 for m in plan['marken']:
     m.pop('ziel', None); m.pop('schiff', None)
-t = (t.replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
+# the motion module (motion.css + motion.js) goes into the builder page and,
+# as one script that brings its styles along, to the editors page
+# (src/web/motion.js, not in git; main.go serves it as /motion.js)
+motion_css = open(os.path.join(HERE, 'motion.css')).read()
+motion_js = open(os.path.join(HERE, 'motion.js')).read()
+open(os.path.join(SRC, 'web', 'motion.js'), 'w').write(
+    '// made by builder/build.py from builder/motion.css and builder/motion.js\n'
+    'const SDM_CSS=' + json.dumps(motion_css) + ';\n' + motion_js)
+t = (t.replace('/*MOTIONCSS*/', motion_css).replace('/*MOTIONJS*/', motion_js)
+      .replace('/*I18N*/', open(os.path.join(HERE, 'i18n_bk.js')).read())
       .replace('/*WASMEXEC*/', open(wasm_exec).read())
       .replace('/*PLAN*/null', json.dumps(plan, separators=(',', ':'))))
-assert '/*KATALOG*/' not in t and '/*BG*/' not in t
+assert '/*KATALOG*/' not in t and '/*BG*/' not in t and '/*MOTION' not in t
 
 page = t.replace('"/*WASM*/"', '""')
 open(os.path.join(SRC, 'web', 'baukasten.html'), 'w').write(page)

@@ -19,7 +19,9 @@ import (
 	"time"
 )
 
-//go:embed web/index.html web/i18n.js
+// web/*.js: i18n.js and motion.js (builder/build.py writes motion.js)
+//
+//go:embed web/index.html web/*.js
 var webFS embed.FS
 
 type Config struct {
@@ -260,6 +262,10 @@ func pickFile(save bool, start string) (string, error) {
 	return "", errors.New("no file dialog found, type the path instead")
 }
 
+// motionStub stands in for web/motion.js when the page was not built.
+const motionStub = `window.SDM={hold(b,f,q){if(b&&f)b.onclick=()=>{if(confirm(q||'?'))f()};return b},ok:q=>confirm(q),` +
+	`busy:()=>({progress(){},done(){}}),skel:()=>({done(){}}),reveal(){},reduced:()=>true,setReduced(){},setting:()=>false}`
+
 func (a *App) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	a.routes2(mux)
@@ -267,6 +273,16 @@ func (a *App) routes() *http.ServeMux {
 	a.routesBaukasten(mux)
 	mux.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/i18n.js")
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(b)
+	})
+	// the motion module of the editors page; without a build only a stand-in
+	// that keeps every hook working without motion
+	mux.HandleFunc("/motion.js", func(w http.ResponseWriter, r *http.Request) {
+		b, err := webFS.ReadFile("web/motion.js")
+		if err != nil {
+			b = []byte(motionStub)
+		}
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Write(b)
 	})

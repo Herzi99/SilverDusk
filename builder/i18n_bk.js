@@ -3,6 +3,13 @@
 // canvas labels and log lines go through T() directly.
 let LANG = (()=>{ try{ const s=localStorage.getItem('sd_lang'); if(s) return s; }catch(e){} return (navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'; })();
 const EN = {
+"Animationen reduzieren":"Reduce animations",
+"Weniger Bewegung: Menüs, Reiter und Knöpfe springen ohne Animation":"Less motion: menus, tabs and buttons change without animation",
+"Zum Bestätigen gedrückt halten":"Hold to confirm",
+"(gedrückt halten)":"(hold to confirm)",
+"Wirklich?":"Are you sure?",
+"Diese Figur löschen?":"Delete this figure?",
+"Augenfarbe zurücksetzen?":"Reset the eye colour?",
 "Übersetzungen":"Translations",
 "Jeder Text, den das Projekt ins Spiel bringt, in jeder Sprache des Spiels: Spieler sehen ihn in der Sprache, auf die ihr Spiel eingestellt ist. Fehlt eine Übersetzung, steht dort Englisch, sonst der geschriebene Text. Zum Übersetzen außerhalb: fehlende Texte exportieren, Datei ausfüllen (lassen), wieder importieren.":"Every text the project puts into the game, in every language of the game: players see it in the language their game is set to. Where a translation is missing, the game shows English, else the written text. To translate outside: export the missing texts, fill in the file (or have it filled in), import it again.",
 "Texte geschrieben auf":"Texts written in",
@@ -429,7 +436,7 @@ const EN = {
 'Zu groß – die Karte würde im Spiel hängen.':'Too big – the map would hang in the game.',
 // right panel
 'Name':'Name','Nichts ausgewählt. Wähle ein Gebäude, einen Brunnen oder eine Marke, um sie hier zu bearbeiten.':'Nothing selected. Pick a building, a fountain or a marker to edit it here.',
-'Diese Stadt löschen':'Delete this town','Wirklich löschen? Nochmal klicken':'Really delete? Click again','Löschen':'Delete','Kopieren':'Copy','Punkt löschen':'Delete point',
+'Diese Stadt löschen':'Delete this town','Wirklich löschen?':'Really delete?','Löschen':'Delete','Kopieren':'Copy','Punkt löschen':'Delete point',
 'Position':'Position','Drehung':'Rotation','Größe (Radius)':'Size (radius)','Breite':'Width','Durchmesser':'Diameter','Höhe':'Height',
 'Eigenes Haus':'Own house','🏡 Eigenes Haus':'🏡 Own house','Ein Haus selbst bauen: Größe, Stockwerke, Wand und Dach wählen':'Build a house yourself: choose size, floors, wall and roof',
 'Klicke auf die Stelle für das Haus. Größe, Stockwerke, Wand, Dach und wohin die Tür führt stellst du danach rechts ein.':'Click where the house goes. Set its size, floors, wall, roof and where the door leads on the right afterwards.',

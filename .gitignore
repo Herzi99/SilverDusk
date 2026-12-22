@@ -21,3 +21,5 @@ zz_*_test.go
 /src/web/baukasten.html
 # hashes of the access codes for the app (builder/build.py)
 /src/applock.json
+# the motion module for the editors page (builder/build.py)
+/src/web/motion.js

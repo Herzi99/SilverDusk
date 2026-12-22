@@ -222,7 +222,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #top #cityNew:hover{border-color:var(--sun)}
 #projMenu{min-width:290px;background:var(--wood);border:2px solid var(--brass);font-family:var(--round)}
 #projMenu button{color:#f6e7bd}#projMenu button small{color:#d9c39a}#projMenu button:hover{background:#ffffff18}
-#projMenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px;width:calc(100% - 12px)}
+#projMenu .sdm-motion-row{color:#f6e7bd}#projMenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px;width:calc(100% - 12px)}
 .mlang{justify-content:flex-start;align-items:center;margin:2px 6px 4px}.mlang span{color:var(--dim);font-size:12px;margin-right:auto}
 .ddmenu .mlang button{display:inline-block;border:1px solid var(--line);padding:3px 12px}
 @media (max-width:1320px){#top{gap:8px;padding:0 10px}#top .tabs{gap:4px}#top .tabs button{padding:0 12px;font-size:15px}#top h1{font-size:19px}#top #romBtn.primary{padding:0 14px}}
@@ -396,6 +396,7 @@ a{color:var(--rib2)}
 @media (max-width:1400px){#top .tabs button{padding:0 10px;font-size:14.5px}#top #citySel{max-width:140px}}
 @media (max-width:1180px){#top .tabs button{padding:0 8px;font-size:13.5px}#top #citySel{max-width:100px}}
 @media (max-width:980px){#top .tabs button{padding:0 6px;font-size:12.5px}#top #citySel{max-width:76px}#top{gap:4px}#top .tabs{gap:3px}}
+/*MOTIONCSS*/
 </style>
 </head>
 <body>
@@ -418,6 +419,7 @@ a{color:var(--rib2)}
       <button id="helpBtn">❓ Hilfe<small>Erste Schritte, Patch weitergeben, Beta und in Arbeit</small></button>
       <hr>
       <div class="startLang mlang"><span>Sprache</span><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
+      <label class="sdm-motion-row" title="Weniger Bewegung: Menüs, Reiter und Knöpfe springen ohne Animation"><input type="checkbox" id="motionOff"><span class="sdm-switch"></span>Animationen reduzieren</label>
     </div></span>
   <button id="romBtn" class="primary" title="Aus deiner eigenen ROM die Mod mit deinen Städten, Orten und Missionen erstellen">🎮 Mod erstellen</button>
   <input type="file" id="file" accept=".json" class="hide">
@@ -470,6 +472,7 @@ a{color:var(--rib2)}
       <div class="row"><input id="appRomPath" style="flex:1" placeholder="C:\Spiele\Golden Sun - Dark Dawn (Europe).nds"><button id="appRomBrowse">Durchsuchen …</button></div>
       <div class="row" style="justify-content:flex-end"><button id="appRomOpen" class="on">Öffnen</button></div>
     </div>
+    <div id="startSkel" style="--sdm-cell:58px;--sdm-cell-h:58px"></div>
     <div class="row hide" id="startBusy"><span class="spin"></span><span id="startBusyText">Lese Häuser, Figuren und Weltkarte aus der ROM … das dauert etwa eine halbe Minute.</span></div>
     <pre id="startLog"></pre>
   </div>
@@ -563,6 +566,7 @@ a{color:var(--rib2)}
   </div></div>
 </div>
 <script type="text/plain" id="wasmExec">/*WASMEXEC*/</script>
+<script>/*MOTIONJS*/</script>
 <script>
 /*I18N*/
 // Game data (catalogue pictures, world map) is made from the player's own ROM
@@ -762,8 +766,9 @@ function makeDDView(e){ const m=DDMAPS[+e.ort.slice(3)]; const b=m?m.bounds:{min
   return {dd:true, e, map:m, name:e.ort, label:placeLabel(e.ort), x0, z0, w, h, boden:Array(h).fill('.'.repeat(w)), hoehe:Array(h).fill('4'.repeat(w)), figuren:e.figuren, objekte:(e.objekte=e.objekte||[]), marken:[], linien:[]}; }
 const city = () => { if(!ddOrt) return P.staedte[cityIdx]; const e=ddEntry(ddOrt,true); if(!ddView||ddView.e!==e||(!ddView.map&&DDMAPS[+ddOrt.slice(3)])) ddView=makeDDView(e); return ddView; };
 async function openDD(ort){ ddOrt=ort; ddView=null; sel=null; if(!['select','figur','place'].includes(tool)) tool='select'; setMode('stadt');
-  if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
-  ddView=null; groundDirty=true; fitCity(); refreshAll(); }
+  let sk=null;
+  if(!DDMAPS[+ort.slice(3)]){ toast(T('Karte wird geladen …')); sk=SDM.skel(document.getElementById('view'),'map'); try{ await ddMapLoad(+ort.slice(3)); }catch(err){ toast(T('Karte ließ sich nicht laden')+': '+err); ddOrt=null; } }
+  ddView=null; groundDirty=true; fitCity(); refreshAll(); sk&&sk.done(); }
 
 // undo
 let undoS=[], redoS=[];
@@ -1304,8 +1309,8 @@ let flash=null;
 
 // ---------- panels: city ----------
 function btn(html,on,fn,title){ const b=document.createElement('button'); b.innerHTML=html; if(on) b.classList.add('on'); b.onclick=fn; if(title) b.title=title; return b; }
-// A delete button that asks once: the first click arms it, the second deletes.
-function delBtn(label,fn,title){ const b=btn(label,false,()=>{ if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent=T('Wirklich löschen? Nochmal klicken'); return; } fn(); },title); return b; }
+// A delete button: press and hold (motion.js); a screen reader is asked instead.
+function delBtn(label,fn,title){ return SDM.hold(btn(label,false,null,title),fn,'Wirklich löschen?'); }
 function renderLeft(){
   const L=document.getElementById('left'); L.innerHTML='';
   if(mode==='proj'||mode==='ed') return;
@@ -1580,14 +1585,14 @@ function renderRight(){
       hr.innerHTML=`<label>${T('Laden')}</label>`; hr.appendChild(hs); h.appendChild(hr);
       h.insertAdjacentHTML('beforeend','<p class="hint">'+T('Spricht man die Figur an, öffnet sich dieser Laden des Spiels mit seinen Waren und der Begrüßung des Händlers.')+'</p>'); }
     if(f.laden!=null&&!c.dd){ const row=document.createElement('div'); row.className='row';
-      row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row); return; }
+      row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(delBtn('Löschen',()=>deleteSel())); R.appendChild(row); return; }
     // text
     const t=sec('Was sagt die Figur?');
     const ta=document.createElement('textarea'); ta.className='figtext';
     t.appendChild(langField(f,'text',ta,()=>{ changed(); draw(); },'…')); t.appendChild(ta);
     t.insertAdjacentHTML('beforeend','<p class="hint">Zeilen werden automatisch umbrochen. Eine Leerzeile beginnt ein neues Textfeld. Ohne Text kann man mit der Figur nicht sprechen.</p>');
     const row=document.createElement('div'); row.className='row';
-    row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(btn('Löschen',false,()=>deleteSel())); R.appendChild(row);
+    row.appendChild(btn(T('Kopieren'),false,()=>dupSel())); row.appendChild(delBtn('Löschen',()=>deleteSel())); R.appendChild(row);
     return;
   }
   if(sel.kind==='line'){
@@ -2129,6 +2134,7 @@ document.getElementById('tabEd').onclick=()=>setMode('ed');
 document.getElementById('tabStadt').onclick=()=>setMode('stadt');
 document.getElementById('tabWelt').onclick=()=>setMode('welt');
 const projMenu=document.getElementById('projMenu');
+{ const mo=document.getElementById('motionOff'); mo.checked=SDM.setting(); mo.onchange=()=>SDM.setReduced(mo.checked); }
 document.getElementById('menuBtn').onclick=e=>{ e.stopPropagation(); projMenu.classList.toggle('hide'); };
 document.addEventListener('click',e=>{ if(!e.target.closest('.ddwrap')) projMenu.classList.add('hide'); });
 projMenu.addEventListener('click',e=>{ if(e.target.closest('button')) projMenu.classList.add('hide'); });
@@ -2700,9 +2706,10 @@ let trData=null, trTimer=null, trNote=null;
 function trRefresh(){ clearTimeout(trTimer); trTimer=setTimeout(trLoad,120); }
 async function trLoad(){
   if(mode!=='proj') return;
+  const sk=trData?null:SDM.skel(document.getElementById('trList'),'rows',4);
   try{ trData=JSON.parse(await textCall('list',{langs:trLangsShown(),chars:GAME_CHARS})); }
-  catch(err){ document.getElementById('trSum').textContent=T('Die Übersetzungen ließen sich nicht lesen')+': '+T(String(err)); return; }
-  renderTr(); renderAllChecks();
+  catch(err){ sk&&sk.done(); document.getElementById('trSum').textContent=T('Die Übersetzungen ließen sich nicht lesen')+': '+T(String(err)); return; }
+  renderTr(); renderAllChecks(); sk&&sk.done();
 }
 function trCounts(){ const c={n:0,miss:{},old:0,warn:0,texts:0}; if(!trData) return c;
   for(const e of trData.entries){ if(e.fixed) continue; c.n++; if((e.missing||[]).length||(e.old||[]).length) c.texts++;
@@ -2787,24 +2794,25 @@ document.getElementById('trLang').onchange=e=>{
   P.textSprache=nl; changed(); trLoad();
 };
 async function trExport(missing){
-  const fmt=document.getElementById('trFmt').value;
+  const fmt=document.getElementById('trFmt').value, job=SDM.busy(document.getElementById(missing?'trExpMiss':'trExpAll'));
   try{ const data=await textCall('export',{format:fmt,missing,langs:trLangsShown(),en:LANG==='en'});
     const base=(P.modName||'projekt').replace(/[^\w\-äöüÄÖÜß]+/g,'_');
-    saveBytes(new TextEncoder().encode(data), base+(missing?'_texte_fehlend':'_texte')+'.'+fmt); }
-  catch(err){ toast(T('Export ging nicht')+': '+T(String(err))); }
+    saveBytes(new TextEncoder().encode(data), base+(missing?'_texte_fehlend':'_texte')+'.'+fmt); job.done(true); }
+  catch(err){ job.done(false); toast(T('Export ging nicht')+': '+T(String(err))); }
 }
 document.getElementById('trExpMiss').onclick=()=>trExport(true);
 document.getElementById('trExpAll').onclick=()=>trExport(false);
 document.getElementById('trImp').onclick=()=>document.getElementById('trFile').click();
 document.getElementById('trFile').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const job=SDM.busy(document.getElementById('trImp'));
   try{ const rep=JSON.parse(await textCall('import',await f.text()));
     if(rep.changes.length) snapshot();
     let n=0; for(const c of rep.changes){ const a=trAcc(c.id); if(!a) continue; accWrite(a,c.lang,c.text,null,c.hash); n++; }
     if(n) changed();
     trNote=[T('Importiert')+': '+n+' '+T('Übersetzungen')+(rep.same?' · '+rep.same+' '+T('schon so'):'')+(rep.moved?' · '+rep.moved+' '+T('an neuer Stelle gefunden'):'')].concat((rep.skipped||[]).slice(0,20).map(s=>T('Übersprungen')+': '+T(s)));
-    toast(T('Importiert')+': '+n+' '+T('Übersetzungen')); trLoad(); }
-  catch(err){ trNote=[T('Import ging nicht')+': '+T(String(err))]; renderTr(); }
+    toast(T('Importiert')+': '+n+' '+T('Übersetzungen')); job.done(true); trLoad(); }
+  catch(err){ job.done(false); trNote=[T('Import ging nicht')+': '+T(String(err))]; renderTr(); }
 };
 document.getElementById('romBtn').onclick=()=>{
   document.getElementById('romDlg').classList.remove('hide');
@@ -2827,7 +2835,7 @@ document.getElementById('romPlaceholder').onchange=e=>{ snapshot(); if(e.target.
 document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); renderProj(); };
 document.getElementById('romAfterEnd').onchange=e=>{ snapshot(); if(e.target.checked) P.nachEndeOffen=true; else delete P.nachEndeOffen; changed(); renderProj(); };
 document.getElementById('romGo').onclick=async()=>{
-  const go=document.getElementById('romGo'); go.disabled=true; built=null;
+  const go=document.getElementById('romGo'); go.disabled=true; built=null; const job=SDM.busy(go); let ok=false;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
   try{
     ensureFlags();
@@ -2845,11 +2853,12 @@ document.getElementById('romGo').onclick=async()=>{
       const res=await runBuild(romData, JSON.stringify(P));
       built=res; document.getElementById('romOut').classList.remove('hide'); romStep(3); toast('Fertig gebaut');
     }
+    ok=true;
   }catch(err){ romLog('⛔ '+err); }
-  go.disabled=false;
+  job.done(ok); go.disabled=false;
 };
-document.getElementById('romSave').onclick=()=>built&&saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds');
-document.getElementById('patchSave').onclick=()=>built&&saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta');
+document.getElementById('romSave').onclick=e=>{ if(!built) return; saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds'); SDM.busy(e.currentTarget).done(true); };
+document.getElementById('patchSave').onclick=e=>{ if(!built) return; saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta'); SDM.busy(e.currentTarget).done(true); };
 
 // ---- picker: another look for a placed figure ----
 const pickFilter={q:'',ort:'',alter:'',geschl:'',haar:''};
@@ -2902,7 +2911,7 @@ function fdRender(){
   });
   const ei=document.getElementById('fdEye'); ei.value=fdWork.augen||'#3a2416'; document.getElementById('fdEyeSw').style.background=fdWork.augen||'#3a2416';
   ei.oninput=()=>{ fdWork.augen=ei.value; document.getElementById('fdEyeSw').style.background=ei.value; };
-  document.getElementById('fdEyeReset').onclick=()=>{ delete fdWork.augen; fdRender(); };
+  document.getElementById('fdEyeReset').onclick=()=>{ delete fdWork.augen; fdRender(); }; SDM.hold(document.getElementById('fdEyeReset'),null,'Augenfarbe zurücksetzen?');
   const es=document.getElementById('fdEyeSw2'); es.innerHTML='';
   ['#3a2416','#1a1a1a','#2a6ae0','#2a9a4a','#7a4ad0','#b02020','#c8a030','#6a8a9a'].forEach(h=>{ const b=document.createElement('span'); b.className='sw'; b.style.cssText+=`background:${h};width:14px;height:14px;cursor:pointer`; b.onclick=()=>{ fdWork.augen=h; fdRender(); }; es.appendChild(b); });
   fdPreview();
@@ -2919,6 +2928,7 @@ document.getElementById('fdOk').onclick=()=>{
   delete designImgs[fdWork.id]; figKultur='_own'; figChar=fdWork.id;
   document.getElementById('figDlg').classList.add('hide'); changed(); renderLeft(); renderRight(); draw();
 };
+SDM.hold(document.getElementById('fdDel'),null,'Diese Figur löschen?');
 document.getElementById('fdDel').onclick=()=>{
   const used=P.staedte.some(c=>(c.figuren||[]).some(f=>f.design===fdId));
   if(used){ toast(T('Diese Figur steht noch in einer Stadt')); return; }
@@ -3102,7 +3112,7 @@ function stepCard(m,s,k){
   const sp=document.createElement('span'); sp.style.marginLeft='auto'; top.appendChild(sp);
   top.appendChild(btn('↑',false,()=>{ if(!k) return; snapshot(); m.schritte.splice(k-1,0,m.schritte.splice(k,1)[0]); changed(); refreshAll(); },T('Nach oben')));
   top.appendChild(btn('↓',false,()=>{ if(k>=m.schritte.length-1) return; snapshot(); m.schritte.splice(k+1,0,m.schritte.splice(k,1)[0]); changed(); refreshAll(); },T('Nach unten')));
-  top.appendChild(btn('✕',false,()=>{ snapshot(); m.schritte.splice(k,1); changed(); refreshAll(); },T('Schritt löschen')));
+  top.appendChild(delBtn('✕',()=>{ snapshot(); m.schritte.splice(k,1); changed(); refreshAll(); },T('Schritt löschen')));
   d.appendChild(top);
   if(s.art==='kampf'){
     const g=s.gruppe&&GEGNER_BY[s.gruppe], fo=document.createElement('div'); fo.className='mfoe';
@@ -3177,9 +3187,10 @@ function refreshAll(){ renderCityBar(); renderLeft(); renderRight(); if(mode==='
 window.addEventListener('keydown',e=>{ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable) return; if(e.key==='Escape'&&mode==='welt'){ addMode=false; brMode=0; brA=null; tileMode=false; linkMode=0; linkA=null; landMode=false; renderWorldLeft(document.getElementById('left')); draw(); } });
 bgImg.onload=()=>draw();
 function startLog(t){ const el=document.getElementById('startLog'); el.textContent+=t+'\n'; el.scrollTop=el.scrollHeight; }
-function gameDataReady(d){ dataReady=true; document.getElementById('startDlg').classList.remove('behind'); ensureFlags(); setGameData(d); document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); }
+function gameDataReady(d){ dataReady=true; document.getElementById('startDlg').classList.remove('behind'); ensureFlags(); setGameData(d); if(startSk){ startSk.done(); startSk=null; } document.getElementById('startDlg').classList.add('hide'); resize(); fitCity(); fitWorld(); refreshAll(); SDM.reveal(document.getElementById('left'),document.getElementById('view'),document.getElementById('right')); }
+let startSk=null;  // skeleton of the builder's parts while the ROM is read
 async function startApp(){
-  document.getElementById('startPick').classList.add('hide');
+  document.getElementById('startPick').classList.add('hide'); if(!startSk) startSk=SDM.skel(document.getElementById('startSkel'),'grid',8);
   document.getElementById('startText').textContent=T('Lese Häuser, Figuren und Weltkarte aus der ROM …');
   try{
     const r=await fetch('/api/bk/data'); const d=await r.json();
@@ -3189,13 +3200,14 @@ async function startApp(){
   }catch(err){ const st=await fetch('/api/state').then(r=>r.json()).catch(()=>({}));
     if(st.loaded) startLog('⛔ '+err);
     document.getElementById('startText').textContent=T('Wähle die ROM von Golden Sun: Dark Dawn (Europa oder USA/Australien). Am besten unverändert; eine schon mit dem Baukasten gebaute ROM geht auch.');
+    if(startSk){ startSk.done(); startSk=null; }
     document.getElementById('appPick').classList.remove('hide'); if(st.lastRom&&!document.getElementById('appRomPath').value) document.getElementById('appRomPath').value=st.lastRom; }
 }
 async function appOpenRom(){ const p=document.getElementById('appRomPath').value.trim(); if(!p) return;
-  document.getElementById('appRomOpen').disabled=true; document.getElementById('startLog').textContent='';
+  document.getElementById('appRomOpen').disabled=true; document.getElementById('startLog').textContent=''; const job=SDM.busy(document.getElementById('appRomOpen'));
   try{ const r=await fetch('/api/open',{method:'POST',body:JSON.stringify({Path:p})}); const j=await r.json(); if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
-    document.getElementById('appPick').classList.add('hide'); document.getElementById('startText').textContent=T('Lese Häuser, Figuren und Weltkarte aus der ROM …'); await startApp(); }
-  catch(err){ startLog('⛔ '+err); }
+    job.done(true); document.getElementById('appPick').classList.add('hide'); document.getElementById('startText').textContent=T('Lese Häuser, Figuren und Weltkarte aus der ROM …'); await startApp(); }
+  catch(err){ job.done(false); startLog('⛔ '+err); }
   document.getElementById('appRomOpen').disabled=false; }
 document.getElementById('appRomOpen').onclick=appOpenRom;
 document.getElementById('appRomPath').addEventListener('keydown',e=>{ if(e.key==='Enter') appOpenRom(); });
@@ -3226,6 +3238,7 @@ document.getElementById('startGo').onclick=async()=>{
     go.disabled=false; if(!ok){ ci.textContent=T('Dieser Zugangscode stimmt nicht.'); ci.style.color='var(--warn)'; return; }
     ci.textContent=T('Zugang freigeschaltet.'); ci.style.color='var(--ok)'; }
   go.disabled=true; document.getElementById('startFile').disabled=true; document.getElementById('startDrop').style.pointerEvents='none'; busy.classList.remove('hide');
+  const job=SDM.busy(go); startSk=SDM.skel(document.getElementById('startSkel'),'grid',8);
   try{
     const raw=new Uint8Array(await f.arrayBuffer());
     let r;
@@ -3244,8 +3257,8 @@ document.getElementById('startGo').onclick=async()=>{
     const res=await runWorker('data', romData, '', startLog);
     gameDataReady(JSON.parse(res.json));
     offerProject(r.info);
-    document.getElementById('romInfo').textContent=f.name;
-  }catch(err){ startLog('⛔ '+err); go.disabled=!startFileObj; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
+    document.getElementById('romInfo').textContent=f.name; job.done(true);
+  }catch(err){ job.done(false); if(startSk){ startSk.done(); startSk=null; } startLog('⛔ '+err); go.disabled=!startFileObj; document.getElementById('startFile').disabled=false; document.getElementById('startDrop').style.pointerEvents=''; }
   busy.classList.add('hide');
 };
 function pickLang(l,keep){ for(const b of document.querySelectorAll('.startLang button')) b.classList.toggle('on',b.dataset.l===l); setLang(l);

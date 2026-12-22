@@ -10,6 +10,11 @@
 // language to the builder's menu.
 
 const I18N = {de: {
+"Hold to confirm": "Zum Bestätigen gedrückt halten",
+"(hold to confirm)": "(gedrückt halten)",
+"Are you sure?": "Wirklich?",
+"Delete the selected object?": "Das gewählte Objekt löschen?",
+"Reload everything from the ROM?": "Alles neu aus der ROM laden?",
 "Back to the Silver Dusk builder": "Zurück zum Silver-Dusk-Baukasten",
 "← ✦ Silver Dusk": "← ✦ Silver Dusk",
 "Opening the file dialog … (if you don't see it, look in the taskbar)": "Dateiauswahl wird geöffnet … (falls du sie nicht siehst, schau in der Taskleiste nach)",
