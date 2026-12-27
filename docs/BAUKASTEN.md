@@ -109,6 +109,15 @@ Kolima und in die Bucht von Belinsk), Belinsk lässt sich nach dem Endkampf wied
 Vor dem Ende bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Beta).
 Liste aller Stellen: docs/RESEARCH.md, „Points of no return: survey“.
 
+Die Bewohner reagieren nach dem Ende mit eigenen Sätzen (`src/moddata/nachende_texte.json`:
+Karte → Figur → Text, deutsch; die anderen Sprachen in `src/moddata/nachende_tr.json`). In jeder
+Stadt, jedem Haus und jedem Schloss, das man nach dem Ende betreten kann, hat jeder Bewohner mit
+eigenem Gespräch einen neuen Satz. Ausnahmen: Händler, Wirte und Figuren mit eigenem Skript (der
+neue Satz würde ihren Laden oder ihre Szene verdecken) und das Epilog-Belinsk, dessen Bewohner im
+Original schon auf das Ende reagieren. Gibt es eine Karte mehrmals (`tink`: das Dorf früh und
+später im Spiel), nennt `karte@gebiet` das eine Gebiet, etwa `tink@438`. Im Projekt ändert
+`nachEndeTexte` einzelne Sätze (leer: die Figur sagt wieder ihren eigenen Text).
+
 ## Name der Mod (`modName`)
 `"modName": "…"` im Projekt: der Name, den der Baukasten im Reiter „Projekt“ einträgt. Der Bau
 braucht ihn nicht; Silver Dawn kann ihn später anzeigen. Ohne das Feld hat die Mod keinen Namen.

@@ -1106,5 +1106,1561 @@
    "it": "Devo mettere per iscritto la pace con Re Niran. Finalmente un documento che scrivo volentieri!",
    "es": "Tengo que poner por escrito la paz con el rey Paithos. ¡Por fin un documento que escribo con gusto!"
   }
+ },
+ "brdr_ph_1": {
+  "8": {
+   "en": "The Bilibin soldiers are keeping quiet. Since the eclipse ended, people even talk across the gate again instead of making threats.",
+   "fr": "Les soldats de Bilibin se tiennent tranquilles. Depuis la fin de l'éclipse, on se parle même à nouveau au lieu de se menacer.",
+   "it": "I soldati di Bilibin se ne stanno tranquilli. Da quando l'eclissi è finita, si torna perfino a parlare invece di minacciarsi.",
+   "es": "Los soldados de Bilibin están tranquilos. Desde que acabó el eclipse, hasta se vuelve a hablar en vez de lanzarse amenazas."
+  },
+  "11": {
+   "en": "They say McCoy's wife went very quiet during the eclipse. Maybe that did everyone some good.",
+   "fr": "On dit que la femme de McCoy s'est faite toute petite pendant l'éclipse. Ça a peut-être fait du bien à tout le monde.",
+   "it": "Si dice che la moglie di McCoy sia diventata molto mansueta durante l'eclissi. Forse ha fatto bene a tutti.",
+   "es": "Dicen que la mujer de McCoy se volvió muy calladita durante el eclipse. A lo mejor nos ha venido bien a todos."
+  },
+  "12": {
+   "en": "Since the eclipse ended, our guests dream of an open border again. And this time they believe in it.",
+   "fr": "Depuis la fin de l'éclipse, nos clients rêvent à nouveau de frontières ouvertes. Et cette fois, ils y croient.",
+   "it": "Da quando l'eclissi è finita, i nostri ospiti sognano di nuovo i confini aperti. E questa volta ci credono.",
+   "es": "Desde que acabó el eclipse, nuestros clientes vuelven a soñar con la frontera abierta. Y esta vez se lo creen."
+  },
+  "552": {
+   "en": "My son is still over on the west side. But he sent word that he's well! He'll be back with us soon.",
+   "fr": "Mon fils est toujours à l'ouest. Mais il m'a fait savoir qu'il va bien! Il sera bientôt de retour.",
+   "it": "Mio figlio è ancora dall'altra parte, a ovest. Ma mi ha fatto sapere che sta bene! Presto tornerà da noi.",
+   "es": "Mi hijo sigue en el lado oeste. ¡Pero me ha mandado decir que está bien! Pronto volverá con nosotros."
+  },
+  "553": {
+   "en": "His room is still ready. Since the eclipse ended, I truly believe he'll be sleeping in it soon.",
+   "fr": "Sa chambre est toujours prête. Depuis la fin de l'éclipse, je suis sûre qu'il y dormira bientôt.",
+   "it": "La sua stanza è ancora pronta. Da quando l'eclissi è finita, sono certa che presto ci dormirà di nuovo.",
+   "es": "Su cuarto sigue preparado. Desde que acabó el eclipse, estoy segura de que pronto volverá a dormir en él."
+  },
+  "554": {
+   "en": "First the Sanan rule, then the closed border, then the eclipse. And we're still standing. This town is tough.",
+   "fr": "D'abord le joug de Shina, puis la frontière fermée, puis l'éclipse. Et nous sommes toujours debout. Cette ville est coriace.",
+   "it": "Prima il dominio di Sinoe, poi il confine chiuso, poi l'eclissi. Eppure siamo ancora in piedi. Questa città è tenace.",
+   "es": "Primero el yugo de Sanna, luego la frontera cerrada y después el eclipse. Y aquí seguimos. Esta ciudad es dura de pelar."
+  },
+  "565": {
+   "en": "The eclipse is over, and people are talking about peace. I pray the gate opens again soon, too.",
+   "fr": "L'éclipse est finie et on parle de paix. Je prie pour que la porte s'ouvre bientôt, elle aussi.",
+   "it": "L'eclissi è finita e si parla di pace. Prego che presto si riapra anche il cancello.",
+   "es": "El eclipse ha terminado y se habla de paz. Rezo para que pronto se abra también la puerta."
+  }
+ },
+ "brdr_town": {
+  "550": {
+   "en": "The eclipse is over! The first traders are daring to come back. Once the gate opens, this town will thrive like it used to.",
+   "fr": "L'éclipse est finie! Les premiers marchands osent revenir. Quand la porte rouvrira, la ville prospérera comme avant.",
+   "it": "L'eclissi è finita! I primi mercanti tornano a farsi vedere. Quando il cancello si riaprirà, la città tornerà a prosperare.",
+   "es": "¡El eclipse ha terminado! Los primeros mercaderes se atreven a volver. Cuando se abra la puerta, la ciudad volverá a prosperar."
+  },
+  "551": {
+   "en": "Since the eclipse ended, I see smiling faces at the market again. You've no idea how much we missed that.",
+   "fr": "Depuis la fin de l'éclipse, je revois des visages souriants au marché. Vous n'imaginez pas comme ça nous manquait.",
+   "it": "Da quando l'eclissi è finita, vedo di nuovo facce sorridenti al mercato. Non immaginate quanto ci fosse mancato.",
+   "es": "Desde que acabó el eclipse, vuelvo a ver caras sonrientes en el mercado. No sabéis cuánto lo echábamos de menos."
+  },
+  "556": {
+   "en": "Grrr! My daddy says my animal part is still too strong. But he growled too when the sun came back!",
+   "fr": "Grrr! Mon papa dit que mon côté animal est encore trop fort. Mais il a grogné lui aussi quand le soleil est revenu!",
+   "it": "Grrr! Il mio papà dice che la mia parte animale è ancora troppo forte. Ma ha ringhiato anche lui quando è tornato il sole!",
+   "es": "¡Grrr! Mi papá dice que mi lado animal todavía es demasiado fuerte. ¡Pero él también gruñó cuando volvió el sol!"
+  },
+  "557": {
+   "en": "When it got light again, ALL the grown-ups growled for joy. I heard them!",
+   "fr": "Quand il a refait jour, TOUS les grands ont grogné de joie. Je les ai entendus!",
+   "it": "Quando è tornata la luce, TUTTI i grandi hanno ringhiato di gioia. Li ho sentiti!",
+   "es": "Cuando volvió la luz, TODOS los mayores gruñeron de alegría. ¡Los oí perfectamente!"
+  },
+  "558": {
+   "en": "Those rough-looking types who were searching for someone around here are gone. You wouldn't know where to, would you?",
+   "fr": "Les individus louches qui cherchaient quelqu'un par ici ont disparu. Vous ne sauriez pas où ils sont allés, par hasard?",
+   "it": "Quei loschi figuri che cercavano qualcuno da queste parti sono spariti. Non sapete per caso dove sono andati?",
+   "es": "Esos tipos con mala pinta que buscaban a alguien por aquí han desaparecido. ¿No sabréis adónde han ido?"
+  },
+  "559": {
+   "en": "Maybe those pirates weren't so bad after all. They say one of them even helped save the world!",
+   "fr": "Ces pirates n'étaient peut-être pas si terribles. On dit même que l'un d'eux a aidé à sauver le monde!",
+   "it": "Forse quei pirati non erano poi così cattivi. Si dice che uno di loro abbia persino aiutato a salvare il mondo!",
+   "es": "Parece que los piratas no eran tan malos. ¡Dicen que uno de ellos hasta ayudó a salvar el mundo!"
+  },
+  "562": {
+   "en": "You want to go to Bilibin? The gate's still closed. But since the eclipse ended, there have been talks. Who knows, it may open soon.",
+   "fr": "Vous voulez aller à Bilibin? La porte est encore fermée. Mais depuis la fin de l'éclipse, on négocie. Elle rouvrira peut-être bientôt.",
+   "it": "Volete andare a Bilibin? Il cancello è ancora chiuso. Ma da quando l'eclissi è finita, si tratta. Chissà, forse presto si riaprirà.",
+   "es": "¿Queréis ir a Bilibin? La puerta sigue cerrada. Pero desde que acabó el eclipse, se negocia. Quién sabe, quizá se abra pronto."
+  }
+ },
+ "brfn_cas_1f1": {
+  "533": {
+   "en": "The masked warrior is gone. The castle is open to all who wish to pay their respects to King Volechek. Please, come in.",
+   "fr": "Le guerrier masqué est parti. Le château est ouvert à tous ceux qui veulent rendre hommage au roi Voltar. Entrez.",
+   "it": "Il guerriero mascherato se n'è andato. Il castello è aperto a chiunque voglia rendere omaggio a re Saikhan. Entrate pure.",
+   "es": "El guerrero enmascarado se ha ido. El castillo está abierto a todo el que quiera honrar al rey Vólchek. Adelante."
+  },
+  "537": {
+   "en": "I'm the one who told you where to find the little girl. Now I know it was the smartest thing I ever did.",
+   "fr": "C'est moi qui vous ai dit où trouver la fillette. Aujourd'hui, je sais que c'est la chose la plus sensée que j'aie faite.",
+   "it": "Sono stato io a dirvi dove trovare la bambina. Ora so che è stata la cosa più saggia che abbia mai fatto.",
+   "es": "Fui yo quien os dijo dónde estaba la niña. Ahora sé que es lo más sensato que he hecho en mi vida."
+  },
+  "538": {
+   "en": "Your friend, the pirate? Tell him nobody here wants to boil him anymore. Least of all after everything that's happened.",
+   "fr": "Votre ami le pirate? Dites-lui que plus personne ici ne veut le faire bouillir. Surtout pas après tout ce qui s'est passé.",
+   "it": "Il vostro amico pirata? Ditegli che qui nessuno vuole più bollirlo. Tanto meno dopo tutto quello che è successo.",
+   "es": "¿Vuestro amigo el pirata? Decidle que aquí ya nadie quiere hervirlo. Y menos después de todo lo que ha pasado."
+  },
+  "540": {
+   "en": "I thought King Volechek was just hot-tempered. But he carried the whole burden alone. I'll never forgive myself for that.",
+   "fr": "Je trouvais le roi Voltar colérique. Pourtant, il portait tout ce fardeau seul. Je ne me le pardonnerai jamais.",
+   "it": "Pensavo che re Saikhan fosse solo irascibile. Invece portava da solo tutto quel peso. Non me lo perdonerò mai.",
+   "es": "Creía que el rey Vólchek era un cascarrabias. Pero cargaba él solo con todo. Nunca me lo perdonaré."
+  },
+  "541": {
+   "en": "The king's chambers are still upstairs. No one has the heart to clear them out.",
+   "fr": "Les appartements du roi sont toujours en haut de l'escalier. Personne n'a le cœur de les vider.",
+   "it": "Le stanze del re sono ancora in cima alle scale. Nessuno ha il coraggio di svuotarle.",
+   "es": "Los aposentos del rey siguen arriba. Nadie tiene valor para vaciarlos."
+  },
+  "542": {
+   "en": "Day and night are back the way they should be! For the first time in ages, I slept the whole night through.",
+   "fr": "Le jour et la nuit sont enfin revenus comme il faut! Pour la première fois depuis longtemps, j'ai dormi d'une traite.",
+   "it": "Finalmente il giorno e la notte sono tornati come si deve! Per la prima volta da tanto ho dormito tutta la notte.",
+   "es": "¡Por fin vuelven el día y la noche como debe ser! Por primera vez en mucho tiempo he dormido la noche entera."
+  }
+ },
+ "brfn_cas_2f1": {
+  "533": {
+   "en": "I said a tower causing a catastrophe sounded stupid. Go ahead and remind me. I deserve it.",
+   "fr": "J'ai dit qu'une tour provoquant une catastrophe, c'était ridicule. Vous pouvez me le rappeler. Je le mérite.",
+   "it": "Ho detto che una torre che causa una catastrofe era una sciocchezza. Ricordatemelo pure. Me lo merito.",
+   "es": "Dije que una torre que causa una catástrofe era una tontería. Podéis recordármelo. Me lo merezco."
+  },
+  "535": {
+   "en": "We don't need those thick iron bars anymore. After all that pirate did for us, he doesn't belong in a cell.",
+   "fr": "Nous n'avons plus besoin de ces gros barreaux. Après tout ce que ce pirate a fait pour nous, il n'a rien à faire en prison.",
+   "it": "Quelle grosse sbarre di ferro non servono più. Dopo tutto quello che quel pirata ha fatto per noi, non merita una cella.",
+   "es": "Ya no necesitamos esos barrotes tan gruesos. Después de todo lo que ese pirata ha hecho por nosotros, no merece una celda."
+  },
+  "536": {
+   "en": "The festival's long over. But the sun coming back is a good reason to celebrate too, isn't it?",
+   "fr": "La fête est finie depuis longtemps. Mais le retour du soleil, c'est aussi une bonne raison de faire la fête, non?",
+   "it": "La festa è finita da un pezzo. Ma il ritorno del sole è un buon motivo per festeggiare, no?",
+   "es": "La fiesta acabó hace tiempo. Pero que haya vuelto el sol también es un buen motivo para celebrar, ¿no?"
+  },
+  "539": {
+   "en": "I used to be looking for the king all the time. Now I know I won't find him again. He gave his life for us.",
+   "fr": "Avant, je cherchais sans cesse le roi. Maintenant, je sais que je ne le retrouverai plus. Il a donné sa vie pour nous.",
+   "it": "Prima cercavo sempre il re. Ora so che non lo troverò più. Ha dato la vita per noi.",
+   "es": "Antes siempre andaba buscando al rey. Ahora sé que no volveré a encontrarlo. Dio su vida por nosotros."
+  }
+ },
+ "brfn_ph_1": {
+  "510": {
+   "en": "Our ancestors' civilisation brought us darkness first. But now the light is back, and I feel a hundred years younger!",
+   "fr": "La civilisation de nos ancêtres nous a d'abord apporté les ténèbres. Mais la lumière est revenue et je me sens cent ans plus jeune!",
+   "it": "La civiltà dei nostri antenati ci ha portato prima l'oscurità. Ma ora la luce è tornata e mi sento cent'anni più giovane!",
+   "es": "La civilización de nuestros ancestros nos trajo primero la oscuridad. ¡Pero la luz ha vuelto y me siento cien años más joven!"
+  },
+  "513": {
+   "en": "That tower must be packed with treasure! But after all the trouble it caused, no one dares go inside anymore.",
+   "fr": "Cette tour regorge sûrement de trésors! Mais après tout le mal qu'elle a causé, plus personne n'ose y entrer.",
+   "it": "Quella torre sarà piena di tesori! Ma dopo tutti i guai che ha causato, nessuno osa più entrarci.",
+   "es": "¡Seguro que esa torre está llena de tesoros! Pero después de todo lo que ha causado, nadie se atreve a entrar."
+  },
+  "516": {
+   "en": "I prayed for a miracle the whole time the eclipse lasted. That you came in the end is even better.",
+   "fr": "J'ai prié pour un miracle pendant toute l'éclipse. Que vous soyez venus à la fin, c'est encore mieux.",
+   "it": "Ho pregato per un miracolo per tutta l'eclissi. Che alla fine siate arrivati voi è ancora meglio.",
+   "es": "Recé por un milagro durante todo el eclipse. Que al final vinierais vosotros es aún mejor."
+  },
+  "526": {
+   "en": "Thirty years ago I was a wild beast, and now I've watched the sun rise over Belinsk again. What a life!",
+   "fr": "Il y a trente ans, j'étais une bête sauvage, et j'ai revu le soleil se lever sur Belfune. Quelle vie!",
+   "it": "Trent'anni fa ero una bestia selvatica, e ora ho visto di nuovo sorgere il sole su Daarhan. Che vita!",
+   "es": "Hace treinta años era una bestia salvaje, y ahora he vuelto a ver salir el sol sobre Belinski. ¡Menuda vida!"
+  }
+ },
+ "brfn_ph_3": {
+  "515": {
+   "en": "That tower really did bring us nothing but trouble, just as I feared. Thank goodness the eclipse is over.",
+   "fr": "Cette tour ne nous a vraiment apporté que des ennuis, comme je le craignais. Heureusement, l'éclipse est finie.",
+   "it": "Quella torre ci ha portato solo guai, proprio come temevo. Per fortuna l'eclissi è finita.",
+   "es": "Esa torre solo nos ha traído problemas, como me temía. Menos mal que el eclipse ha terminado."
+  },
+  "527": {
+   "en": "Since the eclipse ended, even the human-borns have calmed down. I kind of miss the howling.",
+   "fr": "Depuis la fin de l'éclipse, même ceux qui étaient humains se sont calmés. Les hurlements me manquent un peu.",
+   "it": "Da quando l'eclissi è finita, perfino quelli che erano umani si sono calmati. Un po' mi mancano gli ululati.",
+   "es": "Desde que acabó el eclipse, hasta los que antes eran humanos se han calmado. Echo un poco de menos los aullidos."
+  },
+  "812": {
+   "en": "King Volechek gave his life for us. I bring flowers to the castle every morning.",
+   "fr": "Le roi Voltar a donné sa vie pour nous. J'apporte des fleurs au château chaque matin.",
+   "it": "Re Saikhan ha dato la vita per noi. Ogni mattina porto dei fiori al castello.",
+   "es": "El rey Vólchek dio su vida por nosotros. Cada mañana llevo flores al castillo."
+  }
+ },
+ "cmpa_camp": {
+  "560": {
+   "en": "We don't have to burn houses anymore. The sun keeps the monsters away and us warm. Obaba was still right, as always.",
+   "fr": "On n'a plus besoin de brûler les maisons. Le soleil éloigne les monstres et nous réchauffe. Obaba avait quand même raison, comme toujours.",
+   "it": "Non dobbiamo più bruciare le case. Il sole tiene lontani i mostri e ci scalda. Obaba aveva comunque ragione, come sempre.",
+   "es": "Ya no tenemos que quemar casas. El sol mantiene alejados a los monstruos y nos da calor. Aun así, Obaba tenía razón, como siempre."
+  },
+  "561": {
+   "en": "Obaba tells the children about the Ankohl ways every evening now. So the knowledge gets passed on.",
+   "fr": "Obaba raconte maintenant chaque soir les coutumes ankohl aux enfants. Pour que le savoir se transmette.",
+   "it": "Ora Obaba racconta ogni sera ai bambini la cultura Ankohl. Così il sapere verrà tramandato.",
+   "es": "Ahora Obaba les cuenta cada noche a los niños las costumbres de los ankhol. Así el saber no se perderá."
+  },
+  "749": {
+   "en": "We're still a poor country. But one with the sun shining on it again. That's worth more than gold.",
+   "fr": "Nous sommes toujours un pays pauvre. Mais un pays où le soleil brille à nouveau. Ça vaut plus que de l'or.",
+   "it": "Siamo ancora un paese povero. Ma un paese su cui splende di nuovo il sole. Vale più dell'oro.",
+   "es": "Seguimos siendo un país pobre. Pero uno sobre el que vuelve a brillar el sol. Eso vale más que el oro."
+  },
+  "750": {
+   "en": "The boats are going out again and coming back with full nets. Briggs would have liked that.",
+   "fr": "Les bateaux reprennent la mer et reviennent les filets pleins. Ça aurait plu à Briggs.",
+   "it": "Le barche tornano a uscire e rientrano con le reti piene. A Briggs sarebbe piaciuto.",
+   "es": "Los barcos vuelven a salir y regresan con las redes llenas. A Briggs le habría gustado."
+  },
+  "751": {
+   "en": "The eclipse is over, and a few houses are still standing. We'll rebuild the rest, beam by beam.",
+   "fr": "L'éclipse est finie et quelques maisons tiennent encore debout. Le reste, on le reconstruira, poutre après poutre.",
+   "it": "L'eclissi è finita e qualche casa è ancora in piedi. Il resto lo ricostruiremo, trave dopo trave.",
+   "es": "El eclipse ha terminado y aún quedan algunas casas en pie. El resto lo reconstruiremos, viga a viga."
+  },
+  "752": {
+   "en": "Turns out salt water doesn't preserve everything. But he looked after our village well, and now we'll do the same.",
+   "fr": "L'eau salée ne conserve pas tout, finalement. Mais il a bien veillé sur notre village, et maintenant, c'est notre tour.",
+   "it": "L'acqua salata non conserva proprio tutto, alla fine. Ma lui ha protetto bene il nostro villaggio, e ora tocca a noi.",
+   "es": "Al final, el agua salada no lo conserva todo. Pero él cuidó bien de nuestro pueblo, y ahora nos toca a nosotros."
+  },
+  "753": {
+   "en": "Still nobody knows how old Obaba is. But she's seen the world saved twice now!",
+   "fr": "Personne ne sait toujours quel âge a Obaba. Mais elle a déjà vu le monde sauvé deux fois!",
+   "it": "Nessuno sa ancora quanti anni abbia Obaba. Ma ha già visto il mondo salvato due volte!",
+   "es": "Sigue sin saberse cuántos años tiene Obaba. ¡Pero ya ha visto salvar el mundo dos veces!"
+  },
+  "754": {
+   "en": "Soon we'll move out of the tents and back into the village. The first roofs are already done!",
+   "fr": "Bientôt, on quittera les tentes pour retourner au village. Les premiers toits sont déjà finis!",
+   "it": "Presto lasceremo le tende e torneremo al villaggio. I primi tetti sono già pronti!",
+   "es": "Pronto dejaremos las tiendas y volveremos al pueblo. ¡Los primeros tejados ya están listos!"
+  },
+  "755": {
+   "en": "Obaba knew something bad was coming, and she knew it would pass. Now I always ask her advice first.",
+   "fr": "Obaba savait qu'un malheur arrivait, et elle savait aussi qu'il passerait. Maintenant, je lui demande toujours conseil d'abord.",
+   "it": "Obaba sapeva che stava per succedere qualcosa di brutto, e sapeva anche che sarebbe passato. Ora chiedo sempre prima a lei.",
+   "es": "Obaba sabía que se avecinaba algo malo, y también que pasaría. Ahora siempre le pido consejo a ella primero."
+  },
+  "756": {
+   "en": "The flames are out, and so is the eclipse. Sleeping in a tent isn't so bad when the sun wakes you in the morning.",
+   "fr": "Les flammes sont éteintes, et l'éclipse aussi. Dormir sous une tente, ce n'est pas si terrible quand le soleil vous réveille.",
+   "it": "Le fiamme si sono spente, e l'eclissi pure. Dormire in tenda non è poi così male se al mattino ti sveglia il sole.",
+   "es": "Las llamas se han apagado, y el eclipse también. Dormir en una tienda no está tan mal si te despierta el sol."
+  }
+ },
+ "cmpa_camp_ph2": {
+  "757": {
+   "en": "We're pirates, and our armoury is full! But since peace came, we sell more fishhooks than sabres.",
+   "fr": "Nous sommes des pirates, et notre arsenal est plein! Mais depuis la paix, on vend plus d'hameçons que de sabres.",
+   "it": "Siamo pirati e il nostro arsenale è pieno! Ma da quando c'è la pace, vendiamo più ami che sciabole.",
+   "es": "¡Somos piratas y nuestro arsenal está lleno! Pero desde que hay paz, vendemos más anzuelos que sables."
+  },
+  "758": {
+   "en": "I still polish the weapons every day. Dad says a pirate has to be ready, even when the world's been saved.",
+   "fr": "Je polis encore les armes tous les jours. Papa dit qu'un pirate doit être prêt, même quand le monde est sauvé.",
+   "it": "Lucido ancora le armi ogni giorno. Papà dice che un pirata deve essere pronto, anche quando il mondo è salvo.",
+   "es": "Sigo puliendo las armas todos los días. Papá dice que un pirata tiene que estar preparado, aunque el mundo esté a salvo."
+  },
+  "759": {
+   "en": "My son wants to take his little business to the new village. He's already talking about a real shop with a door!",
+   "fr": "Mon fils veut emmener son petit commerce au nouveau village. Il parle déjà d'une vraie boutique avec une porte!",
+   "it": "Mio figlio vuole portare il suo piccolo negozio nel nuovo villaggio. Parla già di una vera bottega con la porta!",
+   "es": "Mi hijo quiere llevarse su negocito al nuevo pueblo. ¡Ya habla de una tienda de verdad, con puerta y todo!"
+  },
+  "760": {
+   "en": "People have a bit of money again now that the boats are going out. I guess the shop was right to stay open.",
+   "fr": "Les gens ont à nouveau un peu d'argent, maintenant que les bateaux sortent. La boutique a bien fait de rester ouverte.",
+   "it": "Ora la gente ha di nuovo un po' di soldi, perché le barche tornano a uscire. Il negozio ha fatto bene a restare aperto.",
+   "es": "Ahora la gente vuelve a tener algo de dinero, porque los barcos salen otra vez. La tienda hizo bien en seguir abierta."
+  }
+ },
+ "crma_frst_3": {
+  "8": {
+   "en": "The voices in the forest have gone quiet, and work's fun again. I guess it really was just the wind. I hope.",
+   "fr": "Les voix de la forêt se sont tues, et le travail redevient agréable. Ce n'était que le vent, finalement. Enfin, j'espère.",
+   "it": "Le voci nella foresta sono cessate e lavorare è di nuovo un piacere. Era solo il vento, dopotutto. Spero.",
+   "es": "Las voces del bosque se han callado y trabajar vuelve a ser un placer. Sería el viento, nada más. Eso espero."
+  }
+ },
+ "crma_frst_ph": {
+  "8": {
+   "en": "The forest is growing again! I think it held its breath during the eclipse, just like we did.",
+   "fr": "La forêt pousse à nouveau! Je crois qu'elle a retenu son souffle pendant l'éclipse, tout comme nous.",
+   "it": "La foresta ricomincia a crescere! Credo che abbia trattenuto il respiro durante l'eclissi, proprio come noi.",
+   "es": "¡El bosque vuelve a crecer! Creo que contuvo el aliento durante el eclipse, igual que nosotros."
+  }
+ },
+ "crma_jin": {
+  "9": {
+   "en": "Dream leaves still taste nasty. But since the eclipse ended, hardly anyone needs them. Everybody sleeps well again.",
+   "fr": "Les feuilles oniriques ont toujours un goût horrible. Mais depuis la fin de l'éclipse, presque personne n'en a besoin. Tout le monde dort bien.",
+   "it": "Le foglie oniriche hanno ancora un sapore orribile. Ma da quando l'eclissi è finita, quasi nessuno ne ha bisogno. Tutti dormono bene.",
+   "es": "Las hojas místicas siguen sabiendo fatal. Pero desde que acabó el eclipse, casi nadie las necesita. Todo el mundo duerme bien."
+  },
+  "10": {
+   "en": "My brother's better, and we play by the Dream Tree in the sun every day. Mum says I should thank you!",
+   "fr": "Mon frère est guéri, et on joue près de l'arbre onirique au soleil tous les jours. Maman dit que je dois vous remercier!",
+   "it": "Mio fratello è guarito e giochiamo ogni giorno al sole vicino all'Albero onirico. La mamma dice che devo ringraziarvi!",
+   "es": "Mi hermano ya está bien y jugamos junto al Árbol onírico al sol todos los días. ¡Mamá dice que os dé las gracias!"
+  },
+  "12": {
+   "en": "Since the sun came back, I sleep without any medicine. I guess the best cure is a bright day.",
+   "fr": "Depuis le retour du soleil, je dors sans aucun remède. Le meilleur médicament, c'est une belle journée.",
+   "it": "Da quando è tornato il sole, dormo senza medicine. La miglior cura è una giornata luminosa.",
+   "es": "Desde que volvió el sol, duermo sin medicinas. La mejor cura es un día bien soleado."
+  },
+  "13": {
+   "en": "The older you get, the harder it is to sleep. But after that eclipse, I sleep like a young stag.",
+   "fr": "Plus on vieillit, plus on dort mal. Mais depuis cette éclipse, je dors comme un jeune cerf.",
+   "it": "Più si invecchia, più si dorme male. Ma dopo quell'eclissi dormo come un giovane cervo.",
+   "es": "Cuanto más mayor, peor se duerme. Pero después de ese eclipse, duermo como un cervatillo."
+  }
+ },
+ "crma_tibi": {
+  "8": {
+   "en": "Hear that, curse? And you, eclipse? We're still here! YOU DIDN'T SCARE US!",
+   "fr": "Tu entends, malédiction? Et toi, l'éclipse? Nous sommes toujours là! VOUS NE NOUS FAITES PAS PEUR!",
+   "it": "Hai sentito, maledizione? E tu, eclissi? Siamo ancora qui! NON CI AVETE FATTO PAURA!",
+   "es": "¿Lo oyes, maldición? ¿Y tú, eclipse? ¡Seguimos aquí! ¡NO NOS HABÉIS ASUSTADO!"
+  },
+  "9": {
+   "en": "You can walk into the forest just fine. And in the sunlight you can finally see where you're stepping.",
+   "fr": "On entre dans la forêt sans problème. Et au soleil, on voit enfin où on met les pieds.",
+   "it": "Si entra nella foresta senza problemi. E con la luce del sole si vede finalmente dove si mettono i piedi.",
+   "es": "Al bosque se entra sin problemas. Y con la luz del sol por fin se ve dónde se pisa."
+  }
+ },
+ "crma_vlg_1": {
+  "8": {
+   "en": "This time the people of Saha believed us right away when we said the eclipse was over. They could see the sun for themselves.",
+   "fr": "Cette fois, les gens de Saha nous ont crus tout de suite quand on a dit que l'éclipse était finie. Ils voyaient le soleil eux-mêmes.",
+   "it": "Stavolta la gente di Saha ci ha creduto subito quando abbiamo detto che l'eclissi era finita. Il sole lo vedevano anche loro.",
+   "es": "Esta vez, los de Sajavilla nos creyeron enseguida cuando dijimos que el eclipse había acabado. Podían ver el sol con sus propios ojos."
+  },
+  "9": {
+   "en": "Living in harmony with nature means loving the light, too. The trees are stretching toward the sun again, and so am I.",
+   "fr": "Vivre en harmonie avec la nature, c'est aussi aimer la lumière. Les arbres se tendent à nouveau vers le soleil, et moi aussi.",
+   "it": "Vivere in armonia con la natura vuol dire anche amare la luce. Gli alberi si allungano di nuovo verso il sole, e anch'io.",
+   "es": "Vivir en armonía con la naturaleza también es amar la luz. Los árboles vuelven a estirarse hacia el sol, y yo también."
+  },
+  "10": {
+   "en": "Let them call us country bumpkins! Our little paradise came through the eclipse without losing a single leaf.",
+   "fr": "Qu'ils nous traitent de péquenauds! Notre petit paradis a traversé l'éclipse sans perdre une seule feuille.",
+   "it": "Che ci chiamino pure campagnoli! Il nostro piccolo paradiso ha superato l'eclissi senza perdere una sola foglia.",
+   "es": "¡Que nos llamen paletos si quieren! Nuestro pequeño paraíso ha superado el eclipse sin perder ni una hoja."
+  },
+  "12": {
+   "en": "The Sapling Tree has grown a bit more in the sun. Soon we'll have to call it the Giant Tree!",
+   "fr": "L'arbre miniature a encore grandi au soleil. Bientôt, il faudra l'appeler l'arbre géant!",
+   "it": "Il Piccolo albero è cresciuto ancora un po' al sole. Presto dovremo chiamarlo Albero gigante!",
+   "es": "El Árbol menudo ha crecido un poco más con el sol. ¡Pronto habrá que llamarlo Árbol gigante!"
+  },
+  "13": {
+   "en": "The Roof Tree sheltered us from the wind and cold during the eclipse. Now the whole village is tying ribbons to its branches as thanks.",
+   "fr": "L'arbre asile nous a protégés du vent et du froid pendant l'éclipse. Tout le village accroche des rubans à ses branches pour le remercier.",
+   "it": "L'Albero cupola ci ha protetti dal vento e dal freddo durante l'eclissi. Ora tutto il villaggio lega nastri ai suoi rami per ringraziarlo.",
+   "es": "El Árbol protector nos resguardó del viento y del frío durante el eclipse. Ahora todo el pueblo le ata cintas en las ramas para darle las gracias."
+  },
+  "15": {
+   "en": "Statues of you are in the works! I'm no skilled stonemason, but I practise every day.",
+   "fr": "Je travaille à des statues de vous! Je ne suis pas un grand sculpteur, mais je m'entraîne tous les jours.",
+   "it": "Sto lavorando a delle statue di voi! Non sono uno scalpellino esperto, ma mi esercito ogni giorno.",
+   "es": "¡Estoy haciendo estatuas vuestras! No soy un gran cantero, pero practico todos los días."
+  }
+ },
+ "crma_yane": {
+  "8": {
+   "en": "Thirty years ago this village nearly died. And now the children of those warriors have healed the world. Incredible.",
+   "fr": "Il y a trente ans, ce village a failli mourir. Et maintenant, les enfants de ces guerriers ont guéri le monde. Incroyable.",
+   "it": "Trent'anni fa questo villaggio stava per morire. E ora i figli di quei guerrieri hanno guarito il mondo. Incredibile.",
+   "es": "Hace treinta años, este pueblo estuvo a punto de morir. Y ahora los hijos de aquellos guerreros han sanado el mundo. Increíble."
+  },
+  "9": {
+   "en": "People call us cursed because we sometimes turn into trees. But our leaves came through the eclipse beautifully!",
+   "fr": "Les gens disent qu'on est maudits parce qu'on se change parfois en arbres. Mais nos feuilles ont superbement traversé l'éclipse!",
+   "it": "La gente dice che siamo maledetti perché a volte ci trasformiamo in alberi. Però le nostre foglie hanno superato l'eclissi alla grande!",
+   "es": "La gente dice que estamos malditos porque a veces nos convertimos en árboles. ¡Pero nuestras hojas han superado el eclipse de maravilla!"
+  }
+ },
+ "et_ent": {
+  "267": {
+   "en": "Everybody still calls me Monkey. But now I climb the tallest trees to watch out for you!",
+   "fr": "Tout le monde m'appelle encore le petit singe. Mais maintenant, je grimpe aux plus hauts arbres pour guetter votre retour!",
+   "it": "Tutti mi chiamano ancora scimmietta. Ma ora mi arrampico sugli alberi più alti per vedere se arrivate!",
+   "es": "Todos me siguen llamando monito. ¡Pero ahora me subo a los árboles más altos para ver si llegáis!"
+  },
+  "268": {
+   "en": "When I'm grown up, I'll pass the trials too, and then I'll save the world like you! Will you take me along then?",
+   "fr": "Quand je serai grand, je réussirai les épreuves moi aussi, et je sauverai le monde comme vous! Vous m'emmènerez?",
+   "it": "Quando sarò grande, supererò anch'io le prove e salverò il mondo come voi! Mi porterete con voi?",
+   "es": "¡Cuando sea mayor, yo también superaré las pruebas y salvaré el mundo como vosotros! ¿Me llevaréis con vosotros?"
+  },
+  "270": {
+   "en": "Lots of countries had their eye on the ruins. After the eclipse, everyone would rather talk about peace than ruins.",
+   "fr": "Beaucoup de pays convoitaient les ruines. Après l'éclipse, tout le monde préfère parler de paix que de ruines.",
+   "it": "Molti paesi avevano messo gli occhi sulle rovine. Dopo l'eclissi, tutti preferiscono parlare di pace che di rovine.",
+   "es": "Muchos países le tenían echado el ojo a las ruinas. Después del eclipse, todos prefieren hablar de paz que de ruinas."
+  },
+  "281": {
+   "en": "You're not just the heroes' children anymore. You're heroes yourselves now. Our training ground is proud of you!",
+   "fr": "Vous n'êtes plus seulement les enfants des héros. Vous êtes vous-mêmes des héros. Notre terrain d'entraînement est fier de vous!",
+   "it": "Non siete più solo i figli degli eroi. Ora siete eroi voi stessi. Il nostro campo d'addestramento è fiero di voi!",
+   "es": "Ya no sois solo los hijos de los héroes. Ahora sois héroes vosotros mismos. ¡Nuestro campo de entrenamiento está orgulloso de vosotros!"
+  },
+  "285": {
+   "en": "You were already a fine team back at the trials. Now people everywhere tell stories about you.",
+   "fr": "Vous formiez déjà une belle équipe lors des épreuves. Maintenant, on parle de vous partout.",
+   "it": "Eravate già una bella squadra alle prove. Ora si parla di voi ovunque.",
+   "es": "Ya erais un buen equipo en las pruebas. Ahora se habla de vosotros en todas partes."
+  },
+  "288": {
+   "en": "I don't suppose you need the pass anymore. Anyone who's saved the world gets let in everywhere.",
+   "fr": "Vous n'avez sans doute plus besoin du laissez-passer. Ceux qui ont sauvé le monde entrent partout.",
+   "it": "Il lasciapassare non vi serve più, credo. Chi ha salvato il mondo viene lasciato entrare ovunque.",
+   "es": "Supongo que ya no necesitáis el pase. A quien ha salvado el mundo lo dejan entrar en todas partes."
+  },
+  "296": {
+   "en": "The grown-ups say the training ground gets more fun every time. Now everyone wants to try the trials you passed!",
+   "fr": "Les grands disent que le terrain d'entraînement est de plus en plus amusant. Maintenant, tout le monde veut refaire vos épreuves!",
+   "it": "I grandi dicono che il campo d'addestramento è sempre più divertente. Ora tutti vogliono rifare le prove che avete superato!",
+   "es": "Los mayores dicen que el campo de entrenamiento es cada vez más divertido. ¡Ahora todos quieren repetir las pruebas que superasteis!"
+  },
+  "297": {
+   "en": "Soon there'll surely be new books about heroes: about you! I'm going to read every one.",
+   "fr": "Il y aura sûrement bientôt de nouveaux livres sur des héros: sur vous! Je les lirai tous.",
+   "it": "Presto ci saranno di sicuro nuovi libri sugli eroi: su di voi! Li leggerò tutti.",
+   "es": "Seguro que pronto habrá libros nuevos sobre héroes: ¡sobre vosotros! Me los leeré todos."
+  }
+ },
+ "harn_ph": {
+  "133": {
+   "en": "My mother is still over the moon that I'm back. She hardly lets me out of her sight.",
+   "fr": "Ma mère est toujours folle de joie que je sois rentré. Elle ne me quitte presque pas des yeux.",
+   "it": "Mia madre è ancora al settimo cielo perché sono tornato. Non mi perde mai di vista.",
+   "es": "Mi madre sigue loca de alegría porque he vuelto. Casi no me quita la vista de encima."
+  },
+  "652": {
+   "en": "We hear news from the mainland every day now. And all of it is about you!",
+   "fr": "On reçoit maintenant des nouvelles du continent tous les jours. Et elles parlent toutes de vous!",
+   "it": "Ora ogni giorno arrivano notizie dal continente. E parlano tutte di voi!",
+   "es": "Ahora nos llegan noticias del continente todos los días. ¡Y todas hablan de vosotros!"
+  },
+  "663": {
+   "en": "I was a fool to think nothing could happen to us. But in the end, everything turned out fine. I'll never be so careless again.",
+   "fr": "J'étais bien naïf de croire qu'il ne pouvait rien nous arriver. Mais tout s'est bien terminé. Je ne serai plus jamais aussi insouciant.",
+   "it": "Sono stato uno sciocco a pensare che non potesse succederci niente. Ma alla fine è andato tutto bene. Non sarò mai più così avventato.",
+   "es": "Fui un necio al creer que no podía pasarnos nada. Pero al final todo salió bien. Nunca volveré a ser tan imprudente."
+  },
+  "665": {
+   "en": "The old storyteller next door only tells one story now: yours. He never gets tired of it.",
+   "fr": "Le vieux conteur d'à côté ne raconte plus qu'une histoire: la vôtre. Il ne s'en lasse pas.",
+   "it": "Il vecchio cantastorie qui accanto ora racconta una storia sola: la vostra. Non si stanca mai.",
+   "es": "El viejo cuentacuentos de al lado ya solo cuenta una historia: la vuestra. Nunca se cansa."
+  },
+  "666": {
+   "en": "The horror is over! Yesterday I laughed for the first time in ages, just like that.",
+   "fr": "L'horreur est finie! Hier, j'ai ri pour la première fois depuis longtemps, comme ça, sans raison.",
+   "it": "L'incubo è finito! Ieri ho riso per la prima volta da tanto tempo, così, senza motivo.",
+   "es": "¡La pesadilla ha terminado! Ayer me reí por primera vez en mucho tiempo, sin más."
+  },
+  "667": {
+   "en": "The ships from the mainland are bringing goods again. Our stores are finally filling up.",
+   "fr": "Les bateaux du continent apportent de nouveau des marchandises. Nos réserves se remplissent enfin.",
+   "it": "Le navi dal continente portano di nuovo merci. Finalmente le nostre scorte si riempiono.",
+   "es": "Los barcos del continente vuelven a traer mercancías. Por fin se llenan nuestras despensas."
+  }
+ },
+ "harn_vlg": {
+  "647": {
+   "en": "You're back! With the sea this calm, reaching our little island is no great feat anymore.",
+   "fr": "Vous revoilà! Avec une mer aussi calme, rejoindre notre petite île n'a plus rien d'un exploit.",
+   "it": "Siete tornati! Con il mare così calmo, arrivare alla nostra isoletta non è più un'impresa.",
+   "es": "¡Habéis vuelto! Con el mar tan tranquilo, llegar a nuestra islita ya no tiene mérito."
+  },
+  "648": {
+   "en": "It's bright on the mainland in the middle of the day again! No blizzard, no darkness. At last everything makes sense again.",
+   "fr": "Il fait de nouveau jour sur le continent en plein après-midi! Plus de tempête de neige, plus de ténèbres. Tout a enfin un sens.",
+   "it": "In pieno giorno sul continente c'è di nuovo luce! Niente bufera, niente oscurità. Finalmente tutto ha di nuovo senso.",
+   "es": "¡En pleno día vuelve a haber luz en el continente! Ni ventisca ni oscuridad. Por fin todo vuelve a tener sentido."
+  },
+  "649": {
+   "en": "The fishermen who sailed west have come back! We celebrated for three days.",
+   "fr": "Les pêcheurs partis vers l'ouest sont rentrés! On a fait la fête pendant trois jours.",
+   "it": "I pescatori partiti verso ovest sono tornati! Abbiamo festeggiato per tre giorni.",
+   "es": "¡Los pescadores que zarparon hacia el oeste han vuelto! Lo celebramos durante tres días."
+  },
+  "650": {
+   "en": "The moon and the sun have gone their separate ways again, and it's warm. That's all I wanted to know.",
+   "fr": "La lune et le soleil ont repris chacun leur chemin, et il fait chaud. C'est tout ce que je voulais savoir.",
+   "it": "La luna e il sole hanno ripreso ognuno la propria strada, e fa caldo. Non volevo sapere altro.",
+   "es": "La luna y el sol vuelven a ir cada uno por su lado, y hace calor. Es todo lo que quería saber."
+  },
+  "651": {
+   "en": "In the old legend, the sun hides her face in shame. Now the story has a new ending, and you're in it.",
+   "fr": "Dans la vieille légende, le soleil cache son visage de honte. L'histoire a maintenant une nouvelle fin, et vous en faites partie.",
+   "it": "Nell'antica leggenda il sole nasconde il volto per la vergogna. Ora la storia ha un nuovo finale, e voi ne fate parte.",
+   "es": "En la antigua leyenda, el sol oculta su rostro avergonzado. Ahora la historia tiene un nuevo final, y vosotros salís en él."
+  },
+  "653": {
+   "en": "We still play in the cave in the northwest. But only in the daytime now, because the sun is so nice!",
+   "fr": "On joue toujours dans la grotte au nord-ouest. Mais seulement le jour, parce que le soleil est trop beau!",
+   "it": "Giochiamo ancora nella grotta a nord-ovest. Ma ora solo di giorno, perché il sole è troppo bello!",
+   "es": "Seguimos jugando en la cueva del noroeste. ¡Pero ahora solo de día, porque el sol es precioso!"
+  },
+  "654": {
+   "en": "The veil has been lifted from the sun! It's day all over the island when it's meant to be.",
+   "fr": "Le voile qui couvrait le soleil a disparu! Il fait jour sur toute l'île quand il doit faire jour.",
+   "it": "Il velo che copriva il sole è sparito! Su tutta l'isola è giorno quando deve esserlo.",
+   "es": "¡Ya nadie tapa el sol con un velo! En toda la isla es de día cuando tiene que serlo."
+  },
+  "655": {
+   "en": "I barely escaped the disaster back then. Soon I'll sail back to the mainland and see what's become of my home.",
+   "fr": "J'ai échappé de justesse à la catastrophe. Je vais bientôt retourner sur le continent voir ce qu'est devenue ma maison.",
+   "it": "Sono scampato per un pelo alla catastrofe. Presto tornerò sul continente a vedere che ne è stato di casa mia.",
+   "es": "Me libré por los pelos de la catástrofe. Pronto volveré al continente a ver qué ha sido de mi casa."
+  },
+  "656": {
+   "en": "There still aren't any history books. But I'm writing down what you went through. Then there'll be at least one.",
+   "fr": "Il n'existe toujours aucun livre d'histoire. Mais j'écris ce que vous avez vécu. Comme ça, il y en aura au moins un.",
+   "it": "Libri di storia non ce ne sono ancora. Ma io sto scrivendo quello che avete vissuto. Così ce ne sarà almeno uno.",
+   "es": "Sigue sin haber libros de historia. Pero yo estoy escribiendo lo que habéis vivido. Así habrá al menos uno."
+  },
+  "657": {
+   "en": "The refugees who stayed with us have gone home. Some promised to visit us every year.",
+   "fr": "Les réfugiés qui étaient chez nous sont rentrés chez eux. Certains ont promis de revenir nous voir chaque année.",
+   "it": "I profughi che erano da noi sono tornati a casa. Alcuni hanno promesso di venirci a trovare ogni anno.",
+   "es": "Los refugiados que estaban con nosotros han vuelto a casa. Algunos prometieron visitarnos cada año."
+  },
+  "658": {
+   "en": "Th-th-the shadows... are gone. Completely gone. I dare to look behind me again.",
+   "fr": "L-l-les ombres... sont parties. Complètement. J'ose de nouveau me retourner.",
+   "it": "L-l-le ombre... sono sparite. Del tutto. Ho di nuovo il coraggio di voltarmi.",
+   "es": "L-l-las sombras... se han ido. Del todo. Ya me atrevo a mirar atrás otra vez."
+  },
+  "659": {
+   "en": "I was afraid of them because they looked like monsters from the shadows. Now they're my friends. How silly I was.",
+   "fr": "J'avais peur d'eux parce qu'ils ressemblaient à des monstres sortis de l'ombre. Maintenant, ce sont mes amis. Que j'étais bête.",
+   "it": "Avevo paura di loro perché sembravano mostri usciti dall'ombra. Ora sono miei amici. Che sciocco sono stato.",
+   "es": "Les tenía miedo porque parecían monstruos salidos de las sombras. Ahora son mis amigos. Qué tonto fui."
+  },
+  "660": {
+   "en": "We always help anyone in need. But you helping the whole world in the end beats everything!",
+   "fr": "Nous aidons toujours ceux qui sont dans le besoin. Mais vous, vous avez aidé le monde entier, ça dépasse tout!",
+   "it": "Noi aiutiamo sempre chi è nel bisogno. Ma voi alla fine avete aiutato il mondo intero, questo supera tutto!",
+   "es": "Nosotros siempre ayudamos a quien lo necesita. ¡Pero que al final vosotros ayudarais al mundo entero lo supera todo!"
+  },
+  "661": {
+   "en": "Sunshine at last! My seaweed dries in half a day. Want a taste?",
+   "fr": "Enfin du soleil! Mes algues sèchent en une demi-journée. Vous voulez goûter?",
+   "it": "Finalmente il sole! Le mie alghe si seccano in mezza giornata. Volete assaggiarle?",
+   "es": "¡Por fin sol! Mis algas se secan en medio día. ¿Queréis probarlas?"
+  }
+ },
+ "saha_ph": {
+  "9": {
+   "en": "Since the eclipse, nobody talks about fighting over the sacred trees anymore. And that's a good thing.",
+   "fr": "Depuis l'éclipse, plus personne ne parle de guerre pour les arbres sacrés. Et c'est tant mieux.",
+   "it": "Dopo l'eclissi nessuno parla più di guerra per gli alberi sacri. Ed è meglio così.",
+   "es": "Desde el eclipse ya nadie habla de guerras por los árboles sagrados. Y mejor así."
+  },
+  "11": {
+   "en": "I still want to go to Kolima! Now that it's bright again, maybe Mum will finally let me go.",
+   "fr": "Je veux toujours aller à Kolima! Maintenant qu'il fait de nouveau clair, maman me laissera peut-être enfin y aller.",
+   "it": "Voglio ancora andare a Kolima! Ora che è tornata la luce, forse la mamma finalmente mi lascerà andare.",
+   "es": "¡Sigo queriendo ir a Kolima! Ahora que vuelve a haber luz, a lo mejor mamá me deja ir por fin."
+  },
+  "12": {
+   "en": "The fear and sorrow are gone, from the village and from the whole world. I'm so glad I lived to see it.",
+   "fr": "La peur et la tristesse ont disparu, du village et du monde entier. Je suis si heureux d'avoir vécu ça.",
+   "it": "La paura e la tristezza sono sparite, dal villaggio e dal mondo intero. Sono così felice di averlo visto.",
+   "es": "El miedo y la tristeza han desaparecido, del pueblo y del mundo entero. Me alegra tanto haberlo visto."
+  }
+ },
+ "saha_town": {
+  "8": {
+   "en": "Welcome! Still looking for something? Well, at least you've come on a sunny day.",
+   "fr": "Bienvenue! Vous cherchez encore quelque chose? En tout cas, vous tombez un jour de soleil.",
+   "it": "Benvenuti! State ancora cercando qualcosa? Beh, almeno siete arrivati in una giornata di sole.",
+   "es": "¡Bienvenidos! ¿Seguís buscando algo? Pues al menos habéis llegado en un día de sol."
+  },
+  "9": {
+   "en": "Kolima came through the eclipse too. Maybe it isn't cursed after all, just tough.",
+   "fr": "Kolima a survécu à l'éclipse, elle aussi. Ce village n'est peut-être pas maudit, juste coriace.",
+   "it": "Anche Kolima ha superato l'eclissi. Forse non è maledetto, è solo tenace.",
+   "es": "Kolima también ha superado el eclipse. A lo mejor no está maldito, sino que es duro de pelar."
+  },
+  "11": {
+   "en": "Kolima really is like a fairy tale in the sunshine. But Saha is still prettier, I'm telling you!",
+   "fr": "Kolima est vraiment féerique au soleil. Mais Saha est quand même plus joli, je vous le dis!",
+   "it": "Kolima al sole è davvero fiabesco. Ma Saha è comunque più bello, ve lo dico io!",
+   "es": "Kolima es de cuento con el sol. ¡Pero Sajavilla sigue siendo más bonita, os lo digo yo!"
+  },
+  "14": {
+   "en": "Foreign warriors broke the curse, and now the eclipse too. I've a hunch who those warriors are.",
+   "fr": "Des guerriers étrangers ont brisé la malédiction, et maintenant l'éclipse aussi. Je crois savoir de qui il s'agit.",
+   "it": "Dei guerrieri stranieri hanno spezzato la maledizione, e ora anche l'eclissi. Ho un'idea di chi siano.",
+   "es": "Unos guerreros forasteros rompieron la maldición, y ahora también el eclipse. Me imagino quiénes son."
+  },
+  "17": {
+   "en": "The Roc on the mountain still sleeps all day. With this much sun, I'd just lie down too.",
+   "fr": "Le Roc sur la montagne dort toujours toute la journée. Avec tout ce soleil, je ferais bien pareil.",
+   "it": "Il Roc sulla montagna dorme ancora tutto il giorno. Con tutto questo sole, mi sdraierei anch'io.",
+   "es": "El Roc de la montaña sigue durmiendo todo el día. Con tanto sol, yo también me tumbaría."
+  }
+ },
+ "tepe_ent": {
+  "500": {
+   "en": "You can't win the fight against nature. But since the sun came back, it's at least a draw.",
+   "fr": "On ne peut pas gagner contre la nature. Mais depuis le retour du soleil, c'est au moins match nul.",
+   "it": "Contro la natura non si vince. Ma da quando è tornato il sole, almeno è un pareggio.",
+   "es": "La lucha contra la naturaleza no se puede ganar. Pero desde que volvió el sol, por lo menos vamos empatados."
+  },
+  "501": {
+   "en": "Off to Morgal again? The way is still rough, but the ice is finally thawing. Safe travels!",
+   "fr": "Vous retournez au Morgal? Le chemin est toujours rude, mais la glace fond enfin. Bon voyage!",
+   "it": "Tornate nel Morgal? La strada è ancora impervia, ma finalmente il ghiaccio si scioglie. Buon viaggio!",
+   "es": "¿Volvéis a Morgal? El camino sigue siendo escarpado, pero por fin se derrite el hielo. ¡Buen viaje!"
+  },
+  "503": {
+   "en": "The bitter cold is over! Even those with the thickest fur are taking off their coats.",
+   "fr": "Le froid glacial est fini! Même ceux qui ont la fourrure la plus épaisse enlèvent leur manteau.",
+   "it": "Il freddo glaciale è finito! Persino quelli con la pelliccia più folta si tolgono il cappotto.",
+   "es": "¡Se acabó el frío extremo! Hasta los que tienen el pelaje más espeso se quitan el abrigo."
+  }
+ },
+ "tink": {
+  "8": {
+   "en": "The elders say the sun has never been gone so long as during the eclipse. People will talk for ages about children from our village bringing the light back.",
+   "fr": "Les anciens disent que le soleil n'avait jamais disparu aussi longtemps que pendant l'éclipse. On parlera longtemps des enfants de notre village qui ont ramené la lumière.",
+   "it": "Gli anziani dicono che il sole non era mai mancato tanto a lungo come durante l'eclissi. Si parlerà a lungo dei ragazzi del nostro villaggio che hanno riportato la luce.",
+   "es": "Los ancianos dicen que el sol nunca había faltado tanto como durante el eclipse. Durante mucho tiempo se hablará de los chicos de nuestro pueblo que trajeron la luz."
+  },
+  "9": {
+   "en": "Your parents were waiting for news of you up at the end of the road. Now that you're back, at least they're smiling as they look north.",
+   "fr": "Vos parents attendaient de vos nouvelles tout en haut de la route. Maintenant que vous êtes revenus, ils regardent au moins vers le nord en souriant.",
+   "it": "I vostri genitori aspettavano vostre notizie in cima alla strada. Ora che siete tornati, almeno guardano verso nord sorridendo.",
+   "es": "Vuestros padres esperaban noticias vuestras al final del camino. Ahora que habéis vuelto, por lo menos miran al norte sonriendo."
+  },
+  "10": {
+   "en": "At the training ground, the children don't just act out your parents' adventures anymore, but yours too! Everyone wants to be the boy with the sword.",
+   "fr": "Au terrain d'entraînement, les enfants ne jouent plus seulement les aventures de vos parents, mais aussi les vôtres! Tous veulent être le garçon à l'épée.",
+   "it": "Al campo d'addestramento i bambini non rifanno più solo le avventure dei vostri genitori, ma anche le vostre! Tutti vogliono essere il ragazzo con la spada.",
+   "es": "En el campo de entrenamiento, los niños ya no imitan solo las aventuras de vuestros padres, ¡también las vuestras! Todos quieren ser el chico de la espada."
+  },
+  "11": {
+   "en": "I hear you went all the way to the other end of the world. And I always thought Bilibin was far away!",
+   "fr": "Vous êtes allés jusqu'à l'autre bout du monde, paraît-il. Et moi qui croyais que Bilibin, c'était loin!",
+   "it": "Ho sentito che siete arrivati fino all'altro capo del mondo. E io che pensavo che Bilibin fosse lontana!",
+   "es": "He oído que habéis ido hasta el otro extremo del mundo. ¡Y yo que creía que Bilibin estaba lejos!"
+  },
+  "294": {
+   "en": "Guess what? The children are wishing the training ground had a trial about the journey of Isaac's son!",
+   "fr": "Tu sais quoi? Les enfants aimeraient qu'au terrain d'entraînement, on puisse aussi revivre le voyage du fils d'Isaac!",
+   "it": "Sai una cosa? I bambini vorrebbero che al campo d'addestramento si potesse rivivere anche il viaggio del figlio di Isaac!",
+   "es": "¿Sabes qué? ¡Los niños quieren que en el campo de entrenamiento se pueda revivir también el viaje del hijo de Isaac!"
+  }
+ },
+ "tink@438": {
+  "8": {
+   "en": "Since the eclipse ended, pilgrims have been climbing the mountain. They want to see where the children who brought back the sun come from.",
+   "fr": "Depuis la fin de l'éclipse, des pèlerins gravissent la montagne. Ils veulent voir d'où viennent les enfants qui ont ramené le soleil.",
+   "it": "Da quando l'eclissi è finita, i pellegrini salgono sulla montagna. Vogliono vedere da dove vengono i ragazzi che hanno riportato il sole.",
+   "es": "Desde que acabó el eclipse, hay peregrinos que suben a la montaña. Quieren ver de dónde son los chicos que trajeron el sol."
+  },
+  "9": {
+   "en": "Up at the end of the road, there's a light on every evening now. Your parents aren't waiting in fear anymore. They're proud.",
+   "fr": "Tout en haut de la route, il y a de la lumière chaque soir. Vos parents n'attendent plus dans l'angoisse. Ils sont fiers.",
+   "it": "In cima alla strada ora c'è una luce accesa ogni sera. I vostri genitori non aspettano più in ansia. Sono orgogliosi.",
+   "es": "Al final del camino ahora hay luz todas las noches. Vuestros padres ya no esperan con miedo. Están orgullosos."
+  }
+ },
+ "tink_ph": {
+  "8": {
+   "en": "You more than fulfilled your fathers' mission. Now they'll have to work hard to live up to YOUR expectations!",
+   "fr": "Vous avez plus que rempli la mission de vos pères. Maintenant, ce sont eux qui devront être à la hauteur!",
+   "it": "Avete più che compiuto la missione dei vostri padri. Ora tocca a loro essere all'altezza delle vostre aspettative!",
+   "es": "Habéis cumplido con creces la misión de vuestros padres. ¡Ahora son ellos los que tendrán que estar a vuestra altura!"
+  },
+  "9": {
+   "en": "Things have calmed down in the Goma Highlands since the eclipse ended. The men are already building new paths.",
+   "fr": "Tout est plus calme sur la route de Goma depuis la fin de l'éclipse. Les hommes construisent déjà de nouveaux chemins.",
+   "it": "Sull'altopiano di Goma è tornata la calma da quando l'eclissi è finita. Gli uomini stanno già costruendo nuovi sentieri.",
+   "es": "En la meseta todo está más tranquilo desde que acabó el eclipse. Los hombres ya están abriendo caminos nuevos."
+  },
+  "10": {
+   "en": "They say Carver's Camp held a feast for you. Without you, of course, but with plenty of singing.",
+   "fr": "On raconte qu'au village des bûcherons, on a fait une fête en votre honneur. Sans vous, mais avec beaucoup de chansons.",
+   "it": "Si dice che al villaggio dei boscaioli abbiano fatto una festa in vostro onore. Senza di voi, ma con tanti canti.",
+   "es": "Dicen que en Villarrobles celebraron una fiesta en vuestro honor. Sin vosotros, pero con muchísimas canciones."
+  },
+  "11": {
+   "en": "I hear Bilibin is planning a celebration in your honour. Everyone there wants to hear a story like yours first-hand.",
+   "fr": "Il paraît que Bilibin prépare une fête en votre honneur. Là-bas, tout le monde veut entendre votre histoire de votre bouche.",
+   "it": "Pare che a Bilibin stiano preparando una festa in vostro onore. Lì tutti vogliono sentire la vostra storia da voi.",
+   "es": "Dicen que en Bilibin preparan una fiesta en vuestro honor. Allí todos quieren oír vuestra historia de vuestra boca."
+  },
+  "12": {
+   "en": "They say things are much friendlier at Bilibin's guard gate now. After an eclipse like that, everyone's had enough of locked gates.",
+   "fr": "Il paraît qu'on est bien plus aimable à la porte de Bilibin. Après une éclipse pareille, tout le monde en a assez des portes fermées.",
+   "it": "Pare che al cancello di guardia di Bilibin ora siano molto più gentili. Dopo un'eclissi così, tutti ne hanno abbastanza di porte chiuse.",
+   "es": "Dicen que en la puerta de Bilibin ahora son mucho más amables. Después de un eclipse así, todos están hartos de puertas cerradas."
+  },
+  "13": {
+   "en": "I finally made it to the Konpa Ruins. They're even more beautiful than in any story.",
+   "fr": "Je suis enfin allé voir les ruines de Konpa. Elles sont encore plus belles que dans les histoires.",
+   "it": "Finalmente sono stato alle rovine di Konpa. Sono ancora più belle che in qualsiasi racconto.",
+   "es": "Por fin fui a las ruinas de Konpa. Son aún más bonitas que en cualquier historia."
+  },
+  "15": {
+   "en": "Did I call you green? I take it all back. You're the most seasoned warriors ever to walk through that door.",
+   "fr": "Je vous ai traités de blancs-becs? Je retire tout. Vous êtes les guerriers les plus aguerris qui aient franchi cette porte.",
+   "it": "Vi ho chiamati pivelli? Ritiro tutto. Siete i guerrieri più esperti che siano mai passati da quella porta.",
+   "es": "¿Que estabais verdes, dije? Lo retiro todo. Sois los guerreros más curtidos que han cruzado nunca esa puerta."
+  },
+  "16": {
+   "en": "I guess you don't need the secret route to Bilibin anymore. Anyone who can bring back the sun can find any path.",
+   "fr": "Vous n'avez sans doute plus besoin de la route secrète pour Bilibin. Ceux qui ramènent le soleil trouvent toujours leur chemin.",
+   "it": "La strada segreta per Bilibin non vi serve più, credo. Chi riporta il sole trova qualsiasi strada.",
+   "es": "Supongo que ya no necesitáis la ruta secreta a Bilibin. Quien trae de vuelta el sol encuentra cualquier camino."
+  },
+  "295": {
+   "en": "You've come back in such good shape that we healers have nothing to do. That's how we like it best!",
+   "fr": "Vous revenez en si bon état que nous, les guérisseurs, n'avons rien à faire. C'est comme ça qu'on préfère!",
+   "it": "Tornate così in salute che noi guaritori non abbiamo niente da fare. È così che ci piace!",
+   "es": "Volvéis tan sanos que los curanderos no tenemos nada que hacer. ¡Así es como más nos gusta!"
+  }
+ },
+ "tink_ph@442": {
+  "11": {
+   "en": "They say McCoy asked his son whether Bilibin might build you a monument. Bilibin loves a grand gesture.",
+   "fr": "On dit que McCoy a demandé à son fils si Bilibin ne pourrait pas vous ériger un monument. Bilibin adore les grands gestes.",
+   "it": "Si dice che McCoy abbia chiesto a suo figlio se Bilibin non potesse erigervi un monumento. Bilibin ama i grandi gesti.",
+   "es": "Dicen que McCoy le preguntó a su hijo si Bilibin no podría haceros un monumento. A Bilibin le encantan los grandes gestos."
+  },
+  "12": {
+   "en": "They say things are much friendlier at Bilibin's guard gate now. After an eclipse like that, everyone's had enough of locked gates.",
+   "fr": "Il paraît qu'on est bien plus aimable à la porte de Bilibin. Après une éclipse pareille, tout le monde en a assez des portes fermées.",
+   "it": "Pare che al cancello di guardia di Bilibin ora siano molto più gentili. Dopo un'eclissi così, tutti ne hanno abbastanza di porte chiuse.",
+   "es": "Dicen que en la puerta de Bilibin ahora son mucho más amables. Después de un eclipse así, todos están hartos de puertas cerradas."
+  },
+  "14": {
+   "en": "The lumberjacks are reinforcing their bridge. With so many travellers wanting to follow your route, it has to hold a lot.",
+   "fr": "Les bûcherons renforcent leur pont. Avec tous ces voyageurs qui veulent suivre vos traces, il doit être solide.",
+   "it": "I boscaioli stanno rinforzando il loro ponte. Con tutti i viaggiatori che vogliono seguire le vostre orme, deve reggere parecchio.",
+   "es": "Los leñadores están reforzando su puente. Con tantos viajeros que quieren seguir vuestros pasos, tiene que aguantar mucho."
+  },
+  "15": {
+   "en": "Did I call you green? I take it all back. You're the most seasoned warriors ever to walk through that door.",
+   "fr": "Je vous ai traités de blancs-becs? Je retire tout. Vous êtes les guerriers les plus aguerris qui aient franchi cette porte.",
+   "it": "Vi ho chiamati pivelli? Ritiro tutto. Siete i guerrieri più esperti che siano mai passati da quella porta.",
+   "es": "¿Que estabais verdes, dije? Lo retiro todo. Sois los guerreros más curtidos que han cruzado nunca esa puerta."
+  }
+ },
+ "tink_room_1f1": {
+  "8": {
+   "en": "Our homeland was lost once so the world could live on. This time our children saved the world. That makes up for a lot.",
+   "fr": "Notre terre natale a été détruite pour que le monde puisse vivre. Cette fois, ce sont nos enfants qui ont sauvé le monde. Ça compense bien des choses.",
+   "it": "La nostra patria un tempo fu distrutta perché il mondo potesse vivere. Stavolta sono stati i nostri figli a salvare il mondo. Questo ripaga di molte cose.",
+   "es": "Nuestra tierra se perdió una vez para que el mundo pudiera seguir. Esta vez han sido nuestros hijos quienes lo han salvado. Eso compensa muchas cosas."
+  },
+  "9": {
+   "en": "Your father was a heartthrob, and you're well on your way. The village girls talk about nothing else.",
+   "fr": "Ton père était un bourreau des cœurs, et tu prends le même chemin. Les filles du village ne parlent plus que de toi.",
+   "it": "Tuo padre era un rubacuori, e tu sei sulla buona strada. Le ragazze del villaggio non parlano d'altro.",
+   "es": "Tu padre era un rompecorazones, y tú vas por el mismo camino. Las chicas del pueblo no hablan de otra cosa."
+  }
+ },
+ "tink_room_1f1@440": {
+  "8": {
+   "en": "Our homeland was lost once so the world could live on. This time our children saved the world, and no one had to give up their home for it.",
+   "fr": "Notre terre natale a été détruite pour que le monde puisse vivre. Cette fois, nos enfants ont sauvé le monde, et personne n'a dû perdre son foyer.",
+   "it": "La nostra patria un tempo fu distrutta perché il mondo potesse vivere. Stavolta i nostri figli hanno salvato il mondo, e nessuno ha dovuto perdere la propria casa.",
+   "es": "Nuestra tierra se perdió una vez para que el mundo pudiera seguir. Esta vez nuestros hijos han salvado el mundo, y nadie ha tenido que perder su hogar."
+  },
+  "9": {
+   "en": "Your father was a heartthrob, and you're well on your way. The village girls talk about nothing else.",
+   "fr": "Ton père était un bourreau des cœurs, et tu prends le même chemin. Les filles du village ne parlent plus que de toi.",
+   "it": "Tuo padre era un rubacuori, e tu sei sulla buona strada. Le ragazze del villaggio non parlano d'altro.",
+   "es": "Tu padre era un rompecorazones, y tú vas por el mismo camino. Las chicas del pueblo no hablan de otra cosa."
+  }
+ },
+ "tink_shop": {
+  "274": {
+   "en": "Now that trade's going everywhere again, the shop gets goods from places I've never heard of. You really got things moving.",
+   "fr": "Depuis que le commerce a repris partout, la boutique reçoit des marchandises de pays dont je n'ai jamais entendu parler. Vous avez fait bouger les choses.",
+   "it": "Ora che si commercia di nuovo ovunque, il negozio riceve merci da posti mai sentiti. Avete davvero smosso le cose.",
+   "es": "Ahora que se comercia otra vez en todas partes, a la tienda llegan cosas de sitios de los que nunca he oído hablar. Habéis movido mucho."
+  },
+  "275": {
+   "en": "You're back safe and sound! So the healing herbs did the trick. I always say so.",
+   "fr": "Vous êtes rentrés sains et saufs! Les herbes médicinales ont fait leur effet. Je le dis toujours.",
+   "it": "Siete tornati sani e salvi! Allora le erbe medicinali hanno funzionato. L'ho sempre detto.",
+   "es": "¡Habéis vuelto sanos y salvos! Así que las hierbas curativas funcionaron. Siempre lo digo."
+  },
+  "278": {
+   "en": "That warrior from the other day is back. He says the sun was gone for a long time up north, and some young Adepts set it right. I wonder who he means.",
+   "fr": "Le guerrier de l'autre jour est revenu. Il dit que le soleil a longtemps disparu dans le nord et que de jeunes adeptes ont tout arrangé. Je me demande de qui il parle.",
+   "it": "Il guerriero dell'altro giorno è tornato. Dice che al nord il sole è mancato a lungo e che dei giovani Adepti hanno sistemato tutto. Chissà di chi parla.",
+   "es": "El guerrero del otro día ha vuelto. Dice que en el norte el sol faltó mucho tiempo y que unos jóvenes adeptos lo arreglaron. Me pregunto a quién se refiere."
+  },
+  "283": {
+   "en": "This time the whole world saw the good that Adepts can do. Maybe that will finally change how people think of us.",
+   "fr": "Cette fois, le monde entier a vu le bien que les adeptes peuvent faire. Ça changera peut-être enfin ce que les gens pensent de nous.",
+   "it": "Stavolta il mondo intero ha visto il bene che gli Adepti possono fare. Forse finalmente cambierà quello che la gente pensa di noi.",
+   "es": "Esta vez el mundo entero ha visto el bien que pueden hacer los adeptos. Quizá eso cambie por fin lo que la gente piensa de nosotros."
+  },
+  "286": {
+   "en": "We waited thirty years for a good sign. I never dared hope it would come from our own children.",
+   "fr": "Nous avons attendu un bon présage pendant trente ans. Je n'aurais jamais osé espérer qu'il viendrait de nos propres enfants.",
+   "it": "Abbiamo aspettato un buon segno per trent'anni. Non avrei mai osato sperare che venisse dai nostri figli.",
+   "es": "Esperamos una buena señal durante treinta años. Nunca me atreví a soñar que vendría de nuestros propios hijos."
+  },
+  "289": {
+   "en": "Fire, water, earth and wind. In the end it took all of you to bring back the sun. Just as the old teachings say.",
+   "fr": "Le feu, l'eau, la terre et le vent. Il a fallu chacun de vous pour ramener le soleil. Exactement comme le disent les anciens enseignements.",
+   "it": "Fuoco, acqua, terra e vento. Alla fine ci siete voluti tutti per riportare il sole. Proprio come dicono gli antichi insegnamenti.",
+   "es": "Fuego, agua, tierra y viento. Al final hicisteis falta todos para traer de vuelta el sol. Tal como dicen las antiguas enseñanzas."
+  },
+  "293": {
+   "en": "Even the folks at the foot of the mountain speak kindly of Psynergy now. One eclipse of fear, and suddenly we're the saviours.",
+   "fr": "Même les gens au pied de la montagne parlent en bien de la psynergie. Une éclipse de peur, et soudain, nous sommes les sauveurs.",
+   "it": "Perfino la gente ai piedi del monte ora parla bene della psinergia. Un'eclissi di paura, e d'un tratto siamo noi i salvatori.",
+   "es": "Hasta la gente del pie de la montaña habla ahora bien de la psinergía. Un eclipse de miedo y, de pronto, somos los salvadores."
+  }
+ },
+ "tink_shop@439": {
+  "9": {
+   "en": "We waited thirty years for a good sign. I never dared hope it would come from our own children.",
+   "fr": "Nous avons attendu un bon présage pendant trente ans. Je n'aurais jamais osé espérer qu'il viendrait de nos propres enfants.",
+   "it": "Abbiamo aspettato un buon segno per trent'anni. Non avrei mai osato sperare che venisse dai nostri figli.",
+   "es": "Esperamos una buena señal durante treinta años. Nunca me atreví a soñar que vendría de nuestros propios hijos."
+  },
+  "10": {
+   "en": "This time the whole world saw the good that Adepts can do. Maybe that will finally change how people think of us.",
+   "fr": "Cette fois, le monde entier a vu le bien que les adeptes peuvent faire. Ça changera peut-être enfin ce que les gens pensent de nous.",
+   "it": "Stavolta il mondo intero ha visto il bene che gli Adepti possono fare. Forse finalmente cambierà quello che la gente pensa di noi.",
+   "es": "Esta vez el mundo entero ha visto el bien que pueden hacer los adeptos. Quizá eso cambie por fin lo que la gente piensa de nosotros."
+  },
+  "11": {
+   "en": "Even down at the foot of the mountain, people greet us kindly now. One eclipse of fear, and suddenly we Adepts are the saviours.",
+   "fr": "Même au pied de la montagne, les gens nous saluent aimablement. Une éclipse de peur, et soudain, nous, les adeptes, sommes les sauveurs.",
+   "it": "Perfino ai piedi del monte la gente ora ci saluta con gentilezza. Un'eclissi di paura, e d'un tratto noi Adepti siamo i salvatori.",
+   "es": "Hasta al pie de la montaña la gente nos saluda con amabilidad. Un eclipse de miedo y, de pronto, los adeptos somos los salvadores."
+  },
+  "13": {
+   "en": "First the land rose up, then came the eclipse. After all that, I enjoy every ordinary sunrise.",
+   "fr": "D'abord la terre s'est soulevée, puis est venue l'éclipse. Après tout ça, je savoure chaque lever de soleil.",
+   "it": "Prima la terra si è sollevata, poi è arrivata l'eclissi. Dopo tutto questo, mi godo ogni normalissima alba.",
+   "es": "Primero se alzó la tierra y luego llegó el eclipse. Después de todo eso, disfruto de cada amanecer corriente."
+  },
+  "14": {
+   "en": "Still, watch your step! Even a world that's been saved has its crevices.",
+   "fr": "Faites quand même attention où vous mettez les pieds! Même un monde sauvé a ses crevasses.",
+   "it": "Fate comunque attenzione a dove mettete i piedi! Anche un mondo salvato ha i suoi crepacci.",
+   "es": "¡Aun así, mirad dónde pisáis! Hasta un mundo salvado tiene sus grietas."
+  },
+  "15": {
+   "en": "That warrior from the other day is back. He says the sun was gone for a long time up north, and some young Adepts set it right. I wonder who he means.",
+   "fr": "Le guerrier de l'autre jour est revenu. Il dit que le soleil a longtemps disparu dans le nord et que de jeunes adeptes ont tout arrangé. Je me demande de qui il parle.",
+   "it": "Il guerriero dell'altro giorno è tornato. Dice che al nord il sole è mancato a lungo e che dei giovani Adepti hanno sistemato tutto. Chissà di chi parla.",
+   "es": "El guerrero del otro día ha vuelto. Dice que en el norte el sol faltó mucho tiempo y que unos jóvenes adeptos lo arreglaron. Me pregunto a quién se refiere."
+  }
+ },
+ "tnfn_cas_1f1": {
+  "727": {
+   "en": "I've taken a big slice of courage from you. Next time I'll go into the shadows myself.",
+   "fr": "J'ai pris exemple sur votre courage. La prochaine fois, j'irai moi-même dans les ombres.",
+   "it": "Ho preso esempio dal vostro coraggio. La prossima volta andrò io stesso nelle ombre.",
+   "es": "He aprendido de vuestro valor. La próxima vez seré yo quien se adentre en las sombras."
+  },
+  "728": {
+   "en": "Monsters in the darkness? Now that the darkness is gone, I finally dare to look. Of course there's nothing there anymore.",
+   "fr": "Des monstres dans les ténèbres? Maintenant qu'il n'y a plus de ténèbres, j'ose enfin aller voir. Évidemment, il n'y a plus rien.",
+   "it": "Mostri nell'oscurità? Ora che l'oscurità non c'è più, ho finalmente il coraggio di guardare. Ovviamente non c'è più niente.",
+   "es": "¿Monstruos en la oscuridad? Ahora que ya no hay oscuridad, por fin me atrevo a mirar. Claro que ya no queda nada."
+  },
+  "729": {
+   "en": "The fields are getting light again. Sana will be spared a famine.",
+   "fr": "Les champs reçoivent de nouveau la lumière. Shina échappera à la famine.",
+   "it": "I campi ricevono di nuovo la luce. Sinoe sarà risparmiata dalla carestia.",
+   "es": "Los campos vuelven a recibir luz. Sanna se librará de la hambruna."
+  },
+  "730": {
+   "en": "The weather's back to how it should be. I told you something was off!",
+   "fr": "Le temps est redevenu normal. Je vous avais bien dit que quelque chose clochait!",
+   "it": "Il tempo è tornato com'era. Ve l'avevo detto che c'era qualcosa che non andava!",
+   "es": "El tiempo vuelve a ser el de siempre. ¡Ya os dije que algo no iba bien!"
+  },
+  "731": {
+   "en": "The geese are back on the lake. I guess they'd had enough of the darkness too.",
+   "fr": "Les oies sont revenues sur le lac. Elles en avaient assez des ténèbres, elles aussi.",
+   "it": "Le oche sono tornate sul lago. Anche loro ne avevano abbastanza del buio.",
+   "es": "Los gansos han vuelto al lago. Parece que ellos también estaban hartos de la oscuridad."
+  },
+  "732": {
+   "en": "There was no war, no storm, just the calm after. I've never been so glad to be wrong.",
+   "fr": "Il n'y a eu ni guerre ni tempête, juste le calme après. Je n'ai jamais été aussi content d'avoir tort.",
+   "it": "Non c'è stata nessuna guerra, nessuna tempesta, solo la quiete dopo. Non sono mai stato così felice di sbagliarmi.",
+   "es": "No hubo guerra ni tormenta, solo la calma de después. Nunca me había alegrado tanto de equivocarme."
+  }
+ },
+ "tnfn_cas_2f1": {
+  "136": {
+   "en": "It's you! The eclipse is over, and Sana is at peace. My predecessor hoarded treasure for war. I hope you put it to better use.",
+   "fr": "C'est vous! L'éclipse est finie et Shina vit en paix. Mon prédécesseur amassait des trésors pour la guerre. J'espère que vous en avez fait meilleur usage.",
+   "it": "Siete voi! L'eclissi è finita e Sinoe vive in pace. Il mio predecessore accumulava tesori per la guerra. Spero che ne abbiate fatto un uso migliore.",
+   "es": "¡Sois vosotros! El eclipse ha terminado y Sanna vive en paz. Mi predecesor acumulaba tesoros para la guerra. Espero que les hayáis dado mejor uso."
+  },
+  "733": {
+   "en": "Emperor Unan prays for his brother every morning. Since the sun came back, he smiles while he does.",
+   "fr": "L'empereur Ukan prie chaque matin pour son frère. Depuis le retour du soleil, il sourit en le faisant.",
+   "it": "L'imperatore Ukan prega ogni mattina per suo fratello. Da quando è tornato il sole, lo fa sorridendo.",
+   "es": "El emperador Ukan reza cada mañana por su hermano. Desde que volvió el sol, lo hace sonriendo."
+  },
+  "734": {
+   "en": "Lord Kuan's children are safe, and the eclipse is over. Give them the whole court's warmest regards when you see them.",
+   "fr": "Les enfants du seigneur Kim sont en sécurité et l'éclipse est finie. Transmettez-leur les salutations de toute la cour si vous les voyez.",
+   "it": "I figli di Kuan sono al sicuro e l'eclissi è finita. Porgete loro i saluti di tutta la corte, se li vedete.",
+   "es": "Los hijos del señor Kim están a salvo y el eclipse ha terminado. Dadles recuerdos de toda la corte cuando los veáis."
+  }
+ },
+ "tnfn_ph_1": {
+  "702": {
+   "en": "The lands to the west can see the sun again. I wondered so long what was happening there. Now I know: people are celebrating.",
+   "fr": "Les pays de l'ouest revoient le soleil. Je me suis longtemps demandé ce qui s'y passait. Maintenant, je sais: les gens font la fête.",
+   "it": "Le terre a ovest vedono di nuovo il sole. Mi sono chiesto a lungo cosa succedesse laggiù. Ora lo so: la gente festeggia.",
+   "es": "Las tierras del oeste vuelven a ver el sol. Me pregunté mucho tiempo qué pasaba allí. Ahora lo sé: la gente está de fiesta."
+  },
+  "703": {
+   "en": "The old emperor loved war. Emperor Unan proved during the eclipse that he loves peace. The people will never forget it.",
+   "fr": "L'ancien empereur aimait la guerre. L'empereur Ukan a prouvé pendant l'éclipse qu'il aime la paix. Le peuple ne l'oubliera jamais.",
+   "it": "Il vecchio imperatore amava la guerra. L'imperatore Ukan ha dimostrato durante l'eclissi di amare la pace. Il popolo non lo dimenticherà mai.",
+   "es": "El antiguo emperador amaba la guerra. El emperador Ukan demostró durante el eclipse que ama la paz. El pueblo nunca lo olvidará."
+  },
+  "717": {
+   "en": "No more dead fish on the beach! The northern sea has recovered, and the catches get better every day.",
+   "fr": "Plus de poissons morts sur la plage! La mer du nord s'est remise, et les prises s'améliorent chaque jour.",
+   "it": "Niente più pesci morti sulla spiaggia! Il mare del nord si è ripreso e la pesca migliora ogni giorno.",
+   "es": "¡Se acabaron los peces muertos en la playa! El mar del norte se ha recuperado y la pesca mejora cada día."
+  },
+  "718": {
+   "en": "The sea is warm again. Fresh tuna, fresh cod, and sunshine on top. What more could you want?",
+   "fr": "La mer est de nouveau chaude. Du thon frais, du cabillaud frais, et du soleil en plus. Que demander de mieux?",
+   "it": "Il mare è di nuovo caldo. Tonno fresco, merluzzo fresco e per giunta il sole. Cosa si può volere di più?",
+   "es": "El mar vuelve a estar templado. Atún fresco, bacalao fresco y además sol. ¿Qué más se puede pedir?"
+  },
+  "719": {
+   "en": "Fish, fish, fish! But since the ships are sailing again, there's rice from Kaocho too. A feast for the taste buds!",
+   "fr": "Du poisson, du poisson, du poisson! Mais depuis que les bateaux naviguent, il y a aussi du riz de Kaocho. Un régal!",
+   "it": "Pesce, pesce, pesce! Ma da quando le navi sono tornate a salpare, c'è anche il riso di Kaocho. Una festa per il palato!",
+   "es": "¡Pescado, pescado, pescado! Pero desde que vuelven a navegar los barcos, también hay arroz de Kaocho. ¡Un festín!"
+  }
+ },
+ "tnfn_ph_2": {
+  "708": {
+   "en": "They say goods are coming from Morgal again. The revolution is over, and so is the eclipse. Better times are ahead.",
+   "fr": "On dit que les marchandises du Morgal arrivent de nouveau. La révolution est finie, et l'éclipse aussi. Des jours meilleurs nous attendent.",
+   "it": "Si dice che dal Morgal arrivino di nuovo merci. La rivoluzione è finita, e l'eclissi pure. Ci aspettano tempi migliori.",
+   "es": "Dicen que vuelven a llegar mercancías de Morgal. La revolución ha terminado, y el eclipse también. Se avecinan tiempos mejores."
+  },
+  "715": {
+   "en": "You really must see the Endless Wall in the sunshine. During the eclipse it was just a dark shadow.",
+   "fr": "Vous devez absolument voir la Grande muraille au soleil. Pendant l'éclipse, ce n'était qu'une ombre noire.",
+   "it": "Dovete assolutamente vedere la grande muraglia al sole. Durante l'eclissi era solo un'ombra scura.",
+   "es": "Tenéis que ver la Gran Muralla con sol. Durante el eclipse no era más que una sombra oscura."
+  },
+  "716": {
+   "en": "I still wonder who built the Endless Wall. But I also wonder how you brought back the sun.",
+   "fr": "Je me demande toujours qui a bâti la Grande muraille. Mais je me demande aussi comment vous avez ramené le soleil.",
+   "it": "Mi chiedo ancora chi abbia costruito la grande muraglia. Ma mi chiedo anche come abbiate riportato il sole.",
+   "es": "Sigo preguntándome quién construyó la Gran Muralla. Pero también me pregunto cómo trajisteis de vuelta el sol."
+  }
+ },
+ "tnfn_ph_3": {
+  "709": {
+   "en": "The sunlight is golden again instead of grey. I sat at the window all day just looking out.",
+   "fr": "La lumière du soleil est de nouveau dorée et non plus grise. J'ai passé la journée à la fenêtre à regarder dehors.",
+   "it": "La luce del sole è di nuovo dorata invece che grigia. Sono rimasta tutto il giorno alla finestra a guardare fuori.",
+   "es": "La luz del sol vuelve a ser dorada y no gris. Me he pasado el día entero mirando por la ventana."
+  },
+  "713": {
+   "en": "A motley bunch from every corner of the world saved the world. I suppose that's just how it should be.",
+   "fr": "Une joyeuse bande venue des quatre coins du monde a sauvé le monde. C'est sans doute comme ça que ça doit être.",
+   "it": "Un gruppo variopinto venuto da ogni angolo del mondo ha salvato il mondo. Immagino che sia giusto così.",
+   "es": "Un grupo variopinto de todos los rincones del mundo ha salvado el mundo. Supongo que así es como debe ser."
+  },
+  "714": {
+   "en": "You still seem like one big family. After all you've been through together, I suppose you are.",
+   "fr": "Vous avez toujours l'air d'une grande famille. Après tout ce que vous avez vécu ensemble, vous en êtes sans doute une.",
+   "it": "Sembrate ancora una grande famiglia. Dopo tutto quello che avete passato insieme, immagino che lo siate.",
+   "es": "Seguís pareciendo una gran familia. Después de todo lo que habéis vivido juntos, supongo que lo sois."
+  }
+ },
+ "tnfn_town_1": {
+  "721": {
+   "en": "Shiver me timbers, what weather! Since the sun is free in the sky again, our ships are sailing far north once more.",
+   "fr": "Mille sabords, quel temps! Depuis que le soleil brille de nouveau, nos navires repartent loin vers le nord.",
+   "it": "Per mille balene, che tempo! Da quando il sole è di nuovo libero nel cielo, le nostre navi tornano a spingersi fino al nord.",
+   "es": "¡Por todos los mares, qué tiempo! Desde que el sol vuelve a brillar en el cielo, nuestros barcos navegan de nuevo hasta el norte."
+  },
+  "722": {
+   "en": "Your ship has sailed around the whole world and is still in one piece. The Lemurians would be proud of you.",
+   "fr": "Votre navire a fait le tour du monde et il est toujours intact. Les Lémuriens seraient fiers de vous.",
+   "it": "La vostra nave ha fatto il giro del mondo ed è ancora intera. I lemuriani sarebbero fieri di voi.",
+   "es": "Vuestro barco ha dado la vuelta al mundo y sigue de una pieza. Los lemurianos estarían orgullosos de vosotros."
+  },
+  "723": {
+   "en": "We set lanterns on the sea for the crew of the sunken ship. Now that it's light again, may they find their way home.",
+   "fr": "Nous avons posé des lanternes sur la mer pour l'équipage du navire englouti. Maintenant que la lumière est revenue, qu'elles le guident chez lui.",
+   "it": "Abbiamo messo delle lanterne in mare per l'equipaggio della nave affondata. Ora che è tornata la luce, che possano trovare la via di casa.",
+   "es": "Pusimos farolillos en el mar por la tripulación del barco hundido. Ahora que vuelve a haber luz, que encuentren el camino a casa."
+  },
+  "724": {
+   "en": "Our shipwrights are in good spirits again. After the eclipse, everyone wants to see the world, and they all need a ship to do it.",
+   "fr": "Nos charpentiers de marine ont retrouvé le moral. Après l'éclipse, tout le monde veut voir le monde, et il faut un navire pour ça.",
+   "it": "I nostri maestri d'ascia sono di nuovo di buon umore. Dopo l'eclissi tutti vogliono vedere il mondo, e serve una nave per farlo.",
+   "es": "Nuestros carpinteros de ribera vuelven a estar animados. Después del eclipse, todos quieren ver mundo, y para eso hace falta un barco."
+  }
+ },
+ "tnfn_town_2": {
+  "700": {
+   "en": "The sun is back, and it's finally getting warm again. I've already given away my thick coat.",
+   "fr": "Le soleil est revenu et il fait enfin chaud. J'ai déjà donné mon gros manteau.",
+   "it": "Il sole è tornato e finalmente fa di nuovo caldo. Ho già regalato il mio cappotto pesante.",
+   "es": "El sol ha vuelto y por fin hace calor otra vez. Ya he regalado mi abrigo gordo."
+  },
+  "701": {
+   "en": "The sun and the moon have parted again and gone their own ways. Now people only whisper about you.",
+   "fr": "Le soleil et la lune se sont de nouveau séparés et vont chacun leur chemin. Les gens ne chuchotent plus qu'à votre sujet.",
+   "it": "Il sole e la luna si sono di nuovo separati e vanno ognuno per la sua strada. Ora la gente bisbiglia solo di voi.",
+   "es": "El sol y la luna se han vuelto a separar y cada uno va por su lado. Ahora la gente solo cuchichea sobre vosotros."
+  },
+  "704": {
+   "en": "Here in the east, we were spared the worst. But anyone with family in the west can finally sleep soundly again.",
+   "fr": "Ici, à l'est, nous avons été épargnés par le pire. Mais ceux qui ont de la famille à l'ouest peuvent enfin dormir tranquilles.",
+   "it": "Qui a est ci siamo risparmiati il peggio. Ma chi ha parenti a ovest può finalmente tornare a dormire sonni tranquilli.",
+   "es": "Aquí en el este nos libramos de lo peor. Pero quien tiene familia en el oeste por fin puede volver a dormir tranquilo."
+  },
+  "705": {
+   "en": "Emperor Unan has opened the roads west again. The first thing I'll do is visit my sister.",
+   "fr": "L'empereur Ukan a rouvert les routes vers l'ouest. La première chose que je ferai, c'est rendre visite à ma sœur.",
+   "it": "L'imperatore Ukan ha riaperto le strade verso ovest. La prima cosa che farò sarà andare a trovare mia sorella.",
+   "es": "El emperador Ukan ha vuelto a abrir los caminos hacia el oeste. Lo primero que haré será visitar a mi hermana."
+  },
+  "706": {
+   "en": "The Endless Wall has never been so crowded. Everyone wants to go west and see if the sun really is shining there again.",
+   "fr": "La Grande muraille n'a jamais été aussi fréquentée. Tout le monde veut aller à l'ouest voir si le soleil y brille vraiment.",
+   "it": "La grande muraglia non è mai stata così affollata. Tutti vogliono andare a ovest a vedere se lì splende davvero di nuovo il sole.",
+   "es": "La Gran Muralla nunca había estado tan concurrida. Todos quieren ir al oeste a ver si de verdad vuelve a brillar el sol."
+  },
+  "707": {
+   "en": "The shadows have vanished, just like that. And once again, no one noticed but me. But this time I don't mind.",
+   "fr": "Les ombres ont disparu, comme ça. Et une fois de plus, personne ne l'a remarqué à part moi. Mais cette fois, ça me va.",
+   "it": "Le ombre sono sparite, così. E ancora una volta nessuno se n'è accorto tranne me. Ma stavolta mi va bene.",
+   "es": "Las sombras han desaparecido, sin más. Y otra vez nadie se ha dado cuenta salvo yo. Pero esta vez no me importa."
+  },
+  "710": {
+   "en": "I couldn't do a thing against the moon, but you could. I've learned that you have to accept help.",
+   "fr": "Je ne pouvais rien contre la lune, mais vous, si. J'ai appris qu'il faut savoir accepter de l'aide.",
+   "it": "Io non potevo fare nulla contro la luna, ma voi sì. Ho imparato che bisogna accettare aiuto.",
+   "es": "Yo no podía hacer nada contra la luna, pero vosotros sí. He aprendido que hay que aceptar ayuda."
+  },
+  "711": {
+   "en": "The danger over the land is gone. I fretted for so long that now I don't know what to do with all this calm.",
+   "fr": "Le danger qui planait sur le pays est écarté. Je me suis tant inquiété que je ne sais plus quoi faire de ce calme.",
+   "it": "Il pericolo che incombeva sul paese è scongiurato. Mi sono agitato così a lungo che ora non so che farmene di tutta questa calma.",
+   "es": "El peligro que se cernía sobre el país ha pasado. Me he alterado tanto tiempo que ahora no sé qué hacer con tanta calma."
+  },
+  "712": {
+   "en": "The light is warm again. Emperor Unan has called a festival for all of Tonfon, and nobody has to go to war for it.",
+   "fr": "La lumière est de nouveau chaude. L'empereur Ukan a décrété une fête pour tout Tonfan, et personne n'a à partir en guerre.",
+   "it": "La luce è di nuovo calda. L'imperatore Ukan ha indetto una festa per tutta Tonfan, e nessuno deve andare in guerra.",
+   "es": "La luz vuelve a ser cálida. El emperador Ukan ha convocado una fiesta para todo Tonfan, y nadie tiene que ir a la guerra."
+  },
+  "745": {
+   "en": "The sun and the moon have settled their quarrel. If even they can do that, so can we people.",
+   "fr": "Le soleil et la lune ont mis fin à leur querelle. S'ils y arrivent, nous, les humains, pouvons le faire aussi.",
+   "it": "Il sole e la luna hanno messo fine alla loro lite. Se ci riescono loro, possiamo riuscirci anche noi.",
+   "es": "El sol y la luna han hecho las paces. Si ellos pueden, los humanos también podemos."
+  }
+ },
+ "tnfn_town_3": {
+  "725": {
+   "en": "Welcome back! The emperor has ordered us to let you in at any time. Not that we'd ever stop you.",
+   "fr": "Bon retour! L'empereur a ordonné de vous laisser entrer à tout moment. Non pas qu'on vous en empêcherait.",
+   "it": "Bentornati! L'imperatore ha ordinato di farvi entrare in qualsiasi momento. Non che vi fermeremmo mai.",
+   "es": "¡Bienvenidos de nuevo! El emperador ha ordenado dejaros pasar siempre. No es que fuéramos a impediros el paso."
+  },
+  "726": {
+   "en": "Ah, it's you! Please come in. Emperor Unan is always glad to see you.",
+   "fr": "Ah, c'est vous! Entrez, je vous prie. L'empereur Ukan est toujours heureux de vous voir.",
+   "it": "Ah, siete voi! Prego, entrate. L'imperatore Ukan è sempre felice di vedervi.",
+   "es": "¡Ah, sois vosotros! Pasad, por favor. El emperador Ukan siempre se alegra de veros."
+  },
+  "736": {
+   "en": "The gong stayed silent the whole eclipse. I think that was the best thing it could do.",
+   "fr": "Le gong est resté muet pendant toute l'éclipse. Je crois que c'était ce qu'il pouvait faire de mieux.",
+   "it": "Il gong è rimasto muto per tutta l'eclissi. Credo che sia stata la cosa migliore che potesse fare.",
+   "es": "El gong ha estado callado durante todo el eclipse. Creo que es lo mejor que podía hacer."
+  },
+  "738": {
+   "en": "Emperor Unan has allowed the gong to be struck once in celebration. Just once! I've been practising for days.",
+   "fr": "L'empereur Ukan a permis de frapper le gong une fois pour fêter ça. Une seule fois! Je m'entraîne depuis des jours.",
+   "it": "L'imperatore Ukan ha permesso di suonare il gong una volta per festeggiare. Una volta sola! Mi esercito da giorni.",
+   "es": "El emperador Ukan ha permitido tocar el gong una vez para celebrarlo. ¡Una sola vez! Llevo días practicando."
+  }
+ },
+ "trea_isl_ent": {
+  "679": {
+   "en": "Adventurers like you always get jittery around old ruins. But after your journey, these must be a stroll.",
+   "fr": "Les aventuriers comme vous s'excitent toujours devant de vieilles ruines. Mais après votre voyage, celles-ci doivent être une promenade.",
+   "it": "Gli avventurieri come voi si agitano sempre davanti alle vecchie rovine. Ma dopo il vostro viaggio, queste saranno una passeggiata.",
+   "es": "Los aventureros como vosotros siempre os ponéis nerviosos con las ruinas. Pero después de vuestro viaje, estas serán un paseo."
+  }
+ },
+ "trya_ph_1": {
+  "127": {
+   "en": "I still sense the power in you, but now it's calm, like a river after a storm. You've fulfilled your task.",
+   "fr": "Je sens toujours cette force en vous, mais elle est calme, comme une rivière après l'orage. Vous avez accompli votre tâche.",
+   "it": "Sento ancora la forza in voi, ma ora è calma, come un fiume dopo la tempesta. Avete compiuto il vostro dovere.",
+   "es": "Sigo sintiendo el poder en vosotros, pero ahora está en calma, como un río tras la tormenta. Habéis cumplido vuestra misión."
+  },
+  "488": {
+   "en": "The bag is back with us, and Hou Ju is safe. My wife is laughing again. Thank you, warriors.",
+   "fr": "Le sac est de retour chez nous, et Hu Ju est en sécurité. Ma femme rit de nouveau. Merci, guerriers.",
+   "it": "La borsa è tornata da noi, e Hou Ji è al sicuro. Mia moglie ride di nuovo. Grazie, guerrieri.",
+   "es": "La bolsa ha vuelto con nosotros, y Hou-Ju está a salvo. Mi mujer vuelve a reír. Gracias, guerreros."
+  },
+  "489": {
+   "en": "Hou Ju is safe, and I'm keeping her bag safe until she comes to visit. I'm so glad everything turned out well.",
+   "fr": "Hu Ju est en sécurité, et je garde précieusement son sac jusqu'à ce qu'elle vienne nous voir. Je suis si heureuse que tout se soit bien fini.",
+   "it": "Hou Ji è al sicuro, e custodisco la sua borsa finché non verrà a trovarci. Sono così felice che sia finito tutto bene.",
+   "es": "Hou-Ju está a salvo, y le guardo la bolsa hasta que venga a visitarnos. Me alegro tanto de que todo haya salido bien."
+  },
+  "491": {
+   "en": "I couldn't help Hou Ju, but you could. Now I can rest, and with a clear conscience.",
+   "fr": "Je n'ai pas pu aider Hu Ju, mais vous, oui. Maintenant, je me repose, la conscience tranquille.",
+   "it": "Io non ho potuto aiutare Hou Ji, ma voi sì. Ora mi riposo, con la coscienza pulita.",
+   "es": "Yo no pude ayudar a Hou-Ju, pero vosotros sí. Ahora descanso, y con la conciencia tranquila."
+  },
+  "492": {
+   "en": "I thought Belinsk Castle was impregnable. I guess it was no match for you.",
+   "fr": "Je croyais le château de Belfune imprenable. Il n'a rien pu contre vous.",
+   "it": "Pensavo che il castello di Daarhan fosse inespugnabile. Contro di voi, a quanto pare, non è servito.",
+   "es": "Creía que el castillo de Belinski era inexpugnable. Contra vosotros no le sirvió de nada."
+  }
+ },
+ "trya_vlg": {
+  "480": {
+   "en": "The air up here is still thin, but the sun is warm again. Our sheep and goats graze outside all day.",
+   "fr": "L'air est toujours rare ici, mais le soleil réchauffe de nouveau. Nos moutons et nos chèvres paissent dehors toute la journée.",
+   "it": "Quassù l'aria è ancora rarefatta, ma il sole scalda di nuovo. Le nostre pecore e capre pascolano fuori tutto il giorno.",
+   "es": "Aquí arriba el aire sigue siendo escaso, pero el sol vuelve a calentar. Nuestras ovejas y cabras pastan fuera todo el día."
+  },
+  "481": {
+   "en": "First the war, then the eclipse. And we're still living up here. We're tough, and now we're finally happy, too.",
+   "fr": "D'abord la guerre, puis l'éclipse. Et nous vivons toujours ici. Nous sommes coriaces, et enfin heureux.",
+   "it": "Prima la guerra, poi l'eclissi. Eppure viviamo ancora quassù. Siamo tenaci, e ora finalmente anche felici.",
+   "es": "Primero la guerra, luego el eclipse. Y aquí seguimos viviendo. Somos duros, y ahora por fin también felices."
+  },
+  "482": {
+   "en": "Hou Ju is free! When we heard, we celebrated for three days.",
+   "fr": "Hu Ju est libre! Quand on l'a appris, on a fait la fête pendant trois jours.",
+   "it": "Hou Ji è libera! Quando l'abbiamo saputo, abbiamo festeggiato per tre giorni.",
+   "es": "¡Hou-Ju es libre! Cuando nos enteramos, lo celebramos durante tres días."
+  },
+  "483": {
+   "en": "I was afraid of the people of Morgal. But after all that's happened, we have more in common than I thought.",
+   "fr": "J'avais peur des gens du Morgal. Mais après tout ce qui s'est passé, nous avons plus en commun que je ne le pensais.",
+   "it": "Avevo paura della gente del Morgal. Ma dopo tutto quello che è successo, abbiamo più in comune di quanto pensassi.",
+   "es": "Me daba miedo la gente de Morgal. Pero después de todo lo que ha pasado, tenemos más en común de lo que creía."
+  },
+  "484": {
+   "en": "Belinsk still sits on the water, but now it gleams gold in the sun. A sight you never forget.",
+   "fr": "Belfune est toujours posée sur l'eau, mais elle brille maintenant d'or au soleil. Un spectacle inoubliable.",
+   "it": "Daarhan sorge ancora sull'acqua, ma ora brilla d'oro al sole. Uno spettacolo che non si dimentica.",
+   "es": "Belinski sigue sobre el agua, pero ahora brilla dorada al sol. Es una vista que no se olvida."
+  },
+  "485": {
+   "en": "Impregnable, I said. And then you managed to get in and rescue Hou Ju. I take it all back.",
+   "fr": "Imprenable, j'avais dit. Et pourtant, vous avez réussi à entrer et à sauver Hu Ju. Je retire tout.",
+   "it": "Inespugnabile, avevo detto. E invece siete riusciti a entrare e a salvare Hou Ji. Ritiro tutto.",
+   "es": "Inexpugnable, dije. Y luego vosotros lograsteis entrar y rescatar a Hou-Ju. Lo retiro todo."
+  },
+  "493": {
+   "en": "Phew... The way here is still exhausting. But at least it's pretty in the sunshine.",
+   "fr": "Pfiou... Le chemin jusqu'ici est toujours épuisant. Mais au moins, il est joli au soleil.",
+   "it": "Uff... La strada fin qui è ancora faticosa. Ma almeno al sole è bella.",
+   "es": "Uf... El camino hasta aquí sigue siendo agotador. Pero al menos con sol es bonito."
+  }
+ },
+ "urgo_dock_2": {
+  "8": {
+   "en": "We miss the captain every day. But his son helped you save the world. He'd have been mighty proud of that.",
+   "fr": "Le capitaine nous manque chaque jour. Mais son fils a sauvé le monde avec vous. Il en aurait été drôlement fier.",
+   "it": "Il capitano ci manca ogni giorno. Ma suo figlio ha salvato il mondo insieme a voi. Ne sarebbe stato fierissimo.",
+   "es": "Echamos de menos al capitán cada día. Pero su hijo salvó el mundo con vosotros. Estaría la mar de orgulloso."
+  },
+  "13": {
+   "en": "I knew you'd help us. It's just a shame the captain didn't live to see the end of the eclipse.",
+   "fr": "Je savais que vous nous aideriez. Dommage que le capitaine n'ait pas vécu assez longtemps pour voir la fin de l'éclipse.",
+   "it": "Sapevo che ci avreste aiutati. Peccato solo che il capitano non abbia visto la fine dell'eclissi.",
+   "es": "Sabía que nos ayudaríais. Lástima que el capitán no llegara a ver el final del eclipse."
+  },
+  "14": {
+   "en": "Maybe the captain really did fall in the sea a few times too many. But we'll honour his old tub. We owe him that.",
+   "fr": "Le capitaine est peut-être tombé à l'eau une fois de trop. Mais nous prendrons soin de son vieux rafiot. On lui doit bien ça.",
+   "it": "Forse il capitano è caduto in mare qualche volta di troppo. Ma onoreremo la sua vecchia carretta. Glielo dobbiamo.",
+   "es": "Puede que el capitán se cayera al mar demasiadas veces. Pero cuidaremos de su viejo cascarón. Se lo debemos."
+  }
+ },
+ "urgo_town": {
+  "8": {
+   "en": "The harbour's busier than ever. Now that the seas are safe again, everyone wants to set sail.",
+   "fr": "Le port n'a jamais été aussi animé. Maintenant que les mers sont sûres, tout le monde veut prendre le large.",
+   "it": "Il porto non è mai stato così affollato. Ora che i mari sono di nuovo sicuri, tutti vogliono prendere il largo.",
+   "es": "El puerto está más lleno que nunca. Ahora que los mares vuelven a ser seguros, todo el mundo quiere zarpar."
+  },
+  "9": {
+   "en": "The world's best sailors come from our town, with one small exception. And now Briggs's son has even helped save the world!",
+   "fr": "Les meilleurs marins du monde viennent de notre ville, à une petite exception près. Et voilà que le fils de Briggs a aidé à sauver le monde!",
+   "it": "I migliori marinai del mondo vengono dalla nostra città, con una piccola eccezione. E ora il figlio di Briggs ha perfino aiutato a salvare il mondo!",
+   "es": "Los mejores marineros del mundo son de nuestra ciudad, con una pequeña excepción. ¡Y ahora el hijo de Briggs hasta ha ayudado a salvar el mundo!"
+  },
+  "10": {
+   "en": "That legendary sailor from back then still doesn't look any older. And now his friends' children have a legend of their own.",
+   "fr": "Le marin légendaire d'autrefois n'a toujours pas pris une ride. Et maintenant, les enfants de ses amis ont leur propre légende.",
+   "it": "Il leggendario navigatore di allora non sembra ancora invecchiato. E ora i figli dei suoi amici hanno una leggenda tutta loro.",
+   "es": "Aquel marinero legendario sigue sin aparentar más edad. Y ahora los hijos de sus amigos tienen su propia leyenda."
+  },
+  "11": {
+   "en": "Captain Briggs wrecked his ship and patched it up so many times. We still tell those stories and laugh.",
+   "fr": "Le capitaine Briggs a démoli et rafistolé son navire tant de fois. On se raconte encore ces histoires en riant.",
+   "it": "Il capitano Briggs ha distrutto e rattoppato la sua nave tantissime volte. Ci raccontiamo ancora quelle storie ridendo.",
+   "es": "El capitán Briggs destrozó y remendó su barco tantas veces... Todavía contamos esas historias entre risas."
+  },
+  "12": {
+   "en": "My father's going out to sea again, and there's crab for dinner again. All's right with the world.",
+   "fr": "Mon père reprend la mer, et il y a de nouveau du crabe le soir. Le monde tourne rond à nouveau.",
+   "it": "Mio padre torna a uscire in mare, e a cena ci sono di nuovo i granchi. Il mondo è di nuovo a posto.",
+   "es": "Mi padre vuelve a salir a la mar, y por la noche vuelve a haber cangrejo. El mundo vuelve a estar en orden."
+  },
+  "13": {
+   "en": "The sailors still carry their scissors. But now they say it's for the crab they want to cook for the feast.",
+   "fr": "Les marins portent toujours leurs ciseaux. Mais maintenant, ils disent que c'est pour le crabe qu'ils veulent cuisiner pour la fête.",
+   "it": "I marinai portano ancora le loro forbici. Ma ora dicono che servono per il granchio da cucinare alla festa.",
+   "es": "Los marineros siguen llevando sus tijeras. Pero ahora dicen que son para el cangrejo que quieren cocinar en la fiesta."
+  },
+  "14": {
+   "en": "The shipwrights have more orders than ever. After the eclipse, everyone wants a ship to see the world.",
+   "fr": "Les charpentiers de marine n'ont jamais eu autant de commandes. Après l'éclipse, tout le monde veut un navire pour voir le monde.",
+   "it": "I maestri d'ascia non hanno mai avuto tanti ordini. Dopo l'eclissi tutti vogliono una nave per vedere il mondo.",
+   "es": "Los carpinteros de ribera tienen más encargos que nunca. Después del eclipse, todos quieren un barco para ver mundo."
+  },
+  "15": {
+   "en": "No more warships on the horizon, only traders and fishermen. I hope it stays that way.",
+   "fr": "Plus de navires de guerre à l'horizon, seulement des marchands et des pêcheurs. J'espère que ça va durer.",
+   "it": "Niente più navi da guerra all'orizzonte, solo mercanti e pescatori. Spero che resti così.",
+   "es": "Ya no hay barcos de guerra en el horizonte, solo mercaderes y pescadores. Espero que siga así."
+  },
+  "580": {
+   "en": "The shipwrights say they always have time for adventurers who save the world. You're at the top of the list.",
+   "fr": "Les charpentiers disent qu'ils ont toujours du temps pour les aventuriers qui sauvent le monde. Vous êtes en tête de liste.",
+   "it": "I maestri d'ascia dicono di avere sempre tempo per gli avventurieri che salvano il mondo. Voi siete in cima alla lista.",
+   "es": "Los carpinteros dicen que siempre tienen tiempo para los aventureros que salvan el mundo. Vosotros estáis los primeros."
+  },
+  "584": {
+   "en": "Our shipwrights are building a big ship again, and the whole town is on its feet. This time it's for travellers, not warriors.",
+   "fr": "Nos charpentiers construisent de nouveau un grand navire, et toute la ville est en effervescence. Cette fois, il est pour des voyageurs, pas des guerriers.",
+   "it": "I nostri maestri d'ascia stanno di nuovo costruendo una grande nave, e tutta la città è in fermento. Stavolta è per i viaggiatori, non per i guerrieri.",
+   "es": "Nuestros carpinteros vuelven a construir un gran barco, y toda la ciudad está revolucionada. Esta vez es para viajeros, no para guerreros."
+  }
+ },
+ "wdmn_vlg": {
+  "301": {
+   "en": "My dad says it's brighter and calmer up on the mountain since the eclipse ended. He whistles at work again!",
+   "fr": "Mon papa dit que la montagne est plus claire et plus calme depuis la fin de l'éclipse. Il siffle de nouveau en travaillant!",
+   "it": "Il mio papà dice che sulla montagna c'è più luce e più calma da quando l'eclissi è finita. Fischietta di nuovo mentre lavora!",
+   "es": "Mi papá dice que en la montaña hay más luz y más calma desde que acabó el eclipse. ¡Vuelve a silbar mientras trabaja!"
+  },
+  "302": {
+   "en": "First the vortexes, then the eclipse! But nothing keeps us lumberjacks down. TIMBEEER!",
+   "fr": "D'abord les vortex, puis l'éclipse! Mais rien n'abat les bûcherons. ATTENTION, ÇA TOMBE!",
+   "it": "Prima i vortici, poi l'eclissi! Ma niente abbatte noi boscaioli. ATTENTI, CADE!",
+   "es": "¡Primero los vórtices y luego el eclipse! Pero a los leñadores no nos tumba nada. ¡ÁRBOL VAAA!"
+  },
+  "303": {
+   "en": "We build bridges with our mighty axes. But saving the world, only you could do that with your tiny tools.",
+   "fr": "Nous, on construit des ponts avec nos puissantes haches. Mais sauver le monde, seuls vous pouviez le faire avec vos petits outils.",
+   "it": "Noi costruiamo ponti con le nostre possenti asce. Ma salvare il mondo potevate farlo solo voi, con i vostri attrezzini.",
+   "es": "Nosotros construimos puentes con nuestras poderosas hachas. Pero salvar el mundo, eso solo podíais hacerlo vosotros con vuestras herramientas diminutas."
+  },
+  "306": {
+   "en": "The rapids are still dangerous. But in the sunlight, at least you can see where not to fall in.",
+   "fr": "Les rapides sont toujours dangereux. Mais au soleil, on voit au moins où il ne faut pas tomber.",
+   "it": "Le rapide sono ancora pericolose. Ma alla luce del sole almeno si vede dove non cadere.",
+   "es": "Los rápidos siguen siendo peligrosos. Pero con la luz del sol al menos se ve dónde no hay que caerse."
+  },
+  "308": {
+   "en": "You've conquered far bigger mountains than this one. You could manage this little descent in your sleep.",
+   "fr": "Vous avez vaincu des montagnes bien plus hautes. Cette petite descente, vous la feriez les yeux fermés.",
+   "it": "Avete conquistato montagne ben più alte. Questa piccola discesa la fareste a occhi chiusi.",
+   "es": "Habéis conquistado montañas mucho más altas. Esta pequeña bajada la haríais con los ojos cerrados."
+  },
+  "309": {
+   "en": "Bilibin trembled during the eclipse just like we did. Maybe McCoy will be a bit more modest now.",
+   "fr": "Bilibin a tremblé pendant l'éclipse, tout comme nous. McCoy sera peut-être un peu plus modeste maintenant.",
+   "it": "Bilibin ha tremato durante l'eclissi proprio come noi. Forse ora McCoy sarà un po' più modesto.",
+   "es": "Bilibin tembló durante el eclipse igual que nosotros. A lo mejor McCoy se vuelve un poco más humilde."
+  },
+  "314": {
+   "en": "The gondolas are being repaired. After times like these, everyone wants to reach each other again, across every gorge.",
+   "fr": "On répare les nacelles. Après une période pareille, tout le monde veut se retrouver, par-dessus chaque ravin.",
+   "it": "Stanno riparando le cabine. Dopo un periodo così, tutti vogliono ritrovarsi, oltre ogni gola.",
+   "es": "Están arreglando las góndolas. Después de una época así, todos quieren volver a encontrarse, por encima de cada barranco."
+  }
+ },
+ "wdmn_vlg_ph_1": {
+  "8": {
+   "en": "I survived the Golden Sun, and now the eclipse too. I'm starting to think nothing can knock me down.",
+   "fr": "J'ai survécu au Soleil d'or, et maintenant à l'éclipse. Je commence à croire que rien ne peut m'abattre.",
+   "it": "Sono sopravvissuto al Sole d'Oro e ora anche all'eclissi. Comincio a pensare che niente possa buttarmi giù.",
+   "es": "Sobreviví al Sol Dorado y ahora también al eclipse. Empiezo a pensar que nada puede conmigo."
+  },
+  "9": {
+   "en": "The ruins to the southeast gleam gold in the sun again. I'm still a little scared of the vortexes, though.",
+   "fr": "Les ruines au sud-est brillent de nouveau d'or au soleil. Mais les vortex me font encore un peu peur.",
+   "it": "Le rovine a sud-est brillano di nuovo d'oro al sole. Però i vortici mi fanno ancora un po' paura.",
+   "es": "Las ruinas del sureste vuelven a brillar doradas al sol. Aunque los vórtices todavía me dan un poco de miedo."
+  }
+ },
+ "ymti_ph_1": {
+  "674": {
+   "en": "You didn't take Princess Himi away from us. You brought her back safe. Forgive me for being so afraid.",
+   "fr": "Vous ne nous avez pas pris la princesse Himi, vous nous l'avez ramenée saine et sauve. Pardonnez-moi d'avoir eu si peur.",
+   "it": "Non ci avete portato via la principessa Himi, ce l'avete riportata sana e salva. Perdonate se ero così spaventata.",
+   "es": "No nos quitasteis a la princesa Himi, nos la habéis traído sana y salva. Perdonad que tuviera tanto miedo."
+  },
+  "675": {
+   "en": "The princess's strange fever must have been a calling. She answered it, and now she's healthier than ever.",
+   "fr": "L'étrange fièvre de la princesse était sans doute un appel. Elle l'a suivi, et elle n'a jamais été en aussi bonne santé.",
+   "it": "La strana febbre della principessa doveva essere una chiamata. Lei l'ha seguita, e ora sta meglio che mai.",
+   "es": "La extraña fiebre de la princesa debió de ser una llamada. Ella la siguió, y ahora está más sana que nunca."
+  },
+  "682": {
+   "en": "Whenever Princess Himi comes home, we pick flowers together like before. The peaceful days are back.",
+   "fr": "Quand la princesse Himi revient, nous cueillons des fleurs ensemble, comme avant. Les jours paisibles sont de retour.",
+   "it": "Quando la principessa Himi torna a casa, raccogliamo fiori insieme come una volta. I giorni sereni sono tornati.",
+   "es": "Cuando la princesa Himi vuelve a casa, cogemos flores juntas como antes. Los tiempos de paz han vuelto."
+  },
+  "683": {
+   "en": "The queen looked out to sea every day. When your ship came back, she wept for joy.",
+   "fr": "La reine scrutait la mer chaque jour. Quand votre navire est revenu, elle a pleuré de joie.",
+   "it": "La regina guardava il mare ogni giorno. Quando la vostra nave è tornata, ha pianto di gioia.",
+   "es": "La reina miraba al mar todos los días. Cuando volvió vuestro barco, lloró de alegría."
+  },
+  "695": {
+   "en": "Emperor Unan kept the peace during the eclipse. Life is good with a neighbour like that.",
+   "fr": "L'empereur Ukan a préservé la paix pendant l'éclipse. Il fait bon vivre avec un tel voisin.",
+   "it": "L'imperatore Ukan ha mantenuto la pace durante l'eclissi. Con un vicino così si vive bene.",
+   "es": "El emperador Ukan mantuvo la paz durante el eclipse. Da gusto tener un vecino así."
+  },
+  "696": {
+   "en": "They say the sea is full of whirlpools. You must have met plenty of them and still come back in one piece.",
+   "fr": "On dit que la mer est pleine de tourbillons. Vous en avez sûrement croisé beaucoup, et vous êtes revenus sains et saufs.",
+   "it": "Si dice che il mare sia pieno di vortici. Ne avrete incontrati tanti, eppure siete tornati sani e salvi.",
+   "es": "Dicen que el mar está lleno de remolinos. Seguro que os habéis topado con muchos y aun así habéis vuelto sanos y salvos."
+  },
+  "697": {
+   "en": "The ships from the mainland are delivering again! I never thought a full storeroom could make me so happy.",
+   "fr": "Les navires du continent livrent de nouveau! Je n'aurais jamais cru qu'une réserve pleine me rendrait si heureux.",
+   "it": "Le navi dal continente consegnano di nuovo! Non avrei mai pensato che un magazzino pieno potesse rendermi così felice.",
+   "es": "¡Los barcos del continente vuelven a traer mercancía! Nunca pensé que un almacén lleno me alegraría tanto."
+  }
+ },
+ "ymti_rp_1": {
+  "685": {
+   "en": "The queen doesn't need to rest anymore. Since the eclipse ended, she's the first one up every morning.",
+   "fr": "La reine n'a plus besoin de se reposer. Depuis la fin de l'éclipse, elle est la première levée chaque matin.",
+   "it": "La regina non ha più bisogno di riposare. Da quando l'eclissi è finita, è la prima ad alzarsi ogni mattina.",
+   "es": "La reina ya no necesita reposo. Desde que acabó el eclipse, es la primera en levantarse cada mañana."
+  },
+  "686": {
+   "en": "Himi, you really never were sick! You were chosen. That's something else entirely.",
+   "fr": "Himi, tu n'as jamais été malade! Tu avais été choisie. Ce n'est pas du tout pareil.",
+   "it": "Himi, non sei mai stata malata davvero! Eri stata scelta. È tutta un'altra cosa.",
+   "es": "¡Himi, de verdad que nunca estuviste enferma! Es que eras la elegida. Que es muy distinto."
+  },
+  "687": {
+   "en": "It wasn't a curse, it was destiny. I didn't believe the talk back then, but now I see it for myself.",
+   "fr": "Ce n'était pas une malédiction, c'était un destin. Je ne croyais pas les rumeurs, mais maintenant je le vois moi-même.",
+   "it": "Non era una maledizione, era un destino. Allora non credevo alle chiacchiere, ma ora lo vedo con i miei occhi.",
+   "es": "No era una maldición, era un destino. Entonces no me creía los rumores, pero ahora lo veo con mis propios ojos."
+  },
+  "688": {
+   "en": "The princess promised things would go back to how they were. And she kept her promise.",
+   "fr": "La princesse avait promis que tout redeviendrait comme avant. Et elle a tenu sa promesse.",
+   "it": "La principessa aveva promesso che le cose sarebbero tornate come prima. E ha mantenuto la promessa.",
+   "es": "La princesa prometió que todo volvería a ser como antes. Y ha cumplido su promesa."
+  },
+  "689": {
+   "en": "The ancestors protected the princess at every step of your journey. I prayed for all of you.",
+   "fr": "Les ancêtres ont protégé la princesse à chaque pas de votre voyage. J'ai prié pour vous tous.",
+   "it": "Gli antenati hanno protetto la principessa a ogni passo del vostro viaggio. Ho pregato per tutti voi.",
+   "es": "Los antepasados protegieron a la princesa en cada paso de vuestro viaje. He rezado por todos vosotros."
+  },
+  "690": {
+   "en": "You really are the children of those warriors from long ago. Now I believe it, and I'm telling everyone.",
+   "fr": "Vous êtes vraiment les enfants des guerriers d'autrefois. Maintenant, j'y crois, et je le raconte à tout le monde.",
+   "it": "Siete davvero i figli di quei guerrieri di un tempo. Ora ci credo, e lo racconto a tutti.",
+   "es": "De verdad sois los hijos de aquellos guerreros de antaño. Ahora me lo creo, y se lo cuento a todo el mundo."
+  }
+ },
+ "ymti_rp_2": {
+  "134": {
+   "en": "I feared Himi was born to leave us. Now I know that wherever she goes, she'll come back to us. You've given my family more than I can ever repay.",
+   "fr": "Je craignais que Himi soit née pour nous quitter. Je sais maintenant qu'où qu'elle aille, elle nous reviendra. Vous avez donné à ma famille plus que je ne pourrai jamais vous rendre.",
+   "it": "Temevo che Himi fosse nata per lasciarci. Ora so che, ovunque vada, tornerà da noi. Avete dato alla mia famiglia più di quanto potrò mai ricambiare.",
+   "es": "Temía que Himi hubiera nacido para dejarnos. Ahora sé que, vaya donde vaya, volverá con nosotros. Habéis dado a mi familia más de lo que podré devolveros jamás."
+  },
+  "135": {
+   "en": "My daughter is well, and the light is back. In all my prayers, I wished for nothing more.",
+   "fr": "Ma fille va bien, et la lumière est revenue. Dans toutes mes prières, je n'ai rien demandé de plus.",
+   "it": "Mia figlia sta bene e la luce è tornata. In tutte le mie preghiere non ho chiesto altro.",
+   "es": "Mi hija está bien y la luz ha vuelto. En todas mis oraciones no pedí nada más."
+  },
+  "693": {
+   "en": "The queen stayed strong the whole time. Now at last she can laugh again.",
+   "fr": "La reine est restée forte tout ce temps. Maintenant, elle peut enfin rire à nouveau.",
+   "it": "La regina è stata forte per tutto il tempo. Ora finalmente può tornare a ridere.",
+   "es": "La reina se mantuvo fuerte todo el tiempo. Ahora por fin puede volver a reír."
+  },
+  "694": {
+   "en": "The queen isn't exhausted anymore. Since the eclipse ended, she sleeps soundly every night.",
+   "fr": "La reine n'est plus épuisée. Depuis la fin de l'éclipse, elle dort profondément chaque nuit.",
+   "it": "La regina non è più sfinita. Da quando l'eclissi è finita, dorme profondamente ogni notte.",
+   "es": "La reina ya no está agotada. Desde que acabó el eclipse, duerme profundamente cada noche."
+  }
+ },
+ "ymti_rp_3": {
+  "134": {
+   "en": "I feared Himi was born to leave us. Now I know that wherever she goes, she'll come back to us. You've given my family more than I can ever repay.",
+   "fr": "Je craignais que Himi soit née pour nous quitter. Je sais maintenant qu'où qu'elle aille, elle nous reviendra. Vous avez donné à ma famille plus que je ne pourrai jamais vous rendre.",
+   "it": "Temevo che Himi fosse nata per lasciarci. Ora so che, ovunque vada, tornerà da noi. Avete dato alla mia famiglia più di quanto potrò mai ricambiare.",
+   "es": "Temía que Himi hubiera nacido para dejarnos. Ahora sé que, vaya donde vaya, volverá con nosotros. Habéis dado a mi familia más de lo que podré devolveros jamás."
+  },
+  "135": {
+   "en": "My daughter is well, and the light is back. In all my prayers, I wished for nothing more.",
+   "fr": "Ma fille va bien, et la lumière est revenue. Dans toutes mes prières, je n'ai rien demandé de plus.",
+   "it": "Mia figlia sta bene e la luce è tornata. In tutte le mie preghiere non ho chiesto altro.",
+   "es": "Mi hija está bien y la luz ha vuelto. En todas mis oraciones no pedí nada más."
+  },
+  "691": {
+   "en": "The queen isn't alone with her worries anymore. Whenever Princess Himi comes home, she tells her about your travels.",
+   "fr": "La reine n'est plus seule avec ses soucis. Quand la princesse Himi rentre, elle lui raconte vos voyages.",
+   "it": "La regina non è più sola con le sue preoccupazioni. Quando la principessa Himi torna a casa, le racconta i vostri viaggi.",
+   "es": "La reina ya no está sola con sus preocupaciones. Cuando la princesa Himi vuelve a casa, le cuenta vuestros viajes."
+  },
+  "692": {
+   "en": "I gave up hope once before, and the princess woke up. This time I didn't give up, and you all came back.",
+   "fr": "J'avais déjà perdu espoir une fois, et la princesse s'est réveillée. Cette fois, je n'ai pas renoncé, et vous êtes tous revenus.",
+   "it": "Avevo già perso la speranza una volta, e la principessa si è svegliata. Stavolta non mi sono arresa, e siete tornati tutti.",
+   "es": "Ya perdí la esperanza una vez, y la princesa despertó. Esta vez no me rendí, y habéis vuelto todos."
+  },
+  "693": {
+   "en": "I don't have to protect the princess from anyone anymore. You've already taken care of that.",
+   "fr": "Je n'ai plus à protéger la princesse de qui que ce soit. Vous vous en êtes déjà chargés.",
+   "it": "Non devo più proteggere la principessa da nessuno. Ci avete già pensato voi.",
+   "es": "Ya no tengo que proteger a la princesa de nadie. Vosotros ya os habéis encargado."
+  },
+  "694": {
+   "en": "The queen only prays to give thanks now. It's shorter, and it makes her much happier.",
+   "fr": "La reine ne prie plus que pour rendre grâce. C'est plus court, et ça la rend bien plus heureuse.",
+   "it": "Ora la regina prega solo per ringraziare. Dura meno e la rende molto più felice.",
+   "es": "Ahora la reina solo reza para dar gracias. Es más corto y la hace mucho más feliz."
+  }
+ },
+ "ymti_ruin_ent": {
+  "698": {
+   "en": "The lady who rests here could move rocks with her will. I think she'd have been proud of the princess.",
+   "fr": "La dame qui repose ici pouvait déplacer les rochers par sa volonté. Je crois qu'elle aurait été fière de la princesse.",
+   "it": "La dama che riposa qui poteva spostare le rocce con la sola volontà. Credo che sarebbe stata fiera della principessa.",
+   "es": "La dama que descansa aquí podía mover rocas con su voluntad. Creo que habría estado orgullosa de la princesa."
+  },
+  "699": {
+   "en": "Since the sun came back, people are bringing flowers to the grave and the shrine again. Please be respectful.",
+   "fr": "Depuis le retour du soleil, les gens apportent de nouveau des fleurs à la tombe et au sanctuaire. Soyez respectueux, je vous prie.",
+   "it": "Da quando è tornato il sole, la gente porta di nuovo fiori alla tomba e al santuario. Vi prego, comportatevi con rispetto.",
+   "es": "Desde que volvió el sol, la gente vuelve a traer flores a la tumba y al santuario. Comportaos con respeto, por favor."
+  }
+ },
+ "ymti_vlg_1": {
+  "670": {
+   "en": "Princess Himi left her mother to save the world, and came back safe. I think I understand her now.",
+   "fr": "La princesse Himi a quitté sa mère pour sauver le monde, et elle est revenue saine et sauve. Je crois que je la comprends maintenant.",
+   "it": "La principessa Himi ha lasciato sua madre per salvare il mondo, ed è tornata sana e salva. Credo di capirla, ora.",
+   "es": "La princesa Himi dejó a su madre para salvar el mundo, y ha vuelto sana y salva. Creo que ahora la entiendo."
+  },
+  "672": {
+   "en": "The queen's servant was right: the whole world was in danger. And our princess was there when it was saved!",
+   "fr": "Le serviteur de la reine avait raison: le monde entier était menacé. Et notre princesse était là quand on l'a sauvé!",
+   "it": "Il servitore della regina aveva ragione: il mondo intero era in pericolo. E la nostra principessa c'era quando è stato salvato!",
+   "es": "El sirviente de la reina tenía razón: el mundo entero estaba en peligro. ¡Y nuestra princesa estuvo allí cuando lo salvaron!"
+  },
+  "673": {
+   "en": "Luckily, the terrible things on the mainland hardly reached us. And now they're over for good. I know who we have to thank.",
+   "fr": "Heureusement, les malheurs du continent nous ont à peine touchés. Et maintenant, c'est bien fini. Je sais qui il faut remercier.",
+   "it": "Per fortuna le disgrazie del continente ci hanno appena sfiorati. E ora sono finite del tutto. So chi dobbiamo ringraziare.",
+   "es": "Por suerte, las desgracias del continente apenas nos alcanzaron. Y ahora se han acabado del todo. Sé a quién se lo debemos."
+  },
+  "676": {
+   "en": "Himi went with you, and you brought her back safe. Thank you.",
+   "fr": "Himi est partie avec vous, et vous l'avez ramenée saine et sauve. Merci.",
+   "it": "Himi è partita con voi, e voi l'avete riportata sana e salva. Grazie.",
+   "es": "Himi se fue con vosotros, y la habéis traído sana y salva. Gracias."
+  },
+  "677": {
+   "en": "Princess Himi is hardly older than me, and she's already seen the world. I want to go away too when I grow up.",
+   "fr": "La princesse Himi est à peine plus âgée que moi, et elle a déjà vu le monde. Moi aussi, je partirai quand je serai grande.",
+   "it": "La principessa Himi è appena più grande di me e ha già visto il mondo. Anch'io voglio partire quando sarò grande.",
+   "es": "La princesa Himi es apenas mayor que yo y ya ha visto el mundo. Yo también quiero irme cuando sea mayor."
+  },
+  "679": {
+   "en": "Your ship still sits so proudly in the harbour. Now that it's all over, may I finally go for a ride?",
+   "fr": "Votre navire est toujours aussi fier dans le port. Maintenant que tout est fini, je peux enfin faire un tour?",
+   "it": "La vostra nave è ancora così fiera nel porto. Ora che è tutto finito, posso finalmente fare un giro?",
+   "es": "Vuestro barco sigue tan orgulloso en el puerto. Ahora que todo ha acabado, ¿puedo por fin dar una vuelta?"
+  },
+  "680": {
+   "en": "The princess's powers helped bring the sun back! And this summer is finally getting warm.",
+   "fr": "Les pouvoirs de la princesse ont aidé à ramener le soleil! Et cet été devient enfin chaud.",
+   "it": "I poteri della principessa hanno aiutato a riportare il sole! E quest'estate finalmente si fa calda.",
+   "es": "¡Los poderes de la princesa ayudaron a traer de vuelta el sol! Y por fin este verano empieza a hacer calor."
+  },
+  "681": {
+   "en": "I wanted adventure and ended up standing guard here. But to be honest, I wouldn't have survived your adventure.",
+   "fr": "Je voulais vivre des aventures et j'ai monté la garde ici. Mais pour être honnête, je n'aurais pas survécu à la vôtre.",
+   "it": "Volevo vivere avventure e sono finito a fare la guardia qui. Ma a dire il vero, la vostra avventura non l'avrei superata.",
+   "es": "Quería vivir aventuras y acabé haciendo guardia aquí. Pero, la verdad, vuestra aventura no la habría sobrevivido."
+  }
  }
 }

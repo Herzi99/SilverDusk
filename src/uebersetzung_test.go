@@ -301,8 +301,8 @@ func TestTrAfterEndBuiltin(t *testing.T) {
 			}
 		}
 	}
-	if n != 178 {
-		t.Errorf("%d after-the-end lines, want 178", n)
+	if n != 421 {
+		t.Errorf("%d after-the-end lines, want 421", n)
 	}
 	// characters the EU font draws (checked against the ROM's texts)
 	font := charSet(" !\"'(),-.0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" +
