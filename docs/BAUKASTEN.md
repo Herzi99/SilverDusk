@@ -92,8 +92,12 @@ and the American (BO5E) ROM (training.go).
 
 ## Nach dem Ende (`nachEndeOffen`)
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der
-Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Vor dem Ende
-bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Beta).
+Konpa-Höhle offen. Von Harapa aus führt er zu den Konpa-Ruinen auf der Goma-Seite. Die
+Grabfinsternis ist vorbei (Harapa, Passaj, Kaocho, Ayuthay), der Thronsaal in Kaocho ist offen,
+das Treibeis auf dem Meer ist weg (das Schiff kommt wieder zum Hafen von Rago, an die Küste von
+Kolima und in die Bucht von Belinsk), Belinsk lässt sich nach dem Endkampf wieder verlassen.
+Vor dem Ende bleibt alles wie im Original. Im Baukasten: Häkchen im Reiter „Projekt“ (Beta).
+Liste aller Stellen: docs/RESEARCH.md, „Points of no return: survey“.
 
 ## Name der Mod (`modName`)
 `"modName": "…"` im Projekt: der Name, den der Baukasten im Reiter „Projekt“ einträgt. Der Bau

@@ -225,6 +225,57 @@ walls hold.
 - Area overlays with Thumb code: their function table holds odd pointers; findFuncTable now also
   takes those and skips runs of data pointers (needs ≥30 of 40 entries pointing at code).
 
+- Drift ice (eclipse, flag 0xb0a): six floes, world objects 0x42-0x47 (drift_ice_a..f, at
+  (-30,-141), (0,-127), (63,-107), (100,-92), (95,-34), (116,-12)), shown while 0xb0a is set (ovl 3,
+  3rd read of 0xb0a: hide objects 0x42+i with 0x213d000(obj, id, 0) when clear). They lie in front
+  of Port Rago's harbor (urgo_town, zone 93), off the Barrier Wall coast (Banri), off Kolima's
+  north coast (Rock Mountain) and at the mouths of the Verkhne bay where Belinsk lies. The objects
+  only draw the floes: what stops the ship is the tile collision, type-13 triangles (ice) at
+  height 1.5 with type-15 sides and their walls (the walkers' list and the ship's list at the end
+  of the tile file), in tiles (7,2) (7,3) (8,3) (9,3) (10,3) (10,4) (9,5) (10,5), always present.
+  After the end (afterend.go, iceFreeTiles): the 3rd read is wrapped too (floes hidden), each of
+  the 8 tiles gets a copy without the floes (tops and sides become sea at the tile's sea level,
+  their walls length 0; 564 triangles), added to worldmap.narc before its last three files, and
+  both tile loaders of ovl 0 (the "ldr r0, [rB, #8]; cmp r5, r0" after the 0x8c0 swap, EU
+  0x21352f8 and 0x2135134) call a routine in ovl 3 that loads the copy while 0x711 is set.
+  Tested EU and US: with a save on the ship east of Port Rago, sailing west stops at the floe in
+  the original and before the end (0x711 clear: floes drawn, ship stops); after the end there is
+  no floe and the ship sails on to the coast.
+
+### Points of no return: survey (EU and US, same data)
+How they were looked for: every exit row (event action 9) of every area overlay with its flag,
+checked against a save after the end (BO5P_old2: 0x711 set); the tables an overlay's getters can
+return, compared for exits that only some tables have; the flags each area's code reads that are
+set after the end; the world map's entrance rows (zone, flag) and its objects shown or hidden by
+flags (ovl 3: 0x213d000 hide, 0x213cef0 animation); the tile swap of flag 0x8c0.
+
+| What | Where | Flag(s) | Cuts off | After the end |
+| --- | --- | --- | --- | --- |
+| Cave-in in Konpa Cave | gnp_cave_b1f7 (area 67) | 0x8a4, 0x8a5 | Konpa Ruins, Goma Range, Patcher's Place from Harapa | rock hangs, exit 100 to Konpa Ruins (pnrGates, pnrExits) |
+| Kaocho Palace: barrier at the stairs, guards 434/435 | ccho_cas_1f1 (area 115) | 0x939 | throne room | barrier skipped, guards gone (pnrGates, pnrMoves) |
+| Kaocho throne room door | ccho_cas_1f1 cell 40 | 0x233 | throne room (area 117) | door row with 0x711 in front (pnrExits); Lady Chalis gone |
+| Grave Eclipse in the Ei-Jei region | Harapa, Passaj, Kaocho, Ayuthay (ovl 58-92), world map rows | 0x33, 0xb0a | the towns' normal state, people | 0x33 cleared on the world map, 0xb0a read as clear in ovl 48, 58-92 and the engine |
+| Purple veil, shadow monsters | world map, engine | 0xb0a | (look, battles, music) | read as clear |
+| Drift ice | world map, 6 floes, 8 tiles | 0xb0a (objects); collision always | Port Rago's harbor, Banri coast, Kolima's north coast, Verkhne bay | objects hidden, tiles without floes (iceFreeTiles) |
+| Belinsk after the final battle | brfn_town_1_ep (424), 425 | (epilogue areas) | Belinsk, the world | south gate to the world map, castle reachable (redirectEpilogueBelinsk, openEpilogueCastleOpera) |
+
+Checked and not a point of no return (no change needed):
+- World map entrance rows: after the end every zone has an active row (Harapa 0x4033/0x48c0
+  variants, Ayuthay 0x8f0/0x48f0, Belinsk 0x9f3/0xb0a/0x4b0a, Oka Ruins 0x4b72/0x4b77); the
+  post-game places need 0x711-0x713 (0x4711-0x4713 rows).
+- World map objects: 0x710-0x713 animate the bridge (45), the post-game caves (12, 16) and Burning
+  Island (72), open after the end; the whirlpool (74) is shown with 0x3f.
+- Tile swap 0x8c0 (members 192-198, tiles (5,7) (6,6) (6,7) (7,7) (7,8) (8,7) (8,8)): the dry land
+  south of Harapa and Ayuthay turns green with a river; no way is cut.
+- Exit rows with a flag that are closed after the end, other than Kaocho's door: Goma cliffs
+  (goma_gake_1 cell 100: before 0x82f to area 4, after it to area 6, the same rooms' later
+  variant) and the Belinsk opera's script (brfn_opr_2, type 2, 0x9ff; the opera stays closed,
+  as in the epilogue). Every other exit with a flag has an active row after the end.
+- In game: the drift ice was tested now (EU and US); the other rows were tested when they were
+  added (entries above). The survey itself is by data. It compares the tables an area's getter
+  picks by story flags by their exits only: a place whose code changes its layout by a flag
+  without changing an exit would not show up in it.
+
 ## Music
 - The area code starts background music with arm9 "play music" (EU 0x2003598: r0 = sequence number
   in data/sound/test_data.sdat, r1 = 0x80, r2 = r3 = 0, [sp] = 0). The sequence names come from the
@@ -315,8 +366,9 @@ walls hold.
 ## World map veil after the end
 - ovl 3 reads 0xb0a four times: the 1st, 2nd and 4th make the purple veil (light and fog over
   the eclipse region, e.g. the snow around Te Rya looks lavender), the 3rd hides world objects
-  0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end the veil checks read as
-  clear (get && !0x711), the drift ice stays as it is. Tested EU: Te Rya region white again.
+  0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end all four read as clear
+  (get && !0x711): veil and drift ice are gone (see "Drift ice" above). Tested EU: Te Rya region
+  white again.
 
 ## Houses of all towns (bauset.go, moddata/bauset.json)
 - tools/doorsurvey.py walked every entrance of 30 town maps (263; EU, save after the end):

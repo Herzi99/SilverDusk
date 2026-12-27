@@ -8,6 +8,8 @@ package main
 // answers "not yet" so the area shows its earlier, open state.
 
 import (
+	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -472,15 +474,27 @@ func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 		return err
 	}
 	// the world map: the purple veil around the risen Luna Tower goes, the
-	// rest stays. 0xb0a is read four times there; the 3rd hides six objects
-	// (0x42-0x47: drift_ice_a..f, the frozen sea) while it is clear, the
-	// others make the veil.
+	// rest stays. 0xb0a is read four times there; the 1st, 2nd and 4th make
+	// the veil.
 	for _, nth := range []int{1, 2, 4} {
 		if _, err := r.wrapGateOvl(e, 3, pnrGate{"Weltkarte: Schleier", "", 0xb0a, nth}); err != nil {
 			return fmt.Errorf("Weltkarte: Schleier: %v", err)
 		}
 	}
 	logf("Weltkarte: der lila Schleier ist nach dem Ende weg")
+	// The 3rd read hides six world objects (0x42-0x47: drift_ice_a..f) while
+	// 0xb0a is clear: the ice floes come with the eclipse. They lie in front
+	// of the harbor of Port Rago (urgo_town), off Kolima's coast
+	// and in the bays north-west of it. After the end the sea is as before
+	// the eclipse: the floes are hidden and their collision (iceFreeTiles)
+	// is sea, so the ship gets through.
+	if _, err := r.wrapGateOvl(e, 3, pnrGate{"Weltkarte: Treibeis", "", 0xb0a, 3}); err != nil {
+		return fmt.Errorf("Weltkarte: Treibeis: %v", err)
+	}
+	if err := r.iceFreeTiles(e, logf); err != nil {
+		return fmt.Errorf("Weltkarte: Treibeis: %v", err)
+	}
+	logf("Weltkarte: das Treibeis ist nach dem Ende weg")
 	ov, err := r.overlay(3)
 	if err != nil {
 		return err
@@ -804,5 +818,308 @@ func (r *ROM) applyPnrMoves(e engineFns, logf func(string, ...any)) error {
 		}
 		logf("%s: %d Figuren stehen nach dem Ende woanders", folder, len(byOvl[ovl]))
 	}
+	return nil
+}
+
+// iceFreeTiles: the drift ice is two things. The six world objects only
+// draw the floes; what stops the ship is the tile collision under them,
+// triangles of type 13 (ice, like the frozen sea in the north-east) at the
+// floes' height of 1.5. Those triangles are in the tiles at all times.
+// Each tile with floe triangles gets a copy in which they are sea (type 7)
+// at the tile's sea level; the copies go into worldmap.narc before its last
+// three files (the game counts those from the end). Both tile loaders of the
+// engine (ovl0: the archive member in r5, after the swap of seven middle
+// tiles while flag 0x8c0 is set) then call a routine in the world map
+// overlay that takes the copy while 0x711 is set.
+func (r *ROM) iceFreeTiles(e engineFns, logf func(string, ...any)) error {
+	// the floes: place and extent of each drift_ice object
+	type box struct{ x0, z0, x1, z1 float64 }
+	inst, _, err := worldInfo(r)
+	if err != nil {
+		return err
+	}
+	var floes []box
+	for _, in := range inst {
+		if !strings.HasPrefix(in.Name, "drift_ice") {
+			continue
+		}
+		m, err := worldModelFile(r, in.Name)
+		if err != nil {
+			return err
+		}
+		bmd := findBMD(m)
+		if bmd == nil {
+			for _, f := range narcFiles(m) {
+				if b := findBMD(f); b != nil {
+					bmd = b
+					break
+				}
+			}
+		}
+		tris, err := buildModel(bmd)
+		if err != nil || len(tris) == 0 {
+			return fmt.Errorf("Modell %s: %v", in.Name, err)
+		}
+		b := box{math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)}
+		for _, t := range tris {
+			for _, v := range t.v {
+				b.x0, b.x1 = math.Min(b.x0, v.x), math.Max(b.x1, v.x)
+				b.z0, b.z1 = math.Min(b.z0, v.z), math.Max(b.z1, v.z)
+			}
+		}
+		const margin = 1.0
+		floes = append(floes, box{in.X + b.x0 - margin, in.Z + b.z0 - margin, in.X + b.x1 + margin, in.Z + b.z1 + margin})
+	}
+	if len(floes) == 0 {
+		return fmt.Errorf("kein Treibeis auf der Weltkarte")
+	}
+	onFloe := func(x, z float64) bool {
+		for _, b := range floes {
+			if x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 {
+				return true
+			}
+		}
+		return false
+	}
+	wfid := r.ByName["mapdata/wldmap/worldmap.narc"]
+	raw := r.File(wfid)
+	names, files := narcNames(raw), narcFiles(raw)
+	if len(files) < 192+3 || len(names) != len(files) {
+		return fmt.Errorf("worldmap.narc: %d Dateien", len(files))
+	}
+	type swap struct{ from, to int }
+	var swaps []swap
+	var newNames []string
+	var newFiles [][]byte
+	floeTris := 0
+	for m := 0; m < 192; m++ { // the 16 x 12 tiles of Dark Dawn's map (member x*12 + z)
+		t := files[m]
+		comp := len(t) > 0 && t[0] == 0x40
+		if comp {
+			if t, err = lz40Decode(t); err != nil {
+				return err
+			}
+		}
+		tn, tf := narcNames(t), narcFiles(t)
+		if len(tf) == 0 {
+			continue
+		}
+		c := tf[0]
+		ccomp := len(c) > 0 && c[0] == 0x40
+		if ccomp {
+			if c, err = lz40Decode(c); err != nil {
+				return err
+			}
+		}
+		n := int(le.Uint32(c))
+		if 4+52*n > len(c) {
+			continue
+		}
+		tri := func(k int) (P [3]Vec, typ uint16) {
+			o := 4 + 52*k
+			for i := 0; i < 3; i++ {
+				P[i] = Vec{fx32(c, o+12*i), fx32(c, o+12*i+4), fx32(c, o+12*i+8)}
+			}
+			return P, le.Uint16(c[o+48:])
+		}
+		var hits []int
+		seaY := map[int32]int{}
+		top := map[[2]int32]bool{} // floe tops' corners (x, z)
+		key := func(v Vec) [2]int32 { return [2]int32{int32(math.Round(v.X * 64)), int32(math.Round(v.Z * 64))} }
+		for k := 0; k < n; k++ {
+			P, typ := tri(k)
+			cx, cz := (P[0].X+P[1].X+P[2].X)/3, (P[0].Z+P[1].Z+P[2].Z)/3
+			switch {
+			case typ == 13 && onFloe(cx, cz):
+				hits = append(hits, k)
+				for _, v := range P {
+					top[key(v)] = true
+				}
+			case typ == 7 && P[0].Y == P[1].Y && P[1].Y == P[2].Y:
+				seaY[int32(le.Uint32(c[4+52*k+4:]))]++
+			}
+		}
+		if len(hits) == 0 {
+			continue
+		}
+		// the floes' sides: cliff triangles (type 15) that hang from a top's
+		// corner; their wall edges stop the ship
+		for k := 0; k < n; k++ {
+			P, typ := tri(k)
+			cx, cz := (P[0].X+P[1].X+P[2].X)/3, (P[0].Z+P[1].Z+P[2].Z)/3
+			if typ != 15 || !onFloe(cx, cz) {
+				continue
+			}
+			for _, v := range P {
+				if top[key(v)] {
+					hits = append(hits, k)
+					break
+				}
+			}
+		}
+		var sea int32
+		best := 0
+		for y, k := range seaY {
+			if k > best || k == best && y < sea {
+				sea, best = y, k
+			}
+		}
+		if best == 0 {
+			return fmt.Errorf("%s: keine Meereshöhe", names[m])
+		}
+		nc := append([]byte(nil), c...)
+		hit := map[uint32]bool{}
+		for _, k := range hits {
+			hit[uint32(k)] = true
+			o := 4 + 52*k
+			for i := 0; i < 3; i++ {
+				le.PutUint32(nc[o+12*i+4:], uint32(sea))
+			}
+			le.PutUint32(nc[o+36:], 0)    // normal: up
+			le.PutUint32(nc[o+40:], 4096) //
+			le.PutUint32(nc[o+44:], 0)    //
+			le.PutUint16(nc[o+48:], 7)    // sea
+		}
+		// their walls: the walkers' list after the bounds names the
+		// triangle a wall hangs on; the ship's list at the end of the file
+		// hangs its walls on the sea around the floes, so there a wall goes
+		// when both its ends are corners of the floe. A wall goes by
+		// getting length 0.
+		corner := map[[2]int32]bool{}
+		for _, k := range hits {
+			P, _ := tri(k)
+			for _, v := range P {
+				corner[key(v)] = true
+			}
+		}
+		edge := func(q int) (Vec, Vec) {
+			p := Vec{fx32(nc, q+8), fx32(nc, q+12), fx32(nc, q+16)}
+			d := Vec{fx32(nc, q+20), fx32(nc, q+24), fx32(nc, q+28)}
+			return p, p.Add(d)
+		}
+		noWalls := func(o int, byTri bool) {
+			cnt := int(le.Uint32(nc[o:]))
+			for j := 0; j < cnt; j++ {
+				q := o + 4 + 44*j
+				a, b := edge(q)
+				if byTri && hit[le.Uint32(nc[q:])] || !byTri && corner[key(a)] && corner[key(b)] {
+					for i := 20; i < 32; i += 4 {
+						le.PutUint32(nc[q+i:], 0)
+					}
+				}
+			}
+		}
+		noWalls(4+52*n+24, true)
+		// the ship's list: a count and that many edge records that end the
+		// file, sorted by triangle, each with a level normal
+		ship := -1
+		for cnt := 1; cnt < 8192; cnt++ {
+			o := len(nc) - 4 - 44*cnt
+			if o < 4+52*n+24 {
+				break
+			}
+			if int(le.Uint32(nc[o:])) != cnt {
+				continue
+			}
+			ok, last := true, uint32(0)
+			for j := 0; j < cnt && ok; j++ {
+				q := o + 4 + 44*j
+				t := le.Uint32(nc[q:])
+				ok = t < uint32(n) && t >= last && le.Uint32(nc[q+4:]) <= 2 && le.Uint32(nc[q+36:]) == 0
+				last = t
+			}
+			if ok {
+				ship = o
+			}
+		}
+		if ship >= 0 {
+			noWalls(ship, false)
+		}
+		floeTris += len(hits)
+		if ccomp {
+			nc = lz40Encode(nc)
+		}
+		ntf := append([][]byte(nil), tf...)
+		ntf[0] = nc
+		tile := narcBuildNamed(tn, ntf)
+		if comp {
+			tile = lz40Encode(tile)
+		}
+		swaps = append(swaps, swap{m, len(files) - 3 + len(newFiles)})
+		newNames = append(newNames, strings.TrimSuffix(names[m], ".bin")+"_ne.bin")
+		newFiles = append(newFiles, tile)
+	}
+	if len(swaps) == 0 {
+		return fmt.Errorf("keine Eisschollen in der Kollision gefunden")
+	}
+	k := len(files) - 3
+	names = append(append(append([]string{}, names[:k]...), newNames...), names[k:]...)
+	files = append(append(append([][]byte{}, files[:k]...), newFiles...), files[k:]...)
+	r.SetFile(wfid, narcBuildNamed(names, files))
+
+	// the loaders: "ldr r0, [rB, #8]; cmp r5, r0" (the member against the
+	// archive's size) right after the 0x8c0 swap; the ldr becomes a bl to
+	// a routine that swaps r5 and then does the ldr
+	ov0, err := r.overlay(0)
+	if err != nil {
+		return err
+	}
+	ov0 = append([]byte(nil), ov0...)
+	ov3, err := r.overlay(worldMapOvl)
+	if err != nil {
+		return err
+	}
+	ov3 = append([]byte(nil), ov3...)
+	for len(ov3)%4 != 0 {
+		ov3 = append(ov3, 0)
+	}
+	for _, site := range []struct {
+		pat  string
+		base uint32 // rB
+	}{{"080094e5000055e1", 4}, {"080096e5000055e1", 6}} {
+		p, _ := hex.DecodeString(site.pat)
+		i := bytes.Index(ov0, p)
+		if i < 0 || bytes.Count(ov0, p) != 1 {
+			return fmt.Errorf("Kachellader im Spiel nicht gefunden")
+		}
+		a := &armAsm{base: ML.FieldBase + uint32(len(ov3))}
+		a.w(0xE92D500E) // push {r1-r3, ip, lr}
+		a.ldr(0, flagAfterDD)
+		a.bl(e.FlagGet)
+		a.w(0xE3500000) // cmp r0, #0
+		var outs []int
+		outs = append(outs, a.branch(condEQ))
+		for _, s := range swaps {
+			a.ldr(0, uint32(s.from))
+			a.w(0xE1550000) // cmp r5, r0
+			nx := a.branch(condNE)
+			a.ldr(5, uint32(s.to))
+			outs = append(outs, a.branch(condAL))
+			a.here(nx)
+		}
+		for _, o := range outs {
+			a.here(o)
+		}
+		a.w(0xE8BD500E)                 // pop {r1-r3, ip, lr}
+		a.w(0xE5900008 | site.base<<16) // ldr r0, [rB, #8]
+		a.w(0xE12FFF1E)                 // bx lr
+		code, err := a.bytes()
+		if err != nil {
+			return err
+		}
+		from := ML.Ov0Base + uint32(i)
+		le.PutUint32(ov0[i:], 0xEB000000|((a.base-from-8)>>2)&0xFFFFFF)
+		ov3 = append(ov3, code...)
+	}
+	if len(ov3) > ov3Space {
+		return fmt.Errorf("kein Platz mehr im Overlay der Weltkarte")
+	}
+	if err := r.setOverlay(0, ov0); err != nil {
+		return err
+	}
+	if err := r.setOverlay(worldMapOvl, ov3); err != nil {
+		return err
+	}
+	logf("Weltkarte: %d Kacheln ohne Eisschollen (%d Dreiecke) nach dem Ende", len(swaps), floeTris)
 	return nil
 }
