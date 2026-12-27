@@ -425,15 +425,17 @@ func (r *ROM) wrapGateOvl(e engineFns, ovl int, g pnrGate) (int, error) {
 //     and the world map's entrance rows pick the eclipse variants by it).
 //   - 0xb0a: the eclipse has begun. Read by the area code of every place the
 //     eclipse changed (veil, light, fog, music, people, Kaocho's gate; Konpa
-//     Ruins, Harapa, Passaj, Kaocho, Ayuthay, Champa, the Barrier Wall, Ryu Kou
-//     Island, Apollo Sanctum, Belinsk), by the world map (veil, drift ice
-//     objects) and by the engine (shadow-monster battles, field music).
+//     Ruins, Harapa, Passaj, Kaocho, Ayuthay, Champa, the Endless Wall, the
+//     Iceberg Outpost, Harun Channel, Apollo Ascent, Belinsk), by the world
+//     map (veil, drift ice objects) and by the engine (shadow-monster
+//     battles, field music).
 //     Belinsk's own epilogue rows (0xce1) come first in its tables, so the
 //     epilogue town and castle stay as the ending leaves them.
 //   - 0x704: set by the program's defeat routine (arm9, after a lost battle)
-//     and by Ryu Kou's cave, both only while 0xb0a is set, in the eclipse
-//     region; ovl 337 then plays the eclipse music (sequence 5). It stays
-//     set in a save until the next defeat, so it is cleared with the others.
+//     and by the Harun Channel cave (ovl 200), both only while 0xb0a is set,
+//     in the eclipse region; ovl 337 then plays the eclipse music (sequence
+//     5). It stays set in a save until the next defeat, so it is cleared
+//     with the others.
 //
 // Eclipse rows of exits, people and talk are plain data rows with these flags
 // and follow the flags as well. TestEclipseInventory lists every place that

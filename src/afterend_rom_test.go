@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
@@ -70,10 +71,17 @@ func TestIceFreeTiles(t *testing.T) {
 	}
 }
 
+// flagCall: a call of the flag getter, setter or clearer with a constant flag.
+type flagCall struct {
+	Op   string `json:"op"`
+	Flag uint32 `json:"-"`
+	Off  int    `json:"-"` // file offset of the call
+}
+
 // flagCalls: the story flags an overlay's code passes to the flag getter,
-// setter and clearer as constants (ARM bl and Thumb blx), by operation.
-func flagCalls(ov []byte, base uint32, e engineFns) map[string][]uint32 {
-	out := map[string][]uint32{}
+// setter and clearer as constants (ARM bl and Thumb blx).
+func flagCalls(ov []byte, base uint32, e engineFns) []flagCall {
+	var out []flagCall
 	op := map[uint32]string{e.FlagGet: "get", e.FlagSet: "set", e.FlagClear: "clear"}
 	for o := 0; o+4 <= len(ov); o += 4 {
 		w := le.Uint32(ov[o:])
@@ -85,7 +93,7 @@ func flagCalls(ov []byte, base uint32, e engineFns) map[string][]uint32 {
 			continue
 		}
 		if v, ok := armArgOf(ov, o); ok {
-			out[n] = append(out[n], v)
+			out = append(out, flagCall{n, v, o})
 		}
 	}
 	for o := 0; o+4 <= len(ov); o += 2 {
@@ -99,7 +107,7 @@ func flagCalls(ov []byte, base uint32, e engineFns) map[string][]uint32 {
 			continue
 		}
 		if v, ok := thumbArgOf(ov, o, base); ok {
-			out[n] = append(out[n], v)
+			out = append(out, flagCall{n, v, o})
 		}
 	}
 	return out
@@ -158,14 +166,37 @@ func TestEclipseInventory(t *testing.T) {
 		}
 	}
 	readers := 0
+	type codeUse struct {
+		Where string   `json:"where"`
+		Areas []string `json:"areas,omitempty"`
+		Op    string   `json:"op"`
+		Flag  string   `json:"flag"`
+		Addr  string   `json:"addr"` // RAM address of the call
+	}
+	var inv struct {
+		Release string    `json:"release"`
+		Code    []codeUse `json:"code"`
+		Rows    []string  `json:"rows"`
+	}
+	inv.Release = ML.Code
 	for i, s := range srcs {
-		calls := flagCalls(s.code, s.base, e)
 		var got []string
-		for _, n := range []string{"get", "set", "clear"} {
-			for _, f := range calls[n] {
-				if eclipse[f] {
-					got = append(got, fmt.Sprintf("%s %#x", n, f))
-				}
+		for _, c := range flagCalls(s.code, s.base, e) {
+			if !eclipse[c.Flag] {
+				continue
+			}
+			got = append(got, fmt.Sprintf("%s %#x", c.Op, c.Flag))
+			u := codeUse{Where: s.name, Op: c.Op, Flag: fmt.Sprintf("%#x", c.Flag), Addr: fmt.Sprintf("%#x", s.base+uint32(c.Off))}
+			if i > 0 {
+				u.Areas = areas[i-1]
+			}
+			inv.Code = append(inv.Code, u)
+			switch {
+			case c.Op != "set":
+			case c.Flag == musicFlag && (s.name == "arm9" || s.name == "ovl 200"):
+				// set only inside "if get(0xb0a)": the defeat routine (arm9) and the Harun Channel cave
+			default:
+				t.Errorf("%s sets eclipse flag %#x: the clear after the end would not hold", s.name, c.Flag)
 			}
 		}
 		if len(got) == 0 {
@@ -177,14 +208,6 @@ func TestEclipseInventory(t *testing.T) {
 			where = strings.Join(areas[i-1], ", ")
 		}
 		t.Logf("code  %-8s %-40s %s", s.name, where, strings.Join(got, ", "))
-		for _, f := range calls["set"] {
-			switch {
-			case f == musicFlag && (s.name == "arm9" || s.name == "ovl 200"):
-				// set only inside "if get(0xb0a)": the defeat routine (arm9) and Ryu Kou's cave
-			case eclipse[f]:
-				t.Errorf("%s sets eclipse flag %#x: the clear after the end would not hold", s.name, f)
-			}
-		}
 	}
 	if readers < 60 {
 		t.Errorf("only %d pieces of code read the eclipse flags; the scan is broken", readers)
@@ -214,7 +237,9 @@ func TestEclipseInventory(t *testing.T) {
 				cell, fl := le.Uint16(d.ov[x+4:]), le.Uint16(d.ov[x+6:])
 				if eclipse[uint32(fl&0x3fff)] && fl != 0xffff {
 					rows++
-					t.Logf("row   ovl %-4d %-40s type %d id %d flag %#x action %d", o, names[0], typ, cell, fl, le.Uint16(d.ov[x+10:]))
+					line := fmt.Sprintf("row   ovl %-4d %-40s type %d id %d flag %#x action %d", o, names[0], typ, cell, fl, le.Uint16(d.ov[x+10:]))
+					inv.Rows = append(inv.Rows, strings.Join(strings.Fields(line), " "))
+					t.Log(line)
 				}
 				if typ == 9 || typ == 5 {
 					if cells[cell] == nil {
@@ -242,7 +267,9 @@ func TestEclipseInventory(t *testing.T) {
 			for _, p := range d.peopleRows(tb) {
 				if fl := le.Uint32(d.ov[p.off:]) >> 16; eclipse[fl&0x3fff] {
 					rows++
-					t.Logf("person ovl %-4d %-40s character %d flag %#x", o, names[0], p.Char, fl)
+					line := fmt.Sprintf("person ovl %-4d %-40s character %d flag %#x", o, names[0], p.Char, fl)
+					inv.Rows = append(inv.Rows, strings.Join(strings.Fields(line), " "))
+					t.Log(line)
 				}
 			}
 		}
@@ -255,10 +282,18 @@ func TestEclipseInventory(t *testing.T) {
 	for q := tab; q >= 0 && q+20 <= len(ov3) && int16(le.Uint16(ov3[q:])) != -1; q += 20 {
 		if fl := uint32(le.Uint16(ov3[q+2:])); eclipse[fl&0x3fff] {
 			rows++
-			t.Logf("world zone %d flag %#x -> area %d", le.Uint16(ov3[q:]), fl, le.Uint16(ov3[q+16:]))
+			line := fmt.Sprintf("world zone %d flag %#x -> area %d", le.Uint16(ov3[q:]), fl, le.Uint16(ov3[q+16:]))
+			inv.Rows = append(inv.Rows, line)
+			t.Log(line)
 		}
 	}
 	t.Logf("%d pieces of code and %d rows follow the eclipse flags", readers, rows)
+	if out := os.Getenv("INVENTORY_OUT"); out != "" { // for docs/flags_eclipse_postgame.json
+		b, _ := json.MarshalIndent(inv, "", " ")
+		if err := os.WriteFile(out, b, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	// the build: one clear of both flags, no eclipse read wrapped
 	before := map[int][]byte{}
 	for i := 0; i < nOvl; i++ {
