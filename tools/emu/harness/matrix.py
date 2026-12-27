@@ -10,11 +10,14 @@ ROMS = {"eu": "/tmp/emu/tp_eu_emu.nds", "us": "/tmp/emu/tp_us_emu.nds"}
 SAVE = os.environ.get("SAVE", "/home/claude/test/saves/BO5P.sav")
 KEEPER = os.environ.get("KEEPER", "/tmp/modeu/keeper.sav")
 SAVE_SEQ = "x:8,w:80,left:8,w:40,a:8,w:80,a:8,w:80,left:8,w:30,a:8,w:300,s=saved"
+# A save loaded into another area (warp) keeps the people of the area it was
+# made in; going through a door and back loads the town as the game does.
+PRE = "warp:463:1:700,w:300,a:600,hup:80,w:250,hdown:40,w:300"
 PLANS = {
-  "town": "warp:463:1:700,w:300,a:600,s=town,m=town,setpos:0:0,w:30," + SAVE_SEQ,
-  "talk": "warp:463:1:700,w:300,a:600,setpos:4:-0.2,hup:3,w:20,a:6,w:80,s=talk,m=talk",
-  "shop": "warp:463:1:700,w:300,a:600,setpos:7.5:4.8,hup:3,w:20,a:10,w:60,s=shop,m=shop",
-  "battle": "warp:463:1:700,w:300,a:600,setpos:0:0" + "".join(",hup:60,hdown:60,hleft:40,hright:40,m=walk%d" % i for i in range(8)) + ",s=battle,m=battle",
+  "town": PRE + ",s=town,m=town,setpos:0:0,w:30," + SAVE_SEQ,
+  "talk": PRE + ",setpos:3:14.6,hup:2,w:60,a:6,w:80,s=talk,m=talk,b:20,w:40,setpos:-7:-0.6,hup:2,w:60,a:6,w:80,s=own",
+  "shop": PRE + ",setpos:7:6,hup:2,w:60,a:10,w:80,s=shop,m=shop",
+  "battle": PRE + ",setpos:0:0" + "".join(",hup:60,hdown:60,hleft:40,hright:40,m=walk%d" % i for i in range(8)) + ",s=battle,m=battle",
   "practice": open(os.path.join(H, "plan_practice.txt")).read().strip() + ",a:650,w:250,s=back,m=back,pos",
 }
 def run(emu, rom, sav, plan, out):

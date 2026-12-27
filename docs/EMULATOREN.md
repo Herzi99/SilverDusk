@@ -102,7 +102,7 @@ Results (✓ works; – not reached by the scripted run):
 | Checked | melonDS EU | melonDS US | DeSmuME EU | DeSmuME US | NooDS EU | NooDS US |
 |---|---|---|---|---|---|---|
 | Town drawn with all textures; free texture memory 59 KB | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Free heap in the town (KB) | 545 | 836 | 549 | 836 | 545 | 836 |
+| Free heap in the town (KB, melonDS, town entered through a door) | 828 | 828 | – | – | – | – |
 | Music (sound channels busy) | ✓ | ✓ | not measured | not measured | ✓ | ✓ |
 | People talk (the town's own text) | ✓ | ✓ | ✓ | ✓ (mission person) | ✓ | ✓ (mission person) |
 | Mission person (boss) talks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -114,9 +114,15 @@ Results (✓ works; – not reached by the scripted run):
 
 Not reached by these runs: the chests, the boss battle itself, after the
 end (no save after the end was at hand; the after-the-end changes are the
-same in both targets). Seen in every emulator and in both targets: in the
-European ROM the town's people are drawn in the wrong colours (like
-Matthew), in the American one in theirs; to be looked into separately.
+same in both targets).
+
+How the runs get into the town: a save made in Patcher's Place is loaded
+with the area number changed to the town's. The game then keeps the people
+of Patcher's Place in the town (drawn wrongly, and differently in EU and
+US), so every check of the town's own people first walks through a house
+door and back out, which loads the town as the game does. After that the
+town's people stand where the project puts them, with their own looks, the
+same in EU and US (melonDS and NooDS checked).
 
 ## How to test on DraStic (checklist for testers)
 
