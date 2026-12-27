@@ -2,6 +2,9 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.12 Beta (2026-12-27)
+- **Treibeis nach dem Ende:** Ist „Nach dem Ende offen“ eingeschaltet, sind die Eisschollen auf der Weltkarte nach dem Abspann weg und das Schiff kommt wieder überall durch: zum Hafen von Rago, an die Küste am Grenzwall, an Kolimas Nordküste und in die Bucht von Belinsk. Vor dem Ende bleibt alles wie im Original. / Drift ice after the end: with "Open after the end" on, the ice floes on the world map are gone after the credits and the ship gets through again (Port Rago, the Barrier Wall coast, Kolima's north coast, the bay of Belinsk). Nothing changes before the end.
+
 ## 0.2.11 Beta (2026-12-22)
 - **Lebendigere Oberfläche:** Baukasten und Editoren haben jetzt sanfte Animationen: Schalter, die nachgeben, Reiter, deren Markierung gleitet, Menüs, die dort aufgehen, wo man klickt, Suchfelder, die sich öffnen, Ladeanzeigen und Fortschrittsknöpfe. Wer weniger Bewegung will, stellt „Animationen reduzieren“ ein; die Einstellung des Computers wird beachtet. / A livelier interface: gentle animations in the builder and editors (toggles, gliding tab marks, menus that open from where you click, search fields, loading and progress buttons). "Reduce animations" turns them down; the computer's setting is respected.
 - **Löschen geht wieder sofort:** Kleine Dinge sind mit einem Klick weg, „Rückgängig“ holt sie zurück. / Deleting is quick again: one click, and undo brings it back.

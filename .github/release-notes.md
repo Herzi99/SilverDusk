@@ -1,9 +1,7 @@
-## What's new in 0.2.11 Beta
+## What's new in 0.2.12 Beta
 
-- **A livelier interface:** the builder and the editors now have gentle animations: toggles that give way, tab marks that glide, menus that open from where you click, search fields that expand, loading placeholders and progress buttons. If you prefer less movement, turn on "Reduce animations"; your computer's setting is respected.
-- **Deleting is quick again:** small things go with one click, and undo brings them back.
+- **Drift ice after the end:** with "Open after the end" on, the ice floes on the world map are gone after the credits, and the ship gets through again: to Port Rago, the Barrier Wall coast, Kolima's north coast and the bay of Belinsk. Before the end nothing changes. It is plain ROM code, so it works in emulators too.
 
-## Neu in 0.2.11 Beta
+## Neu in 0.2.12 Beta
 
-- **Lebendigere Oberfläche:** Baukasten und Editoren haben jetzt sanfte Animationen: Schalter, die nachgeben, Reiter, deren Markierung gleitet, Menüs, die dort aufgehen, wo man klickt, Suchfelder, die sich öffnen, Ladeanzeigen und Fortschrittsknöpfe. Wer weniger Bewegung mag, schaltet „Animationen reduzieren“ ein; die Einstellung deines Computers wird beachtet.
-- **Löschen geht wieder sofort:** Kleine Dinge sind mit einem Klick weg, „Rückgängig“ holt sie zurück.
+- **Treibeis nach dem Ende:** Ist „Nach dem Ende offen“ eingeschaltet, sind die Eisschollen auf der Weltkarte nach dem Abspann weg, und das Schiff kommt wieder überall durch: zum Hafen von Rago, an die Küste am Grenzwall, an Kolimas Nordküste und in die Bucht von Belinsk. Vor dem Ende ändert sich nichts. Es ist reiner ROM-Code und läuft deshalb auch in Emulatoren.
