@@ -1,7 +1,9 @@
-## What's new in 0.2.12 Beta
+## What's new in 0.2.13 Beta
 
-- **Drift ice after the end:** with "Open after the end" on, the ice floes on the world map are gone after the credits, and the ship gets through again: to Port Rago, the Barrier Wall coast, Kolima's north coast and the bay of Belinsk. Before the end nothing changes. It is plain ROM code, so it works in emulators too.
+- **A build for emulators and phones:** the project tab has a new "Target": Silver Dawn (as before), "For emulators / phone", or "Both". The emulator build keeps within a real DS's limits (texture memory, heap, figures, triangles). If something does not fit, the builder packs textures smaller or tells you why; "Check for emulators" tests it without saving. Files are named `SilverDusk_EU_Emulator.nds` / `.xdelta` (US the same). Tested in melonDS, DeSmuME and NooDS with the EU and the US ROM. DraStic is not tested yet; a checklist is in docs/EMULATOREN.md.
+- **Practice battles on emulators:** the keeper offers a menu of 4 strengths × 4 of the game's enemy groups. Putting enemies together freely stays a Silver Dawn feature.
 
-## Neu in 0.2.12 Beta
+## Neu in 0.2.13 Beta
 
-- **Treibeis nach dem Ende:** Ist „Nach dem Ende offen“ eingeschaltet, sind die Eisschollen auf der Weltkarte nach dem Abspann weg, und das Schiff kommt wieder überall durch: zum Hafen von Rago, an die Küste am Grenzwall, an Kolimas Nordküste und in die Bucht von Belinsk. Vor dem Ende ändert sich nichts. Es ist reiner ROM-Code und läuft deshalb auch in Emulatoren.
+- **Fassung für Emulatoren und Handys:** Im Projekt-Tab gibt es „Zielsystem“: Silver Dawn (wie bisher), „Für Emulatoren / Handy“ oder „Beide“. Die Emulator-Fassung hält die Grenzen eines echten DS ein (Texturspeicher, Heap, Figuren, Dreiecke). Passt etwas nicht, packt der Builder Texturen kleiner oder sagt dir, warum; „Für Emulatoren prüfen“ testet das, ohne zu speichern. Die Dateien heißen `SilverDusk_EU_Emulator.nds` / `.xdelta` (US genauso). Getestet in melonDS, DeSmuME und NooDS mit EU- und US-ROM. DraStic ist noch nicht getestet; eine Checkliste steht in docs/EMULATOREN.md.
+- **Übungskämpfe im Emulator:** Der Wärter bietet ein Menü mit 4 Stärken × 4 Gegnergruppen des Spiels. Gegner frei zusammenstellen bleibt eine Silver-Dawn-Funktion.

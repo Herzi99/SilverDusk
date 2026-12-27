@@ -2,6 +2,10 @@
 
 Alle Änderungen an Silver Dusk, die neuesten oben. / All changes, newest first.
 
+## 0.2.13 Beta (2026-12-27)
+- **Fassung für Emulatoren und Handys:** Im Projekt-Tab gibt es jetzt „Zielsystem“: Silver Dawn (wie bisher), „Für Emulatoren / Handy“ oder „Beide“. Die Emulator-Fassung hält die Grenzen eines echten DS ein (Texturspeicher, Heap, Figuren, Dreiecke); passt etwas nicht, packt der Builder Texturen kleiner oder nennt den Grund. „Für Emulatoren prüfen“ testet das, ohne zu speichern. Getestet in melonDS, DeSmuME und NooDS, EU und US. / A build for emulators and phones: "Target" in the project tab: Silver Dawn (as before), "For emulators / phone" or "Both". The emulator build keeps a real DS's limits; "Check for emulators" tests it without saving. Tested in melonDS, DeSmuME and NooDS, EU and US.
+- **Übungskämpfe im Emulator:** Der Wärter bietet dort ein Menü mit 4 Stärken und 4 Gegnergruppen des Spiels; das freie Zusammenstellen bleibt Silver Dawn vorbehalten. / Practice battles on emulators: the keeper offers 4 strengths × 4 of the game's enemy groups.
+
 ## 0.2.12 Beta (2026-12-27)
 - **Treibeis nach dem Ende:** Ist „Nach dem Ende offen“ eingeschaltet, sind die Eisschollen auf der Weltkarte nach dem Abspann weg und das Schiff kommt wieder überall durch: zum Hafen von Rago, an die Küste am Grenzwall, an Kolimas Nordküste und in die Bucht von Belinsk. Vor dem Ende bleibt alles wie im Original. / Drift ice after the end: with "Open after the end" on, the ice floes on the world map are gone after the credits and the ship gets through again (Port Rago, the Barrier Wall coast, Kolima's north coast, the bay of Belinsk). Nothing changes before the end.
 
