@@ -299,7 +299,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #romLog{background:#2a1a0c;color:#e9ddc4;border-radius:10px;min-height:110px;max-height:220px;font-size:13px;line-height:1.5;margin:0}
 #romDlg .romact{margin:0;gap:10px}#romDlg .romact .sp{flex:1}
 #romDlg .romact button{min-height:44px;padding:0 20px;border-radius:22px;background:transparent;border:2px solid var(--parline);font:700 15px var(--round);color:var(--parink)}
-#romDlg .romact #patchSave{background:var(--parch2);margin-right:10px}
+#romDlg .romact .patchSave{background:var(--parch2);margin-right:10px}
 #romDlg .romact button.primary{background:var(--sun);border-color:var(--brass);font-weight:800;color:var(--parink)}
 #romDlg .romact button:hover{border-color:var(--rib2)}
 #romOut{display:inline-flex}
@@ -438,6 +438,12 @@ a{color:var(--rib2)}
   <div class="pcard"><div class="ptitle">Spielablauf</div>
     <label class="pchk"><input type="checkbox" id="pjFastText"><span class="box"></span><span><b>Start gedrückt halten = schneller Text</b><span class="pdesc">Solange du Start hältst, wird jedes Textfenster sofort bestätigt: Gespräche laufen durch, bis du dich wieder bewegen kannst. Start dient dann nur noch dazu.</span></span></label>
     <label class="pchk"><input type="checkbox" id="pjFastIntro"><span class="box"></span><span><b>Schnellerer Vorspann</b><span class="pdesc">Der Erzähltext am Anfang läuft etwa doppelt so schnell, solange Start gehalten wird. In Silver Dawn reicht „Vorspann überspringen“.</span></span></label></div>
+  <div class="pcard" id="pjZiel"><div class="ptitle">Zielsystem</div>
+    <label class="pchk prad"><input type="radio" name="pjZiel" value="silverdawn"><span class="box"></span><span><b>Silver Dawn</b><span class="pdesc">Für das PC-Programm Silver Dawn (Standard). Die Mod darf seine Erweiterungen nutzen: mehr Texturspeicher und Arbeitsspeicher, Platzhalter-Texturen und das Fenster für eigene Übungskämpfe.</span></span></label>
+    <label class="pchk prad"><input type="radio" name="pjZiel" value="emulator"><span class="box"></span><span><b>Für Emulatoren / Handy</b><span class="pdesc">Für melonDS, DeSmuME, DraStic, NooDS und andere Emulatoren auf PC und Handy, und für einen echten DS. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Die ROM bleibt in den Grenzen eines echten DS: alle Texturen in voller Größe in der ROM (keine Platzhalter), jeder gebaute Ort wird gegen Texturspeicher, Arbeitsspeicher, Figuren, Dreiecke und Codeplatz des DS gemessen. Braucht ein Ort zu viel Texturspeicher, packt der Baukasten seine größten Texturen dichter (16 statt 256 Farben, gleiche Größe). Was trotzdem nicht passt, nennt „Für Emulatoren prüfen“ mit dem Grund, damit du es vor dem Weitergeben ändern kannst. Übungskämpfe beim Wärter des Trainingsgeländes: Gegner aus vier Stärken wählen (feste Gruppen des Spiels); Gegner frei zusammenstellen und ihre Stärke einstellen geht nur mit Silver Dawn. Datei: SilverDusk_EU_Emulator.nds bzw. SilverDusk_US_Emulator.nds.</span></span></label>
+    <label class="pchk prad"><input type="radio" name="pjZiel" value="beide"><span class="box"></span><span><b>Beide</b><span class="pdesc">Erstellt zwei ROMs und zwei Patches mit klaren Namen: SilverDusk_EU (Silver Dawn) und SilverDusk_EU_Emulator (Emulatoren und Handys), für US genauso.</span></span></label>
+    <div class="row" id="pjZielRow"><button id="pjEmuCheck">Für Emulatoren prüfen</button><span class="psub" id="pjEmuInfo">Baut die Mod zur Probe (etwa eine Minute) und zeigt, was auf einem DS-Emulator anders ist oder nicht passt. Es wird nichts gespeichert.</span></div>
+    <div id="pjEmuOut"></div></div>
   <div class="pcard" id="pjDawn"><div class="ptitle">Silver Dawn</div>
     <label class="pchk"><input type="checkbox" id="romPlaceholder" checked><span class="box"></span><span><b>Platzhalter-Texturen</b><span class="pdesc">Spart in großen Orten Texturspeicher, damit mehr Bauteile hineinpassen. Silver Dawn zeigt trotzdem die vollen Bilder. <button class="plink pmore">Mehr …</button></span><span class="pdesc hide">Spart Texturspeicher in gebauten Orten, damit mehr Bauteile hineinpassen: Große Texturen kommen als kleine Platzhalter in die ROM, die vollen Bilder in einen Ordner neben der ROM (Name der ROM mit „.textures“). Silver Dawn zeigt die vollen Bilder, andere Emulatoren und der DS nur die etwas unschärferen Platzhalter. Nur in der Desktop-Fassung von Silver Dusk.</span></span></label></div>
   <div class="pcard"><div class="ptitle">Weitergabe</div>
@@ -561,7 +567,7 @@ a{color:var(--rib2)}
     <div class="row" id="romPick"><input type="file" id="romFile" accept=".nds"><span id="romInfo" class="hint"></span></div>
     <div class="romset"><span id="romSet"></span><button class="plink" id="romSetChange" title="Einstellungen im Reiter „Projekt“ ändern">ändern</button></div>
     <pre id="romLog"></pre>
-    <div class="row romact"><button id="romClose">Schließen</button><span class="sp"></span><span id="romOut" class="hide"><button id="patchSave">📦 Patch speichern</button><button id="romSave" class="primary">💾 ROM speichern</button></span><button id="romGo" class="primary" disabled>Erstellen</button></div>
+    <div class="row romact"><button id="romClose">Schließen</button><span class="sp"></span><span id="romOut" class="hide"></span><button id="romGo" class="primary" disabled>Erstellen</button></div>
     <p class="hint tip">Weitergeben darfst du nur den <b>Patch</b>. Wer ihn spielen will, braucht seine eigene ROM derselben Fassung (EU-Patch nur für die EU-ROM, US-Patch nur für die US-ROM) und wendet den Patch mit Rom Patcher JS, Delta Patcher oder xdelta an. Mehr dazu unter ☰ Menü → Hilfe → Weitergeben. Der Bau braucht etwa 1,5 GB Arbeitsspeicher im Browser.</p>
   </div></div>
 </div>
@@ -2176,6 +2182,14 @@ const HELP=[
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
 <h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich den Reiter Editoren für Gegner, Texte, Karten und mehr.</p>`],
+ ['emu','📱 Emulatoren und Handy',`<p>Eine Mod läuft auf zwei Arten von Systemen: in <b>Silver Dawn</b> (dem PC-Programm, das dem Spiel mehr Speicher und eigene Fenster gibt) und auf <b>DS-Emulatoren</b> (melonDS, DeSmuME, DraStic, NooDS, auf PC und Handy) oder einem echten DS. Welches, stellst du im Reiter <b>Projekt</b> unter <b>Zielsystem</b> ein; „Beide“ erstellt zwei ROMs und zwei Patches.</p>
+<h4>Was „Für Emulatoren / Handy“ anders macht</h4><ul>
+<li>Keine Platzhalter-Texturen: alle Bilder in voller Größe in der ROM.</li>
+<li>Jeder gebaute Ort wird gegen den DS gemessen: Texturspeicher, Arbeitsspeicher, verschiedene Figuren, Dreiecke der Karte und Platz für Code. Braucht ein Ort zu viel Texturspeicher, packt der Baukasten seine größten Texturen dichter (16 statt 256 Farben, gleiche Größe).</li>
+<li>Was trotzdem nicht passt, nennt <b>Für Emulatoren prüfen</b> (Reiter Projekt) und das Protokoll beim Erstellen, mit dem Grund. Ändere dann den Ort (weniger verschiedene Gebäude, Deko oder Figuren, kleinere Fläche), bevor du die Mod weitergibst.</li>
+<li>Übungskämpfe beim Wärter des Trainingsgeländes: erst die Stärke (vier Stufen), dann eine von vier Gegnergruppen des Spiels. Es kämpft, wer in der Reihe vorne steht. Gegner frei zusammenstellen und ihre Stärke einstellen gibt es nur in Silver Dawn.</li>
+<li>Die Dateien heißen <code>SilverDusk_EU_Emulator.nds</code> / <code>.xdelta</code> (US genauso), die für Silver Dawn bleiben <code>SilverDusk_EU</code>.</li></ul>
+<h4>Alles andere</h4><p>Städte, Häuser und Türen, Leute und Gespräche, Läden, Truhen, Missionen und Bosse, Zufallskämpfe, eigene Figuren, die Weltkarte und „Nach dem Ende“ laufen auf Emulatoren genauso: sie nutzen nur, was das Spiel selbst kann. Getestet mit melonDS, DeSmuME und NooDS, EU und US.</p>`],
  ['beta','🧪 Beta und in Arbeit',`<p>Das ist eine <span class="beta preview">Beta</span>-Version. Mit <span class="beta">Beta</span> markierte Funktionen laufen in unseren Tests im Emulator (EU und US), sind aber noch nicht in allen Orten und Fassungen geprüft. Probiere sie aus und teste dein Spiel danach gründlich. Mit <span class="wip">In Arbeit</span> markierte Teile sind noch nicht fertig.</p>
 <h4>Beta</h4><ul>
 <li><b>Brücken auf der Weltkarte</b>: an einigen Stellen getestet.</li>
@@ -2234,6 +2248,14 @@ const HELP_EN=[
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
 <h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the Editors tab for enemies, texts, maps and more.</p>`],
+ ['emu','📱 Emulators and phones',`<p>A mod runs on two kinds of systems: in <b>Silver Dawn</b> (the PC program that gives the game more memory and windows of its own) and on <b>DS emulators</b> (melonDS, DeSmuME, DraStic, NooDS, on PC and phones) or a real DS. You choose which in the <b>Project</b> tab under <b>Target</b>; “Both” builds two ROMs and two patches.</p>
+<h4>What “For emulators / phones” changes</h4><ul>
+<li>No placeholder textures: every picture at full size in the ROM.</li>
+<li>Every built place is measured against the DS: texture memory, memory, different figures, the map's triangles and room for code. If a place needs too much texture memory, the builder packs its largest textures tighter (16 instead of 256 colours, same size).</li>
+<li>What still does not fit is named by <b>Check for emulators</b> (Project tab) and in the build's log, with the reason. Change the place then (fewer different buildings, decorations or figures, a smaller area) before you share the mod.</li>
+<li>Practice battles at the training ground's keeper: first the strength (four ranks), then one of four of the game's enemy groups. Whoever is at the front of the line fights. Putting enemies together freely and setting their strength is only in Silver Dawn.</li>
+<li>The files are called <code>SilverDusk_EU_Emulator.nds</code> / <code>.xdelta</code> (US the same); Silver Dawn's stay <code>SilverDusk_EU</code>.</li></ul>
+<h4>Everything else</h4><p>Towns, houses and doors, people and talks, shops, chests, missions and bosses, random battles, own figures, the world map and “after the end” work the same on emulators: they use only what the game itself can do. Tested with melonDS, DeSmuME and NooDS, EU and US.</p>`],
  ['beta','🧪 Beta and in progress',`<p>This is a <span class="beta preview">Beta</span> version. Features marked <span class="beta">Beta</span> work in our emulator tests (EU and US) but have not been checked in every place and version yet. Try them and test your game well afterwards. Parts marked <span class="wip">In progress</span> are not finished yet.</p>
 <h4>Beta</h4><ul>
 <li><b>Bridges on the world map</b>: tested in a few spots.</li>
@@ -2545,7 +2567,9 @@ function renderProj(){
   document.getElementById('romKeepProj').checked=!P.ohneProjektInRom;
   document.getElementById('pjFastText').checked=!!P.schnellerText;
   document.getElementById('pjFastIntro').checked=!!P.schnellerVorspann;
-  document.getElementById('pjDawn').classList.toggle('hide',!APP);  // placeholder textures: only the app builds them
+  const ziel=P.ziel||'silverdawn';
+  for(const r of document.querySelectorAll('input[name=pjZiel]')) r.checked=r.value===ziel;
+  document.getElementById('pjDawn').classList.toggle('hide',!APP||ziel==='emulator');  // placeholder textures: only the app builds them, only for Silver Dawn
   if(mode==='proj'){ renderAllChecks(); trRefresh(); }
 }
 // every place and the missions: one group each, ✓ when nothing is to do
@@ -2596,7 +2620,9 @@ function renderRomSet(){ const el=document.getElementById('romSet'); el.innerHTM
   const add=(txt,bold)=>{ const s=document.createElement(bold?'b':'span'); s.textContent=txt; el.appendChild(s); };
   add('Eingestellt:'); el.append(' ');
   const parts=[[P.nachEndeOffen?'Nach dem Ende offen':'Nach dem Ende wie im Original',!!P.nachEndeOffen]];
-  if(APP) parts.push([P.placeholderTextures!==false?'Platzhalter an':'Platzhalter aus']);
+  const zl=P.ziel||'silverdawn';
+  parts.push([zl==='emulator'?'für Emulatoren / Handy':zl==='beide'?'für Silver Dawn und Emulatoren':'für Silver Dawn',zl!=='silverdawn']);
+  if(APP&&zl!=='emulator') parts.push([P.placeholderTextures!==false?'Platzhalter an':'Platzhalter aus']);
   if(P.schnellerText) parts.push(['schneller Text']);
   if(P.schnellerVorspann) parts.push(['schneller Vorspann']);
   if(trAll()) parts.push(['alle Sprachen']);
@@ -2834,6 +2860,35 @@ document.getElementById('romFile').onchange=async e=>{
 document.getElementById('romPlaceholder').onchange=e=>{ snapshot(); if(e.target.checked) delete P.placeholderTextures; else P.placeholderTextures=false; changed(); renderProj(); };
 document.getElementById('romKeepProj').onchange=e=>{ snapshot(); if(e.target.checked) delete P.ohneProjektInRom; else P.ohneProjektInRom=true; changed(); renderProj(); };
 document.getElementById('romAfterEnd').onchange=e=>{ snapshot(); if(e.target.checked) P.nachEndeOffen=true; else delete P.nachEndeOffen; changed(); renderProj(); };
+// the targets of a build (emulator.go): Silver Dawn, emulators, or both
+function buildTargets(){ const z=P.ziel||'silverdawn'; return z==='beide'?['silverdawn','emulator']:[z]; }
+function targetFile(region,t){ return 'SilverDusk_'+(region||'EU')+(t==='emulator'?'_Emulator':''); }
+function targetName(t){ return t==='emulator'?T('Emulatoren / Handy'):'Silver Dawn'; }
+// the notes of the emulator check, in the page's language
+function emuNoteLines(notes){ return (notes||[]).map(n=>(n.lvl==='warn'?'⚠ ':n.lvl==='fix'?'🔧 ':'ℹ ')+(n.ort?n.ort+': ':'')+(LANG==='en'?n.en:n.de)); }
+async function buildFor(t, check){
+  const proj=Object.assign({},P); delete proj.ziel; if(t==='emulator') proj.buildTarget='emulator'; else delete proj.buildTarget;
+  if(APP){
+    const r=await fetch('/api/bk/build?ziel='+t+(check?'&pruefen=1':''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(proj)});
+    const j=await r.json(); if(!check) (j.log||[]).forEach(romLog);
+    if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
+    return {ziel:t, region:j.region, rom:j.rom, patch:j.patch, hinweise:j.hinweise||[]};
+  }
+  if(!romData) throw 'Bitte zuerst die ROM wählen';
+  const res=await runBuild(romData, JSON.stringify(proj));
+  let hw=[]; try{ hw=JSON.parse(res.hinweise||'[]')||[]; }catch(e){}
+  return {ziel:t, region:res.region, rom:res.rom, patch:res.patch, hinweise:hw};
+}
+function renderRomOut(){
+  const out=document.getElementById('romOut'); out.innerHTML='';
+  for(const b of built||[]){ const two=(built.length>1)?' ('+targetName(b.ziel)+')':'';
+    const pb=document.createElement('button'); pb.className='patchSave'; pb.textContent='📦 '+T('Patch speichern')+two;
+    pb.onclick=e=>{ saveBytes(b.patch,targetFile(b.region,b.ziel)+'.xdelta'); SDM.busy(e.currentTarget).done(true); };
+    const rb=document.createElement('button'); rb.className='primary'; rb.textContent='💾 '+T('ROM speichern')+two;
+    rb.onclick=e=>{ saveBytes(b.rom,targetFile(b.region,b.ziel)+'.nds'); SDM.busy(e.currentTarget).done(true); };
+    out.append(pb,rb); }
+  out.classList.toggle('hide',!(built||[]).length);
+}
 document.getElementById('romGo').onclick=async()=>{
   const go=document.getElementById('romGo'); go.disabled=true; built=null; const job=SDM.busy(go); let ok=false;
   document.getElementById('romOut').classList.add('hide'); document.getElementById('romLog').textContent='';
@@ -2841,24 +2896,36 @@ document.getElementById('romGo').onclick=async()=>{
     ensureFlags();
     const me=missionChecks().filter(c=>c.lvl==='err');
     if(me.length){ me.forEach(c=>romLog('⛔ '+c.t)); throw 'Missionen: bitte zuerst die Fehler oben beheben (Reiter „Missionen“ oder „Projekt“)'; }
-    if(APP){
-      romLog(T('Silver Dusk baut das Spiel …'));
-      const r=await fetch('/api/bk/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)});
-      const j=await r.json(); (j.log||[]).forEach(romLog);
-      if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
-      romLog('Gespeichert: '+j.rom); romLog('Patch: '+j.patch); romStep(3); toast('Fertig gebaut');
-    } else {
-      if(!romData) throw 'Bitte zuerst die ROM wählen';
-      romLog('Motor starten …');
-      const res=await runBuild(romData, JSON.stringify(P));
-      built=res; document.getElementById('romOut').classList.remove('hide'); romStep(3); toast('Fertig gebaut');
+    const ts=buildTargets(), res=[];
+    for(const t of ts){
+      if(ts.length>1) romLog('— '+targetName(t)+' —');
+      romLog(APP?T('Silver Dusk baut das Spiel …'):'Motor starten …');
+      const b=await buildFor(t,false); res.push(b);
+      if(APP){ romLog('Gespeichert: '+b.rom); romLog('Patch: '+b.patch); }
+      if(t==='emulator'){ const ls=emuNoteLines(b.hinweise); if(ls.length){ romLog(T('Für Emulatoren:')); ls.forEach(romLog); } }
     }
+    if(!APP){ built=res; renderRomOut(); }
+    romStep(3); toast('Fertig gebaut');
     ok=true;
   }catch(err){ romLog('⛔ '+err); }
   job.done(ok); go.disabled=false;
 };
-document.getElementById('romSave').onclick=e=>{ if(!built) return; saveBytes(built.rom,'SilverDusk_'+(built.region||'EU')+'.nds'); SDM.busy(e.currentTarget).done(true); };
-document.getElementById('patchSave').onclick=e=>{ if(!built) return; saveBytes(built.patch,'SilverDusk_'+(built.region||'EU')+'.xdelta'); SDM.busy(e.currentTarget).done(true); };
+// Projekt tab: the target and the emulator check
+for(const r of document.querySelectorAll('input[name=pjZiel]')) r.onchange=()=>{ snapshot(); if(r.value==='silverdawn') delete P.ziel; else P.ziel=r.value; changed(); renderProj(); };
+document.getElementById('pjEmuCheck').onclick=async e=>{
+  const btn=e.currentTarget, box=document.getElementById('pjEmuOut'); const job=SDM.busy(btn); btn.disabled=true; box.innerHTML=''; let ok=false;
+  try{
+    ensureFlags();
+    const b=await buildFor('emulator',true), ns=b.hinweise||[];
+    const warn=ns.filter(n=>n.lvl==='warn').length;
+    const head=document.createElement('div'); head.className='prow '+(warn?'warn':'ok');
+    head.textContent=(warn?'! ':'✓ ')+(warn?warn+' '+T(warn===1?'Punkt passt nicht auf einen DS-Emulator':'Punkte passen nicht auf einen DS-Emulator'):T('Alles passt auf einen DS-Emulator.'));
+    box.appendChild(head);
+    for(const l of emuNoteLines(ns)){ const d=document.createElement('div'); d.className='psub'; d.textContent=l; box.appendChild(d); }
+    ok=true;
+  }catch(err){ box.textContent='⛔ '+err; }
+  job.done(ok); btn.disabled=false;
+};
 
 // ---- picker: another look for a placed figure ----
 const pickFilter={q:'',ort:'',alter:'',geschl:'',haar:''};

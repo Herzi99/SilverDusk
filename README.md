@@ -56,6 +56,9 @@ Silver Dusk ist eine **Beta**: vieles ist getestet, manches noch in Arbeit
 - **Patches**: the result is shared as an `.xdelta` patch; players apply it to
   their own ROM. No game data is part of this repository or of the patches'
   own data.
+- **Silver Dawn or emulators**: a mod is built for Silver Dawn, for DS
+  emulators and phones (melonDS, DeSmuME, DraStic, NooDS; within a real DS's
+  limits), or for both: [docs/EMULATOREN.md](docs/EMULATOREN.md).
 
 ## Use
 - `SilverDusk.exe` (Windows) or `silverdusk` / the AppImage (Linux): opens the
@@ -103,6 +106,9 @@ Lizenz: [MIT](LICENSE).
   Modelle, Musik und mehr.
 - **Weitergeben** nur als Patch (`.xdelta`); Spieler brauchen ihre eigene ROM
   und ein Patch-Programm wie Rom Patcher JS.
+- **Silver Dawn oder Emulatoren**: eine Mod wird für Silver Dawn, für
+  DS-Emulatoren und Handys (in den Grenzen eines echten DS) oder für beide
+  gebaut: [docs/EMULATOREN.md](docs/EMULATOREN.md).
 
 Selbst bauen (nur für Entwickler, zum Benutzen nicht nötig): `./build.sh` mit Go 1.24 und Python 3, die Ergebnisse liegen in `build/`.
 

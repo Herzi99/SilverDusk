@@ -45,7 +45,11 @@ func runWasm() {
 				if !isClean {
 					log("Hinweis: Die ROM ist schon verändert (z. B. mit DawnLab). Der Baukasten baut darauf auf; der Patch passt dann nur zu genau dieser ROM.")
 				}
-				rom, err := BuildAll(clean, []byte(proj), log)
+				target := buildTargetOf([]byte(proj))
+				if target == targetEmulator {
+					log("Ziel: Emulatoren und Handys")
+				}
+				rom, notes, err := BuildAllNotes(clean, []byte(proj), log, nil)
 				if err != nil {
 					reject.Invoke(err.Error())
 					return
@@ -58,6 +62,9 @@ func runWasm() {
 				pa2 := js.Global().Get("Uint8Array").New(len(patch))
 				js.CopyBytesToJS(pa2, patch)
 				res.Set("region", region)
+				res.Set("ziel", target)
+				nj, _ := json.Marshal(notes)
+				res.Set("hinweise", string(nj))
 				res.Set("rom", ra)
 				res.Set("patch", pa2)
 				log("Fertig: ROM %d MB, Patch %d KB", len(rom)>>20, len(patch)>>10)

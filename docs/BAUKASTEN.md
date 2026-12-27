@@ -88,7 +88,17 @@ Emulators keep saves by file name: build to the same name (`SilverDusk_EU.nds`) 
 Every build adds to the training ground (Tüftlers Laden, area 28) a choice at the keeper: once the
 basic training is passed, he offers the ground again or a battle of your own, which Silver Dawn
 lets you put together (enemies, strength, party). Built into both releases, the European (BO5P)
-and the American (BO5E) ROM (training.go).
+and the American (BO5E) ROM (training.go). In a build for emulators the keeper offers practice
+battles the game runs itself instead: a strength (four ranks), then one of four of the game's
+random-battle groups (the same in both releases).
+
+## Zielsystem: Silver Dawn or emulators (`ziel`, `buildTarget`)
+`"ziel": "emulator"` or `"beide"` in the project (Silver Dawn when not set) chooses what "Mod
+erstellen" builds; the build reads `"buildTarget": "emulator"`. The emulator build
+(`SilverDusk_EU_Emulator.nds` / `.xdelta`) stays within a real DS's limits: no placeholder
+textures, every built place measured, textures packed tighter where needed, the rest named with
+the reason. Everything about it, the audit of what depends on Silver Dawn and a test checklist for
+DraStic: [EMULATOREN.md](EMULATOREN.md).
 
 ## Nach dem Ende (`nachEndeOffen`)
 `"nachEndeOffen": true` im Projekt: Nach dem Abspann (Merker 0x711) ist der eingestürzte Gang in der

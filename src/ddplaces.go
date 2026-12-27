@@ -395,6 +395,20 @@ func (r *ROM) buildDDOverlay(e engineFns, ovl int, areas []int, logf func(string
 		if area == trainingArea {
 			if k, ok := charIdx[trainingKeeper]; ok {
 				cs, en := trainingCases(people[k], hcell, msgL)
+				if r.emulator {
+					gs, err := r.practiceGroups()
+					if err != nil {
+						return err
+					}
+					cs, en = trainingCasesEmu(people[k], hcell, msgL, gs)
+					for i, g := range gs {
+						var ls []string
+						for _, x := range g {
+							ls = append(ls, fmt.Sprintf("%d %s", x.ID, x.Line.in("en")))
+						}
+						logf("  Übungskämpfe für Emulatoren, Stufe %d: %s", i+1, strings.Join(ls, "; "))
+					}
+				}
 				cases[k] = append(cs, cases[k]...)
 				ents = append(ents, en...)
 			}
@@ -992,6 +1006,8 @@ func (r *ROM) buildDDObjects(logf func(string, ...any)) error {
 			return fmt.Errorf("%s: zwei Orte teilen sich diese Karte; setze die Gebäude nur in einem davon", folder)
 		}
 		done[folder] = true
+		ovl, _, _ := r.ddAreaRow(area)
+		r.addBuiltPlace(builtPlace{Name: placeLabel(area), Area: area, Folder: folder, Ovl: ovl})
 		col, err := r.LoadCol(folder)
 		if err != nil {
 			return err

@@ -49,6 +49,11 @@ type ROM struct {
 	areaTexts         map[string][]langText // texts added to Dark Dawn's own text files (by first file name)
 	items             []gameItem
 	itemsByLang       map[int][]gameItem // item lists per language (reward texts)
+	// emulator: built for emulators and handhelds (emulator.go), with what
+	// its check found and the places it measures
+	emulator    bool
+	emuNotes    []emuNote
+	builtPlaces []builtPlace
 }
 
 func LoadROM(path string) (*ROM, error) {

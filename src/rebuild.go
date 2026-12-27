@@ -105,7 +105,7 @@ func rebuildIfOld(rom string) int {
 	}
 	fmt.Println("Neu bauen mit dem Baukasten (Stand", buildRevision, ") aus", filepath.Base(basePath), "…")
 	var pack *texPack
-	if usesPlaceholders(proj) {
+	if usesPlaceholders(proj) && buildTargetOf(proj) != targetEmulator {
 		pack = newTexPack()
 	}
 	out, err := buildAllSafePack(clean, proj, func(f string, x ...any) { fmt.Printf(f+"\n", x...) }, pack)

@@ -144,17 +144,30 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		}
 		var lines []string
 		logf := func(f string, x ...any) { lines = append(lines, fmt.Sprintf(f, x...)) }
+		// the target (emulator.go): the project's buildTarget, or ?ziel=
+		target := buildTargetOf(proj)
+		if z := r.URL.Query().Get("ziel"); z != "" {
+			target = targetSilverDawn
+			if z == targetEmulator {
+				target = targetEmulator
+			}
+			proj = withBuildTarget(proj, target)
+		}
 		var pack *texPack
-		if usesPlaceholders(proj) {
+		if usesPlaceholders(proj) && target != targetEmulator {
 			pack = newTexPack()
 		}
-		rom, err := buildAllSafePack(clean, proj, logf, pack)
+		rom, notes, err := buildAllSafeNotes(clean, proj, logf, pack)
 		if err != nil {
-			writeJSON(w, map[string]any{"error": err.Error(), "log": lines})
+			writeJSON(w, map[string]any{"error": err.Error(), "log": lines, "ziel": target})
 			return
 		}
 		region, _, _ := romBase(clean)
-		base := filepath.Join(filepath.Dir(path), "SilverDusk_"+region)
+		base := filepath.Join(filepath.Dir(path), targetFileBase(region, target))
+		if r.URL.Query().Get("pruefen") == "1" { // the check alone: nothing written
+			writeJSON(w, map[string]any{"log": lines, "hinweise": notes, "ziel": target, "region": region})
+			return
+		}
 		// The full pictures of the placeholders, beside the ROM, where
 		// Silver Dawn looks for them (<ROM name>.textures).
 		_ = os.RemoveAll(base + ".textures")
@@ -176,7 +189,7 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, map[string]any{"log": lines, "rom": base + ".nds", "patch": base + ".xdelta",
-			"region": region, "patchKB": len(patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
+			"region": region, "ziel": target, "hinweise": notes, "patchKB": len(patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
 	})
 }
 
@@ -188,12 +201,18 @@ func buildAllSafe(clean, proj []byte, logf func(string, ...any)) (rom []byte, er
 }
 
 func buildAllSafePack(clean, proj []byte, logf func(string, ...any), pack *texPack) (rom []byte, err error) {
+	rom, _, err = buildAllSafeNotes(clean, proj, logf, pack)
+	return rom, err
+}
+
+// buildAllSafeNotes is buildAllSafePack with the notes of the emulator check.
+func buildAllSafeNotes(clean, proj []byte, logf func(string, ...any), pack *texPack) (rom []byte, notes []emuNote, err error) {
 	defer func() {
 		if e := recover(); e != nil {
 			err = fmt.Errorf("Interner Fehler beim Bauen: %v", e)
 		}
 	}()
-	return BuildAllPack(clean, proj, logf, pack)
+	return BuildAllNotes(clean, proj, logf, pack)
 }
 
 // usesPlaceholders: whether the project wants placeholder textures (for

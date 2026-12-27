@@ -872,22 +872,45 @@ func BuildAll(cleanData, projJSON []byte, logf func(string, ...any)) ([]byte, er
 // textures built places take over become placeholders, their full pictures
 // going into the pack for Silver Dawn (texpack.go).
 func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *texPack) ([]byte, error) {
+	out, _, err := BuildAllNotes(cleanData, projJSON, logf, pack)
+	return out, err
+}
+
+// BuildAllNotes is BuildAllPack with the notes of the emulator check (only
+// for a project built for emulators, emulator.go; there `pack` is not used).
+func BuildAllNotes(cleanData, projJSON []byte, logf func(string, ...any), pack *texPack) ([]byte, []emuNote, error) {
+	out, r, err := buildAll(cleanData, projJSON, logf, pack)
+	if r == nil {
+		return out, nil, err
+	}
+	return out, r.emuNotes, err
+}
+
+func buildAll(cleanData, projJSON []byte, logf func(string, ...any), pack *texPack) ([]byte, *ROM, error) {
+	emulator := buildTargetOf(projJSON) == targetEmulator
+	if emulator {
+		pack = nil // no placeholders: emulators have no texture packs
+	}
 	if logf == nil {
 		logf = func(string, ...any) {}
 	}
 	clean, err := LoadROMBytes(cleanData)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := useMapLayout(clean); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	logf("Fassung %s: Felder ab %#x, Gebietstabelle arm9+%#x", ML.Code, ML.FieldBase, ML.AreaTab)
 	r, err := LoadROMBytes(cleanData) // Data is only read; changes go to r.patched
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	r.TexPack = pack
+	r.emulator = emulator
+	if emulator {
+		logf("Ziel: Emulatoren und Handys (ohne Silver Dawns Erweiterungen)")
+	}
 	step := func(name string, f func() error) error {
 		logf("%s …", name)
 		if err := f(); err != nil {
@@ -896,7 +919,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		return nil
 	}
 	if err := step("Tüftlers Laden: Westausgang", func() error { return baseTinkWest(r) }); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	kalay := usesKalay(projJSON)
 	baseName := "Weltkarte: Kalay, Hafen, Pass, Brücke"
@@ -904,23 +927,23 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		baseName = "Weltkarte: Pass (ohne Kalay)"
 	}
 	if err := step(baseName, func() error { return baseWorld(r, kalay) }); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if kalay {
 		if err := step("Brücke: Kollision", func() error { return baseBridgeCol(r) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if err := step("Steinbruch", func() error { return baseQuarry(r, clean) }); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var pr Projekt
 	if len(projJSON) > 0 {
 		if err := json.Unmarshal(projJSON, &pr); err != nil {
-			return nil, fmt.Errorf("Projektdatei: %w", err)
+			return nil, nil, fmt.Errorf("Projektdatei: %w", err)
 		}
 		if err := pr.resolve(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		r.belinskEpAfterEnd = afterEndEnabled && pr.NachEndeOffen
 		r.textLang = pr.writtenLang()
@@ -930,7 +953,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			defer setEncCell()
 			logf("Weltkarte: Raster %d × %d Kacheln (%d Spalten im Westen, %d Reihen im Süden)", wmWidth, wmRows, wmWest, wmSouth)
 			if err := step("Weltkarte: Raster nach Westen und Süden erweitern", r.widenWMArchive); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if len(pr.Welt.Kacheln) > 0 {
@@ -947,18 +970,18 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 				}
 				return nil
 			}); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if err := step("Weltkarte: neue Orte", func() error { return pr.addNewPlaces(r, logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := step("Weltkarte: Übergänge und Anlegestellen", func() error { return pr.addSeaLinks(r, logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		pr.harborExits(r) // before the towns are built: their way back onto the ship
 		if err := step("Eigene Figuren", func() error { return r.buildDesigns(&pr, logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		r.missions = pr.Missionen
 		r.ddOrte = pr.DDOrte
@@ -970,12 +993,12 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			}
 			c := &pr.Staedte[i]
 			if err := step("Stadt "+c.Name, func() error { return buildTown(r, clean, c, townSlots[slots[i]]) }); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if afterEndEnabled && pr.NachEndeOffen {
 			if err := step("Nach dem Ende: Wege wieder offen", func() error { return r.openAfterEnd(logf) }); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if err := step("Nach dem Ende: was die Leute sagen", func() error {
 				t, err := pr.afterEndTalksL()
@@ -984,29 +1007,29 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 				}
 				return r.applyAfterEndTalks(t, logf)
 			}); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if err := step("Häuser gebauter Orte: Türen", func() error { return r.applyDoorInteriors(logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := step("Gebäude in Orten von Dark Dawn", func() error { return r.buildDDObjects(logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := step("Missionen in Orten von Dark Dawn", func() error { return r.buildDDMissions(logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := step("Truhen in Orten von Dark Dawn", func() error { return r.buildDDBarriers(logf) }); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if len(pr.DDBewegungen) > 0 {
 			if err := step("Bewegung der Leute in Orten von Dark Dawn", func() error { return r.applyDDMoves(pr.DDBewegungen, logf) }); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if len(pr.Welt.Bruecken) > 0 {
 			if err := step("Weltkarte: Brücken", func() error { return addBridges(r, pr.Welt.Bruecken, logf) }); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if err := step("Weltkarte: Orte", func() error {
@@ -1019,11 +1042,11 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 			}
 			return pr.applyHarbors(r, logf)
 		}); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if pr.needWideGrid() {
 			if err := step("Weltkarte: größeres Raster im Spiel", r.widenWMCode); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if err := step("Weltkarte: Kampfgebiete", func() error {
 				if err := pr.widenEncMaps(r, logf); err != nil {
@@ -1031,18 +1054,22 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 				}
 				return r.widenEncCode()
 			}); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if afterEndEnabled && pr.NachEndeOffen { // last: the world map overlay must not be rebuilt after it
 			if err := step("Nach dem Ende: Grabfinsternis vorbei", func() error { return r.eclipseOverAfterEnd(logf) }); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 	}
+	if emulator {
+		logf("Für Emulatoren prüfen …")
+		r.emulatorCheck(logf)
+	}
 	logf("ROM zusammensetzen …")
 	if err := r.writeTownTexts(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// texts without a translation (from the project as written: the build
 	// adds chests and switches to it)
@@ -1061,6 +1088,9 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 		r.applySpeedUps(sp.SchnellerText, sp.SchnellerVorspann, logf)
 	}
 	out := r.Build()
+	if emulator {
+		r.emulatorCheckROM(out)
+	}
 	var keep []byte
 	if len(projJSON) > 0 && !pr.OhneProjektInRom {
 		keep = withRevision(projJSON) // With the builder's revision (rebuild.go).
@@ -1068,7 +1098,7 @@ func BuildAllPack(cleanData, projJSON []byte, logf func(string, ...any), pack *t
 	if err := sdMarkWrite(out, sha1Hex(cleanData), keep); err != nil {
 		logf("Hinweis: Projekt nicht in der ROM gespeichert (%v)", err)
 	}
-	return out, nil
+	return out, r, nil
 }
 
 // buildTown builds one town of a project into a slot.
@@ -1241,5 +1271,10 @@ func buildTown(r, clean *ROM, pl *Plan, s townSlot) error {
 		r.SetFile(r.OvlFid[ovl], lz40Encode(ov))
 	}
 	r.fixOvl(ovl, uint32(len(ov)), 0, tmplOvl)
+	chars := []int{}
+	for o := 0; o+24 <= len(people); o += 24 {
+		chars = append(chars, int(le.Uint32(people[o:])&0xffff))
+	}
+	r.addBuiltPlace(builtPlace{Name: pl.Name, Area: s.Area, Folder: F, Ovl: ovl, Chars: chars})
 	return r.setAreaRow(s.Area, ovl, msgNr, s.Map, 11, 3)
 }

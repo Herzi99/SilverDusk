@@ -1,0 +1,158 @@
+# Mods for emulators and phones / Mods für Emulatoren und Handys
+
+A mod built with Silver Dusk runs on two kinds of systems:
+
+- **Silver Dawn**, the PC program (the default target). It gives the game
+  more than a DS has, and a mod built for it may use that.
+- **DS emulators** (melonDS, DeSmuME, DraStic, NooDS and others, on PC and on
+  phones) and a real DS with a flash card. They have exactly what a DS has.
+
+The builder's target choice (Projekt tab → **Zielsystem / Target**) builds a
+mod for one of them or for both:
+
+| Choice | Files | What is different |
+|---|---|---|
+| Silver Dawn (default) | `SilverDusk_EU.nds` / `.xdelta` (US: `SilverDusk_US…`) | as before, unchanged |
+| Für Emulatoren / Handy | `SilverDusk_EU_Emulator.nds` / `.xdelta` (US: `SilverDusk_US_Emulator…`) | see below |
+| Beide / Both | all four files | one build for each target |
+
+In the project the choice is `"ziel": "emulator"` or `"beide"` (Silver Dawn
+when not set). The build itself reads `"buildTarget": "emulator"`, which the
+builder page sets for the emulator build and which stays in the copy of the
+project kept in the ROM, so a built ROM opened or built again keeps its
+target (`src/emulator.go`).
+
+## What depended on Silver Dawn (audit)
+
+Every feature the builder can put into a ROM, and whether it runs on an
+accurate emulator (melonDS, DeSmuME, a real DS) and on DraStic.
+
+| Feature | Silver Dawn | DS / melonDS / DeSmuME / NooDS | DraStic | What the emulator target does |
+|---|---|---|---|---|
+| Placeholder textures with a `.textures` pack beside the ROM | full pictures from the pack | only the small, blurry placeholders | same | built without placeholders: every texture at full size in the ROM |
+| Fourth texture slot (128 KB more texture memory) | yes | no: what does not fit is not drawn | no | each built place measured (map + people's textures, budget 190 KB); too much → the largest 256-colour textures packed as 16-colour ones (same size and coordinates), else a warning naming the place |
+| 6 MB more heap | yes | no: 1.8 MB, a full heap hangs battles, menus or saving | no | each place's map files and people's models measured (budget 730 KB, which leaves ≥ 300 KB free); over → warning |
+| More polygons a frame | configurable | 2048 polygons / 6144 vertices | about the same | map triangles checked against the game's largest map (10232); over → warning |
+| Practice battles: window to choose enemies, strength, party | Silver Dawn's window fills enemy group 502 | without it the keeper would start group 502 as the ROM has it (an Ogre Titan) | same | the keeper offers practice battles the game runs itself: four strengths, four of the game's random-battle groups each, the party's order fights; no Silver Dawn flags are set |
+| `editor_entries.json`, recompiled code | Silver Dawn runs added code with its interpreter | not needed: the code is plain ARM | same | nothing to do |
+| Rebuild of old built ROMs (`--rebuild-if-old`) | Silver Dawn's launcher | not used | not used | a rebuilt emulator ROM stays an emulator ROM, without a pack |
+| Added code (towns, doors, missions, bosses, chests, switches, vines, random battles, after the end, wider world map) | runs | runs | runs (see below) | unchanged: lies in area overlays, overlay 0, overlay 3 and the ARM9 tables, loaded by the game's own overlay loader |
+| Code in ITCM/DTCM or the extra autoload block | not used by the builder | – | – | nothing to do |
+| Self-modifying code, code copied at run time | none | – | – | nothing to do |
+| Own figures' textures | LZ without copies from one byte back (unpacked into video memory 16 bits at a time) | correct | correct | unchanged |
+| Area code size (0x9720 bytes up to the shop overlays) | the same limit | the same limit | the same limit | towns checked too; over → warning |
+| ROM size (cartridge 256 MB) | any size | larger ROMs fail on flash cards and some emulators | same | checked; over → warning |
+| Music, sound effects | the game's own sound driver | same | same | unchanged |
+| Saving | the game's own saves | same (2 Mbit flash) | same | unchanged |
+| Timing | – | no added code waits on timing | – | nothing to do |
+
+### Caches and DraStic
+
+DraStic is a dynamic recompiler: it needs the game to invalidate the
+instruction cache after code is written. Every piece of added code is part
+of an overlay file (or of overlay 0 or the ARM9 program, loaded at start)
+and comes into memory through the game's own overlay loader, which flushes
+the data cache and invalidates the instruction cache over the overlay's
+size and BSS. The build enters the new size of every overlay it makes
+longer in the overlay table (`fixOvl`; for an area overlay with BSS the BSS
+is written out as zeros and the code put behind it), so the range the game
+invalidates covers the added code. No added code writes or copies code at
+run time, none lies in ITCM or DTCM, and the instructions used (ARMv5:
+`blx`, `ldr pc` with interworking, `ldm`/`stm`) are the ones the game's own
+code uses. melonDS was tested with its JIT, which depends on the same
+invalidation.
+
+## What cannot work on emulators
+
+- **Choosing the enemies freely, their strength and who fights** in practice
+  battles: that window is part of Silver Dawn. On emulators the keeper offers
+  fixed groups of the game in four strengths instead; a practice battle gives
+  what a random battle against that group gives (Silver Dawn gives a part of
+  the experience and a reward at double strength).
+- **A place bigger than the DS's memory.** The builder packs textures
+  tighter where that is enough; a map that needs more heap, more polygons or
+  more different figures than a DS has can only be made smaller by the
+  modder. The check names the place and the reason.
+
+## Checking a mod before sharing it
+
+Projekt tab → Zielsystem → **Für Emulatoren prüfen**: builds the mod as a
+trial (about a minute, nothing is saved) and lists, per place, what the
+build changed so that it fits (🔧), what still does not fit (⚠, with the
+reason) and how the target differs (ℹ). The same list is in the build's log.
+
+## Tested
+
+The test project (`tools/emu/testprojekt.py`: an own town with houses whose
+doors lead into Dark Dawn's rooms, people who talk, a shop, two chests,
+random battles, a mission with a boss, an own figure, its world map place,
+and "open after the end"), built for emulators from the European (BO5P)
+and the American (BO5E) ROM, run in three emulators, one at a time
+(`tools/emu/harness/`: small programs that drive each emulator's core with
+the same step lists):
+
+- **melonDS** (built from source, its JIT on, software renderer, FreeBIOS,
+  direct boot): the accurate one, and the core of its Android port.
+- **DeSmuME** (py-desmume, software renderer).
+- **NooDS** (built from source, HLE BIOS, direct boot): lighter and less
+  accurate, also on Android.
+
+Results (✓ works; – not reached by the scripted run):
+
+| Checked | melonDS EU | melonDS US | DeSmuME EU | DeSmuME US | NooDS EU | NooDS US |
+|---|---|---|---|---|---|---|
+| Town drawn with all textures; free texture memory 59 KB | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Free heap in the town (KB) | 545 | 836 | 549 | 836 | 545 | 836 |
+| Music (sound channels busy) | ✓ | ✓ | not measured | not measured | ✓ | ✓ |
+| People talk (the town's own text) | ✓ | ✓ | ✓ | ✓ (mission person) | ✓ | ✓ (mission person) |
+| Mission person (boss) talks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Shop opens | ✓ | ✓ (shop scene) | – | – | – | – |
+| Random battle in the town, drawn | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Practice battle: menu, battle starts | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Practice battle won, party back at the keeper | ✓ | ✓ | ✓ | ✓ | – (still fighting) | – (still fighting) |
+| Saving in the town, the save loads into the town | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+Not reached by these runs: the chests, the boss battle itself, after the
+end (no save after the end was at hand; the after-the-end changes are the
+same in both targets). Seen in every emulator and in both targets: in the
+European ROM the town's people are drawn in the wrong colours (like
+Matthew), in the American one in theirs; to be looked into separately.
+
+## How to test on DraStic (checklist for testers)
+
+DraStic cannot be run on a PC. On an Android phone with DraStic:
+
+1. Apply `SilverDusk_EU_Emulator.xdelta` (or the US one) to your own
+   unchanged ROM of the same version (Rom Patcher JS works on the phone).
+2. In DraStic's options keep the defaults; if something looks wrong, note
+   whether "High-resolution 3D" was on and try once with it off.
+3. Start from a save (or a new game) and walk into the mod's town from the
+   world map. Check: buildings, ground and people have their textures (no
+   white or missing surfaces), nothing flickers, the music plays.
+4. Talk to people; open the shop; open a chest; start the mission battle;
+   walk around until a random battle comes.
+5. At the training ground (after the basic training): the keeper's "Custom
+   battle!" → a strength → a group → the battle starts, and after it the
+   party stands in front of the keeper again.
+6. Save in the town (menu → Travel Log → a slot → Yes), quit DraStic
+   completely, start again, load: the party is in the town.
+7. With a save after the end of the game: no purple veil on the world map,
+   normal music and enemies, Belinsk can be left.
+8. Report: phone model, Android version, DraStic version, EU or US, what you
+   did and a screenshot of anything wrong.
+
+---
+
+## Deutsch (kurz)
+
+Im Reiter **Projekt** unter **Zielsystem**: „Silver Dawn“ (Standard),
+„Für Emulatoren / Handy“ oder „Beide“. Die Emulator-Fassung heißt
+`SilverDusk_EU_Emulator.nds` / `.xdelta` (US genauso) und bleibt in den
+Grenzen eines echten DS: keine Platzhalter-Texturen, jeder gebaute Ort wird
+gegen Texturspeicher, Arbeitsspeicher, Figuren, Dreiecke und Codeplatz
+gemessen, zu große Texturen werden dichter gepackt, und was trotzdem nicht
+passt, nennt „Für Emulatoren prüfen“ mit dem Grund. Übungskämpfe beim Wärter:
+Stärke und Gegnergruppe aus festen Gruppen des Spiels wählen; frei
+zusammenstellen geht nur in Silver Dawn. Alles andere (Städte, Türen,
+Gespräche, Läden, Truhen, Missionen, Bosse, Zufallskämpfe, eigene Figuren,
+Weltkarte, „Nach dem Ende“) läuft auf Emulatoren genauso.
