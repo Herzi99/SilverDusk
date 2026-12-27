@@ -25,17 +25,22 @@ type pnrGate struct {
 	Folder string
 	Flag   uint32
 	Nth    int // only the Nth place that loads Flag (1-based, by address); 0 = all
+	// Look: the gate only changes how the room looks; the way itself is an
+	// exit row (pnrExits). Builds for emulators leave such code changes out.
+	Look bool
 }
 
 var pnrGates = []pnrGate{
 	// Konpa Cave, the room south of the pillar puzzle: the rock Blados's men
 	// drop (0x8a4 cave-in started, 0x8a5 rock down) closes the way north to
 	// Konpa Ruins, the Goma Range and Patcher's Place.
-	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5, 0},
+	// The way north does not need it: in a save after the end the rock
+	// does not block the north exit, and the exit row below leads on.
+	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5, 0, true},
 	// Kaocho Palace: while 0x939 is set, the start routine puts an invisible
 	// barrier at the foot of the stairs to the throne room (where the guards
 	// stand). Only that check (the 2nd); the 1st belongs to a condition routine.
-	{"Palast von Kaocho: Sperre vor der Treppe", "ccho_cas_1f1", 0x939, 2},
+	{"Palast von Kaocho: Sperre vor der Treppe", "ccho_cas_1f1", 0x939, 2, false},
 }
 
 // pnrExit: in the area of Folder, the exit cell Cell leads elsewhere after the
@@ -66,6 +71,10 @@ func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
 		return err
 	}
 	for _, g := range pnrGates {
+		if g.Look && r.emulator {
+			logf("%s: für Emulatoren ohne Code-Änderung (der Weg ist eine Ausgangszeile)", g.Name)
+			continue
+		}
 		n, err := r.applyPnrGate(e, g)
 		if err != nil {
 			return fmt.Errorf("%s: %v", g.Name, err)
