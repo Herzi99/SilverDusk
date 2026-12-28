@@ -135,3 +135,20 @@ func TestPackMapTextures(t *testing.T) {
 		}
 	}
 }
+
+// A gate that builds for emulators leave out (only the room's look) must
+// have its way as an exit row, which is data.
+func TestLookGatesHaveExits(t *testing.T) {
+	for _, g := range pnrGates {
+		if !g.Look {
+			continue
+		}
+		ok := false
+		for _, x := range pnrExits {
+			ok = ok || x.Folder == g.Folder
+		}
+		if !ok {
+			t.Errorf("%s: no exit row in %s", g.Name, g.Folder)
+		}
+	}
+}

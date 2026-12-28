@@ -1,0 +1,2615 @@
+{
+ "about": "Story flags of the Grave Eclipse and of the time after the end of Golden Sun: Dark Dawn, EU (BO5P) and US (BO5E). Flags are bit numbers of the game's flag array (getter/setter/clearer EU 0x200793c/0x2007964/0x200797c, US 0x2007900/0x2007928/0x2007940). Row flags: low 14 bits = flag; 0x4000 = row active only while the flag is set, else only while it is clear. Overlay and area numbers are the same in both releases.",
+ "flags": [
+  {
+   "flag": "0x33",
+   "group": "eclipse",
+   "set_by": "story (script), from the eclipse on; stays set after the end in the original",
+   "checked_by": "area code of Harapa, Passaj, Kaocho, Ayuthay, Barai Temple; ovl 0; world map rows (Harapa zone 58: 0x4033 -> area 71 hrpr_town_1c); event and people rows (Passaj, Ayuthay)",
+   "changes": "eclipse variants of the Ei-Jei towns, wounded instead of residents, eclipse lines, world map top screen shadow",
+   "before_eclipse": "clear",
+   "after_end_with_option": "cleared when the world map loads after the end (world map start routine)"
+  },
+  {
+   "flag": "0xb0a",
+   "group": "eclipse",
+   "set_by": "story, from the start of the Grave Eclipse (no code or script sets it with a constant; the setter was not found)",
+   "checked_by": "64 pieces of code (see code[]): area code of Konpa Ruins, Harapa, Passaj, Alchemy Forge, Kaocho, Ayuthay, Champa, Iceberg Outpost (ryu_isl), Harun Channel cave (irie_cave_ent), Endless Wall, Apollo Ascent, Belinsk; ovl 0 (shadow monsters, field music); world map ovl 3 (veil x3, drift ice objects); arm9 defeat routine; ovl 337 (music); event rows in Belinsk and Passaj",
+   "changes": "purple veil, light and fog; eclipse music; shadow monsters; damaged Kaocho gate; drift ice; exits that exist only during the eclipse (Belinsk)",
+   "before_eclipse": "clear",
+   "after_end_with_option": "cleared when the world map loads after the end"
+  },
+  {
+   "flag": "0x704",
+   "group": "eclipse",
+   "set_by": "arm9 defeat routine (after a lost battle, only while 0xb0a is set and the area group is in the eclipse region) and the Harun Channel cave (ovl 200, only while 0xb0a is set); cleared by the defeat routine",
+   "checked_by": "ovl 337 (loaded at the address of ovl 0): picks music sequence 5 (eclipse) while set",
+   "changes": "eclipse music after a defeat",
+   "before_eclipse": "clear",
+   "after_end_with_option": "cleared when the world map loads after the end"
+  },
+  {
+   "flag": "0x711",
+   "group": "postgame",
+   "set_by": "the end of the game (save after the credits)",
+   "checked_by": "world map rows (0x4711: Gaia Falls cave zone 52); Silver Dusk's after-the-end rows and code (0x4711 rows, ovl 3 start routine, ice tiles)",
+   "changes": "post-game places; marks 'after the end'",
+   "before_eclipse": "clear",
+   "after_end_with_option": "set by the game"
+  },
+  {
+   "flag": "0x712",
+   "group": "postgame",
+   "set_by": "the end of the game",
+   "checked_by": "world map rows (0x4712: Burning Island zone 112)",
+   "changes": "post-game place",
+   "before_eclipse": "clear",
+   "after_end_with_option": "set by the game"
+  },
+  {
+   "flag": "0x713",
+   "group": "postgame",
+   "set_by": "the end of the game",
+   "checked_by": "world map rows (0x4713: hksi_srin_1, zone 56)",
+   "changes": "post-game place",
+   "before_eclipse": "clear",
+   "after_end_with_option": "set by the game"
+  },
+  {
+   "flag": "0x710-0x713",
+   "group": "postgame",
+   "set_by": "the end of the game",
+   "checked_by": "world map objects: bridge (place 45, zone 85), post-game caves (places 12, 16), Burning Island (place 72)",
+   "changes": "the post-game bridge and caves appear",
+   "before_eclipse": "hidden",
+   "after_end_with_option": "set by the game"
+  },
+  {
+   "flag": "0xce1",
+   "group": "postgame",
+   "set_by": "the ending (Belinsk epilogue)",
+   "checked_by": "Belinsk rows (0x4ce1 first in brfn_ruin_1b1 exits -> area 424; castle ovl 133 table pick)",
+   "changes": "epilogue Belinsk (424/425) instead of the normal town",
+   "before_eclipse": "clear",
+   "after_end_with_option": "kept: Belinsk stays as the ending leaves it"
+  },
+  {
+   "flag": "0x4503",
+   "group": "postgame",
+   "set_by": "-",
+   "checked_by": "epilogue Belinsk 424, type 2 row on cell 51 (farewell scene that ends the game)",
+   "changes": "leaving Belinsk ends the game",
+   "before_eclipse": "-",
+   "after_end_with_option": "row replaced by the south gate exit to the world map (area 3, ent 95)"
+  },
+  {
+   "flag": "0x9f3, 0xb08, 0xb09",
+   "group": "story",
+   "set_by": "story",
+   "checked_by": "Belinsk world row (0x9f3 -> area 208 event town), castle exits and table pick",
+   "changes": "Belinsk story variants",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged; after the end the world row 0x4711 -> area 424 comes first"
+  },
+  {
+   "flag": "0x9ff",
+   "group": "story",
+   "set_by": "story",
+   "checked_by": "Belinsk opera (brfn_opr_2, type 2 script row)",
+   "changes": "opera closed",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged (closed, as in the epilogue)"
+  },
+  {
+   "flag": "0x8a4, 0x8a5",
+   "group": "point of no return",
+   "set_by": "story (cave-in in Konpa Cave)",
+   "checked_by": "area code of gnp_cave_b1f7 (ovl 56)",
+   "changes": "rock drops, way north cut; the cave north of it is one-way",
+   "before_eclipse": "clear",
+   "after_end_with_option": "read as clear after the end (code wrap); north exit cell 100 -> area 45 ent 1 (row 0x4711 in front)"
+  },
+  {
+   "flag": "0x939",
+   "group": "point of no return",
+   "set_by": "story",
+   "checked_by": "Kaocho palace start routine (ovl 79, 2nd read): barrier at the stairs",
+   "changes": "throne room cut off",
+   "before_eclipse": "clear",
+   "after_end_with_option": "read as clear after the end (code wrap)"
+  },
+  {
+   "flag": "0x233",
+   "group": "point of no return",
+   "set_by": "story",
+   "checked_by": "Kaocho palace door row (ccho_cas_1f1 cell 40)",
+   "changes": "throne room door shut",
+   "before_eclipse": "clear",
+   "after_end_with_option": "door row with 0x4711 in front"
+  },
+  {
+   "flag": "0x82f",
+   "group": "story",
+   "set_by": "story (start of the game)",
+   "checked_by": "Goma cliffs (goma_gake_1 cell 100) and cabin (goma_room_1f1 cell 103): early cabin area 4 or later area 6",
+   "changes": "which Lookout Cabin variant",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged; both variants are reachable"
+  },
+  {
+   "flag": "0x8c0",
+   "group": "story",
+   "set_by": "story",
+   "checked_by": "world map tile swap (7 tiles, green land and river south of Harapa/Ayuthay); Harapa world row 0x48c0 -> area 70",
+   "changes": "the dry land turns green",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged (not an eclipse state)"
+  },
+  {
+   "flag": "0x8f0",
+   "group": "story",
+   "set_by": "story",
+   "checked_by": "Ayuthay world rows (0x08f0 -> area 119, 0x48f0 -> area 120)",
+   "changes": "Ayuthay entrance variant",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged"
+  },
+  {
+   "flag": "0x8c2, 0x8c8",
+   "group": "side quest",
+   "set_by": "Alchemy Forge in Passaj (story/side quest)",
+   "checked_by": "Passaj town exit cell 101 (crid_town_1/1a/1b): 0x48c2 -> area 98, 0x48c8 -> area 97, else 96",
+   "changes": "the forge's state",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged (not touched by the restore)"
+  },
+  {
+   "flag": "0x4b72, 0x4b77",
+   "group": "story",
+   "set_by": "story",
+   "checked_by": "Oka Ruins world rows (zone 100)",
+   "changes": "ruins variants",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged"
+  },
+  {
+   "flag": "0x706",
+   "group": "unknown",
+   "set_by": "ovl 0, ovl 3; cleared by the defeat routine",
+   "checked_by": "ovl 337 music pick (sequence 2)",
+   "changes": "not an eclipse flag as far as seen",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged"
+  },
+  {
+   "flag": "0x9",
+   "group": "engine",
+   "set_by": "scripts",
+   "checked_by": "random encounters off while set",
+   "changes": "-",
+   "before_eclipse": "-",
+   "after_end_with_option": "unchanged"
+  }
+ ],
+ "side_quests": [
+  {
+   "name": "Alchemy Forge (Passaj)",
+   "flags": [
+    "0x8c2",
+    "0x8c8"
+   ],
+   "areas": [
+    "88-90 crid_town_1*",
+    "96-98 alcm_pod_a"
+   ],
+   "eclipse": "the forge areas (ovl 70, 73, 74) read 0x33/0xb0a for light and people; the state itself is in 0x8c2/0x8c8",
+   "after the end": "state kept; the town's door leads to the same forge variant (area 97 with the test save) on main and with the restore, EU and US (melonDS)"
+  },
+  {
+   "name": "Elegant Bag (Te Rya)",
+   "flags": [],
+   "areas": [
+    "188 trya_vlg",
+    "189-190 trya_ph_1/2 (ovl 117, 118)"
+   ],
+   "eclipse": "none: Te Rya's code and rows read no eclipse flag; the overlays are unchanged by the build",
+   "after the end": "unaffected by construction; not played through (no save at that step)"
+  },
+  {
+   "name": "Interactions only during the eclipse",
+   "flags": [
+    "0x4033",
+    "0x4b0a rows"
+   ],
+   "areas": [
+    "Ayuthay (ayty_2f1_a talk 474/475, Mind Read rows in ayty_center_a, ayty_3f1, ayty_1b1, alcm_wel_fla)",
+    "Belinsk (brfn_town_2_b search/Psynergy rows, brfn_ph_1-3)"
+   ],
+   "eclipse": "these rows are only active while the flag is set",
+   "after the end": "they go away with the eclipse (the 0x4033 ones already in main, where 0x33 was cleared); the Belinsk areas are not reached after the end (the world row leads to the epilogue town); no exit exists only during the eclipse (checked by TestEclipseInventory)"
+  },
+  {
+   "name": "Interactions only outside the eclipse",
+   "flags": [
+    "0x33",
+    "0xb0a rows"
+   ],
+   "areas": [
+    "Passaj road and rooms, Ayuthay people",
+    "Ayuthay entrance scripts (ayty_ent_a 119, not reached after the end: the world row picks area 120)",
+    "Belinsk town 1a script (area 206, not reached after the end)"
+   ],
+   "eclipse": "inactive during the eclipse",
+   "after the end": "active again: the people and lines from before the eclipse"
+  }
+ ],
+ "code": [
+  {
+   "where": "arm9",
+   "op": "clear",
+   "flag": "0x704",
+   "addr_eu": "0x2003ad8",
+   "addr_us": "0x2003a9c"
+  },
+  {
+   "where": "arm9",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x2003ae8",
+   "addr_us": "0x2003aac"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x213d440",
+   "addr_us": "0x213d374"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x214fa24",
+   "addr_us": "0x214f958"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x215005c",
+   "addr_us": "0x214ff90"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21b27e4",
+   "addr_us": "0x21b2728"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x216a6a2",
+   "addr_us": "0x216a5d6"
+  },
+  {
+   "where": "ovl 0",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x216ae20",
+   "addr_us": "0x216ad54"
+  },
+  {
+   "where": "ovl 3",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f1938",
+   "addr_us": "0x21f1798"
+  },
+  {
+   "where": "ovl 3",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f1ed0",
+   "addr_us": "0x21f1d30"
+  },
+  {
+   "where": "ovl 3",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f2614",
+   "addr_us": "0x21f2474"
+  },
+  {
+   "where": "ovl 3",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f2e18",
+   "addr_us": "0x21f2c78"
+  },
+  {
+   "where": "ovl 48",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef174",
+   "addr_us": "0x21eefd4",
+   "areas": [
+    "45 gnp_ruin_1",
+    "46 gnp_ruin_2",
+    "47 gnp_ruin_3",
+    "48 gnp_ruin_4"
+   ]
+  },
+  {
+   "where": "ovl 58",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef2b4",
+   "addr_us": "0x21ef114",
+   "areas": [
+    "69 hrpr_town_1a",
+    "72 hrpr_town_2a"
+   ]
+  },
+  {
+   "where": "ovl 58",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef2c4",
+   "addr_us": "0x21ef124",
+   "areas": [
+    "69 hrpr_town_1a",
+    "72 hrpr_town_2a"
+   ]
+  },
+  {
+   "where": "ovl 59",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef4f4",
+   "addr_us": "0x21ef354",
+   "areas": [
+    "70 hrpr_town_1b",
+    "73 hrpr_town_2b"
+   ]
+  },
+  {
+   "where": "ovl 59",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef504",
+   "addr_us": "0x21ef364",
+   "areas": [
+    "70 hrpr_town_1b",
+    "73 hrpr_town_2b"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef378",
+   "addr_us": "0x21ef1d8",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef390",
+   "addr_us": "0x21ef1f0",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef3e4",
+   "addr_us": "0x21ef244",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef3fc",
+   "addr_us": "0x21ef25c",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef5c8",
+   "addr_us": "0x21ef428",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef764",
+   "addr_us": "0x21ef5c4",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efaa8",
+   "addr_us": "0x21ef908",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efae8",
+   "addr_us": "0x21ef948",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21efbf8",
+   "addr_us": "0x21efa58",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efc24",
+   "addr_us": "0x21efa84",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efeb8",
+   "addr_us": "0x21efd18",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 60",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21efec8",
+   "addr_us": "0x21efd28",
+   "areas": [
+    "71 hrpr_town_1c",
+    "74 hrpr_town_2c"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee58c",
+   "addr_us": "0x21ee3ec",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee5a4",
+   "addr_us": "0x21ee404",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee5bc",
+   "addr_us": "0x21ee41c",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee5d4",
+   "addr_us": "0x21ee434",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee65c",
+   "addr_us": "0x21ee4bc",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee674",
+   "addr_us": "0x21ee4d4",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee6a0",
+   "addr_us": "0x21ee500",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee6b8",
+   "addr_us": "0x21ee518",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee86c",
+   "addr_us": "0x21ee6cc",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee96c",
+   "addr_us": "0x21ee7cc",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 61",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee97c",
+   "addr_us": "0x21ee7dc",
+   "areas": [
+    "75 hrpr_ph_1",
+    "76 hrpr_ph_2",
+    "77 hrpr_ph_3",
+    "78 hrpr_ph_4"
+   ]
+  },
+  {
+   "where": "ovl 62",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f09fe",
+   "addr_us": "0x21f085e",
+   "areas": [
+    "79 crid_road_1",
+    "80 crid_road_1f1",
+    "81 crid_road_1f2",
+    "82 crid_road_2f1",
+    "83 crid_road_2f2",
+    "84 crid_road_3f1",
+    "85 crid_road_3",
+    "86 crid_road_4_a"
+   ]
+  },
+  {
+   "where": "ovl 62",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f0f00",
+   "addr_us": "0x21f0d60",
+   "areas": [
+    "79 crid_road_1",
+    "80 crid_road_1f1",
+    "81 crid_road_1f2",
+    "82 crid_road_2f1",
+    "83 crid_road_2f2",
+    "84 crid_road_3f1",
+    "85 crid_road_3",
+    "86 crid_road_4_a"
+   ]
+  },
+  {
+   "where": "ovl 62",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f149a",
+   "addr_us": "0x21f12fa",
+   "areas": [
+    "79 crid_road_1",
+    "80 crid_road_1f1",
+    "81 crid_road_1f2",
+    "82 crid_road_2f1",
+    "83 crid_road_2f2",
+    "84 crid_road_3f1",
+    "85 crid_road_3",
+    "86 crid_road_4_a"
+   ]
+  },
+  {
+   "where": "ovl 62",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f1c42",
+   "addr_us": "0x21f1aa2",
+   "areas": [
+    "79 crid_road_1",
+    "80 crid_road_1f1",
+    "81 crid_road_1f2",
+    "82 crid_road_2f1",
+    "83 crid_road_2f2",
+    "84 crid_road_3f1",
+    "85 crid_road_3",
+    "86 crid_road_4_a"
+   ]
+  },
+  {
+   "where": "ovl 63",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee4d0",
+   "addr_us": "0x21ee330",
+   "areas": [
+    "87 crid_road_4_b"
+   ]
+  },
+  {
+   "where": "ovl 63",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee848",
+   "addr_us": "0x21ee6a8",
+   "areas": [
+    "87 crid_road_4_b"
+   ]
+  },
+  {
+   "where": "ovl 64",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eed32",
+   "addr_us": "0x21eeb92",
+   "areas": [
+    "88 crid_town_1",
+    "89 crid_town_1a",
+    "90 crid_town_1b"
+   ]
+  },
+  {
+   "where": "ovl 64",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eed7c",
+   "addr_us": "0x21eebdc",
+   "areas": [
+    "88 crid_town_1",
+    "89 crid_town_1a",
+    "90 crid_town_1b"
+   ]
+  },
+  {
+   "where": "ovl 64",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eeea0",
+   "addr_us": "0x21eed00",
+   "areas": [
+    "88 crid_town_1",
+    "89 crid_town_1a",
+    "90 crid_town_1b"
+   ]
+  },
+  {
+   "where": "ovl 64",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef15c",
+   "addr_us": "0x21eefbc",
+   "areas": [
+    "88 crid_town_1",
+    "89 crid_town_1a",
+    "90 crid_town_1b"
+   ]
+  },
+  {
+   "where": "ovl 65",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee396",
+   "addr_us": "0x21ee1f6",
+   "areas": [
+    "94 crid_town_2"
+   ]
+  },
+  {
+   "where": "ovl 65",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee700",
+   "addr_us": "0x21ee560",
+   "areas": [
+    "94 crid_town_2"
+   ]
+  },
+  {
+   "where": "ovl 66",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee7da",
+   "addr_us": "0x21ee63a",
+   "areas": [
+    "95 crid_town_2a"
+   ]
+  },
+  {
+   "where": "ovl 66",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea68",
+   "addr_us": "0x21ee8c8",
+   "areas": [
+    "95 crid_town_2a"
+   ]
+  },
+  {
+   "where": "ovl 66",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eeca0",
+   "addr_us": "0x21eeb00",
+   "areas": [
+    "95 crid_town_2a"
+   ]
+  },
+  {
+   "where": "ovl 67",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee938",
+   "addr_us": "0x21ee798",
+   "areas": [
+    "91 crid_room_1"
+   ]
+  },
+  {
+   "where": "ovl 67",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee964",
+   "addr_us": "0x21ee7c4",
+   "areas": [
+    "91 crid_room_1"
+   ]
+  },
+  {
+   "where": "ovl 67",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea1a",
+   "addr_us": "0x21ee87a",
+   "areas": [
+    "91 crid_room_1"
+   ]
+  },
+  {
+   "where": "ovl 67",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eee9c",
+   "addr_us": "0x21eecfc",
+   "areas": [
+    "91 crid_room_1"
+   ]
+  },
+  {
+   "where": "ovl 67",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eef54",
+   "addr_us": "0x21eedb4",
+   "areas": [
+    "91 crid_room_1"
+   ]
+  },
+  {
+   "where": "ovl 68",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee51a",
+   "addr_us": "0x21ee37a",
+   "areas": [
+    "92 crid_room_2"
+   ]
+  },
+  {
+   "where": "ovl 68",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee54e",
+   "addr_us": "0x21ee3ae",
+   "areas": [
+    "92 crid_room_2"
+   ]
+  },
+  {
+   "where": "ovl 68",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee5dc",
+   "addr_us": "0x21ee43c",
+   "areas": [
+    "92 crid_room_2"
+   ]
+  },
+  {
+   "where": "ovl 68",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee6ca",
+   "addr_us": "0x21ee52a",
+   "areas": [
+    "92 crid_room_2"
+   ]
+  },
+  {
+   "where": "ovl 68",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee7b4",
+   "addr_us": "0x21ee614",
+   "areas": [
+    "92 crid_room_2"
+   ]
+  },
+  {
+   "where": "ovl 69",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef396",
+   "addr_us": "0x21ef1f6",
+   "areas": [
+    "93 crid_room_3"
+   ]
+  },
+  {
+   "where": "ovl 69",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef3ca",
+   "addr_us": "0x21ef22a",
+   "areas": [
+    "93 crid_room_3"
+   ]
+  },
+  {
+   "where": "ovl 69",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef7d4",
+   "addr_us": "0x21ef634",
+   "areas": [
+    "93 crid_room_3"
+   ]
+  },
+  {
+   "where": "ovl 69",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efb68",
+   "addr_us": "0x21ef9c8",
+   "areas": [
+    "93 crid_room_3"
+   ]
+  },
+  {
+   "where": "ovl 70",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f080c",
+   "addr_us": "0x21f066c",
+   "areas": [
+    "96 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 70",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f0dc4",
+   "addr_us": "0x21f0c24",
+   "areas": [
+    "96 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 73",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef304",
+   "addr_us": "0x21ef164",
+   "areas": [
+    "97 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 73",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef320",
+   "addr_us": "0x21ef180",
+   "areas": [
+    "97 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 73",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef440",
+   "addr_us": "0x21ef2a0",
+   "areas": [
+    "97 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 73",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef958",
+   "addr_us": "0x21ef7b8",
+   "areas": [
+    "97 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 74",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f0424",
+   "addr_us": "0x21f0284",
+   "areas": [
+    "98 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 74",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f0bac",
+   "addr_us": "0x21f0a0c",
+   "areas": [
+    "98 alcm_pod_a"
+   ]
+  },
+  {
+   "where": "ovl 75",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee3e4",
+   "addr_us": "0x21ee244",
+   "areas": [
+    "99 world_iv"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee6e8",
+   "addr_us": "0x21ee548",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee700",
+   "addr_us": "0x21ee560",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee758",
+   "addr_us": "0x21ee5b8",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee770",
+   "addr_us": "0x21ee5d0",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee8c4",
+   "addr_us": "0x21ee724",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee8f0",
+   "addr_us": "0x21ee750",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee92c",
+   "addr_us": "0x21ee78c",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee948",
+   "addr_us": "0x21ee7a8",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee984",
+   "addr_us": "0x21ee7e4",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea08",
+   "addr_us": "0x21ee868",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 77",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eed38",
+   "addr_us": "0x21eeb98",
+   "areas": [
+    "109 ccho_1",
+    "110 ccho_2"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee9a4",
+   "addr_us": "0x21ee804",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee9bc",
+   "addr_us": "0x21ee81c",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee9d4",
+   "addr_us": "0x21ee834",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee9ec",
+   "addr_us": "0x21ee84c",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea78",
+   "addr_us": "0x21ee8d8",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea90",
+   "addr_us": "0x21ee8f0",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeaa8",
+   "addr_us": "0x21ee908",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeac0",
+   "addr_us": "0x21ee920",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeca8",
+   "addr_us": "0x21eeb08",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eed38",
+   "addr_us": "0x21eeb98",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 78",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eeddc",
+   "addr_us": "0x21eec3c",
+   "areas": [
+    "111 ccho_arm_tool",
+    "112 ccho_eat_camp",
+    "113 ccho_ph_l",
+    "114 ccho_ph_r"
+   ]
+  },
+  {
+   "where": "ovl 79",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee790",
+   "addr_us": "0x21ee5f0",
+   "areas": [
+    "115 ccho_cas_1f1",
+    "116 ccho_cas_1f2",
+    "117 ccho_cas_2f1"
+   ]
+  },
+  {
+   "where": "ovl 80",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efb98",
+   "addr_us": "0x21ef9f8",
+   "areas": [
+    "118 ccho_3"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea58",
+   "addr_us": "0x21ee8b8",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea70",
+   "addr_us": "0x21ee8d0",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeacc",
+   "addr_us": "0x21ee92c",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeb28",
+   "addr_us": "0x21ee988",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eec84",
+   "addr_us": "0x21eeae4",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eee80",
+   "addr_us": "0x21eece0",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeebc",
+   "addr_us": "0x21eed1c",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef004",
+   "addr_us": "0x21eee64",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef0f4",
+   "addr_us": "0x21eef54",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 81",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef394",
+   "addr_us": "0x21ef160",
+   "areas": [
+    "119 ayty_ent_a",
+    "120 ayty_ent_b"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef24c",
+   "addr_us": "0x21ef0ac",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef370",
+   "addr_us": "0x21ef1d0",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef3d8",
+   "addr_us": "0x21ef238",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef430",
+   "addr_us": "0x21ef290",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef63c",
+   "addr_us": "0x21ef49c",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ef64c",
+   "addr_us": "0x21ef4ac",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef6b4",
+   "addr_us": "0x21ef514",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef8a8",
+   "addr_us": "0x21ef708",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 82",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eff40",
+   "addr_us": "0x21efda0",
+   "areas": [
+    "121 ayty_1",
+    "122 ayty_2"
+   ]
+  },
+  {
+   "where": "ovl 83",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee960",
+   "addr_us": "0x21ee7c0",
+   "areas": [
+    "123 ayty_2f1_a",
+    "124 ayty_2f1_b"
+   ]
+  },
+  {
+   "where": "ovl 84",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef63c",
+   "addr_us": "0x21ef49c",
+   "areas": [
+    "125 ayty_2f2_a",
+    "126 ayty_2f2_b"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee8ec",
+   "addr_us": "0x21ee74c",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee91c",
+   "addr_us": "0x21ee77c",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee93c",
+   "addr_us": "0x21ee79c",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee99a",
+   "addr_us": "0x21ee7fa",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee9b8",
+   "addr_us": "0x21ee818",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea02",
+   "addr_us": "0x21ee862",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 85",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea58",
+   "addr_us": "0x21ee8b8",
+   "areas": [
+    "129 ayty_4f2"
+   ]
+  },
+  {
+   "where": "ovl 86",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee370",
+   "addr_us": "0x21ee1d0",
+   "areas": [
+    "130 ayty_center_a",
+    "132 ayty_center_b"
+   ]
+  },
+  {
+   "where": "ovl 86",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee3bc",
+   "addr_us": "0x21ee21c",
+   "areas": [
+    "130 ayty_center_a",
+    "132 ayty_center_b"
+   ]
+  },
+  {
+   "where": "ovl 86",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee61c",
+   "addr_us": "0x21ee47c",
+   "areas": [
+    "130 ayty_center_a",
+    "132 ayty_center_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee606",
+   "addr_us": "0x21ee466",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee618",
+   "addr_us": "0x21ee478",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee67e",
+   "addr_us": "0x21ee4de",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee690",
+   "addr_us": "0x21ee4f0",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee7ce",
+   "addr_us": "0x21ee62e",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee836",
+   "addr_us": "0x21ee696",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee98e",
+   "addr_us": "0x21ee7ee",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea50",
+   "addr_us": "0x21ee8b0",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 87",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eebbc",
+   "addr_us": "0x21eea1c",
+   "areas": [
+    "127 ayty_3f1",
+    "128 ayty_4f1",
+    "131 ayty_1f1_a",
+    "133 ayty_1f1_b"
+   ]
+  },
+  {
+   "where": "ovl 88",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee3e0",
+   "addr_us": "0x21ee240",
+   "areas": [
+    "134 ayty_1b1"
+   ]
+  },
+  {
+   "where": "ovl 88",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21ee424",
+   "addr_us": "0x21ee284",
+   "areas": [
+    "134 ayty_1b1"
+   ]
+  },
+  {
+   "where": "ovl 88",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee5ac",
+   "addr_us": "0x21ee40c",
+   "areas": [
+    "134 ayty_1b1"
+   ]
+  },
+  {
+   "where": "ovl 89",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee578",
+   "addr_us": "0x21ee3d8",
+   "areas": [
+    "135 ayty_ivnt_1"
+   ]
+  },
+  {
+   "where": "ovl 90",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee2fc",
+   "addr_us": "0x21ee15c",
+   "areas": [
+    "136 ayty_ivnt_2"
+   ]
+  },
+  {
+   "where": "ovl 91",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eea84",
+   "addr_us": "0x21ee8e4",
+   "areas": [
+    "137 alcm_wel_fla",
+    "138 alcm_wel_1f2"
+   ]
+  },
+  {
+   "where": "ovl 91",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21eeac4",
+   "addr_us": "0x21ee924",
+   "areas": [
+    "137 alcm_wel_fla",
+    "138 alcm_wel_1f2"
+   ]
+  },
+  {
+   "where": "ovl 91",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef080",
+   "addr_us": "0x21eeee0",
+   "areas": [
+    "137 alcm_wel_fla",
+    "138 alcm_wel_1f2"
+   ]
+  },
+  {
+   "where": "ovl 92",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eed2c",
+   "addr_us": "0x21eeb8c",
+   "areas": [
+    "139 ayty_secret"
+   ]
+  },
+  {
+   "where": "ovl 93",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21f09ca",
+   "addr_us": "0x21f082a",
+   "areas": [
+    "140 barai_1f1",
+    "141 barai_1b1",
+    "142 barai_1b2",
+    "143 barai_1b3",
+    "144 barai_1b4",
+    "145 barai_1f2"
+   ]
+  },
+  {
+   "where": "ovl 93",
+   "op": "get",
+   "flag": "0x33",
+   "addr_eu": "0x21f0a14",
+   "addr_us": "0x21f0874",
+   "areas": [
+    "140 barai_1f1",
+    "141 barai_1b1",
+    "142 barai_1b2",
+    "143 barai_1b3",
+    "144 barai_1b4",
+    "145 barai_1f2"
+   ]
+  },
+  {
+   "where": "ovl 127",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef914",
+   "addr_us": "0x21ef774",
+   "areas": [
+    "206 brfn_town_1_a"
+   ]
+  },
+  {
+   "where": "ovl 127",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efa68",
+   "addr_us": "0x21ef8c8",
+   "areas": [
+    "206 brfn_town_1_a"
+   ]
+  },
+  {
+   "where": "ovl 127",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f02e8",
+   "addr_us": "0x21f0148",
+   "areas": [
+    "206 brfn_town_1_a"
+   ]
+  },
+  {
+   "where": "ovl 128",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee908",
+   "addr_us": "0x21ee768",
+   "areas": [
+    "207 brfn_town_1_b"
+   ]
+  },
+  {
+   "where": "ovl 128",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea08",
+   "addr_us": "0x21ee868",
+   "areas": [
+    "207 brfn_town_1_b"
+   ]
+  },
+  {
+   "where": "ovl 128",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eec6c",
+   "addr_us": "0x21eeacc",
+   "areas": [
+    "207 brfn_town_1_b"
+   ]
+  },
+  {
+   "where": "ovl 128",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eeda0",
+   "addr_us": "0x21eec00",
+   "areas": [
+    "207 brfn_town_1_b"
+   ]
+  },
+  {
+   "where": "ovl 129",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eec34",
+   "addr_us": "0x21eea94",
+   "areas": [
+    "208 brfn_town_1_iv"
+   ]
+  },
+  {
+   "where": "ovl 130",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee4f8",
+   "addr_us": "0x21ee358",
+   "areas": [
+    "209 brfn_town_2_a"
+   ]
+  },
+  {
+   "where": "ovl 130",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee668",
+   "addr_us": "0x21ee4c8",
+   "areas": [
+    "209 brfn_town_2_a"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee594",
+   "addr_us": "0x21ee3f4",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eedc8",
+   "addr_us": "0x21eec28",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eee0c",
+   "addr_us": "0x21eec6c",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eef24",
+   "addr_us": "0x21eed84",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef160",
+   "addr_us": "0x21eefc0",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 131",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef724",
+   "addr_us": "0x21ef584",
+   "areas": [
+    "210 brfn_town_2_b"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee252",
+   "addr_us": "0x21ee0b2",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee276",
+   "addr_us": "0x21ee0d6",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee996",
+   "addr_us": "0x21ee7f6",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eea3e",
+   "addr_us": "0x21ee89e",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eeb32",
+   "addr_us": "0x21ee992",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 132",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eed0c",
+   "addr_us": "0x21eeb6c",
+   "areas": [
+    "211 brfn_town_3_a"
+   ]
+  },
+  {
+   "where": "ovl 133",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee310",
+   "addr_us": "0x21ee170",
+   "areas": [
+    "212 brfn_cas_1f1"
+   ]
+  },
+  {
+   "where": "ovl 133",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee3bc",
+   "addr_us": "0x21ee21c",
+   "areas": [
+    "212 brfn_cas_1f1"
+   ]
+  },
+  {
+   "where": "ovl 134",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee594",
+   "addr_us": "0x21ee3f4",
+   "areas": [
+    "213 brfn_cas_2f1"
+   ]
+  },
+  {
+   "where": "ovl 134",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee6c4",
+   "addr_us": "0x21ee524",
+   "areas": [
+    "213 brfn_cas_2f1"
+   ]
+  },
+  {
+   "where": "ovl 135",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee3b4",
+   "addr_us": "0x21ee214",
+   "areas": [
+    "214 brfn_cas_2f2"
+   ]
+  },
+  {
+   "where": "ovl 136",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef020",
+   "addr_us": "0x21eee80",
+   "areas": [
+    "215 brfn_opr_1"
+   ]
+  },
+  {
+   "where": "ovl 137",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee950",
+   "addr_us": "0x21ee7b0",
+   "areas": [
+    "216 brfn_opr_2"
+   ]
+  },
+  {
+   "where": "ovl 138",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eec14",
+   "addr_us": "0x21eea74",
+   "areas": [
+    "217 brfn_opr_3"
+   ]
+  },
+  {
+   "where": "ovl 139",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee3ac",
+   "addr_us": "0x21ee20c",
+   "areas": [
+    "218 brfn_ph_1"
+   ]
+  },
+  {
+   "where": "ovl 139",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee43c",
+   "addr_us": "0x21ee29c",
+   "areas": [
+    "218 brfn_ph_1"
+   ]
+  },
+  {
+   "where": "ovl 140",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee854",
+   "addr_us": "0x21ee6b4",
+   "areas": [
+    "219 brfn_ph_2"
+   ]
+  },
+  {
+   "where": "ovl 141",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee434",
+   "addr_us": "0x21ee294",
+   "areas": [
+    "220 brfn_ph_3"
+   ]
+  },
+  {
+   "where": "ovl 141",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee9a8",
+   "addr_us": "0x21ee808",
+   "areas": [
+    "220 brfn_ph_3"
+   ]
+  },
+  {
+   "where": "ovl 176",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee928",
+   "addr_us": "0x21ee788",
+   "areas": [
+    "271 brfn_ruin_1b1"
+   ]
+  },
+  {
+   "where": "ovl 200",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee2e8",
+   "addr_us": "0x21ee148",
+   "areas": [
+    "301 irie_cave_ent"
+   ]
+  },
+  {
+   "where": "ovl 200",
+   "op": "set",
+   "flag": "0x704",
+   "addr_eu": "0x21ee550",
+   "addr_us": "0x21ee3b0",
+   "areas": [
+    "301 irie_cave_ent"
+   ]
+  },
+  {
+   "where": "ovl 226",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eec80",
+   "addr_us": "0x21eeae0",
+   "areas": [
+    "337 ryu_isl"
+   ]
+  },
+  {
+   "where": "ovl 231",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef288",
+   "addr_us": "0x21ef0e8",
+   "areas": [
+    "343 cmpa_1"
+   ]
+  },
+  {
+   "where": "ovl 231",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef410",
+   "addr_us": "0x21ef270",
+   "areas": [
+    "343 cmpa_1"
+   ]
+  },
+  {
+   "where": "ovl 231",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef4a8",
+   "addr_us": "0x21ef308",
+   "areas": [
+    "343 cmpa_1"
+   ]
+  },
+  {
+   "where": "ovl 232",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee384",
+   "addr_us": "0x21ee1e4",
+   "areas": [
+    "344 cmpa_room_1f1"
+   ]
+  },
+  {
+   "where": "ovl 233",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee41c",
+   "addr_us": "0x21ee27c",
+   "areas": [
+    "345 cmpa_room_2f1"
+   ]
+  },
+  {
+   "where": "ovl 234",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee354",
+   "addr_us": "0x21ee1b4",
+   "areas": [
+    "346 cmpa_room_3f1"
+   ]
+  },
+  {
+   "where": "ovl 235",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ee35c",
+   "addr_us": "0x21ee1bc",
+   "areas": [
+    "347 cmpa_room_4f1"
+   ]
+  },
+  {
+   "where": "ovl 236",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21eecb4",
+   "addr_us": "0x21eeb14",
+   "areas": [
+    "348 cmpa_cave_sec"
+   ]
+  },
+  {
+   "where": "ovl 248",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21ef170",
+   "addr_us": "0x21eefd0",
+   "areas": [
+    "368 bnri_wall_3"
+   ]
+  },
+  {
+   "where": "ovl 249",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efafc",
+   "addr_us": "0x21ef95c",
+   "areas": [
+    "369 apl_s_01",
+    "370 apl_s_02",
+    "371 apl_s_03",
+    "372 apl_s_04"
+   ]
+  },
+  {
+   "where": "ovl 249",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efd14",
+   "addr_us": "0x21efb74",
+   "areas": [
+    "369 apl_s_01",
+    "370 apl_s_02",
+    "371 apl_s_03",
+    "372 apl_s_04"
+   ]
+  },
+  {
+   "where": "ovl 249",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21efff0",
+   "addr_us": "0x21efe50",
+   "areas": [
+    "369 apl_s_01",
+    "370 apl_s_02",
+    "371 apl_s_03",
+    "372 apl_s_04"
+   ]
+  },
+  {
+   "where": "ovl 249",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x21f02b8",
+   "addr_us": "0x21f0118",
+   "areas": [
+    "369 apl_s_01",
+    "370 apl_s_02",
+    "371 apl_s_03",
+    "372 apl_s_04"
+   ]
+  },
+  {
+   "where": "ovl 337",
+   "op": "get",
+   "flag": "0xb0a",
+   "addr_eu": "0x210edbc",
+   "addr_us": "0x210ecfc"
+  },
+  {
+   "where": "ovl 337",
+   "op": "get",
+   "flag": "0x704",
+   "addr_eu": "0x210ee30",
+   "addr_us": "0x210ed70"
+  }
+ ],
+ "rows": [
+  "row ovl 62 79 crid_road_1 type 4 id 8 flag 0xb0a action 1",
+  "person ovl 62 79 crid_road_1 character 365 flag 0xb0a",
+  "person ovl 62 79 crid_road_1 character 366 flag 0x33",
+  "person ovl 62 79 crid_road_1 character 367 flag 0x33",
+  "person ovl 62 79 crid_road_1 character 368 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 373 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 369 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 370 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 385 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 383 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 384 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 372 flag 0x33",
+  "person ovl 68 92 crid_room_2 character 378 flag 0x33",
+  "person ovl 69 93 crid_room_3 character 381 flag 0x33",
+  "person ovl 69 93 crid_room_3 character 382 flag 0x33",
+  "person ovl 69 93 crid_room_3 character 379 flag 0x33",
+  "person ovl 69 93 crid_room_3 character 380 flag 0x33",
+  "person ovl 69 93 crid_room_3 character 387 flag 0x33",
+  "row ovl 81 119 ayty_ent_a type 2 id 81 flag 0x33 action 3",
+  "row ovl 81 119 ayty_ent_a type 2 id 82 flag 0x33 action 3",
+  "row ovl 81 119 ayty_ent_a type 13 id 83 flag 0x33 action 3",
+  "row ovl 81 119 ayty_ent_a type 13 id 84 flag 0x33 action 3",
+  "row ovl 81 119 ayty_ent_a type 13 id 85 flag 0x33 action 3",
+  "person ovl 82 121 ayty_1 character 188 flag 0x4033",
+  "person ovl 82 121 ayty_1 character 189 flag 0x4033",
+  "person ovl 82 121 ayty_1 character 431 flag 0x33",
+  "person ovl 82 121 ayty_1 character 432 flag 0x33",
+  "person ovl 82 121 ayty_1 character 434 flag 0x33",
+  "person ovl 82 121 ayty_1 character 435 flag 0x33",
+  "person ovl 82 121 ayty_1 character 431 flag 0x33",
+  "person ovl 82 121 ayty_1 character 432 flag 0x33",
+  "person ovl 82 121 ayty_1 character 435 flag 0x33",
+  "person ovl 82 121 ayty_1 character 443 flag 0x33",
+  "row ovl 83 123 ayty_2f1_a type 4 id 474 flag 0x4033 action 1",
+  "row ovl 83 123 ayty_2f1_a type 4 id 475 flag 0x4033 action 1",
+  "row ovl 83 123 ayty_2f1_a type 6 id 474 flag 0x4033 action 14",
+  "row ovl 83 123 ayty_2f1_a type 6 id 475 flag 0x4033 action 14",
+  "row ovl 83 123 ayty_2f1_a type 6 id 474 flag 0x4033 action 1",
+  "row ovl 83 123 ayty_2f1_a type 6 id 475 flag 0x4033 action 1",
+  "person ovl 84 125 ayty_2f2_a character 448 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 449 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 476 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 477 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 451 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 476 flag 0x33",
+  "person ovl 84 125 ayty_2f2_a character 477 flag 0x33",
+  "row ovl 86 130 ayty_center_a type 6 id 448 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 460 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 461 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 462 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 443 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 444 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 470 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 471 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 472 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 468 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 470 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 471 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 472 flag 0x4033 action 14",
+  "row ovl 86 130 ayty_center_a type 6 id 468 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 452 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 453 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 454 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 455 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 456 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 117 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 445 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 446 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 447 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 442 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 452 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 453 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 454 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 455 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 456 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 117 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 445 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 446 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 447 flag 0x4033 action 14",
+  "row ovl 87 127 ayty_3f1 type 6 id 442 flag 0x4033 action 14",
+  "row ovl 88 134 ayty_1b1 type 6 id 440 flag 0x4033 action 14",
+  "row ovl 88 134 ayty_1b1 type 6 id 441 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 449 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 457 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 458 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 459 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 463 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 464 flag 0x4033 action 14",
+  "row ovl 91 137 alcm_wel_fla type 6 id 465 flag 0x4033 action 14",
+  "row ovl 98 154 hrpr_ruin_1 type 9 id 100 flag 0x4033 action 9",
+  "row ovl 127 206 brfn_town_1_a type 2 id 23 flag 0xb0a action 3",
+  "row ovl 131 210 brfn_town_2_b type 3 id 888 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 6 id 61 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 3 id 999 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 6 id 62 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 3 id 888 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 6 id 61 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 3 id 999 flag 0x4b0a action 1",
+  "row ovl 131 210 brfn_town_2_b type 6 id 62 flag 0x4b0a action 1",
+  "person ovl 134 213 brfn_cas_2f1 character 535 flag 0xb0a",
+  "person ovl 134 213 brfn_cas_2f1 character 536 flag 0xb0a",
+  "row ovl 136 215 brfn_opr_1 type 9 id 101 flag 0x4b0a action 9",
+  "row ovl 139 218 brfn_ph_1 type 6 id 513 flag 0xb0a action 1",
+  "row ovl 139 218 brfn_ph_1 type 6 id 532 flag 0xb0a action 1",
+  "row ovl 139 218 brfn_ph_1 type 6 id 529 flag 0xb0a action 1",
+  "row ovl 139 218 brfn_ph_1 type 6 id 530 flag 0xb0a action 1",
+  "row ovl 139 218 brfn_ph_1 type 6 id 531 flag 0xb0a action 1",
+  "row ovl 139 218 brfn_ph_1 type 9 id 101 flag 0x4b0a action 9",
+  "row ovl 139 218 brfn_ph_1 type 9 id 102 flag 0x4b0a action 9",
+  "row ovl 139 218 brfn_ph_1 type 9 id 103 flag 0x4b0a action 9",
+  "row ovl 140 219 brfn_ph_2 type 9 id 101 flag 0x4b0a action 9",
+  "row ovl 140 219 brfn_ph_2 type 9 id 102 flag 0x4b0a action 9",
+  "row ovl 140 219 brfn_ph_2 type 9 id 103 flag 0x4b0a action 9",
+  "row ovl 141 220 brfn_ph_3 type 3 id 64 flag 0x4033 action 4",
+  "row ovl 141 220 brfn_ph_3 type 6 id 528 flag 0x4b0a action 1",
+  "row ovl 141 220 brfn_ph_3 type 9 id 101 flag 0x4b0a action 9",
+  "row ovl 141 220 brfn_ph_3 type 9 id 102 flag 0x4b0a action 9",
+  "row ovl 141 220 brfn_ph_3 type 3 id 64 flag 0x4033 action 4",
+  "row ovl 141 220 brfn_ph_3 type 3 id 64 flag 0x4033 action 4",
+  "row ovl 176 271 brfn_ruin_1b1 type 9 id 101 flag 0x4b0a action 9",
+  "row ovl 176 271 brfn_ruin_1b1 type 9 id 102 flag 0x4b0a action 9",
+  "row ovl 176 271 brfn_ruin_1b1 type 9 id 103 flag 0x4b0a action 9",
+  "world zone 58 flag 0x4033 -> area 71",
+  "world zone 58 flag 0x4033 -> area 71",
+  "world zone 58 flag 0x4033 -> area 71",
+  "world zone 95 flag 0xb0a -> area 206",
+  "world zone 95 flag 0x4b0a -> area 207"
+ ]
+}

@@ -112,9 +112,34 @@ Results (✓ works; – not reached by the scripted run):
 | Practice battle won, party back at the keeper | ✓ | ✓ | ✓ | ✓ | – (still fighting) | – (still fighting) |
 | Saving in the town, the save loads into the town | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-Not reached by these runs: the chests, the boss battle itself, after the
-end (no save after the end was at hand; the after-the-end changes are the
-same in both targets).
+Not reached by these runs: the chests, the boss battle itself.
+
+After the end ("open after the end", a save after the credits, EU and US,
+melonDS and DeSmuME): the way back from Yamata to the Lookout Cabin
+(Konpa Ruins → Konpa Cave → Konpa Ruins on the Goma side → world map, Goma
+cliffs → Lookout Cabin), the eclipse flags cleared when the world map
+loads and staying clear after battles, Champa, Apollo Ascent and the
+Iceberg Outpost without the purple veil, the Alchemy Forge in Passaj in
+the same state as before.
+
+### After the end: code and data
+
+DraStic does not run every change to the game's code exactly as a DS does,
+so the emulator build keeps code changes for "open after the end" as few
+as possible. What it uses:
+
+| Part | How | Emulator build |
+|---|---|---|
+| Grave Eclipse over (every place, battles, music) | one routine at the start of the world map clears flags 0x33, 0xb0a, 0x704; the game does the rest | code (one routine in overlay 3) |
+| Konpa Cave: way north | exit row with flag 0x4711 | data |
+| Konpa Cave: room as before the cave-in | flag reads wrapped | left out (the way works without it; the room looks the same) |
+| Kaocho palace: barrier at the stairs | the 2nd read of 0x939 wrapped | code (the barrier is made by code) |
+| Kaocho throne room door, guards, Lady Chalis | rows with flag 0x4711, people rows | data |
+| Drift ice: the ship gets through | tiles without the floes, chosen by the tile loaders of overlay 0 | code (the collision is in the tiles at all times) |
+| Belinsk after the final battle | rows and cells of the epilogue town; world row 0x4711 | data |
+| What people say | talk rows with flag 0x4711 | data |
+
+Flags and places: [FLAGS_ECLIPSE_POSTGAME.md](FLAGS_ECLIPSE_POSTGAME.md).
 
 How the runs get into the town: a save made in Patcher's Place is loaded
 with the area number changed to the town's. The game then keeps the people

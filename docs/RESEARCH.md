@@ -197,17 +197,19 @@ walls hold.
   Gate) has no coast; Konpa Cave is its only way in from the rest of the world.
 - World map entrance rows: 20 bytes (u16 zone, u16 flag, u16 facing, …, u16 area, u16 entrance),
   zone = worldInst index + 40.
-- Grave Eclipse state of the Ei-Jei region: flag 0x33 (set from the eclipse on, also after the
-  end). Area code of Harapa (ovl 58–61), Passaj, Kaocho (77–80), Ayuthay (81–93) and the world
-  map's entrance rows (Harapa 1c = eclipse variant) check it. After the end the world map
-  overlay's start routine (function 2) clears it when 0x711 is set: Harapa shows variant 1b
-  (light, flowers), Ayuthay its residents instead of the wounded, the world map's top screen
-  loses the eclipse shadow. The residents then say their lines from before the eclipse.
-- Flag 0xb0a (the eclipse has begun) lays the purple veil (fog/light setting in the area code)
-  over the Ei-Jei region, picks the damaged gate in Kaocho and keeps its people in the palace.
-  After the end the area code of overlays 48 and 58–92 reads it as clear (flagwrap.go wraps every
-  flag-getter call whose argument is 0xb0a, ARM and Thumb). Belinsk and the world map keep it
-  (the risen tower stays). Tested EU and US: Kaocho light, repaired, people in the streets.
+- Grave Eclipse: flags 0x33 (Ei-Jei towns' eclipse variants: area code of Harapa, Passaj,
+  Kaocho, Ayuthay, Barai, and the world map's entrance rows, Harapa 1c = eclipse variant), 0xb0a
+  (the eclipse has begun: veil, light, fog, music, people in 64 pieces of code, among them Champa,
+  Apollo Ascent, the Iceberg Outpost, the Endless Wall and Belinsk; ovl 0 shadow monsters and field
+  music; world map veil and drift ice objects) and 0x704 (set by the arm9 defeat routine and the
+  Harun Channel cave only while 0xb0a is set; ovl 337 then plays music sequence 5). All stay set
+  after the end in the original. After the end the world map overlay's start routine (function 2)
+  clears all three when 0x711 is set, and the game shows every place as before the eclipse
+  (Harapa variant 1b with flowers, Ayuthay's residents, Champa without the veil). Earlier builds
+  wrapped the 0xb0a reads of a hand-made list of overlays (48, 58-92), ovl 0 and ovl 3 instead and
+  missed Champa and the rest. Belinsk's epilogue rows (0xce1) come before its eclipse rows. Full
+  inventory: docs/FLAGS_ECLIPSE_POSTGAME.md (TestEclipseInventory). Tested EU and US in melonDS
+  and DeSmuME.
 - People after the end (moddata/nachende_texte.json, map folder → character → text): a talk row
   with flag 0x4711 goes in front of each plain talk row (action 1) of that person; keys with "!"
   also go in front of scripted rows; keys with "+" add a talk row for a person who has none
@@ -233,7 +235,7 @@ walls hold.
   only draw the floes: what stops the ship is the tile collision, type-13 triangles (ice) at
   height 1.5 with type-15 sides and their walls (the walkers' list and the ship's list at the end
   of the tile file), in tiles (7,2) (7,3) (8,3) (9,3) (10,3) (10,4) (9,5) (10,5), always present.
-  After the end (afterend.go, iceFreeTiles): the 3rd read is wrapped too (floes hidden), each of
+  After the end (afterend.go, iceFreeTiles): 0xb0a is cleared (floes hidden), each of
   the 8 tiles gets a copy without the floes (tops and sides become sea at the tile's sea level,
   their walls length 0; 564 triangles), added to worldmap.narc before its last three files, and
   both tile loaders of ovl 0 (the "ldr r0, [rB, #8]; cmp r5, r0" after the 0x8c0 swap, EU
@@ -254,8 +256,8 @@ flags (ovl 3: 0x213d000 hide, 0x213cef0 animation); the tile swap of flag 0x8c0.
 | Cave-in in Konpa Cave | gnp_cave_b1f7 (area 67) | 0x8a4, 0x8a5 | Konpa Ruins, Goma Range, Patcher's Place from Harapa | rock hangs, exit 100 to Konpa Ruins (pnrGates, pnrExits) |
 | Kaocho Palace: barrier at the stairs, guards 434/435 | ccho_cas_1f1 (area 115) | 0x939 | throne room | barrier skipped, guards gone (pnrGates, pnrMoves) |
 | Kaocho throne room door | ccho_cas_1f1 cell 40 | 0x233 | throne room (area 117) | door row with 0x711 in front (pnrExits); Lady Chalis gone |
-| Grave Eclipse in the Ei-Jei region | Harapa, Passaj, Kaocho, Ayuthay (ovl 58-92), world map rows | 0x33, 0xb0a | the towns' normal state, people | 0x33 cleared on the world map, 0xb0a read as clear in ovl 48, 58-92 and the engine |
-| Purple veil, shadow monsters | world map, engine | 0xb0a | (look, battles, music) | read as clear |
+| Grave Eclipse | 64 pieces of code (Ei-Jei towns, Champa, Apollo Ascent, Iceberg Outpost, Endless Wall, Belinsk, engine, world map), rows | 0x33, 0xb0a, 0x704 | the places' normal state, people, music | all three cleared when the world map loads |
+| Purple veil, shadow monsters | world map, engine | 0xb0a | (look, battles, music) | cleared |
 | Drift ice | world map, 6 floes, 8 tiles | 0xb0a (objects); collision always | Port Rago's harbor, Banri coast, Kolima's north coast, Verkhne bay | objects hidden, tiles without floes (iceFreeTiles) |
 | Belinsk after the final battle | brfn_town_1_ep (424), 425 | (epilogue areas) | Belinsk, the world | south gate to the world map, castle reachable (redirectEpilogueBelinsk, openEpilogueCastleOpera) |
 
@@ -366,9 +368,9 @@ Checked and not a point of no return (no change needed):
 ## World map veil after the end
 - ovl 3 reads 0xb0a four times: the 1st, 2nd and 4th make the purple veil (light and fog over
   the eclipse region, e.g. the snow around Te Rya looks lavender), the 3rd hides world objects
-  0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end all four read as clear
-  (get && !0x711): veil and drift ice are gone (see "Drift ice" above). Tested EU: Te Rya region
-  white again.
+  0x42-0x47 (drift_ice_a..f) while the flag is clear. After the end 0xb0a is cleared when the
+  world map loads (before these reads): veil and drift ice are gone (see "Drift ice" above).
+  Tested EU: Te Rya region white again.
 
 ## Houses of all towns (bauset.go, moddata/bauset.json)
 - tools/doorsurvey.py walked every entrance of 30 town maps (263; EU, save after the end):

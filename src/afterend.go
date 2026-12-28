@@ -25,17 +25,22 @@ type pnrGate struct {
 	Folder string
 	Flag   uint32
 	Nth    int // only the Nth place that loads Flag (1-based, by address); 0 = all
+	// Look: the gate only changes how the room looks; the way itself is an
+	// exit row (pnrExits). Builds for emulators leave such code changes out.
+	Look bool
 }
 
 var pnrGates = []pnrGate{
 	// Konpa Cave, the room south of the pillar puzzle: the rock Blados's men
 	// drop (0x8a4 cave-in started, 0x8a5 rock down) closes the way north to
 	// Konpa Ruins, the Goma Range and Patcher's Place.
-	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5, 0},
+	// The way north does not need it: in a save after the end the rock
+	// does not block the north exit, and the exit row below leads on.
+	{"Konpa-Höhle: Einsturz", "gnp_cave_b1f7", 0x8a5, 0, true},
 	// Kaocho Palace: while 0x939 is set, the start routine puts an invisible
 	// barrier at the foot of the stairs to the throne room (where the guards
 	// stand). Only that check (the 2nd); the 1st belongs to a condition routine.
-	{"Palast von Kaocho: Sperre vor der Treppe", "ccho_cas_1f1", 0x939, 2},
+	{"Palast von Kaocho: Sperre vor der Treppe", "ccho_cas_1f1", 0x939, 2, false},
 }
 
 // pnrExit: in the area of Folder, the exit cell Cell leads elsewhere after the
@@ -66,6 +71,10 @@ func (r *ROM) openAfterEnd(logf func(string, ...any)) error {
 		return err
 	}
 	for _, g := range pnrGates {
+		if g.Look && r.emulator {
+			logf("%s: für Emulatoren ohne Code-Änderung (der Weg ist eine Ausgangszeile)", g.Name)
+			continue
+		}
 		n, err := r.applyPnrGate(e, g)
 		if err != nil {
 			return fmt.Errorf("%s: %v", g.Name, err)
@@ -419,78 +428,46 @@ func (r *ROM) wrapGateOvl(e engineFns, ovl int, g pnrGate) (int, error) {
 	return n, r.setOverlay(ovl, ov)
 }
 
-// eclipseFlags: story flags that keep places in their Grave Eclipse state.
-// 0x33: Harapa, Passaj, Kaocho, Ayuthay and their surroundings (area code and
-// the world map's entrance rows check it).
-var eclipseFlags = []uint32{0x33}
+// eclipseFlags: the story flags of the Grave Eclipse. Clearing them after the
+// end lets the game itself show every place as it was before the eclipse:
+//   - 0x33: Harapa, Passaj, Kaocho, Ayuthay and their surroundings (area code
+//     and the world map's entrance rows pick the eclipse variants by it).
+//   - 0xb0a: the eclipse has begun. Read by the area code of every place the
+//     eclipse changed (veil, light, fog, music, people, Kaocho's gate; Konpa
+//     Ruins, Harapa, Passaj, Kaocho, Ayuthay, Champa, the Endless Wall, the
+//     Iceberg Outpost, Harun Channel, Apollo Ascent, Belinsk), by the world
+//     map (veil, drift ice objects) and by the engine (shadow-monster
+//     battles, field music).
+//     Belinsk's own epilogue rows (0xce1) come first in its tables, so the
+//     epilogue town and castle stay as the ending leaves them.
+//   - 0x704: set by the program's defeat routine (arm9, after a lost battle)
+//     and by the Harun Channel cave (ovl 200), both only while 0xb0a is set,
+//     in the eclipse region; ovl 337 then plays the eclipse music (sequence
+//     5). It stays set in a save until the next defeat, so it is cleared
+//     with the others.
+//
+// Eclipse rows of exits, people and talk are plain data rows with these flags
+// and follow the flags as well. TestEclipseInventory lists every place that
+// reads them.
+var eclipseFlags = []uint32{0x33, 0xb0a, 0x704}
 
 // eclipseOverAfterEnd: when the world map loads after the end of the game,
-// the eclipse flags are cleared, so the towns show their state without the
-// eclipse. Hooked into the world map overlay's start routine (function 2).
+// the eclipse flags are cleared, so the whole world shows its state without
+// the eclipse. Hooked into the world map overlay's start routine (function 2),
+// which runs before the world map reads the flags. No other code is changed
+// for the eclipse: every place, the battles and the music follow the flags as
+// the game reads them (one hook, no wrapped flag reads, which also keeps the
+// change simple for emulators).
 func (r *ROM) eclipseOverAfterEnd(logf func(string, ...any)) error {
 	e, err := r.engine()
 	if err != nil {
 		return err
 	}
-	// 0xb0a (the eclipse has begun) also lays the purple veil over the
-	// Ei-Jei region and keeps Kaocho's people in the palace. It stays as it
-	// is elsewhere (Belinsk keeps its risen tower), so only the area code of
-	// Konpa Ruins, Harapa, Passaj, Kaocho and Ayuthay reads it as clear,
-	// and on the world map the checks that make the veil.
-	var eiJei []int
-	for o := 58; o <= 92; o++ {
-		if o != 71 && o != 72 && o != 76 { // not area overlays of that region
-			eiJei = append(eiJei, o)
-		}
-	}
-	if err := r.wrapFlagsIn(append([]int{48}, eiJei...), []uint32{0xb0a}, logf); err != nil {
-		return err
-	}
-	// the engine (ovl 0, always resident) reads 0xb0a to run the eclipse:
-	// shadow-monster battles everywhere and the eclipse music. ovl 0 cannot
-	// grow (its bss already reaches the area-overlay load address), so the
-	// wrap stub goes into a run of free bytes inside it. After the end 0xb0a
-	// reads clear there too, so battles and music go back to normal.
-	if ov0, err := r.overlay(0); err == nil {
-		gap, run := -1, 0
-		for o := 0; o < len(ov0); o++ {
-			if ov0[o] == 0 {
-				if run++; run >= 96 && gap < 0 {
-					gap = (o - run + 1 + 3) &^ 3 // first 4-aligned offset of the run
-				}
-			} else {
-				run = 0
-			}
-		}
-		if gap < 0 {
-			return fmt.Errorf("Engine: keine freie Lücke in ovl0 für den Finsternis-Wrap")
-		}
-		n, err := r.wrapFlagGetsInPlace(e, 0, []uint32{0xb0a}, gap)
-		if err != nil {
-			return err
-		}
-		logf("Engine: Grabfinsternis-Kämpfe/Musik nach dem Ende aus (%d Abfragen)", n)
-	} else {
-		return err
-	}
-	// the world map: the purple veil around the risen Luna Tower goes, the
-	// rest stays. 0xb0a is read four times there; the 1st, 2nd and 4th make
-	// the veil.
-	for _, nth := range []int{1, 2, 4} {
-		if _, err := r.wrapGateOvl(e, 3, pnrGate{"Weltkarte: Schleier", "", 0xb0a, nth}); err != nil {
-			return fmt.Errorf("Weltkarte: Schleier: %v", err)
-		}
-	}
-	logf("Weltkarte: der lila Schleier ist nach dem Ende weg")
-	// The 3rd read hides six world objects (0x42-0x47: drift_ice_a..f) while
-	// 0xb0a is clear: the ice floes come with the eclipse. They lie in front
-	// of the harbor of Port Rago (urgo_town), off Kolima's coast
-	// and in the bays north-west of it. After the end the sea is as before
-	// the eclipse: the floes are hidden and their collision (iceFreeTiles)
-	// is sea, so the ship gets through.
-	if _, err := r.wrapGateOvl(e, 3, pnrGate{"Weltkarte: Treibeis", "", 0xb0a, 3}); err != nil {
-		return fmt.Errorf("Weltkarte: Treibeis: %v", err)
-	}
+	// The drift ice: with 0xb0a clear the world map hides the six floes
+	// (0x42-0x47: drift_ice_a..f) in front of the harbor of Port Rago, off
+	// Kolima's coast and in the bays north-west of it. Their collision is in
+	// the tiles at all times, so the tiles get copies without it
+	// (iceFreeTiles) and the ship gets through.
 	if err := r.iceFreeTiles(e, logf); err != nil {
 		return fmt.Errorf("Weltkarte: Treibeis: %v", err)
 	}
