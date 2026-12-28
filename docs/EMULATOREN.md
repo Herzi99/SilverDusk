@@ -106,15 +106,52 @@ Results (✓ works; – not reached by the scripted run):
 | Music (sound channels busy) | ✓ | ✓ | not measured | not measured | ✓ | ✓ |
 | People talk (the town's own text) | ✓ | ✓ | ✓ | ✓ (mission person) | ✓ | ✓ (mission person) |
 | Mission person (boss) talks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Shop opens | ✓ | ✓ (shop scene) | – | – | – | – |
+| Shop opens | ✓ | ✓ (shop scene) | – | – | ✓ (shopkeeper's line) | ✓ (shopkeeper's line) |
 | Random battle in the town, drawn | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Practice battle: menu, battle starts | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Practice battle won, party back at the keeper | ✓ | ✓ | ✓ | ✓ | – (still fighting) | – (still fighting) |
 | Saving in the town, the save loads into the town | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-Not reached by these runs: the chests, the boss battle itself, after the
-end (no save after the end was at hand; the after-the-end changes are the
-same in both targets).
+Not reached by these runs: the chests, the boss battle itself. After the
+end: see the compatibility table below.
+
+### Compatibility (emulator build, both releases)
+
+Versions: melonDS 068ef39 (git, 10 Dec 2026), DeSmuME through py-desmume
+0.0.9, NooDS 4cb1439 (git, 9 Aug 2026). The NooDS runs are
+`tools/emu/harness/matrix.py OUT noods` (the test project of
+`../testprojekt.py`, built for emulators from BO5P and BO5E with Silver Dusk
+0.2.13, "open after the end" on); the after-the-end steps start from a save
+after the credits (in the epilogue Belinsk, area 424), also loaded on the US
+ROM.
+
+| Checked | melonDS EU | melonDS US | DeSmuME EU | DeSmuME US | NooDS EU | NooDS US |
+|---|---|---|---|---|---|---|
+| Boot, a save loads | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Town (own town, textures, music, people talk) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Random battle | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Saving in the town, loading it again | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| After the end: Belinsk's south gate → world map, no purple veil (0x33 clear, 0x711 set) | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ | ✓ |
+| After the end: Konpa Cave (67) north through the old cave-in → Konpa Ruins, Goma side (45) | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ | ✓ |
+| After the end: drift ice gone, the ship sails across drift_ice_d (100, −92) | ✓ ² | not run | not run | not run | ✓ | ✓ |
+| Before the end (0x711 cleared): the floe is drawn and stops the ship | not run | not run | not run | not run | ✓ | ✓ |
+
+¹ From the after-the-end tests of the Grave Eclipse work (a build of that
+branch, with the same save): the way back from Yamata, Konpa Ruins 48 →
+cave 67 → Konpa Ruins 45 → world map, and places without the veil.
+² EU, by hand with the same steps: a random battle comes at sea first; after
+it the ship sails on into the floe's place.
+
+Nothing failed. In NooDS the ship coming from the north at x ≤ 100.6 stops
+at z −101.3 on open sea, before the end as well as after it (the game's own
+world map tiles, not the build's copies); a little further east it sails on.
+melonDS does not stop there. Players on NooDS can steer around it.
+
+NooDS is automated here like melonDS: `noods_run` (`tools/emu/harness/`)
+drives its core without a window. The steps added for these checks:
+`clrflag:HEX` (clear a story flag), `shipmode:N` (the party's ship mode,
+4 = on the ship; the world map is then entered at a ship arrival such as 18),
+`rd:ADDR:BYTES` (print memory).
 
 How the runs get into the town: a save made in Patcher's Place is loaded
 with the area number changed to the town's. The game then keeps the people
@@ -162,3 +199,8 @@ Stärke und Gegnergruppe aus festen Gruppen des Spiels wählen; frei
 zusammenstellen geht nur in Silver Dawn. Alles andere (Städte, Türen,
 Gespräche, Läden, Truhen, Missionen, Bosse, Zufallskämpfe, eigene Figuren,
 Weltkarte, „Nach dem Ende“) läuft auf Emulatoren genauso.
+
+Getestet mit melonDS, DeSmuME und NooDS, EU und US (Tabelle „Compatibility“
+oben): Start, Stadt, Kampf, Speichern und Laden, und nach dem Ende das
+Südtor von Belinsk zur Weltkarte, der Weg durch die Konpa-Höhle und das
+Treibeis. Nichts ist fehlgeschlagen.

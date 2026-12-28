@@ -59,6 +59,8 @@ Silver Dusk ist eine **Beta**: vieles ist getestet, manches noch in Arbeit
 - **Silver Dawn or emulators**: a mod is built for Silver Dawn, for DS
   emulators and phones (melonDS, DeSmuME, DraStic, NooDS; within a real DS's
   limits), or for both: [docs/EMULATOREN.md](docs/EMULATOREN.md).
+- **Mods to play**: the [mod list](docs/MODS.md) links to mods made with
+  Silver Dusk; authors add theirs with the issue form "Submit a mod".
 
 ## Use
 - `SilverDusk.exe` (Windows) or `silverdusk` / the AppImage (Linux): opens the
@@ -109,6 +111,9 @@ Lizenz: [MIT](LICENSE).
 - **Silver Dawn oder Emulatoren**: eine Mod wird für Silver Dawn, für
   DS-Emulatoren und Handys (in den Grenzen eines echten DS) oder für beide
   gebaut: [docs/EMULATOREN.md](docs/EMULATOREN.md).
+- **Mods zum Spielen**: die [Mod-Liste](docs/MODS.md) verlinkt Mods, die mit
+  Silver Dusk gebaut wurden; Autoren tragen ihre mit dem Issue-Formular
+  „Mod einreichen“ ein.
 
 Selbst bauen (nur für Entwickler, zum Benutzen nicht nötig): `./build.sh` mit Go 1.24 und Python 3, die Ergebnisse liegen in `build/`.
 
