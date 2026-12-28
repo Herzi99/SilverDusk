@@ -46,11 +46,47 @@ the eclipse, the three flags read 0 after the world map and stay 0 after
 battles and area changes. With the option off the ROM is byte for byte the
 same as before.
 
+### The Endless Wall after the end
+
+The Endless Wall (areas 366-368, bnri_wall_1-3) is only seen during the
+eclipse, so its maps carry the eclipse in their own data: the panorama of
+bnri_wall_3 (textures bg1a-bg2b, purple sky, purple lightning `bolt`) and
+the cloud backdrop behind the tower windows of bnri_wall_2 (model
+bnri_wall2_bg, purple vertex colours). bnri_wall_1's purple dome
+(bnri_1_bg_a) is never in view. The light of all three follows 0xb0a
+(area group 55 in ovl 0).
+
+With the option, bnri_wall_2 and bnri_wall_3 get daylight twins after the
+end (src/afterend_wall.go), all data:
+- twin areas 457 (bnri_wall_2) and 460 (bnri_wall_3): spare test rows of
+  the game, rows copied from 367/368 (same overlay, texts, area group) on
+  spare map numbers 250 and 425, whose file tables point at the wall's
+  files except a daylight copy of the model or textures (new files in
+  `sd_nachende/`). Area 458 is not spare: the game loads it for every
+  battle.
+- every way in leads to the twin only after the end: a 0x4711 row before
+  each exit of the three wall overlays into 367/368, and before the world
+  map row of zone 117 into 368.
+- the daylight: the sky is the game's own daylight sky of Belinsk
+  (brfn_town_2_b `sky01`; its eclipse version `sky02` maps the vertex
+  colours), the panorama's land earth and its sea blue, the ice floes on
+  the sea and the pale rims of its coasts light ice (in the eclipse picture
+  they are pale grey-blue patches with sea around them; the same pale
+  patches on land are hill shade and become land), the lightning
+  transparent.
+- the top screen's map (an area-keyed table in ovl 0) and the encounter
+  zone list (ovl 0) get the twins in places that change nothing else; the
+  music comes from the area group (55: SEQ_KINPAKU3), which the twins keep.
+
+Random battles: the wall is encounter zone 85, where none happen, during the
+eclipse or after; the twins are in zone 85 too. The wall's code and rows
+start no battle (ovl 248's request at 0x21ee1b4 is the updraft ride).
+Checked in melonDS and DeSmuME, EU and US, normal and emulator build: the
+route 366 → 457 → 460 → 457 → 366 through the exits, minutes of walking
+in each twin without a battle, music 0x22 throughout. `TestWallAfterEnd`
+checks the rows, files, exits, map table and zones on a ROM.
+
 Not restored:
-- The Endless Wall's sky stays purple. Its area code reads 0xb0a (the light
-  of the wall goes back to normal), but the sky is part of the map, not
-  switched by a flag. The game has no pre-eclipse Endless Wall to go back
-  to.
 - ovl 0 holds eight tables of (flag, entry) pairs that include 0xb0a, 0x33
   and many story flags. They look like the Encyclopedia's text versions;
   with the flags clear an entry may show its earlier text.
