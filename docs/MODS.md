@@ -36,7 +36,7 @@ give:
    page (a GitHub release, your website, a mod site). No ROMs, no patched
    ROMs, no game files.
 7. **Silver Dusk version** the mod was built with (the release you
-   downloaded, e.g. 0.2.13).
+   downloaded, e.g. 0.2.15).
 
 By submitting, you agree that the mod is listed here with these details. To
 change or remove your entry, open an issue or write in your submission's
@@ -46,7 +46,7 @@ issue. A mod is only listed with its author's consent.
 
 | Mod | Author | Release | Runs on | Description | Download | Silver Dusk |
 |---|---|---|---|---|---|---|
-| *Example (not a real mod)* | *Name* | *EU + US* | *both* | *A new village east of Kalay with a shop and a mission.* | *link to the author's page* | *0.2.13* |
+| *Example (not a real mod)* | *Name* | *EU + US* | *both* | *A new village east of Kalay with a shop and a mission.* | *link to the author's page* | *0.2.15* |
 
 <!-- New entries go below the example row, sorted by name. -->
 
@@ -88,7 +88,7 @@ und gib an:
    auf deiner eigenen Seite (ein GitHub-Release, deine Website, eine
    Mod-Seite). Keine ROMs, keine gepatchten ROMs, keine Spieldaten.
 7. **Silver-Dusk-Version**, mit der die Mod gebaut wurde (das Release, das
-   du heruntergeladen hast, z. B. 0.2.13).
+   du heruntergeladen hast, z. B. 0.2.15).
 
 Mit dem Einreichen bist du einverstanden, dass die Mod mit diesen Angaben
 hier steht. Ändern oder entfernen: ein Issue öffnen oder im Issue deiner
