@@ -412,7 +412,7 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 	}
 	tb := readRows(int(le.Uint32(ov[0x38e4:])), 20, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
 	r.noteOvl3Table(ov, len(tb))
-	if r.belinskEpAfterEnd { // route the Belinsk node (zone 95) to the epilogue town (424) after the end
+	if r.belinskEpAfterEnd { // after the end: Belinsk (zone 95) to the epilogue town (424), the Endless Wall to its daylight twins
 		var tmpl []byte
 		has := false
 		for i := 0; i+20 <= len(tb); i += 20 {
@@ -429,6 +429,26 @@ func addWorldPlaces(r *ROM, places []*WorldPlace) error {
 			le.PutUint16(tmpl[2:], uint16(flagAfterDD)|flagSet) // only while 0x711 is set (after the end)
 			tb = append(tmpl, tb...)                            // before the normal Belinsk row
 		}
+		// the Endless Wall: after the end its world map rows lead to the
+		// daylight twins of its areas (afterend_wall.go), same entrance
+		var front []byte
+		for i := 0; i+20 <= len(tb); i += 20 {
+			tw, ok := wallTwinOf(int(le.Uint16(tb[i+16:])))
+			if !ok || le.Uint16(tb[i+2:]) == uint16(flagAfterDD)|flagSet {
+				continue
+			}
+			dup := false
+			for j := 0; j+20 <= len(tb); j += 20 {
+				dup = dup || le.Uint16(tb[j:]) == le.Uint16(tb[i:]) && int(le.Uint16(tb[j+16:])) == tw
+			}
+			if !dup {
+				row := append([]byte(nil), tb[i:i+20]...)
+				le.PutUint16(row[16:], uint16(tw))
+				le.PutUint16(row[2:], uint16(flagAfterDD)|flagSet)
+				front = append(front, row...)
+			}
+		}
+		tb = append(front, tb...)
 	}
 	at := readRows(int(le.Uint32(ov[0x29a4:])), 12, func(e []byte) bool { return int16(le.Uint16(e)) == -1 })
 	for _, pl := range places {
@@ -627,6 +647,14 @@ func mustHex(s string) []byte {
 // usesKalay: whether the project links the world map's Kalay places (80,
 // 81). Projects made before Kalay left the new projects do; without them
 // Kalay, its harbour and the bridge to it are left off the map.
+// usesAfterEnd: the project has "open after the end" on.
+func usesAfterEnd(projJSON []byte) bool {
+	var p struct {
+		NachEndeOffen bool `json:"nachEndeOffen"`
+	}
+	return json.Unmarshal(projJSON, &p) == nil && p.NachEndeOffen
+}
+
 func usesKalay(projJSON []byte) bool {
 	if len(projJSON) == 0 {
 		return true
@@ -922,6 +950,10 @@ func buildAll(cleanData, projJSON []byte, logf func(string, ...any), pack *texPa
 		return nil, nil, err
 	}
 	kalay := usesKalay(projJSON)
+	// the world map's after-the-end rows (Belinsk, the Endless Wall) go in
+	// with the world map's base tables, which are built before the project
+	// is read in full, and again whenever the project adds world places
+	r.belinskEpAfterEnd = afterEndEnabled && usesAfterEnd(projJSON)
 	baseName := "Weltkarte: Kalay, Hafen, Pass, Brücke"
 	if !kalay {
 		baseName = "Weltkarte: Pass (ohne Kalay)"
@@ -998,6 +1030,9 @@ func buildAll(cleanData, projJSON []byte, logf func(string, ...any), pack *texPa
 		}
 		if afterEndEnabled && pr.NachEndeOffen {
 			if err := step("Nach dem Ende: Wege wieder offen", func() error { return r.openAfterEnd(logf) }); err != nil {
+				return nil, nil, err
+			}
+			if err := step("Nach dem Ende: die Endlose Mauer bei Tag", func() error { return r.wallAfterEnd(logf) }); err != nil {
 				return nil, nil, err
 			}
 			if err := step("Nach dem Ende: was die Leute sagen", func() error {

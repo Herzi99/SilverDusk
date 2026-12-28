@@ -35,7 +35,7 @@ type ROM struct {
 	ovl3Base          int
 	ovl3DeadOff       int // overlay 3: the game's entrance table, unused once the table moved (0: not moved)
 	ovl3DeadLen       int
-	belinskEpAfterEnd bool     // after the end, route the Belinsk world node to the epilogue town (area 424)
+	belinskEpAfterEnd bool     // after the end, route the Belinsk world node to the epilogue town (area 424) and the Endless Wall's rows to its daylight twins
 	seaRows           []seaRow // ship rows of sea links (sealinks.go)
 	seaArrs           []seaArr
 	newOvls           []newOvl
