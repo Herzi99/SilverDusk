@@ -69,7 +69,10 @@ end (src/afterend_wall.go), all data:
   map row of zone 117 into 368.
 - the daylight: the sky is the game's own daylight sky of Belinsk
   (brfn_town_2_b `sky01`; its eclipse version `sky02` maps the vertex
-  colours), the panorama's land earth and its sea blue, the lightning
+  colours), the panorama's land earth and its sea blue, the ice floes on
+  the sea and the pale rims of its coasts light ice (in the eclipse picture
+  they are pale grey-blue patches with sea around them; the same pale
+  patches on land are hill shade and become land), the lightning
   transparent.
 - the top screen's map (an area-keyed table in ovl 0) and the encounter
   zone list (ovl 0) get the twins in places that change nothing else; the

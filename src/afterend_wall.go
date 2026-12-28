@@ -534,7 +534,8 @@ const (
 //   - bnri_wall_3, bg1a-bg2b: the panorama. Its sky (violet, saturated)
 //     becomes Belinsk's daylight gradient by brightness, over all four
 //     pictures at once so they meet without seams; the land becomes earth,
-//     the sea blue (told apart by hue, softened over a few pixels).
+//     the sea blue (told apart by hue, softened over a few pixels), the ice
+//     floes on the sea white (see wallIceH).
 //   - bnri_wall_3, bolt: the eclipse's purple lightning, made transparent.
 func wallDaylight(data []byte, folder string, day *skyPair) error {
 	infos := listTextures(data, nil)
@@ -628,6 +629,22 @@ func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 	return color.NRGBA{o[0], o[1], o[2], 255}
 }
 
+// The ice floes on the sea of the panorama (and the pale rims of its
+// coasts) are painted grey-blue in the eclipse picture: much less saturated
+// than the deep blue sea around them, of the same hue, so the sea test alone
+// turns them into sea. In daylight they become ice: a light, cool white
+// whose brightness follows the picture's (the lit top, the darker side and
+// the fade at the bottom stay). A pale patch is a floe when it is a whole
+// patch (not a single sparkle of the sea) and has sea around it (within
+// wallIceSeaR texels); the same pale patches on land are the shade of the
+// hills and become land.
+const (
+	wallIceH             = 205.0
+	wallIceS0, wallIceSG = 0.05, 0.25 // saturation: s0 + sg·s
+	wallIceV0, wallIceVG = 0.05, 2.2  // brightness: v0 + vg·v
+	wallIceSeaR          = 8
+)
+
 func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []color.NRGBA {
 	H, S, V := make([]float64, len(px)), make([]float64, len(px)), make([]float64, len(px))
 	land := make([]float64, len(px))
@@ -636,12 +653,30 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 		land[i] = smoothstep(244, 254, H[i])
 	}
 	land = boxBlur(land, w, h, 2)
+	// pale (floe or shade) and deep blue (sea) texels off the land
+	pale, sea := make([]float64, len(px)), make([]float64, len(px))
+	for i := range px {
+		pale[i] = (1 - land[i]) * (1 - smoothstep(0.44, 0.62, S[i]))
+		sea[i] = (1 - land[i]) * smoothstep(0.55, 0.65, S[i])
+	}
+	patch, near := boxBlur(pale, w, h, 2), boxBlur(sea, w, h, wallIceSeaR)
+	ice, shade := make([]float64, len(px)), make([]float64, len(px))
+	for i := range px {
+		p := smoothstep(0.3, 0.6, patch[i]) * pale[i]
+		n := smoothstep(0.08, 0.22, near[i])
+		ice[i], shade[i] = p*n, p*(1-n)
+	}
+	ice, shade = boxBlur(ice, w, h, 1), boxBlur(shade, w, h, 1)
 	out := make([]color.NRGBA, len(px))
 	for i, c := range px {
 		ws := panoSky(H[i], S[i], V[i])
 		sky := day.at((V[i] - lo) / (hi - lo))
-		out[i] = mix(wallGround(S[i], V[i], land[i]), sky, ws)
-		out[i].A = c.A
+		o := mix(wallGround(S[i], V[i], land[i]), sky, ws)
+		wi, wl := ice[i]*(1-ws), shade[i]*(1-ws)
+		o = mix(hsvToRGB(wallIceH, wallIceS0+wallIceSG*S[i], clampf01(wallIceV0+wallIceVG*V[i])), o, 1-wi)
+		o = mix(wallGround(S[i], V[i], 1), o, 1-wl)
+		o.A = c.A
+		out[i] = o
 	}
 	return out
 }

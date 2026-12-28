@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"image/color"
+	"math"
 	"os"
 	"testing"
 )
@@ -244,5 +246,52 @@ func TestWallDaylightPictures(t *testing.T) {
 				os.WriteFile(out+"/"+f+"_"+ti.Name+"_nachher.png", b, 0644)
 			}
 		}
+	}
+}
+
+// The panorama's ice floes: a pale patch on the deep blue sea becomes light
+// ice, a single pale sparkle of the sea stays sea, and the same pale patch
+// on land becomes land (no ROM needed: a made-up picture).
+func TestWallPanoramaIce(t *testing.T) {
+	const w, h = 64, 64
+	sea := color.NRGBA{16, 16, 74, 255}   // the eclipse sea (hue 240, s 0.78)
+	pale := color.NRGBA{66, 66, 99, 255}  // a floe's top (hue 240, s 0.33)
+	land := color.NRGBA{60, 40, 90, 255}  // land (hue 264, not saturated enough for sky)
+	sky := color.NRGBA{120, 40, 200, 255} // the eclipse sky
+	px := make([]color.NRGBA, w*h)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := sea
+			switch {
+			case y < 8:
+				c = sky
+			case x >= 40:
+				c = land
+			}
+			if y >= 30 && y < 38 && (x >= 10 && x < 26 || x >= 46 && x < 60) {
+				c = pale
+			}
+			px[y*w+x] = c
+		}
+	}
+	px[20*w+30] = pale // a sparkle on the sea
+	day := &skyPair{}
+	for i := 0; i < 16; i++ {
+		v := uint8(100 + 8*i)
+		day.day = append(day.day, color.NRGBA{v / 2, v, 255, 255})
+		day.ecl = append(day.ecl, color.NRGBA{v / 2, 0, v, 255})
+	}
+	out := wallPanorama(px, w, h, 0, 1, day)
+	hsv := func(x, y int) (float64, float64, float64) { return rgbToHSV(out[y*w+x]) }
+	if _, s, v := hsv(18, 34); v < 0.75 || s > 0.2 {
+		t.Errorf("floe: s %.2f v %.2f, want light ice", s, v)
+	}
+	_, _, vSea := hsv(30, 50)
+	if hh, s, v := hsv(30, 20); math.Abs(v-vSea) > 0.2 || s < 0.3 || hh < 190 || hh > 230 {
+		t.Errorf("sparkle: h %.0f s %.2f v %.2f, want sea", hh, s, v)
+	}
+	_, _, vLand := hsv(52, 50)
+	if hh, _, v := hsv(53, 34); v > vLand+0.15 || hh < 15 || hh > 50 {
+		t.Errorf("pale patch on land: h %.0f v %.2f (land v %.2f), want land", hh, v, vLand)
 	}
 }
