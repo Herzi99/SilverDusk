@@ -69,16 +69,19 @@ end (src/afterend_wall.go), all data:
   map row of zone 117 into 368.
 - the daylight: the sky is the game's own daylight sky of Belinsk
   (brfn_town_2_b `sky01`; its eclipse version `sky02` maps the vertex
-  colours), the panorama's land earth and its sea blue, the ice floes on
-  the sea and the pale rims of its coasts light ice (in the eclipse picture
-  they are pale grey-blue patches with sea around them; the same pale
-  patches on land are hill shade and become land; where the floes' own
-  pale colour is common among the texels around, the texel is ice too, so
-  the big floe at the front and the shore of the headland beside it, whose
-  shaded parts have the land's colours, are ice, bluer in shade, with the
-  fade at the bottom; the four pictures are worked on side by side, so
-  nothing changes at their edges), the lightning transparent. The pictures' palettes are
-  refined (k-means) so the ice keeps its shades of blue.
+  colours), the panorama's land earth and its sea blue, the lightning
+  transparent. The ice is the eclipse's: after the end the sea is free of
+  it. The floes (pale grey-blue patches on the sea in the eclipse picture,
+  with their rims and shaded sides) take the open sea beside them, as a
+  stamp of the same rows, so the waves and the shading by distance go on;
+  pale patches held by the land (the rims of the coasts, the headland's
+  shore) and the hills' shade become earth; a single sparkle of the sea
+  stays. A floe is found by its pale colour of the sea's hue, also where it
+  is common among the texels around (the big floes, whose shaded parts have
+  the land's colours). The four pictures are worked on side by side, so
+  nothing changes at their edges; their palettes are refined (k-means).
+  The wall maps have no ice besides (no ice models or tiles in 457/460);
+  the world map's drift ice is gone after the end (see 0xb0a).
 - the top screen's map (an area-keyed table in ovl 0) and the encounter
   zone list (ovl 0) get the twins in places that change nothing else; the
   music comes from the area group (55: SEQ_KINPAKU3), which the twins keep.

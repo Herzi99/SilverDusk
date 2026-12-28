@@ -534,9 +534,9 @@ const (
 //   - bnri_wall_3, bg1a-bg2b: the panorama, its four pictures side by side
 //     (in this order) and worked on as one, so they meet without seams. Its
 //     sky (violet, saturated) becomes Belinsk's daylight gradient by
-//     brightness; the land becomes earth,
-//     the sea blue (told apart by hue, softened over a few pixels), the ice
-//     floes on the sea white (see wallIceH).
+//     brightness; the land becomes earth, the sea blue (told apart by hue,
+//     softened over a few pixels), and the ice of the eclipse on the sea is
+//     gone (see wallIceGone).
 //   - bnri_wall_3, bolt: the eclipse's purple lightning, made transparent.
 func wallDaylight(data []byte, folder string, day *skyPair) error {
 	infos := listTextures(data, nil)
@@ -650,81 +650,157 @@ func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 	return color.NRGBA{o[0], o[1], o[2], 255}
 }
 
-// The ice floes on the sea of the panorama (and the pale rims of its
-// coasts) are painted grey-blue in the eclipse picture: much less saturated
-// than the deep blue sea around them, of the same hue, so the sea test alone
-// turns them into sea. In daylight they become ice: a light, cool white
-// whose brightness follows the picture's (the lit top, the darker side and
-// the fade at the bottom stay), bluer where it is in shade. A pale patch is
-// ice when it has sea around it (within wallIceSeaR texels); pale patches on
-// land with no sea around are the shade of the hills and become land (the
-// hills' shade is the land's pale violet). A single pale sparkle of the sea
-// stays sea.
+// The ice of the eclipse: after the end the sea of the panorama is free of
+// it. In the eclipse picture the floes on the sea (and the pale rims around
+// them) are grey-blue: much less saturated than the deep blue sea around
+// them, of the same hue. In daylight they are gone: their texels, with the
+// rims and shaded sides around them, take the open sea beside them
+// (wallSeaFill), so the waves and the shading by distance go on without a
+// patch. The land stays land: pale patches held by the land (the rims of its
+// coasts, the headland's shore) and the pale shade of the hills become
+// earth. A single pale sparkle of the sea stays.
 //
-// The big floe at the front (the mass with the lit rim at the bottom of
-// bg2a, grown out of the land of bg1b) and the big floes of bg2b are too
-// big for that test: their middles are far from the sea, and their shaded
-// parts have, texel by texel, the very colours of the land (its deeper
-// violet, and the palette's 5-bit steps make a pale texel's hue jump into
-// the land's). So a solid texel (not sky, not the deep blue sea, brighter
-// than the fade) is also ice where the floes' own colour (pale, of the sea's
-// hue, lit; see wallFloeV) is common among the solid texels around it
-// (within wallFloeR):
-// in the ROM's pictures 25 to 80 in 100 of a floe's texels, 30 of the front
-// mass's, at most 4 of the land's. Taken over a few texels, the mass turns
-// into land softly where it meets it. The dark texels of the fade at the
-// bottom (darker than wallFadeV1) tell nothing; they go with the texel above
-// them.
+// A pale texel is ice when it has sea around it (within wallIceSeaR texels)
+// or when the floes' own colour (pale, of the sea's hue, lit; see wallFloeV)
+// is common among the solid texels around it (not sky, not the deep blue
+// sea; within wallFloeR): in the ROM's pictures 25 to 80 in 100 of a floe's
+// texels, at most 4 of the land's. That finds the big floes too, whose
+// middles are far from the sea and whose shaded parts have, texel by texel,
+// the very colours of the land (its deeper violet, and the palette's 5-bit
+// steps make a pale texel's hue jump into the land's). The dark texels of
+// the fade at the bottom (darker than wallFadeV1) tell nothing; they go with
+// the texel above them.
 const (
-	wallIceH               = 210.0
-	wallIceS0, wallIceSG   = 0.06, 0.6 // saturation: s0 + sg·(1 - brightness)
-	wallIceV0, wallIceVG   = 0.2, 1.7  // brightness: v0 + vg·v
-	wallIceSeaR            = 8
-	wallFloeR              = 6
-	wallFloeV              = 0.2        // the floes' colour: lit enough for its hue to tell
-	wallFloeSolid          = 0.3        // and enough solid texels around
-	wallFloeLo, wallFloeHi = 0.08, 0.18 // share of the floes' colour: land below, ice above
-	wallFadeV1             = 0.16
+	wallIceSeaR                 = 8
+	wallFloeR                   = 6
+	wallFloeV                   = 0.2        // the floes' colour: lit enough for its hue to tell
+	wallFloeSolid               = 0.3        // and enough solid texels around
+	wallFloeLo, wallFloeHi      = 0.08, 0.18 // share of the floes' colour: land below, ice above
+	wallFadeV1                  = 0.16
+	wallIceHeld, wallIceHeldMin = 0.1, 3  // see wallIceParts
+	wallIceWeak                 = 0.15    // ice at a floe's edge, which goes with it
+	wallFloeGrow, wallFloeSide  = 2, 4    // what goes around a floe, and below it (its side)
+	wallLandOff                 = 3       // open sea: this far from the land
+	wallOpenR, wallPaleS        = 4, 0.56 // open water around, and pale, for the faint floes
+	wallOpenShare               = 0.2
 )
 
 func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []color.NRGBA {
-	H, S, V := make([]float64, len(px)), make([]float64, len(px)), make([]float64, len(px))
+	n := len(px)
+	H, S, V := make([]float64, n), make([]float64, n), make([]float64, n)
 	for i, c := range px {
 		H[i], S[i], V[i] = rgbToHSV(c)
 	}
 	floe := wallFloes(H, S, V, w, h)
-	land := make([]float64, len(px))
+	land := make([]float64, n)
 	for i := range px {
 		land[i] = smoothstep(244, 254, H[i]) * (1 - floe[i])
 	}
 	land = boxBlur(land, w, h, 2)
-	// pale (floe or shade) and deep blue (sea) texels off the land
-	pale, sea := make([]float64, len(px)), make([]float64, len(px))
+	// pale (floe, rim or shade) and deep blue (sea) texels off the land
+	pale, sea := make([]float64, n), make([]float64, n)
 	for i := range px {
 		pale[i] = math.Max((1-land[i])*(1-smoothstep(0.44, 0.62, S[i])), floe[i])
 		sea[i] = (1 - land[i]) * smoothstep(0.55, 0.65, S[i])
 	}
 	patch, near := boxBlur(pale, w, h, 2), boxBlur(sea, w, h, wallIceSeaR)
-	ice, shade := make([]float64, len(px)), make([]float64, len(px))
+	ice, shade := make([]float64, n), make([]float64, n)
 	for i := range px {
 		p := math.Max(smoothstep(0.3, 0.6, patch[i])*pale[i], floe[i])
-		n := math.Max(smoothstep(0.08, 0.22, near[i]), floe[i])
-		ice[i], shade[i] = p*n, p*(1-n)
+		q := math.Max(smoothstep(0.08, 0.22, near[i]), floe[i])
+		ice[i], shade[i] = p*q, p*(1-q)
 	}
-	ice, shade = boxBlur(ice, w, h, 1), boxBlur(shade, w, h, 1)
-	out := make([]color.NRGBA, len(px))
+	free, held := wallIceParts(ice, land, H, S, V, w, h)
+	gone, open := wallIceGone(free, held, ice, land, sea, shade, H, S, V, w, h)
+	shade, held = boxBlur(shade, w, h, 1), boxBlur(held, w, h, 1)
+	out := make([]color.NRGBA, n)
 	for i, c := range px {
 		ws := panoSky(H[i], S[i], V[i])
 		sky := day.at((V[i] - lo) / (hi - lo))
 		o := mix(wallGround(S[i], V[i], land[i]), sky, ws)
-		wi, wl := ice[i]*(1-ws), shade[i]*(1-ws)
-		iv := clampf01(wallIceV0 + wallIceVG*V[i])
-		o = mix(hsvToRGB(wallIceH, wallIceS0+wallIceSG*(1-iv), iv), o, 1-wi)
-		o = mix(wallGround(S[i], V[i], 1), o, 1-wl)
+		o = mix(wallGround(S[i], V[i], 1), o, 1-math.Max(shade[i], held[i])*(1-ws))
 		o.A = c.A
 		out[i] = o
 	}
+	wallSeaFill(out, gone, open, w, h)
 	return out
+}
+
+// wallIceGone: the texels the sea takes over (gone) and those it is taken
+// from (open). Gone are the floes (free), the ice at their edges, the faint
+// floes of the far sea (pale texels in open water: wallOpenShare of the
+// texels within wallOpenR are deep blue sea; of a hue
+// between the sea's and the land's: their violet, 249 to 251, is below the
+// land's, hence land2), and around them wallFloeGrow texels and their
+// shaded sides below, but never a texel next to the land, and the fade below
+// them. Open is the deep blue sea at least wallLandOff texels from the land
+// and from what the land holds.
+func wallIceGone(free, held, ice, land, sea, shade, H, S, V []float64, w, h int) (gone []float64, open []bool) {
+	n := len(free)
+	sky := func(i int) bool { return panoSky(H[i], S[i], V[i]) > 0.5 }
+	solidLand, land2, other, deep := make([]float64, n), make([]float64, n), make([]float64, n), make([]float64, n)
+	for i := range n {
+		if sea[i] > 0.5 {
+			deep[i] = 1
+		}
+		if V[i] < wallFadeV1 || sky(i) {
+			continue
+		}
+		if land[i] > 0.8 || H[i] >= 250 && S[i] >= 0.4 {
+			solidLand[i] = 1
+		}
+		if land[i] > 0.8 || H[i] >= 253 && S[i] >= 0.4 {
+			land2[i] = 1
+		}
+		if sea[i] <= 0.5 && S[i] < wallPaleS {
+			other[i] = 1
+		}
+	}
+	nearHeld, nearFree := boxBlur(held, w, h, wallFloeGrow), boxBlur(free, w, h, 2*wallFloeGrow)
+	nearLand, nearLand2 := boxBlur(solidLand, w, h, wallLandOff), boxBlur(land2, w, h, wallLandOff)
+	nextToLand := boxBlur(solidLand, w, h, 1)
+	blob, water := boxBlur(other, w, h, 1), boxBlur(deep, w, h, wallOpenR)
+	core := append([]float64(nil), free...)
+	for i := range n {
+		if nearHeld[i] > 0 || V[i] < wallFadeV1 {
+			continue
+		}
+		edge := ice[i] > wallIceWeak && nearFree[i] > 0
+		faint := other[i] > 0 && blob[i] >= 3.0/9 && nearLand2[i] == 0 && water[i] >= wallOpenShare // not a lone sparkle
+		if edge || faint {
+			core[i] = 1
+		}
+	}
+	gone = boxBlur(core, w, h, wallFloeGrow)
+	for i := range gone {
+		gone[i] = math.Ceil(gone[i])
+	}
+	for y := h - 1; y >= 0; y-- { // the shaded side below a floe
+		for x := 0; x < w; x++ {
+			for k := 1; k <= wallFloeSide && gone[y*w+x] == 0; k++ {
+				if y-k >= 0 && gone[(y-k)*w+x] == 1 && ice[(y-k)*w+x] > 0 {
+					gone[y*w+x] = 2
+				}
+			}
+		}
+	}
+	for i := range gone {
+		gone[i] = math.Min(gone[i], 1)
+		if core[i] == 0 && nextToLand[i] > 0 {
+			gone[i] = 0
+		}
+	}
+	for i := w; i < n; i++ {
+		if V[i] < wallFadeV1 && gone[i-w] > 0 {
+			gone[i] = 1
+		}
+	}
+	open = make([]bool, n)
+	for i := range n {
+		open[i] = gone[i] == 0 && sea[i] > 0.5 && land[i] < 0.1 && shade[i] < 0.3 &&
+			nearHeld[i] == 0 && nearLand[i] == 0 && !sky(i)
+	}
+	return gone, open
 }
 
 // wallFloes: how much each texel of the panorama is part of a floe, 0 to 1
@@ -755,6 +831,140 @@ func wallFloes(H, S, V []float64, w, h int) []float64 {
 		}
 	}
 	return floe
+}
+
+// wallIceParts splits the panorama's ice (weight above one half) into its
+// connected parts (4 neighbours) and tells them apart by what is around them:
+// a part with sea around it is a floe and goes (free, 1 for its texels and
+// the texel around them), a part held by the land (a rim of the coast, the
+// headland's shore) becomes land (held). Around a part, the texels brighter
+// than the fade and not sky count, each as land (the land's hue, 250 and
+// above, saturated) or as sea; a part is held when its land is at least
+// wallIceHeld of its sea.
+func wallIceParts(ice, land, H, S, V []float64, w, h int) (free, held []float64) {
+	n := len(ice)
+	free, held = make([]float64, n), make([]float64, n)
+	seen := make([]bool, n)
+	in := func(i int) bool { return ice[i] > 0.5 && V[i] >= wallFadeV1 }
+	dirs := [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
+	for start := range n {
+		if seen[start] || !in(start) {
+			continue
+		}
+		part := []int{start}
+		seen[start] = true
+		edge := map[int]bool{}
+		landN, seaN := 0, 0
+		for k := 0; k < len(part); k++ {
+			i := part[k]
+			x, y := i%w, i/w
+			for _, d := range dirs {
+				xx, yy := x+d[0], y+d[1]
+				if xx < 0 || yy < 0 || xx >= w || yy >= h {
+					continue
+				}
+				j := yy*w + xx
+				if in(j) {
+					if !seen[j] {
+						seen[j] = true
+						part = append(part, j)
+					}
+					continue
+				}
+				if edge[j] {
+					continue
+				}
+				edge[j] = true
+				if V[j] < wallFadeV1 || panoSky(H[j], S[j], V[j]) > 0.5 {
+					continue
+				}
+				if land[j] > 0.8 || H[j] >= 250 && S[j] >= 0.4 {
+					landN++
+				} else {
+					seaN++
+				}
+			}
+		}
+		if landN >= wallIceHeldMin && float64(landN) >= wallIceHeld*float64(seaN) {
+			for _, i := range part {
+				held[i] = 1
+			}
+			continue
+		}
+		for _, i := range part {
+			free[i] = 1
+		}
+		for j := range edge {
+			free[j] = 1
+		}
+	}
+	// the fade below goes with the texel above it
+	for i := w; i < n; i++ {
+		if V[i] < wallFadeV1 {
+			free[i] = math.Max(free[i], free[i-w])
+			held[i] = math.Max(held[i], held[i-w])
+		}
+	}
+	return free, held
+}
+
+// wallSeaFill paints the texels marked in fill with the open sea beside
+// them, as a stamp: each connected patch of them takes the sea in the same
+// rows, one patch's width to its left (or right, or further), the same shift
+// for all its rows, so the sea's waves and its shading by distance go on
+// through it as they are; where no open sea is found that way, the nearest
+// open sea of the row.
+func wallSeaFill(out []color.NRGBA, fill []float64, open []bool, w, h int) {
+	src := append([]color.NRGBA(nil), out...)
+	good := func(x, y int) bool { return x >= 0 && x < w && open[y*w+x] }
+	seen := make([]bool, len(fill))
+	for start := range fill {
+		if seen[start] || fill[start] == 0 {
+			continue
+		}
+		patch := []int{start}
+		seen[start] = true
+		x0, x1 := w, -1
+		for k := 0; k < len(patch); k++ {
+			i := patch[k]
+			x, y := i%w, i/w
+			x0, x1 = min(x0, x), max(x1, x)
+			for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				xx, yy := x+d[0], y+d[1]
+				if xx < 0 || yy < 0 || xx >= w || yy >= h {
+					continue
+				}
+				if j := yy*w + xx; !seen[j] && fill[j] != 0 {
+					seen[j] = true
+					patch = append(patch, j)
+				}
+			}
+		}
+		shift := x1 - x0 + 1
+		for _, i := range patch {
+			x, y := i%w, i/w
+			from := -1
+			for k := 1; k*shift < w && from < 0; k++ {
+				if good(x-k*shift, y) {
+					from = x - k*shift
+				} else if good(x+k*shift, y) {
+					from = x + k*shift
+				}
+			}
+			for k := 1; k < w && from < 0; k++ {
+				if good(x-k, y) {
+					from = x - k
+				} else if good(x+k, y) {
+					from = x + k
+				}
+			}
+			if from >= 0 {
+				a := out[i].A
+				out[i] = src[y*w+from]
+				out[i].A = a
+			}
+		}
+	}
 }
 
 func boxBlur(m []float64, w, h, r int) []float64 {

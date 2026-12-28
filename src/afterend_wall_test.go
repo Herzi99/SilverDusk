@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"image/color"
-	"math"
 	"os"
 	"testing"
 )
@@ -249,10 +248,11 @@ func TestWallDaylightPictures(t *testing.T) {
 	}
 }
 
-// The panorama's ice floes: a pale patch on the deep blue sea becomes light
-// ice, a single pale sparkle of the sea stays sea, and the pale violet shade
-// of a hill stays land (no ROM needed: a made-up picture).
-func TestWallPanoramaIce(t *testing.T) {
+// After the end the panorama's sea is free of ice: a floe on the deep blue
+// sea becomes sea like the sea beside it, a single pale sparkle of the sea
+// stays, and the pale violet shade of a hill stays land (no ROM needed: a
+// made-up picture).
+func TestWallPanoramaNoIce(t *testing.T) {
 	const w, h = 64, 64
 	sea := color.NRGBA{16, 16, 74, 255}   // the eclipse sea (hue 240, s 0.78)
 	pale := color.NRGBA{66, 66, 99, 255}  // a floe's top (hue 240, s 0.33)
@@ -286,13 +286,21 @@ func TestWallPanoramaIce(t *testing.T) {
 		day.ecl = append(day.ecl, color.NRGBA{v / 2, 0, v, 255})
 	}
 	out := wallPanorama(px, w, h, 0, 1, day)
-	hsv := func(x, y int) (float64, float64, float64) { return rgbToHSV(out[y*w+x]) }
-	if _, s, v := hsv(18, 34); v < 0.75 || s > 0.2 {
-		t.Errorf("floe: s %.2f v %.2f, want light ice", s, v)
+	same := func(a, b color.NRGBA) bool {
+		d := func(p, q uint8) int { return max(int(p)-int(q), int(q)-int(p)) }
+		return d(a.R, b.R) <= 3 && d(a.G, b.G) <= 3 && d(a.B, b.B) <= 3
 	}
+	for y := 28; y < 40; y++ {
+		for x := 8; x < 28; x++ {
+			if !same(out[y*w+x], out[y*w+2]) {
+				t.Fatalf("floe at %d,%d: %v, the sea beside it %v", x, y, out[y*w+x], out[y*w+2])
+			}
+		}
+	}
+	hsv := func(x, y int) (float64, float64, float64) { return rgbToHSV(out[y*w+x]) }
 	_, _, vSea := hsv(30, 50)
-	if hh, s, v := hsv(30, 20); math.Abs(v-vSea) > 0.2 || s < 0.3 || hh < 190 || hh > 230 {
-		t.Errorf("sparkle: h %.0f s %.2f v %.2f, want sea", hh, s, v)
+	if hh, s, v := hsv(30, 20); v <= vSea || s < 0.3 || hh < 190 || hh > 230 {
+		t.Errorf("sparkle: h %.0f s %.2f v %.2f (sea v %.2f), want a light spot of the sea", hh, s, v, vSea)
 	}
 	_, _, vLand := hsv(52, 50)
 	if hh, _, v := hsv(53, 34); v > vLand+0.15 || hh < 15 || hh > 50 {
@@ -302,8 +310,7 @@ func TestWallPanoramaIce(t *testing.T) {
 	// The big floe at the front: its middle far from the sea, its shaded side
 	// with texels of the land's colour (the palette's hue jumps, and a band
 	// of the land's own deeper violet), its bottom in the fade to black. All
-	// of it is ice: the lit top lightest, the side darker, the fade darker
-	// still, nowhere land.
+	// of it, the fade too, becomes the sea beside it.
 	const fw, fh = 96, 48
 	top := color.NRGBA{90, 90, 123, 255} // hue 240, s 0.27, v 0.48
 	side := color.NRGBA{58, 58, 74, 255} // hue 240, s 0.22, v 0.29
@@ -334,16 +341,11 @@ func TestWallPanoramaIce(t *testing.T) {
 		}
 	}
 	out = wallPanorama(front, fw, fh, 0, 1, day)
-	at := func(x, y int) (float64, float64, float64) { return rgbToHSV(out[y*fw+x]) }
-	_, _, vTop := at(48, 17)
-	for _, p := range [][2]int{{48, 28}, {47, 29}, {20, 33}, {50, 32}} {
-		hh, s, v := at(p[0], p[1])
-		if hh < 190 || hh > 230 || s > 0.4 || v < 0.5 || v >= vTop {
-			t.Errorf("front floe at %v: h %.0f s %.2f v %.2f (top v %.2f), want shaded ice", p, hh, s, v, vTop)
+	for y := 14; y < fh; y++ {
+		for x := 8; x < 88; x++ {
+			if !same(out[y*fw+x], out[y*fw+2]) {
+				t.Fatalf("front floe at %d,%d: %v, the sea beside it %v", x, y, out[y*fw+x], out[y*fw+2])
+			}
 		}
-	}
-	_, _, vSide := at(48, 28)
-	if c := out[44*fw+48]; c.R > c.B || lum(c)/255 >= vSide {
-		t.Errorf("front floe's fade: %v, want darker ice, not land", c)
 	}
 }
