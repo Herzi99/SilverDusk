@@ -90,6 +90,10 @@ static void runPlan(Emu& e, const std::string& plan, const std::string& outdir, 
     if (s.rfind("getflag:", 0) == 0) { unsigned f; sscanf(s.c_str(), "getflag:%x", &f); uint32_t a = (eu ? 0x0207B204 : 0x0207B144) + 0xB08 + (f / 16) * 2;
       printf("GETFLAG %x %d\n", f, (e.r16(a) >> (f % 16)) & 1); continue; }
     if (s.rfind("wflag:", 0) == 0) { unsigned f; sscanf(s.c_str(), "wflag:%x", &f); holdFlags.push_back(f); continue; }
+    if (s.rfind("clrflag:", 0) == 0) { unsigned f; sscanf(s.c_str(), "clrflag:%x", &f); uint32_t a = (eu ? 0x0207B204 : 0x0207B144) + 0xB08 + (f / 16) * 2;
+      e.w16(a, e.r16(a) & ~(1 << (f % 16))); printf("FLAG %x cleared\n", f); continue; }
+    // ship mode of the party (save+0x2c42): 4 on the ship
+    if (s.rfind("shipmode:", 0) == 0) { unsigned v; sscanf(s.c_str(), "shipmode:%u", &v); e.w16((eu ? 0x0207B204 : 0x0207B144) + 0x2C42, v); continue; }
     if (s.rfind("flag:", 0) == 0) { unsigned f; sscanf(s.c_str(), "flag:%x", &f); uint32_t a = (eu ? 0x0207B204 : 0x0207B144) + 0xB08 + (f / 16) * 2;
       e.w16(a, e.r16(a) | (1 << (f % 16))); printf("FLAG %x set\n", f); continue; }
     if (s == "npcs") { uint32_t a0 = e.r32(chars), vt = e.r32(a0);
@@ -98,6 +102,7 @@ static void runPlan(Emu& e, const std::string& plan, const std::string& outdir, 
       continue; }
     if (s == "dump") { uint32_t p = e.r32(chars); printf("DUMP"); for (int o = 0; o < 0x400; o += 4) printf(" %x:%08x", o, e.r32(p + o)); printf("\n"); continue; }
     if (s == "dbgpos") { uint32_t p = e.r32(chars); printf("actor0 %08x pos? %08x\n", p, e.r32(0x021e68cc)); for (int o = 0; o < 0x200; o += 4) if (p + o == 0x021e68cc) printf("offset %x\n", o); continue; }
+    if (s.rfind("rd:", 0) == 0) { unsigned a, n; sscanf(s.c_str(), "rd:%x:%x", &a, &n); printf("RD %08x", a); for (unsigned i = 0; i < n; i += 4) printf(" %08x", e.r32(a + i)); printf("\n"); continue; }
     if (s.rfind("warp:", 0) == 0) { sscanf(s.c_str(), "warp:%d:%d:%ld", &warpA, &warpE, &warpUntil); continue; }
     if (s.rfind("poke:", 0) == 0) { unsigned a, v; sscanf(s.c_str(), "poke:%x:%i", &a, &v); e.w16(a, v); continue; }
     auto c = s.find(':'); std::string k = s.substr(0, c); long f = atol(s.substr(c + 1).c_str());

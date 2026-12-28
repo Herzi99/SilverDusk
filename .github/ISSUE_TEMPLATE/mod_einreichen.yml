@@ -1,0 +1,71 @@
+name: Submit a mod / Mod einreichen
+description: Add your Silver Dusk mod to the mod list (docs/MODS.md). / Deine Silver-Dusk-Mod in die Mod-Liste eintragen.
+title: "Mod: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only the mod's author (or someone the author asked) may submit it. Link to your own download page; never attach or link ROMs, patched ROMs or game files.
+        Nur der Autor der Mod (oder jemand in seinem Auftrag) darf sie einreichen. Verlinke deine eigene Download-Seite; niemals ROMs, gepatchte ROMs oder Spieldaten anhängen oder verlinken.
+  - type: input
+    id: name
+    attributes:
+      label: Name of the mod / Name der Mod
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author (as shown in the list) / Autor (wie in der Liste angezeigt)
+    validations:
+      required: true
+  - type: dropdown
+    id: release
+    attributes:
+      label: Release / Fassung
+      options:
+        - EU + US
+        - EU (BO5P)
+        - US (BO5E)
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Runs on / Läuft auf
+      options:
+        - Silver Dawn
+        - Emulator / phone (Emulator / Handy)
+        - Both / Beide
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Short description / Kurze Beschreibung
+      description: One or two sentences, no spoilers in the first. / Ein oder zwei Sätze, im ersten keine Spoiler.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Download link (.xdelta or .sdmod, on your own page) / Download-Link (.xdelta oder .sdmod, auf deiner eigenen Seite)
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Silver Dusk version / Silver-Dusk-Version
+      placeholder: "0.2.13"
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent / Einverständnis
+      options:
+        - label: I am the author of this mod (or the author asked me to submit it) and agree that it is listed in docs/MODS.md with these details. / Ich bin der Autor dieser Mod (oder der Autor hat mich gebeten, sie einzureichen) und bin einverstanden, dass sie mit diesen Angaben in docs/MODS.md steht.
+          required: true
+        - label: The link leads to patches or a mod package only, no ROM and no game files. / Der Link führt nur zu Patches oder einem Mod-Paket, keiner ROM und keinen Spieldaten.
+          required: true
