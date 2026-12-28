@@ -137,6 +137,7 @@ as possible. What it uses:
 | Kaocho throne room door, guards, Lady Chalis | rows with flag 0x4711, people rows | data |
 | Drift ice: the ship gets through | tiles without the floes, chosen by the tile loaders of overlay 0 | code (the collision is in the tiles at all times) |
 | Belinsk after the final battle | rows and cells of the epilogue town; world row 0x4711 | data |
+| Endless Wall in daylight | twin areas with daylight copies of the backdrop; exit and world rows 0x4711; ovl 0 tables (top map, encounter zone) | data |
 | What people say | talk rows with flag 0x4711 | data |
 
 Flags and places: [FLAGS_ECLIPSE_POSTGAME.md](FLAGS_ECLIPSE_POSTGAME.md).
