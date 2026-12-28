@@ -691,6 +691,9 @@ func main() {
 		fmt.Println("Silver Dusk (test version): command line tools are not available.")
 		return
 	}
+	if runExportTool(os.Args) { // file packages (export_cli.go)
+		return
+	}
 	if runDevTool() {
 		return
 	}

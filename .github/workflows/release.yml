@@ -26,6 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: ./build.sh
+        env:
+          SD_VERSION: ${{ github.event.release.tag_name || github.ref_name }}
       - name: Packages
         run: |
           mkdir dist

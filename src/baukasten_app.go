@@ -191,6 +191,40 @@ func (a *App) routesBaukasten(mux *http.ServeMux) {
 		writeJSON(w, map[string]any{"log": lines, "rom": base + ".nds", "patch": base + ".xdelta",
 			"region": region, "ziel": target, "hinweise": notes, "patchKB": len(patch) >> 10, "name": strings.TrimSuffix(filepath.Base(path), ".nds")})
 	})
+	// the last build of a target as a file package for other patchers
+	// (export.go): next to the built ROM, as <name>.sdexport
+	mux.HandleFunc("/api/bk/export", func(w http.ResponseWriter, r *http.Request) {
+		path, clean, err := a.cleanROMFile()
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		target := targetSilverDawn
+		if r.URL.Query().Get("ziel") == targetEmulator {
+			target = targetEmulator
+		}
+		region, _, _ := romBase(clean)
+		base := filepath.Join(filepath.Dir(path), targetFileBase(region, target))
+		rom, err := os.ReadFile(base + ".nds")
+		if err != nil {
+			fail(w, fmt.Errorf("erst die Mod bauen (%s fehlt)", filepath.Base(base)+".nds"))
+			return
+		}
+		x, err := MakeExport(clean, rom)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		z, err := x.ZipBytes()
+		if err == nil {
+			err = writeFileAtomic(base+exportExt, z)
+		}
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, map[string]any{"path": base + exportExt, "files": len(x.Manifest.Files), "kb": len(z) >> 10})
+	})
 }
 
 // buildAllSafe runs BuildAll and turns a panic into an error, so a bug in the

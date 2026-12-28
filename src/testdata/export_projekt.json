@@ -1,0 +1,617 @@
+{
+ "version": 1,
+ "modName": "Export-Test",
+ "nachEndeOffen": true,
+ "figurDesigns": [
+  {
+   "id": "testfigur",
+   "name": "Testfigur",
+   "base": 359,
+   "farben": {
+    "0": "#3e2358",
+    "1": "#6a3d9a"
+   }
+  }
+ ],
+ "staedte": [
+  {
+   "name": "Testdorf",
+   "platz": 1,
+   "x0": -20,
+   "z0": -20,
+   "w": 40,
+   "h": 40,
+   "boden": [
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "pppppppppppppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppppppppppppp",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg",
+    "ggggggggggggggggggpppppggggggggggggggggg"
+   ],
+   "hoehe": [
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444",
+    "4444444444444444444444444444444444444444"
+   ],
+   "kampf": 2,
+   "objekte": [
+    {
+     "typ": "b_saha_town_14",
+     "x": -10.5,
+     "z": -8.5,
+     "rot": 0
+    },
+    {
+     "typ": "b_saha_town_12",
+     "x": 11,
+     "z": -8.5,
+     "rot": 0
+    },
+    {
+     "typ": "b_harn_vlg_3",
+     "x": -11,
+     "z": 9.5,
+     "rot": 0
+    },
+    {
+     "typ": "stand",
+     "x": 7,
+     "z": 6,
+     "rot": 0
+    },
+    {
+     "typ": "brunnen",
+     "x": -12,
+     "z": 1.5,
+     "r": 2.5
+    },
+    {
+     "typ": "laubbaum",
+     "x": 14,
+     "z": 12,
+     "rot": 0
+    },
+    {
+     "typ": "laubbaum",
+     "x": 15,
+     "z": -2,
+     "rot": 90
+    },
+    {
+     "typ": "truhe",
+     "x": 4,
+     "z": -12,
+     "rot": 180,
+     "inhalt": 180
+    },
+    {
+     "typ": "truhe",
+     "x": -4,
+     "z": -12,
+     "rot": 180,
+     "muenzen": 123
+    }
+   ],
+   "marken": [
+    {
+     "typ": "eingang",
+     "id": 1,
+     "x": 0,
+     "z": 16,
+     "dir": 0
+    },
+    {
+     "typ": "ausgang",
+     "id": 100,
+     "x": 0,
+     "z": 18.5,
+     "w": 4,
+     "d": 1,
+     "ziel": {
+      "typ": "welt"
+     }
+    },
+    {
+     "typ": "eingang",
+     "id": 2,
+     "x": 0,
+     "z": -14,
+     "dir": 180
+    },
+    {
+     "typ": "ausgang",
+     "id": 101,
+     "x": 0,
+     "z": -17.5,
+     "w": 4,
+     "d": 1,
+     "ziel": {
+      "typ": "stadt",
+      "stadt": "Testruine",
+      "eingang": 1
+     }
+    }
+   ],
+   "linien": [
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -3,
+       18.5
+      ],
+      [
+       -18,
+       18.5
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       3,
+       18.5
+      ],
+      [
+       18,
+       18.5
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -18,
+       18.5
+      ],
+      [
+       -18,
+       -17
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       18,
+       18.5
+      ],
+      [
+       18,
+       -17
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -18,
+       -17
+      ],
+      [
+       -3,
+       -17
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       3,
+       -17
+      ],
+      [
+       18,
+       -17
+      ]
+     ]
+    }
+   ],
+   "figuren": [
+    {
+     "id": "gruss",
+     "char": 494,
+     "x": 3,
+     "z": 13,
+     "dir": 180,
+     "text": "Willkommen im Testdorf!",
+     "tr": {
+      "text": {
+       "en": "Welcome to the test village!"
+      }
+     }
+    },
+    {
+     "id": "laden",
+     "char": 492,
+     "x": 7,
+     "z": 4.5,
+     "dir": 180,
+     "laden": 0,
+     "text": "Was darf es sein?",
+     "tr": {
+      "text": {
+       "en": "What can I get you?"
+      }
+     }
+    },
+    {
+     "id": "laeufer",
+     "char": 489,
+     "x": -5,
+     "z": 4,
+     "dir": 90,
+     "text": "Schönes Wetter heute.",
+     "tr": {
+      "text": {
+       "en": "Nice weather today."
+      }
+     },
+     "weg": [
+      [
+       -5,
+       4
+      ],
+      [
+       -5,
+       9
+      ],
+      [
+       -2,
+       9
+      ]
+     ]
+    },
+    {
+     "id": "boss",
+     "char": 497,
+     "x": 0,
+     "z": -10,
+     "dir": 180,
+     "text": "Hm?",
+     "tr": {
+      "text": {
+       "en": "Hm?"
+      }
+     }
+    },
+    {
+     "id": "eigen",
+     "char": 0,
+     "design": "testfigur",
+     "x": -7,
+     "z": -2,
+     "dir": 135,
+     "text": "Ich bin eine eigene Figur.",
+     "tr": {
+      "text": {
+       "en": "I am a figure of my own."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Testruine",
+   "platz": 2,
+   "art": "ruine",
+   "kampf": 2,
+   "x0": -15,
+   "z0": -15,
+   "w": 30,
+   "h": 30,
+   "boden": [
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp",
+    "pppppppppppppppppppppppppppppp"
+   ],
+   "hoehe": [
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444",
+    "444444444444444444444444444444"
+   ],
+   "objekte": [
+    {
+     "typ": "truhe",
+     "x": 0,
+     "z": -8,
+     "rot": 180,
+     "muenzen": 77
+    }
+   ],
+   "marken": [
+    {
+     "typ": "eingang",
+     "id": 1,
+     "x": 0,
+     "z": 10,
+     "dir": 0
+    },
+    {
+     "typ": "ausgang",
+     "id": 100,
+     "x": 0,
+     "z": 13.5,
+     "w": 4,
+     "d": 1,
+     "ziel": {
+      "typ": "stadt",
+      "stadt": "Testdorf",
+      "eingang": 2
+     }
+    }
+   ],
+   "linien": [
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -3,
+       13.5
+      ],
+      [
+       -13,
+       13.5
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       3,
+       13.5
+      ],
+      [
+       13,
+       13.5
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -13,
+       13.5
+      ],
+      [
+       -13,
+       -13
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       13,
+       13.5
+      ],
+      [
+       13,
+       -13
+      ]
+     ]
+    },
+    {
+     "typ": "mauer",
+     "breite": 1.2,
+     "hoehe": 2.5,
+     "punkte": [
+      [
+       -13,
+       -13
+      ],
+      [
+       13,
+       -13
+      ]
+     ]
+    }
+   ],
+   "figuren": []
+  }
+ ],
+ "welt": {
+  "orte": {},
+  "neu": [
+   {
+    "label": "Testdorf",
+    "modell": "tinker",
+    "x": -178.8,
+    "z": 28.8,
+    "rot": 0,
+    "ziel": {
+     "typ": "stadt",
+     "stadt": "Testdorf",
+     "eingang": 1
+    }
+   }
+  ],
+  "kacheln": [],
+  "uebergaenge": [],
+  "landestellen": [],
+  "bruecken": []
+ },
+ "missionen": [
+  {
+   "id": "m1",
+   "name": "Probe",
+   "schritte": [
+    {
+     "art": "kampf",
+     "stadt": "Testdorf",
+     "figurId": "boss",
+     "text": "Zeig, was du kannst!",
+     "danach": "Gut gekämpft.",
+     "gruppe": 79,
+     "muenzen": 50,
+     "merker": 4096,
+     "merkerB": 4097,
+     "tr": {
+      "text": {
+       "en": "Show me what you can do!"
+      },
+      "danach": {
+       "en": "Well fought."
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "merkerNext": 4098,
+ "buildTarget": "emulator"
+}
