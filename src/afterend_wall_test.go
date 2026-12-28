@@ -250,13 +250,14 @@ func TestWallDaylightPictures(t *testing.T) {
 }
 
 // The panorama's ice floes: a pale patch on the deep blue sea becomes light
-// ice, a single pale sparkle of the sea stays sea, and the same pale patch
-// on land becomes land (no ROM needed: a made-up picture).
+// ice, a single pale sparkle of the sea stays sea, and the pale violet shade
+// of a hill stays land (no ROM needed: a made-up picture).
 func TestWallPanoramaIce(t *testing.T) {
 	const w, h = 64, 64
 	sea := color.NRGBA{16, 16, 74, 255}   // the eclipse sea (hue 240, s 0.78)
 	pale := color.NRGBA{66, 66, 99, 255}  // a floe's top (hue 240, s 0.33)
 	land := color.NRGBA{60, 40, 90, 255}  // land (hue 264, not saturated enough for sky)
+	shade := color.NRGBA{82, 66, 90, 255} // the pale shade of a hill on land (hue 280, s 0.27)
 	sky := color.NRGBA{120, 40, 200, 255} // the eclipse sky
 	px := make([]color.NRGBA, w*h)
 	for y := 0; y < h; y++ {
@@ -268,8 +269,11 @@ func TestWallPanoramaIce(t *testing.T) {
 			case x >= 40:
 				c = land
 			}
-			if y >= 30 && y < 38 && (x >= 10 && x < 26 || x >= 46 && x < 60) {
+			if y >= 30 && y < 38 && x >= 10 && x < 26 {
 				c = pale
+			}
+			if y >= 30 && y < 38 && x >= 46 && x < 60 {
+				c = shade
 			}
 			px[y*w+x] = c
 		}
@@ -292,7 +296,7 @@ func TestWallPanoramaIce(t *testing.T) {
 	}
 	_, _, vLand := hsv(52, 50)
 	if hh, _, v := hsv(53, 34); v > vLand+0.15 || hh < 15 || hh > 50 {
-		t.Errorf("pale patch on land: h %.0f v %.2f (land v %.2f), want land", hh, v, vLand)
+		t.Errorf("hill shade on land: h %.0f v %.2f (land v %.2f), want land", hh, v, vLand)
 	}
 
 	// The big floe at the front: its middle far from the sea, its shaded side

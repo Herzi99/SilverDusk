@@ -72,11 +72,12 @@ end (src/afterend_wall.go), all data:
   colours), the panorama's land earth and its sea blue, the ice floes on
   the sea and the pale rims of its coasts light ice (in the eclipse picture
   they are pale grey-blue patches with sea around them; the same pale
-  patches on land are hill shade and become land; a whole region of solid
-  texels painted largely in the floes' own pale colour is ice, so the big
-  floe at the front, whose shaded parts have the land's colours, is ice
-  too, bluer in shade, with its fade at the bottom), the lightning
-  transparent. The pictures' palettes are
+  patches on land are hill shade and become land; where the floes' own
+  pale colour is common among the texels around, the texel is ice too, so
+  the big floe at the front and the shore of the headland beside it, whose
+  shaded parts have the land's colours, are ice, bluer in shade, with the
+  fade at the bottom; the four pictures are worked on side by side, so
+  nothing changes at their edges), the lightning transparent. The pictures' palettes are
   refined (k-means) so the ice keeps its shades of blue.
 - the top screen's map (an area-keyed table in ovl 0) and the encounter
   zone list (ovl 0) get the twins in places that change nothing else; the
