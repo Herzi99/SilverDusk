@@ -37,6 +37,11 @@ func sdMarkWrite(rom []byte, baseSHA string, proj []byte) error {
 	le.PutUint32(n, uint32(gz.Len()))
 	blk = append(blk, n...)
 	blk = append(blk, gz.Bytes()...)
+	return sdMarkWriteBlock(rom, blk)
+}
+
+// sdMarkWriteBlock puts a finished block (as sdMarkBlock reads it) into rom.
+func sdMarkWriteBlock(rom []byte, blk []byte) error {
 	end := len(rom) - sdFootLen
 	off := (end - len(blk)) &^ 15
 	used := int(le.Uint32(rom[0x80:]))
@@ -114,4 +119,15 @@ func romBase(b []byte) (region string, clean bool, err error) {
 		return region, false, errors.New("Diese ROM wurde schon mit einer älteren Version des Baukastens gebaut. Darauf noch einmal zu bauen macht das Spiel kaputt (zum Beispiel kommt man nicht mehr in neue Städte). Nimm die unveränderte Sicherung deiner Spielkarte")
 	}
 	return region, false, nil
+}
+
+// sdMarkBlock returns the block of a Silver Dusk ROM as it lies in the ROM
+// (nil when there is none), for a file package (export.go).
+func sdMarkBlock(rom []byte) []byte {
+	if _, _, ok := sdMarkRead(rom); !ok {
+		return nil
+	}
+	ft := rom[len(rom)-sdFootLen:]
+	off, n := int(le.Uint32(ft[8:])), int(le.Uint32(ft[12:]))
+	return append([]byte(nil), rom[off:off+n]...)
 }

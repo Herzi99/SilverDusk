@@ -74,6 +74,40 @@ func runWasm() {
 		})
 		return js.Global().Get("Promise").New(handler)
 	}))
+	// silverDusk.exportPkg(clean, rom): the built mod as a file package for
+	// other patchers (export.go), a zip (.sdexport).
+	api.Set("exportPkg", js.FuncOf(func(this js.Value, args []js.Value) any {
+		cleanJS, romJS := args[0], args[1]
+		handler := js.FuncOf(func(this js.Value, pa []js.Value) any {
+			resolve, reject := pa[0], pa[1]
+			go func() {
+				defer func() {
+					if e := recover(); e != nil {
+						reject.Invoke(fmt.Sprint("Interner Fehler: ", e))
+					}
+				}()
+				clean := make([]byte, cleanJS.Get("length").Int())
+				js.CopyBytesToGo(clean, cleanJS)
+				rom := make([]byte, romJS.Get("length").Int())
+				js.CopyBytesToGo(rom, romJS)
+				x, err := MakeExport(clean, rom)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				z, err := x.ZipBytes()
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				za := js.Global().Get("Uint8Array").New(len(z))
+				js.CopyBytesToJS(za, z)
+				resolve.Invoke(za)
+			}()
+			return nil
+		})
+		return js.Global().Get("Promise").New(handler)
+	}))
 	// silverDusk.data(rom, log): catalogue pictures and world map for the
 	// Baukasten, made from the player's ROM (JSON text).
 	api.Set("data", js.FuncOf(func(this js.Value, args []js.Value) any {

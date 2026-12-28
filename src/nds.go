@@ -54,6 +54,10 @@ type ROM struct {
 	emulator    bool
 	emuNotes    []emuNote
 	builtPlaces []builtPlace
+	// fntDirs, ovtTable: the file name table's directories and the overlay
+	// table as a file package gives them (export.go); nil when building
+	fntDirs  []fntDir
+	ovtTable []byte
 }
 
 func LoadROM(path string) (*ROM, error) {

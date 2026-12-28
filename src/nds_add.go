@@ -117,7 +117,7 @@ func buildFNT(dirs []fntDir) []byte {
 
 // buildAdded is called from Build(): appends new data, FNT and FAT.
 func (r *ROM) buildAdded(out []byte, used uint32) ([]byte, uint32) {
-	if len(r.added) == 0 {
+	if len(r.added) == 0 && r.fntDirs == nil {
 		return out, used
 	}
 	app := func(b []byte) uint32 {
@@ -146,6 +146,9 @@ func (r *ROM) buildAdded(out []byte, used uint32) ([]byte, uint32) {
 		fat = append(fat, e[:]...)
 	}
 	dirs := r.parseFNT()
+	if r.fntDirs != nil { // the directories as an export gives them (export.go)
+		dirs = r.fntDirs
+	}
 	for _, ad := range r.addedDirOrder {
 		idx := len(dirs)
 		nd := fntDir{name: ad.name, parent: 0, first: ad.first}

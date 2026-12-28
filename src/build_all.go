@@ -115,6 +115,9 @@ func (r *ROM) addOverlay(data []byte, from int) int {
 func (r *ROM) finishOvlTable(out []byte, used uint32) ([]byte, uint32) {
 	ovt, n := le.Uint32(out[0x50:]), le.Uint32(out[0x54:])
 	tab := append([]byte(nil), out[ovt:ovt+n]...)
+	if r.ovtTable != nil { // the table as an export gives it (export.go)
+		tab = append([]byte(nil), r.ovtTable...)
+	}
 	ent := func(id int) []byte {
 		if id*32+32 > len(tab) {
 			return nil
@@ -145,7 +148,7 @@ func (r *ROM) finishOvlTable(out []byte, used uint32) ([]byte, uint32) {
 		le.PutUint32(e[8:], f.ram)
 		le.PutUint32(e[12:], f.bss)
 	}
-	if len(r.newOvls) == 0 {
+	if len(tab) == int(n) { // no new overlays: the table stays where it is
 		copy(out[ovt:], tab)
 		return out, used
 	}

@@ -299,7 +299,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 #romLog{background:#2a1a0c;color:#e9ddc4;border-radius:10px;min-height:110px;max-height:220px;font-size:13px;line-height:1.5;margin:0}
 #romDlg .romact{margin:0;gap:10px}#romDlg .romact .sp{flex:1}
 #romDlg .romact button{min-height:44px;padding:0 20px;border-radius:22px;background:transparent;border:2px solid var(--parline);font:700 15px var(--round);color:var(--parink)}
-#romDlg .romact .patchSave{background:var(--parch2);margin-right:10px}
+#romDlg .romact .patchSave,#romDlg .romact .exportSave{background:var(--parch2);margin-right:10px}
 #romDlg .romact button.primary{background:var(--sun);border-color:var(--brass);font-weight:800;color:var(--parink)}
 #romDlg .romact button:hover{border-color:var(--rib2)}
 #romOut{display:inline-flex}
@@ -2181,7 +2181,8 @@ const HELP=[
 <h4>Mit Silver Dawn</h4><p>Wer mit Silver Dawn spielt, zieht den Patch einfach aufs Fenster von Silver Dawn. Ein Patch-Programm braucht es dann nicht.</p>
 <p>Spieler brauchen <b>weder die Silver-Dusk-App noch diesen Baukasten</b>. Die brauchst nur du zum Bauen.</p>
 <h4>Beide Fassungen anbieten</h4><p>Baue einmal mit der EU-ROM und einmal mit der US-ROM, dann hast du zwei Patches. Das Projekt ist dasselbe.</p>
-<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich den Reiter Editoren für Gegner, Texte, Karten und mehr.</p>`],
+<h4>App oder Browser?</h4><p>Den Baukasten gibt es als einzelne HTML-Datei für den Browser und in der Silver-Dusk-App (SilverDusk.exe). Das Ergebnis ist gleich. Die App legt ROM und Patch neben die geöffnete ROM und hat zusätzlich den Reiter Editoren für Gegner, Texte, Karten und mehr.</p>
+<h4>Für andere Patcher: das Dateipaket</h4><p>Wer deine Orte in sein eigenes Programm übernehmen will, das selbst eine frische ROM patcht (zum Beispiel ein Randomizer), kann mit dem xdelta nichts anfangen. Dafür gibt es nach dem Erstellen <b>🧩 Als Dateipaket exportieren (für andere Patcher)</b>: eine <code>.sdexport</code>-Datei mit den Dateien, die die Mod ändert oder hinzufügt, einer Liste dazu und einer Liste, was in welcher Datei des Spiels geändert ist. Für Emulatoren und andere Programme am besten mit dem Zielsystem <b>Für Emulatoren / Handy</b> bauen (keine Platzhalter-Texturen). Das Paket enthält Spieldaten aus deiner ROM: gib es nur so weiter, wie man Mods weitergibt, auf eigene Verantwortung, und nie als ROM. Mehr in <code>docs/EXPORT.md</code>.</p>`],
  ['emu','📱 Emulatoren und Handy',`<p>Eine Mod läuft auf zwei Arten von Systemen: in <b>Silver Dawn</b> (dem PC-Programm, das dem Spiel mehr Speicher und eigene Fenster gibt) und auf <b>DS-Emulatoren</b> (melonDS, DeSmuME, DraStic, NooDS, auf PC und Handy) oder einem echten DS. Welches, stellst du im Reiter <b>Projekt</b> unter <b>Zielsystem</b> ein; „Beide“ erstellt zwei ROMs und zwei Patches.</p>
 <h4>Was „Für Emulatoren / Handy“ anders macht</h4><ul>
 <li>Keine Platzhalter-Texturen: alle Bilder in voller Größe in der ROM.</li>
@@ -2247,7 +2248,8 @@ const HELP_EN=[
 <h4>With Silver Dawn</h4><p>Players using Silver Dawn simply drag the patch onto Silver Dawn's window. No patching tool is needed then.</p>
 <p>Players need <b>neither the Silver Dusk app nor this builder</b>. Only you need them, to build.</p>
 <h4>Offering both versions</h4><p>Build once with the EU ROM and once with the US ROM to get two patches. The project stays the same.</p>
-<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the Editors tab for enemies, texts, maps and more.</p>`],
+<h4>App or browser?</h4><p>The builder comes as a single HTML file for the browser and inside the Silver Dusk app (SilverDusk.exe). The result is the same; the app puts ROM and patch next to the opened ROM and also has the Editors tab for enemies, texts, maps and more.</p>
+<h4>For other patchers: the file package</h4><p>Someone who wants your places in a program of their own that patches a fresh ROM itself (a randomiser, for example) cannot use the xdelta. For them there is <b>🧩 Export as file package (for other patchers)</b> after building: a <code>.sdexport</code> file with the files the mod changes or adds, a list of them and a list of what changed in which of the game's files. For emulators and other programs, build with the target <b>For emulators / phones</b> (no placeholder textures). The package contains game data from your ROM: share it only the way mods are shared, at your own responsibility, and never as a ROM. More in <code>docs/EXPORT.md</code>.</p>`],
  ['emu','📱 Emulators and phones',`<p>A mod runs on two kinds of systems: in <b>Silver Dawn</b> (the PC program that gives the game more memory and windows of its own) and on <b>DS emulators</b> (melonDS, DeSmuME, DraStic, NooDS, on PC and phones) or a real DS. You choose which in the <b>Project</b> tab under <b>Target</b>; “Both” builds two ROMs and two patches.</p>
 <h4>What “For emulators / phones” changes</h4><ul>
 <li>No placeholder textures: every picture at full size in the ROM.</li>
@@ -2879,14 +2881,30 @@ async function buildFor(t, check){
   let hw=[]; try{ hw=JSON.parse(res.hinweise||'[]')||[]; }catch(e){}
   return {ziel:t, region:res.region, rom:res.rom, patch:res.patch, hinweise:hw};
 }
+// the built mod as a file package for other patchers (docs/EXPORT.md): the
+// files it changes and adds, for tools that patch a fresh ROM themselves
+async function exportPkg(b){
+  if(APP){
+    const r=await fetch('/api/bk/export?ziel='+b.ziel,{method:'POST'}); const j=await r.json();
+    if(!r.ok||j.error) throw j.error||('Fehler '+r.status);
+    romLog(T('Dateipaket gespeichert:')+' '+j.path); return;
+  }
+  if(!romData) throw 'Bitte zuerst die ROM wählen';
+  const z=await silverDusk.exportPkg(romData,b.rom);
+  saveBytes(z,targetFile(b.region,b.ziel)+'.sdexport');
+}
 function renderRomOut(){
   const out=document.getElementById('romOut'); out.innerHTML='';
   for(const b of built||[]){ const two=(built.length>1)?' ('+targetName(b.ziel)+')':'';
+    const xb=document.createElement('button'); xb.className='exportSave'; xb.textContent='🧩 '+T('Als Dateipaket exportieren (für andere Patcher)')+two;
+    xb.title=T('Die Dateien, die die Mod ändert oder hinzufügt, für Programme, die selbst eine frische ROM patchen (zum Beispiel Randomizer). Enthält Spieldaten: nur so weitergeben wie eine Mod, nie als ROM.');
+    xb.onclick=async e=>{ const job=SDM.busy(e.currentTarget); try{ await exportPkg(b); job.done(true); }catch(err){ romLog('⛔ '+err); job.done(false); } };
+    if(APP){ out.append(xb); continue; }
     const pb=document.createElement('button'); pb.className='patchSave'; pb.textContent='📦 '+T('Patch speichern')+two;
     pb.onclick=e=>{ saveBytes(b.patch,targetFile(b.region,b.ziel)+'.xdelta'); SDM.busy(e.currentTarget).done(true); };
     const rb=document.createElement('button'); rb.className='primary'; rb.textContent='💾 '+T('ROM speichern')+two;
     rb.onclick=e=>{ saveBytes(b.rom,targetFile(b.region,b.ziel)+'.nds'); SDM.busy(e.currentTarget).done(true); };
-    out.append(pb,rb); }
+    out.append(pb,xb,rb); }
   out.classList.toggle('hide',!(built||[]).length);
 }
 document.getElementById('romGo').onclick=async()=>{
@@ -2904,7 +2922,7 @@ document.getElementById('romGo').onclick=async()=>{
       if(APP){ romLog('Gespeichert: '+b.rom); romLog('Patch: '+b.patch); }
       if(t==='emulator'){ const ls=emuNoteLines(b.hinweise); if(ls.length){ romLog(T('Für Emulatoren:')); ls.forEach(romLog); } }
     }
-    if(!APP){ built=res; renderRomOut(); }
+    built=res; renderRomOut();
     romStep(3); toast('Fertig gebaut');
     ok=true;
   }catch(err){ romLog('⛔ '+err); }

@@ -61,6 +61,10 @@ Silver Dusk ist eine **Beta**: vieles ist getestet, manches noch in Arbeit
   limits), or for both: [docs/EMULATOREN.md](docs/EMULATOREN.md).
 - **Mods to play**: the [mod list](docs/MODS.md) links to mods made with
   Silver Dusk; authors add theirs with the issue form "Submit a mod".
+- **File packages for other patchers**: a built mod can also be exported as
+  the list of ROM files it changes and adds (`.sdexport`), for programs that
+  patch a fresh ROM themselves; `silverdusk apply-export` puts it onto a ROM:
+  [docs/EXPORT.md](docs/EXPORT.md).
 
 ## Use
 - `SilverDusk.exe` (Windows) or `silverdusk` / the AppImage (Linux): opens the
@@ -114,6 +118,10 @@ Lizenz: [MIT](LICENSE).
 - **Mods zum Spielen**: die [Mod-Liste](docs/MODS.md) verlinkt Mods, die mit
   Silver Dusk gebaut wurden; Autoren tragen ihre mit dem Issue-Formular
   „Mod einreichen“ ein.
+- **Dateipakete für andere Patcher**: eine gebaute Mod lässt sich auch als
+  Liste der ROM-Dateien exportieren, die sie ändert und hinzufügt
+  (`.sdexport`), für Programme, die selbst eine frische ROM patchen;
+  `silverdusk apply-export` legt sie auf eine ROM: [docs/EXPORT.md](docs/EXPORT.md).
 
 Selbst bauen (nur für Entwickler, zum Benutzen nicht nötig): `./build.sh` mit Go 1.24 und Python 3, die Ergebnisse liegen in `build/`.
 
