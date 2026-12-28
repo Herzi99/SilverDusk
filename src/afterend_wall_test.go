@@ -26,8 +26,8 @@ func TestWallAfterEnd(t *testing.T) {
 	ov0c, _ := r.overlay(0)
 	ov0 := append([]byte(nil), ov0c...)
 	wallOvl := map[int][]byte{}
-	for _, w := range wallTwins {
-		o, _, _ := r.ddAreaRow(w.Area)
+	for _, a := range wallAreas {
+		o, _, _ := r.ddAreaRow(a)
 		ov, _ := r.overlay(o)
 		wallOvl[o] = ov
 	}
@@ -48,9 +48,6 @@ func TestWallAfterEnd(t *testing.T) {
 			if tb.Area == z && tb.Rate > 0 {
 				t.Errorf("%s: zone %d has random battles (table %d)", w.Folder, z, tb.ID)
 			}
-		}
-		if z2, ok := zoneOf[w.Twin]; ok {
-			t.Errorf("twin %d is in encounter zone %d", w.Twin, z2)
 		}
 	}
 	// only the wall's own overlays lead into the wall
@@ -80,6 +77,31 @@ func TestWallAfterEnd(t *testing.T) {
 	}
 	if err := r.wallAfterEnd(t.Logf); err != nil {
 		t.Fatal(err)
+	}
+	// zones: every area keeps its zone (not listed = zone 0), the twins are in the wall's
+	g2, err := LoadGame(r, r.defaultLang())
+	if err != nil {
+		t.Fatal(err)
+	}
+	zoneAfter := map[int]int{}
+	for _, a := range g2.Areas {
+		for _, m := range a.Maps {
+			zoneAfter[m] = a.Code
+		}
+	}
+	for a := 0; a < areaRows; a++ {
+		tw := false
+		for _, w := range wallTwins {
+			tw = tw || w.Twin == a
+		}
+		if !tw && zoneAfter[a] != zoneOf[a] {
+			t.Errorf("area %d: zone %d, was %d", a, zoneAfter[a], zoneOf[a])
+		}
+	}
+	for _, w := range wallTwins {
+		if zoneAfter[w.Twin] != 85 || zoneOf[w.Area] != 85 {
+			t.Errorf("%s: twin in zone %d", w.Folder, zoneAfter[w.Twin])
+		}
 	}
 	b9, _, _ := r.arm9Dec()
 	b0, _ := r.overlay(0)
@@ -206,7 +228,7 @@ func TestWallDaylightPictures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"bnri_wall_1", "bnri_wall_3"} {
+	for _, f := range []string{"bnri_wall_3"} {
 		data, _, err := r.plainFile("mapdata/flmap/" + f + "/" + f + ".nsbtx")
 		if err != nil {
 			t.Fatal(err)

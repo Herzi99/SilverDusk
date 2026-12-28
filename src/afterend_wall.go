@@ -19,11 +19,10 @@ package main
 // a row with flag 0x711|0x4000 in front that leads to the twin, the same
 // data-only way the other after-the-end rows do. Nothing is code.
 //
-// Random battles: the wall is encounter zone 85, which has no encounter
-// table in the game (both releases), so no random battle happens there,
-// during the eclipse or after; the twins are in no zone at all (the zone
-// list ends with zone 0, which has no battles either). The music is picked
-// by the area group (55: SEQ_KINPAKU3), which the twins keep.
+// Random battles: the wall is encounter zone 85, where none happen, during
+// the eclipse or after (checked by walking it for minutes). The twins are
+// put into zone 85 too (zoneTwins). The music is picked by the area group
+// (55: SEQ_KINPAKU3), which the twins keep.
 
 import (
 	"bytes"
@@ -41,15 +40,23 @@ type wallTwin struct {
 	TwinMap int    // spare map number of the twin
 }
 
-// The spare areas are test rows of the game no place leads to (457, 458:
-// "test" rows of overlay 304; 460: a copy of Tüftlers Laden on overlay 303),
-// not used by the town slots (stadtplan.go) or the quarry (459); the spare
-// maps are test maps no area uses (burst_test, spin_test, release_test).
+// The spare areas are test rows of the game no place leads to (457: a
+// "test" row of overlay 304; 460: a copy of Tüftlers Laden on overlay 303),
+// not used by the town slots (stadtplan.go) or the quarry (459). Area 458 is
+// not spare: the game loads it for every battle. The spare maps are test
+// maps no area uses (spin_test, release_test).
+//
+// bnri_wall_1 (366) needs no twin: its sky dome lies below and around the
+// cliffs where the camera never looks (captures with its daylight dome are
+// the same as without), and its light already follows the eclipse flags.
 var wallTwins = []wallTwin{
-	{366, "bnri_wall_1", 457, 239},
-	{367, "bnri_wall_2", 458, 250},
+	{367, "bnri_wall_2", 457, 250},
 	{368, "bnri_wall_3", 460, 425},
 }
+
+// wallAreas: the Endless Wall's areas; their exits to an area with a
+// twin are redirected after the end.
+var wallAreas = []int{366, 367, 368}
 
 // wallAfterEndDir: where the daylight copies go in the file system.
 const wallAfterEndDir = "sd_nachende"
@@ -116,7 +123,7 @@ func (r *ROM) wallAfterEnd(logf func(string, ...any)) error {
 		}
 		base := "mapdata/flmap/" + w.Folder + "/" + w.Folder
 		switch w.Folder {
-		case "bnri_wall_1", "bnri_wall_3":
+		case "bnri_wall_3":
 			data, comp, err := r.plainFile(base + ".nsbtx")
 			if err != nil {
 				return err
@@ -155,21 +162,27 @@ func (r *ROM) wallAfterEnd(logf func(string, ...any)) error {
 	if err := mapbookTwins(ov0); err != nil {
 		return err
 	}
+	if err := zoneTwins(ov0); err != nil {
+		return err
+	}
 	if err := r.setOverlay(0, ov0); err != nil {
 		return err
 	}
 	// the ways between the three maps lead to the twins after the end
 	// (the overlays are shared by a wall area and its twin)
-	for _, w := range wallTwins {
-		ovl, _, err := r.ddAreaRow(w.Area)
+	for _, a := range wallAreas {
+		ovl, _, err := r.ddAreaRow(a)
 		if err != nil {
 			return err
 		}
 		n, err := r.redirectAfterEnd(ovl, wallTwinOf)
 		if err != nil {
-			return fmt.Errorf("%s: %v", w.Folder, err)
+			return fmt.Errorf("Gebiet %d: %v", a, err)
 		}
-		logf("Endlose Mauer: %s bei Tag nach dem Ende (Gebiet %d, Karte %d; %d Ausgänge)", w.Folder, w.Twin, w.TwinMap, n)
+		logf("Endlose Mauer: Gebiet %d, %d Ausgänge führen nach dem Ende zu den Gebieten bei Tag", a, n)
+	}
+	for _, w := range wallTwins {
+		logf("Endlose Mauer: %s bei Tag nach dem Ende (Gebiet %d, Karte %d)", w.Folder, w.Twin, w.TwinMap)
 	}
 	return nil
 }
@@ -513,16 +526,11 @@ const (
 	wallLandH, wallLandS = 32.0, 0.28
 	wallSeaH, wallSeaS   = 212.0, 0.55
 	wallSeaV             = 1.05
-	wallCloud            = 0.55 // clouds of the dome: how far toward white
-	wallDomeSkyRows      = 36   // the dome's sky ends about here (of 64 rows)
 )
 
 // wallDaylight turns the eclipse backdrops of a wall map's textures (an
 // uncompressed .nsbtx) into daylight. Each picture is worked on pixel by
 // pixel and then put back into its own palette size and format.
-//   - bnri_wall_1, bnri_1_bg_a: the dome. Its purple sky (one brightness,
-//     clouds by saturation) becomes Belinsk's daylight gradient from the top
-//     to the mountains with white clouds; the mountains become light earth.
 //   - bnri_wall_3, bg1a-bg2b: the panorama. Its sky (violet, saturated)
 //     becomes Belinsk's daylight gradient by brightness, over all four
 //     pictures at once so they meet without seams; the land becomes earth,
@@ -554,12 +562,6 @@ func wallDaylight(data []byte, folder string, day *skyPair) error {
 		return putTexturePixels(data, ti, px)
 	}
 	switch folder {
-	case "bnri_wall_1":
-		ti, px, err := load("bnri_1_bg_a")
-		if err != nil {
-			return err
-		}
-		return store(ti, wallDome(px, ti.W, ti.H, day))
 	case "bnri_wall_3":
 		names := []string{"bg1a", "bg1b", "bg2a", "bg2b"}
 		var tis []TexInfo
@@ -639,33 +641,6 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 		ws := panoSky(H[i], S[i], V[i])
 		sky := day.at((V[i] - lo) / (hi - lo))
 		out[i] = mix(wallGround(S[i], V[i], land[i]), sky, ws)
-		out[i].A = c.A
-	}
-	return out
-}
-
-func wallDome(px []color.NRGBA, w, h int, day *skyPair) []color.NRGBA {
-	smin, smax := math.Inf(1), math.Inf(-1)
-	ws := make([]float64, len(px))
-	for i, c := range px {
-		_, s, v := rgbToHSV(c)
-		ws[i] = smoothstep(0.42, 0.5, v) * smoothstep(0.4, 0.5, s)
-		if ws[i] > 0.5 {
-			smin, smax = math.Min(smin, s), math.Max(smax, s)
-		}
-	}
-	out := make([]color.NRGBA, len(px))
-	for i, c := range px {
-		_, s, v := rgbToHSV(c)
-		y := i / w
-		sky := day.at(clampf01(float64(y)/wallDomeSkyRows)*0.75 + 0.15)
-		cloud := 0.0
-		if smax > smin {
-			cloud = clampf01((smax - s) / (smax - smin))
-		}
-		f := cloud * wallCloud
-		sky = color.NRGBA{uint8(float64(sky.R) + (255-float64(sky.R))*f), uint8(float64(sky.G) + (255-float64(sky.G))*f), uint8(float64(sky.B) + (255-float64(sky.B))*f), 255}
-		out[i] = mix(wallGround(s, v, 1), sky, ws[i])
 		out[i].A = c.A
 	}
 	return out
@@ -778,4 +753,69 @@ func wallDayVertexColors(data []byte, name string, day *skyPair) (int, error) {
 		}
 	}
 	return n, nil
+}
+
+// zoneTwins puts the twins into their wall's encounter zone (85, where no
+// random battle happens). The game finds an area's zone in a list in overlay
+// 0 (in front of the encounter tables: a word 0x80000000|zone, then the
+// areas of that zone; end 0). An area not in it gets the zone of the last
+// marker, zone 0, which may roll battles. The list cannot grow, but the
+// game's own group of zone 0 at its start (area 11) can go: area 11 then
+// gets zone 0 as an area not in the list, the same as before. The freed
+// words take the twins, after the wall's areas.
+func zoneTwins(ov0 []byte) error {
+	var notes []string
+	encOff, start, err := detectEncounters(ov0, &notes)
+	if err != nil {
+		return err
+	}
+	var ents []uint32
+	for p := start; p < encOff; p += 4 {
+		ents = append(ents, le.Uint32(ov0[p:]))
+	}
+	n := len(ents)
+	if n < 4 || ents[n-1] != 0 || ents[n-2] != 0x80000000 {
+		return errors.New("Gebietsliste: Ende nicht wie erwartet")
+	}
+	var out []uint32
+	dropped := 0
+	for i := 0; i < n; i++ {
+		v := ents[i]
+		if v == 0x80000000 && i < n-2 {
+			// a group of zone 0 before the end: its areas are in zone 0 anyway
+			dropped++
+			for i+1 < n && ents[i+1]&0x80000000 == 0 && ents[i+1] != 0 {
+				i++
+				dropped++
+			}
+			continue
+		}
+		out = append(out, v)
+		if v == uint32(wallTwins[len(wallTwins)-1].Area) {
+			for _, w := range wallTwins {
+				out = append(out, uint32(w.Twin))
+			}
+		}
+	}
+	for len(out) < n { // spare words: the end word again
+		out = append(out, 0)
+	}
+	if len(out) != n || dropped < len(wallTwins) {
+		return fmt.Errorf("Gebietsliste: kein Platz (%d Einträge frei)", dropped)
+	}
+	zone := uint32(0)
+	for _, v := range ents {
+		if v&0x80000000 != 0 {
+			zone = v &^ 0x80000000
+		} else if v == uint32(wallTwins[0].Area) {
+			break
+		}
+	}
+	if zone != 85 {
+		return fmt.Errorf("Endlose Mauer in Kampfgebiet %d, nicht 85", zone)
+	}
+	for i, v := range out {
+		le.PutUint32(ov0[start+4*i:], v)
+	}
+	return nil
 }
