@@ -296,9 +296,10 @@ func TestWallPanoramaIce(t *testing.T) {
 	}
 
 	// The big floe at the front: its middle far from the sea, its shaded side
-	// with texels of the land's colour (the palette's hue jumps), its bottom
-	// in the fade to black. All of it is ice: the lit top lightest, the side
-	// darker, the fade darker still, nowhere land.
+	// with texels of the land's colour (the palette's hue jumps, and a band
+	// of the land's own deeper violet), its bottom in the fade to black. All
+	// of it is ice: the lit top lightest, the side darker, the fade darker
+	// still, nowhere land.
 	const fw, fh = 96, 48
 	top := color.NRGBA{90, 90, 123, 255} // hue 240, s 0.27, v 0.48
 	side := color.NRGBA{58, 58, 74, 255} // hue 240, s 0.22, v 0.29
@@ -312,9 +313,12 @@ func TestWallPanoramaIce(t *testing.T) {
 				c = sky
 			case y >= 16 && y < 36 && x >= 8 && x < 88:
 				c = side
-				if y < 19 {
+				switch {
+				case y < 19:
 					c = top
-				} else if (x+y)%3 == 0 {
+				case y >= 31 && y < 34 && x >= 30 && x < 70:
+					c = land
+				case (x+y)%3 == 0:
 					c = jump
 				}
 			}
@@ -328,7 +332,7 @@ func TestWallPanoramaIce(t *testing.T) {
 	out = wallPanorama(front, fw, fh, 0, 1, day)
 	at := func(x, y int) (float64, float64, float64) { return rgbToHSV(out[y*fw+x]) }
 	_, _, vTop := at(48, 17)
-	for _, p := range [][2]int{{48, 28}, {47, 29}, {20, 33}} {
+	for _, p := range [][2]int{{48, 28}, {47, 29}, {20, 33}, {50, 32}} {
 		hh, s, v := at(p[0], p[1])
 		if hh < 190 || hh > 230 || s > 0.4 || v < 0.5 || v >= vTop {
 			t.Errorf("front floe at %v: h %.0f s %.2f v %.2f (top v %.2f), want shaded ice", p, hh, s, v, vTop)
