@@ -72,8 +72,11 @@ end (src/afterend_wall.go), all data:
   colours), the panorama's land earth and its sea blue, the ice floes on
   the sea and the pale rims of its coasts light ice (in the eclipse picture
   they are pale grey-blue patches with sea around them; the same pale
-  patches on land are hill shade and become land), the lightning
-  transparent.
+  patches on land are hill shade and become land; a whole pale region whose
+  edge is mostly sea is a floe, so the big floe at the front, whose shaded
+  texels have the land's colours, is ice too, bluer in shade, with its fade
+  at the bottom), the lightning transparent. The pictures' palettes are
+  refined (k-means) so the ice keeps its shades of blue.
 - the top screen's map (an area-keyed table in ovl 0) and the encounter
   zone list (ovl 0) get the twins in places that change nothing else; the
   music comes from the area group (55: SEQ_KINPAKU3), which the twins keep.

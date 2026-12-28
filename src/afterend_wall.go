@@ -634,36 +634,51 @@ func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 // than the deep blue sea around them, of the same hue, so the sea test alone
 // turns them into sea. In daylight they become ice: a light, cool white
 // whose brightness follows the picture's (the lit top, the darker side and
-// the fade at the bottom stay). A pale patch is a floe when it is a whole
-// patch (not a single sparkle of the sea) and has sea around it (within
-// wallIceSeaR texels); the same pale patches on land are the shade of the
-// hills and become land.
+// the fade at the bottom stay), bluer where it is in shade. A pale patch is
+// ice when it has sea around it (within wallIceSeaR texels); the same pale
+// patches on land are the shade of the hills and become land. A single pale
+// sparkle of the sea stays sea.
+//
+// The big floe at the front is too big for that test: its middle is far from
+// the sea, and its shaded side has, texel by texel, the very colours of the
+// land (the palette's 5-bit steps make a pale texel's hue jump into the
+// land's). So the pale texels are also taken as whole regions: a region of
+// at least wallFloeMin texels whose edge is mostly sea (wallFloeSea times
+// more sea than land texels) is a floe, all of it ice. The dark texels of the
+// fade at the bottom (darker than wallFadeV1) tell nothing; they go with the
+// texel above them.
 const (
-	wallIceH             = 205.0
-	wallIceS0, wallIceSG = 0.05, 0.25 // saturation: s0 + sg·s
-	wallIceV0, wallIceVG = 0.05, 2.2  // brightness: v0 + vg·v
+	wallIceH             = 206.0
+	wallIceS0, wallIceSG = 0.06, 0.45 // saturation: s0 + sg·(1 - brightness)
+	wallIceV0, wallIceVG = 0.2, 1.8   // brightness: v0 + vg·v
 	wallIceSeaR          = 8
+	wallFloeMin          = 24
+	wallFloeSea          = 2
+	wallFadeV1           = 0.16
 )
 
 func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []color.NRGBA {
 	H, S, V := make([]float64, len(px)), make([]float64, len(px)), make([]float64, len(px))
-	land := make([]float64, len(px))
 	for i, c := range px {
 		H[i], S[i], V[i] = rgbToHSV(c)
-		land[i] = smoothstep(244, 254, H[i])
+	}
+	floe := wallFloes(H, S, V, w, h)
+	land := make([]float64, len(px))
+	for i := range px {
+		land[i] = smoothstep(244, 254, H[i]) * (1 - floe[i])
 	}
 	land = boxBlur(land, w, h, 2)
 	// pale (floe or shade) and deep blue (sea) texels off the land
 	pale, sea := make([]float64, len(px)), make([]float64, len(px))
 	for i := range px {
-		pale[i] = (1 - land[i]) * (1 - smoothstep(0.44, 0.62, S[i]))
+		pale[i] = math.Max((1-land[i])*(1-smoothstep(0.44, 0.62, S[i])), floe[i])
 		sea[i] = (1 - land[i]) * smoothstep(0.55, 0.65, S[i])
 	}
 	patch, near := boxBlur(pale, w, h, 2), boxBlur(sea, w, h, wallIceSeaR)
 	ice, shade := make([]float64, len(px)), make([]float64, len(px))
 	for i := range px {
-		p := smoothstep(0.3, 0.6, patch[i]) * pale[i]
-		n := smoothstep(0.08, 0.22, near[i])
+		p := math.Max(smoothstep(0.3, 0.6, patch[i])*pale[i], floe[i])
+		n := math.Max(smoothstep(0.08, 0.22, near[i]), floe[i])
 		ice[i], shade[i] = p*n, p*(1-n)
 	}
 	ice, shade = boxBlur(ice, w, h, 1), boxBlur(shade, w, h, 1)
@@ -673,12 +688,73 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 		sky := day.at((V[i] - lo) / (hi - lo))
 		o := mix(wallGround(S[i], V[i], land[i]), sky, ws)
 		wi, wl := ice[i]*(1-ws), shade[i]*(1-ws)
-		o = mix(hsvToRGB(wallIceH, wallIceS0+wallIceSG*S[i], clampf01(wallIceV0+wallIceVG*V[i])), o, 1-wi)
+		iv := clampf01(wallIceV0 + wallIceVG*V[i])
+		o = mix(hsvToRGB(wallIceH, wallIceS0+wallIceSG*(1-iv), iv), o, 1-wi)
 		o = mix(wallGround(S[i], V[i], 1), o, 1-wl)
 		o.A = c.A
 		out[i] = o
 	}
 	return out
+}
+
+// wallFloes: 1 for the texels of the panorama's floes, 0 elsewhere (see
+// wallFloeMin). The regions are of pale texels (4 neighbours), off the sky
+// and brighter than the fade; a texel on a region's edge is sea by its hue
+// (the sea's below 248, the land's above).
+func wallFloes(H, S, V []float64, w, h int) []float64 {
+	n := len(H)
+	sky := func(i int) bool { return panoSky(H[i], S[i], V[i]) > 0.5 }
+	in := func(i int) bool { return S[i] < 0.5 && V[i] >= wallFadeV1 && !sky(i) }
+	floe := make([]float64, n)
+	seen := make([]bool, n)
+	for start := range n {
+		if seen[start] || !in(start) {
+			continue
+		}
+		region := []int{start}
+		seen[start] = true
+		seaN, landN := 0, 0
+		edge := map[int]bool{}
+		for k := 0; k < len(region); k++ {
+			i := region[k]
+			x, y := i%w, i/w
+			for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				xx, yy := x+d[0], y+d[1]
+				if xx < 0 || yy < 0 || xx >= w || yy >= h {
+					continue
+				}
+				j := yy*w + xx
+				if in(j) {
+					if !seen[j] {
+						seen[j] = true
+						region = append(region, j)
+					}
+					continue
+				}
+				if edge[j] || V[j] < wallFadeV1 || sky(j) {
+					continue
+				}
+				edge[j] = true
+				if H[j] < 248 {
+					seaN++
+				} else {
+					landN++
+				}
+			}
+		}
+		if len(region) >= wallFloeMin && seaN >= wallFloeSea*landN {
+			for _, i := range region {
+				floe[i] = 1
+			}
+		}
+	}
+	// the fade below a floe
+	for i := w; i < n; i++ {
+		if V[i] < wallFadeV1 {
+			floe[i] = floe[i-w]
+		}
+	}
+	return floe
 }
 
 func boxBlur(m []float64, w, h, r int) []float64 {
@@ -699,8 +775,47 @@ func boxBlur(m []float64, w, h, r int) []float64 {
 	return out
 }
 
+const texPaletteRounds = 8
+
+// refinePalette moves each palette colour to the mean of the opaque texels
+// that use it and gives every texel its nearest colour again, rounds times.
+func refinePalette(px, pal []color.NRGBA, idx []int, rounds int) ([]color.NRGBA, []int) {
+	pal = append([]color.NRGBA(nil), pal...)
+	nearest := func(c color.NRGBA) int {
+		best, bd := 0, math.MaxInt32
+		for j, p := range pal {
+			dr, dg, db := int(c.R)-int(p.R), int(c.G)-int(p.G), int(c.B)-int(p.B)
+			if d := dr*dr + dg*dg + db*db; d < bd {
+				best, bd = j, d
+			}
+		}
+		return best
+	}
+	for ; rounds > 0; rounds-- {
+		sum := make([][4]int, len(pal))
+		for i, c := range px {
+			if c.A >= 128 {
+				s := &sum[idx[i]]
+				s[0], s[1], s[2], s[3] = s[0]+int(c.R), s[1]+int(c.G), s[2]+int(c.B), s[3]+1
+			}
+		}
+		for j, s := range sum {
+			if s[3] > 0 {
+				pal[j] = color.NRGBA{uint8((s[0] + s[3]/2) / s[3]), uint8((s[1] + s[3]/2) / s[3]), uint8((s[2] + s[3]/2) / s[3]), 255}
+			}
+		}
+		for i, c := range px {
+			idx[i] = nearest(c)
+		}
+	}
+	return pal, idx
+}
+
 // putTexturePixels writes px into the texture ti of data (palette formats:
-// a new palette of the texture's own size and new indices).
+// a new palette of the texture's own size and new indices). The median cut's
+// palette is refined by a few rounds of moving each colour to the mean of
+// its texels (k-means): the cut gives a small area of its own colours, like
+// the ice floes' shades of blue, too few entries and greys them.
 func putTexturePixels(data []byte, ti TexInfo, px []color.NRGBA) error {
 	if ti.Format != 3 && ti.Format != 4 {
 		return fmt.Errorf("Textur %s: Format %d", ti.Name, ti.Format)
@@ -711,6 +826,7 @@ func putTexturePixels(data []byte, ti TexInfo, px []color.NRGBA) error {
 		reserve = 1
 	}
 	pal, idx := quantize(px, ti.Colors-reserve)
+	pal, idx = refinePalette(px, pal, idx, texPaletteRounds)
 	po := ti.palOff + ti.tex0
 	for i := 0; i < ti.Colors && i < ti.palLen; i++ {
 		var v uint16
