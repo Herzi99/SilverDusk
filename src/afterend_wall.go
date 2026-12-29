@@ -738,6 +738,8 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 // untouched coast fades from land to sea: a hard edge there followed the
 // squares that gone grows by, and the coast came out stair-stepped. Out on
 // the open sea the fill stays as it is, so nothing of a floe shows through.
+// A speck takes the sea out there only; near the coast (a narrow channel
+// between the land) it is no land any more and fades with the coast.
 func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open []bool, w, h int) []color.NRGBA {
 	n := len(out)
 	solid := make([]float64, n)
@@ -747,8 +749,9 @@ func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open [
 	fw, coast := boxBlur(gone, w, h, wallFillSoft), boxBlur(solid, w, h, wallCoastR)
 	region := make([]float64, n)
 	for i := range fw {
-		fw[i] = gone[i] + (fw[i]-gone[i])*smoothstep(0, wallCoastNear, coast[i])
-		fw[i] = math.Max(fw[i], specks[i])
+		near := smoothstep(0, wallCoastNear, coast[i])
+		fw[i] = gone[i] + (fw[i]-gone[i])*near
+		fw[i] = math.Max(fw[i], specks[i]*(1-near))
 		region[i] = math.Ceil(fw[i])
 	}
 	filled := append([]color.NRGBA(nil), out...)
