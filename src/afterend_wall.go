@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"image/color"
 	"math"
+	"sort"
 )
 
 // wallTwin: a wall area and its after-the-end twin.
@@ -641,6 +642,10 @@ func wallGround(s, v, wl float64) [3]float64 {
 	return out
 }
 
+func rgbOf(c color.NRGBA) [3]float64 {
+	return [3]float64{float64(c.R), float64(c.G), float64(c.B)}
+}
+
 func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 	c := [3]float64{float64(b.R), float64(b.G), float64(b.B)}
 	var o [3]uint8
@@ -671,23 +676,27 @@ func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 // the very colours of the land (its deeper violet, and the palette's 5-bit
 // steps make a pale texel's hue jump into the land's). The dark texels of
 // the fade at the bottom (darker than wallFadeV1) tell nothing; they go with
-// the texel above them.
+// the texel above them, and in daylight the fade is one smooth band
+// (wallFadeGround). The rims the land holds blend into the sea over two
+// texels, so the squares their parts are made of do not show (the
+// headland's inner bay).
 const (
-	wallIceSeaR                 = 8
-	wallFloeR                   = 6
-	wallFloeV                   = 0.2        // the floes' colour: lit enough for its hue to tell
-	wallFloeSolid               = 0.3        // and enough solid texels around
-	wallFloeLo, wallFloeHi      = 0.08, 0.18 // share of the floes' colour: land below, ice above
-	wallFadeV1                  = 0.16
-	wallIceHeld, wallIceHeldMin = 0.1, 3  // see wallIceParts
-	wallIceWeak                 = 0.15    // ice at a floe's edge, which goes with it
-	wallFloeGrow, wallFloeSide  = 2, 4    // what goes around a floe, and below it (its side)
-	wallLandOff                 = 3       // open sea: this far from the land
-	wallSpeckMax, wallSpeckSea  = 24, 0.3 // see wallLandSpecks
-	wallFillSoft, wallCoastR    = 2, 3    // see wallCoastFill
-	wallCoastNear               = 0.1
-	wallOpenR, wallPaleS        = 4, 0.56 // open water around, and pale, for the faint floes
-	wallOpenShare               = 0.2
+	wallIceSeaR                   = 8
+	wallFloeR                     = 6
+	wallFloeV                     = 0.2        // the floes' colour: lit enough for its hue to tell
+	wallFloeSolid                 = 0.3        // and enough solid texels around
+	wallFloeLo, wallFloeHi        = 0.08, 0.18 // share of the floes' colour: land below, ice above
+	wallFadeV1                    = 0.16
+	wallIceHeld, wallIceHeldMin   = 0.1, 3  // see wallIceParts
+	wallIceWeak                   = 0.15    // ice at a floe's edge, which goes with it
+	wallFloeGrow, wallFloeSide    = 2, 4    // what goes around a floe, and below it (its side)
+	wallLandOff                   = 3       // open sea: this far from the land
+	wallSpeckMax, wallSpeckSea    = 24, 0.3 // see wallLandSpecks
+	wallFillSoft, wallCoastR      = 2, 3    // see wallCoastFill
+	wallCoastNear                 = 0.1
+	wallOpenR, wallPaleS          = 4, 0.56 // open water around, and pale, for the faint floes
+	wallOpenShare                 = 0.2
+	wallFadeSmooth, wallFadeBlend = 8, 0.08 // see wallFadeGround
 )
 
 func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []color.NRGBA {
@@ -718,17 +727,82 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 	}
 	free, held := wallIceParts(ice, land, H, S, V, w, h)
 	gone, open := wallIceGone(free, held, ice, land, sea, shade, specks, H, S, V, w, h)
-	shade, held = boxBlur(shade, w, h, 1), boxBlur(held, w, h, 1)
-	out := make([]color.NRGBA, n)
+	shade, held = boxBlur(shade, w, h, 1), boxBlur(held, w, h, 2)
+	out, eff := make([]color.NRGBA, n), make([]float64, n)
 	for i, c := range px {
 		ws := panoSky(H[i], S[i], V[i])
 		sky := day.at((V[i] - lo) / (hi - lo))
 		o := mix(wallGround(S[i], V[i], land[i]), sky, ws)
-		o = mix(wallGround(S[i], V[i], 1), o, 1-math.Max(shade[i], held[i])*(1-ws))
+		lift := math.Max(shade[i], held[i]) * (1 - ws)
+		o = mix(wallGround(S[i], V[i], 1), o, 1-lift)
 		o.A = c.A
 		out[i] = o
+		eff[i] = land[i] + (1-land[i])*lift
 	}
-	return wallCoastFill(out, gone, specks, land, held, open, w, h)
+	out, fill := wallCoastFill(out, gone, specks, land, held, open, w, h)
+	for i := range eff {
+		eff[i] *= 1 - fill.w[i]
+	}
+	return wallFadeGround(out, fill, eff, S, V, w, h)
+}
+
+// wallFadeGround draws the dark fade at the bottom of the panorama as one
+// smooth band. Its texels are too dark for their hue to tell land from sea,
+// and what goes with the texel above them (the floes, the rims the land
+// holds) went down in columns: in daylight the fade below the headland's
+// inner bay came out in blocks of land and sea side by side. The fade of a
+// column is the run of texels at its bottom darker than wallFadeV1 +
+// wallFadeBlend. Its texels keep their own darkness and take the land weight
+// (eff: how much of the land's colour a texel got, 0 = sea, 1 = land) of the
+// last texel above the run, smoothed along the row over wallFadeSmooth
+// texels on either side. Their sea is the open sea the floes' fill gave
+// them, where it found some, so a floe's fade stays sea. The darker the
+// texel, the more of the band it takes, all of it below wallFadeV1: the
+// run's top, which differs from column to column, shows no edge.
+func wallFadeGround(out []color.NRGBA, fill wallFill, eff, S, V []float64, w, h int) []color.NRGBA {
+	top := make([]int, w) // the first row of the fade in each column
+	for x := 0; x < w; x++ {
+		top[x] = h
+		for y := h - 1; y >= 0 && V[y*w+x] < wallFadeV1+wallFadeBlend; y-- {
+			top[x] = y
+		}
+	}
+	mid := append([]int(nil), top...)
+	sort.Ints(mid)
+	edge := make([]float64, w) // the land weight just above it
+	for x := 0; x < w; x++ {
+		// a bright texel in the fade (the lightning's streak) ends a
+		// column's run early: there the fade starts where it starts in
+		// most columns (the streak, bright, keeps its own colour)
+		top[x] = min(top[x], mid[w/2])
+		edge[x] = eff[max(top[x]-1, 0)*w+x]
+	}
+	for x := 0; x < w; x++ {
+		sum, k := 0.0, 0.0
+		for d := -wallFadeSmooth; d <= wallFadeSmooth; d++ {
+			if xx := x + d; xx >= 0 && xx < w {
+				sum += edge[xx]
+				k++
+			}
+		}
+		lw := sum / k
+		for y := top[x]; y < h; y++ {
+			i := y*w + x
+			sea := wallGround(S[i], V[i], 0)
+			if fill.took[i] {
+				sea = rgbOf(mix(sea, fill.sea[i], fill.w[i]))
+			}
+			land, band := wallGround(S[i], V[i], 1), [3]float64{}
+			for k := range band {
+				band[k] = sea[k]*(1-lw) + land[k]*lw
+			}
+			a := 1 - smoothstep(wallFadeV1, wallFadeV1+wallFadeBlend, V[i])
+			c := out[i]
+			out[i] = mix(band, c, 1-a)
+			out[i].A = c.A
+		}
+	}
+	return out
 }
 
 // wallCoastFill paints the gone texels and the specks with the open sea
@@ -740,7 +814,8 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 // the open sea the fill stays as it is, so nothing of a floe shows through.
 // A speck takes the sea out there only; near the coast (a narrow channel
 // between the land) it is no land any more and fades with the coast.
-func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open []bool, w, h int) []color.NRGBA {
+// Besides the picture it returns the fill (see wallFill).
+func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open []bool, w, h int) ([]color.NRGBA, wallFill) {
 	n := len(out)
 	solid := make([]float64, n)
 	for i := range solid {
@@ -755,15 +830,26 @@ func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open [
 		region[i] = math.Ceil(fw[i])
 	}
 	filled := append([]color.NRGBA(nil), out...)
-	wallSeaFill(filled, region, open, w, h)
-	wallSeaFill(filled, specks, open, w, h) // on their own: a speck joins no patch
+	took := wallSeaFill(filled, region, open, w, h)
+	tookSpeck := wallSeaFill(filled, specks, open, w, h) // on their own: a speck joins no patch
 	for i, c := range out {
 		if fw[i] > 0 {
 			out[i] = mix([3]float64{float64(c.R), float64(c.G), float64(c.B)}, filled[i], fw[i])
 			out[i].A = c.A
 		}
 	}
-	return out
+	for i := range took {
+		took[i] = took[i] || tookSpeck[i]
+	}
+	return out, wallFill{sea: filled, took: took, w: fw}
+}
+
+// wallFill: what wallCoastFill gave each texel: the open sea it took (sea,
+// where took is set) and how much of it (w, 0 to 1).
+type wallFill struct {
+	sea  []color.NRGBA
+	took []bool
+	w    []float64
 }
 
 // wallLandSpecks: the specks of the land's hue on the sea. The palette's
@@ -1016,9 +1102,10 @@ func wallIceParts(ice, land, H, S, V []float64, w, h int) (free, held []float64)
 // rows, one patch's width to its left (or right, or further), the same shift
 // for all its rows, so the sea's waves and its shading by distance go on
 // through it as they are; where no open sea is found that way, the nearest
-// open sea of the row.
-func wallSeaFill(out []color.NRGBA, fill []float64, open []bool, w, h int) {
+// open sea of the row. It returns the texels that found open sea.
+func wallSeaFill(out []color.NRGBA, fill []float64, open []bool, w, h int) []bool {
 	src := append([]color.NRGBA(nil), out...)
+	took := make([]bool, len(out))
 	good := func(x, y int) bool { return x >= 0 && x < w && open[y*w+x] }
 	seen := make([]bool, len(fill))
 	for start := range fill {
@@ -1065,9 +1152,11 @@ func wallSeaFill(out []color.NRGBA, fill []float64, open []bool, w, h int) {
 				a := out[i].A
 				out[i] = src[y*w+from]
 				out[i].A = a
+				took[i] = true
 			}
 		}
 	}
+	return took
 }
 
 func boxBlur(m []float64, w, h, r int) []float64 {
