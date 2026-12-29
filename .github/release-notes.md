@@ -1,13 +1,7 @@
-## What's new in 0.2.15 Beta
+## What's new in 0.2.16 Beta
 
-- **The Endless Wall in daylight after the end, the sea free of ice:** with "Open after the end" on, the Endless Wall no longer keeps the purple eclipse sky after the credits. The tower and the panorama show the game's own daylight sky, a blue sea free of ice (the floes were the eclipse's) and no lightning. During the story the wall stays as it is. Data only, no code change, so it works the same in the emulator build. Tested with the EU and the US ROM in melonDS and DeSmuME.
-- **Mod export for other patchers:** next to "Save patch" there is "Export as file package (for other patchers)". It saves the files your mod changes or adds as a `.sdexport` package, for programs that patch a fresh ROM themselves (randomisers, for example); `silverdusk apply-export` puts it onto a ROM. It contains game data: share it only the way mods are shared, never as a ROM. Details: docs/EXPORT.md.
-- **Mod list:** docs/MODS.md lists mods made with Silver Dusk, with links to the authors' own pages. Authors add theirs with the issue form "Submit a mod".
-- **NooDS after the end:** the emulator build is now tested after the end in NooDS too (EU and US): the world map without the purple veil, the Konpa Cave route and the drift ice. The results for melonDS, DeSmuME and NooDS are in docs/EMULATOREN.md.
+- **The Endless Wall's coast after the end drawn cleanly:** with "Open after the end" on, the coast in the wall's daylight panorama is smooth instead of stair-stepped, and the sand-coloured specks in the water are gone. Tested with the EU and the US ROM in melonDS.
 
-## Neu in 0.2.15 Beta
+## Neu in 0.2.16 Beta
 
-- **Die Endlose Mauer bei Tageslicht nach dem Ende, das Meer frei von Eis:** Ist „Nach dem Ende offen“ eingeschaltet, behält die Endlose Mauer nach dem Abspann nicht mehr den lila Finsternis-Himmel. Turm und Panorama zeigen den eigenen Taghimmel des Spiels, ein blaues Meer ohne Eis (die Eisschollen gehörten zur Finsternis) und keine Blitze. Während der Geschichte bleibt die Mauer, wie sie ist. Nur Daten, kein Code-Eingriff, daher genauso in der Emulator-Fassung. Getestet mit EU- und US-ROM in melonDS und DeSmuME.
-- **Mod-Export für andere Patcher:** Neben „Patch speichern“ gibt es „Als Dateipaket exportieren (für andere Patcher)“. Das speichert die Dateien, die deine Mod ändert oder hinzufügt, als `.sdexport`-Paket, für Programme, die selbst eine frische ROM patchen (zum Beispiel Randomizer); `silverdusk apply-export` legt es auf eine ROM. Es enthält Spieldaten: nur so weitergeben wie eine Mod, nie als ROM. Einzelheiten: docs/EXPORT.md.
-- **Mod-Liste:** docs/MODS.md listet Mods, die mit Silver Dusk gebaut wurden, mit Links zu den Seiten ihrer Autoren. Autoren tragen ihre mit dem Issue-Formular „Mod einreichen“ ein.
-- **NooDS nach dem Ende:** Die Emulator-Fassung ist jetzt auch in NooDS nach dem Ende getestet (EU und US): die Weltkarte ohne lila Schleier, der Weg durch die Konpa-Höhle und das Treibeis. Die Ergebnisse für melonDS, DeSmuME und NooDS stehen in docs/EMULATOREN.md.
+- **Die Küste an der Endlosen Mauer nach dem Ende sauber gezeichnet:** Ist „Nach dem Ende offen“ eingeschaltet, ist die Küste im Tageslicht-Panorama der Mauer glatt statt treppenartig, und die sandfarbenen Flecken im Wasser sind fort. Getestet mit EU- und US-ROM in melonDS.
