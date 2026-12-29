@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image/color"
+	"math"
 	"os"
 	"testing"
 )
@@ -465,5 +466,68 @@ func TestWallPanoramaSmoothCoast(t *testing.T) {
 	}
 	if a, b := out[36*w+60], out[36*w+90]; abs(int(a.R)-int(b.R)) > 3 || abs(int(a.G)-int(b.G)) > 3 || abs(int(a.B)-int(b.B)) > 3 {
 		t.Errorf("floe: %v, the sea %v", a, b)
+	}
+}
+
+// The dark fade at the bottom of the panorama stays one smooth band below a
+// bay: its texels are too dark to tell land from sea, and what the land holds
+// above it (a pale rim with a stair-stepped edge in the bay) once went down
+// it in columns, so that the fade came out in blocks of land and sea side by
+// side. Below the land it stays the land's, below the open sea the sea's (no
+// ROM needed: a made-up picture).
+func TestWallPanoramaSmoothFade(t *testing.T) {
+	const w, h = 96, 64
+	sea := color.NRGBA{16, 16, 74, 255}
+	land := color.NRGBA{60, 40, 90, 255}
+	pale := color.NRGBA{66, 66, 99, 255}
+	sky := color.NRGBA{120, 40, 200, 255}
+	// the fade: from fade0 the picture goes over four rows into a dark
+	// band of one colour per row, darker row by row
+	const fade0 = 46
+	dark := func(c color.NRGBA, y int) color.NRGBA {
+		if y < fade0 {
+			return c
+		}
+		t := math.Min(1, float64(y-fade0+1)/4)
+		k := math.Max(0, 56-4*float64(y-fade0))
+		d := [3]float64{k / 2, k / 2, k}
+		o := [3]float64{float64(c.R), float64(c.G), float64(c.B)}
+		for j := range o {
+			o[j] = o[j]*(1-t) + d[j]*t
+		}
+		return color.NRGBA{uint8(o[0]), uint8(o[1]), uint8(o[2]), 255}
+	}
+	px := make([]color.NRGBA, w*h)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := sea
+			switch {
+			case y < 8:
+				c = sky
+			case x < 24:
+				c = land
+			case y >= 34 && x < 24+4*((y-30)/4): // the rim in the bay, in steps
+				c = pale
+			}
+			px[y*w+x] = dark(c, y)
+		}
+	}
+	day := &skyPair{}
+	for i := 0; i < 16; i++ {
+		v := uint8(100 + 8*i)
+		day.day = append(day.day, color.NRGBA{v / 2, v, 255, 255})
+		day.ecl = append(day.ecl, color.NRGBA{v / 2, 0, v, 255})
+	}
+	out := wallPanorama(px, w, h, 0, 1, day)
+	for y := fade0 + 3; y < h; y++ { // the band: one colour in the picture
+		for x := 0; x+1 < w; x++ {
+			a, b := out[y*w+x], out[y*w+x+1]
+			if s := max(abs(int(a.R)-int(b.R)), abs(int(a.G)-int(b.G)), abs(int(a.B)-int(b.B))); s > 4 {
+				t.Errorf("fade row %d: a step of %d between x %d and %d", y, s, x, x+1)
+			}
+		}
+		if l, s := out[y*w+4], out[y*w+90]; y < h-6 && !(l.R > l.B && s.B > s.R) {
+			t.Errorf("fade row %d: below the land %v, below the sea %v", y, l, s)
+		}
 	}
 }
