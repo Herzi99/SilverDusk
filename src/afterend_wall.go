@@ -658,7 +658,9 @@ func mix(a [3]float64, b color.NRGBA, w float64) color.NRGBA {
 // (wallSeaFill), so the waves and the shading by distance go on without a
 // patch. The land stays land: pale patches held by the land (the rims of its
 // coasts, the headland's shore) and the pale shade of the hills become
-// earth. A single pale sparkle of the sea stays.
+// earth. A single pale sparkle of the sea stays. Specks of the land's hue on
+// the sea go too (wallLandSpecks), and the coast where the sea takes over
+// fades from land to sea as the rest of it does (wallCoastFill).
 //
 // A pale texel is ice when it has sea around it (within wallIceSeaR texels)
 // or when the floes' own colour (pale, of the sea's hue, lit; see wallFloeV)
@@ -681,6 +683,9 @@ const (
 	wallIceWeak                 = 0.15    // ice at a floe's edge, which goes with it
 	wallFloeGrow, wallFloeSide  = 2, 4    // what goes around a floe, and below it (its side)
 	wallLandOff                 = 3       // open sea: this far from the land
+	wallSpeckMax, wallSpeckSea  = 24, 0.3 // see wallLandSpecks
+	wallFillSoft, wallCoastR    = 2, 3    // see wallCoastFill
+	wallCoastNear               = 0.1
 	wallOpenR, wallPaleS        = 4, 0.56 // open water around, and pale, for the faint floes
 	wallOpenShare               = 0.2
 )
@@ -696,6 +701,7 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 	for i := range px {
 		land[i] = smoothstep(244, 254, H[i]) * (1 - floe[i])
 	}
+	specks := wallLandSpecks(land, H, S, V, w, h)
 	land = boxBlur(land, w, h, 2)
 	// pale (floe, rim or shade) and deep blue (sea) texels off the land
 	pale, sea := make([]float64, n), make([]float64, n)
@@ -711,7 +717,7 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 		ice[i], shade[i] = p*q, p*(1-q)
 	}
 	free, held := wallIceParts(ice, land, H, S, V, w, h)
-	gone, open := wallIceGone(free, held, ice, land, sea, shade, H, S, V, w, h)
+	gone, open := wallIceGone(free, held, ice, land, sea, shade, specks, H, S, V, w, h)
 	shade, held = boxBlur(shade, w, h, 1), boxBlur(held, w, h, 1)
 	out := make([]color.NRGBA, n)
 	for i, c := range px {
@@ -722,8 +728,101 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 		o.A = c.A
 		out[i] = o
 	}
-	wallSeaFill(out, gone, open, w, h)
+	return wallCoastFill(out, gone, specks, land, held, open, w, h)
+}
+
+// wallCoastFill paints the gone texels and the specks with the open sea
+// beside them (wallSeaFill). Where that sea meets the land (its land weight
+// or the pale shallows the land holds within wallCoastR texels), the fill
+// fades in over wallFillSoft texels on either side of its edge, as the
+// untouched coast fades from land to sea: a hard edge there followed the
+// squares that gone grows by, and the coast came out stair-stepped. Out on
+// the open sea the fill stays as it is, so nothing of a floe shows through.
+func wallCoastFill(out []color.NRGBA, gone, specks, land, held []float64, open []bool, w, h int) []color.NRGBA {
+	n := len(out)
+	solid := make([]float64, n)
+	for i := range solid {
+		solid[i] = math.Max(land[i], held[i])
+	}
+	fw, coast := boxBlur(gone, w, h, wallFillSoft), boxBlur(solid, w, h, wallCoastR)
+	region := make([]float64, n)
+	for i := range fw {
+		fw[i] = gone[i] + (fw[i]-gone[i])*smoothstep(0, wallCoastNear, coast[i])
+		fw[i] = math.Max(fw[i], specks[i])
+		region[i] = math.Ceil(fw[i])
+	}
+	filled := append([]color.NRGBA(nil), out...)
+	wallSeaFill(filled, region, open, w, h)
+	wallSeaFill(filled, specks, open, w, h) // on their own: a speck joins no patch
+	for i, c := range out {
+		if fw[i] > 0 {
+			out[i] = mix([3]float64{float64(c.R), float64(c.G), float64(c.B)}, filled[i], fw[i])
+			out[i].A = c.A
+		}
+	}
 	return out
+}
+
+// wallLandSpecks: the specks of the land's hue on the sea. The palette's
+// 5-bit steps make single texels of the sea (and of its pale floes) jump into
+// the land's hue; in daylight they came out as sand-coloured specks in the
+// water. A connected part of land texels (raw land above one half, 8
+// neighbours) is a speck when it has at most wallSpeckMax texels and the
+// texels around it are sea: none is sky, the fade or off the picture, and at
+// least wallSpeckSea of them are the deep blue sea. An island or a rock is
+// bigger, and the land's own shades of other hues have no deep sea around
+// them. The specks' raw land becomes 0 (it is changed in place); the result
+// marks them, for the sea to take them over.
+func wallLandSpecks(raw, H, S, V []float64, w, h int) []float64 {
+	n := len(raw)
+	speck := make([]float64, n)
+	seen := make([]bool, n)
+	for start := range n {
+		if seen[start] || raw[start] <= 0.5 {
+			continue
+		}
+		part := []int{start}
+		seen[start] = true
+		closed := true
+		ring := map[int]bool{}
+		nSea := 0
+		for k := 0; k < len(part); k++ {
+			i := part[k]
+			x, y := i%w, i/w
+			for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+				xx, yy := x+d[0], y+d[1]
+				if xx < 0 || yy < 0 || xx >= w || yy >= h {
+					closed = false
+					continue
+				}
+				j := yy*w + xx
+				if raw[j] > 0.5 {
+					if !seen[j] {
+						seen[j] = true
+						part = append(part, j)
+					}
+					continue
+				}
+				if ring[j] {
+					continue
+				}
+				ring[j] = true
+				if S[j] >= 0.55 && H[j] < 248 {
+					nSea++
+				}
+				if V[j] < wallFadeV1 || panoSky(H[j], S[j], V[j]) > 0.5 {
+					closed = false
+				}
+			}
+		}
+		if !closed || len(part) > wallSpeckMax || float64(nSea) < wallSpeckSea*float64(len(ring)) {
+			continue
+		}
+		for _, i := range part {
+			raw[i], speck[i] = 0, 1
+		}
+	}
+	return speck
 }
 
 // wallIceGone: the texels the sea takes over (gone) and those it is taken
@@ -731,11 +830,12 @@ func wallPanorama(px []color.NRGBA, w, h int, lo, hi float64, day *skyPair) []co
 // floes of the far sea (pale texels in open water: wallOpenShare of the
 // texels within wallOpenR are deep blue sea; of a hue
 // between the sea's and the land's: their violet, 249 to 251, is below the
-// land's, hence land2), and around them wallFloeGrow texels and their
+// land's, hence land2, where a speck of the land's hue on the sea, see
+// wallLandSpecks, is no land), and around them wallFloeGrow texels and their
 // shaded sides below, but never a texel next to the land, and the fade below
 // them. Open is the deep blue sea at least wallLandOff texels from the land
 // and from what the land holds.
-func wallIceGone(free, held, ice, land, sea, shade, H, S, V []float64, w, h int) (gone []float64, open []bool) {
+func wallIceGone(free, held, ice, land, sea, shade, specks, H, S, V []float64, w, h int) (gone []float64, open []bool) {
 	n := len(free)
 	sky := func(i int) bool { return panoSky(H[i], S[i], V[i]) > 0.5 }
 	solidLand, land2, other, deep := make([]float64, n), make([]float64, n), make([]float64, n), make([]float64, n)
@@ -749,7 +849,7 @@ func wallIceGone(free, held, ice, land, sea, shade, H, S, V []float64, w, h int)
 		if land[i] > 0.8 || H[i] >= 250 && S[i] >= 0.4 {
 			solidLand[i] = 1
 		}
-		if land[i] > 0.8 || H[i] >= 253 && S[i] >= 0.4 {
+		if specks[i] == 0 && (land[i] > 0.8 || H[i] >= 253 && S[i] >= 0.4) {
 			land2[i] = 1
 		}
 		if sea[i] <= 0.5 && S[i] < wallPaleS {

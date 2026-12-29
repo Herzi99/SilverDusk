@@ -349,3 +349,121 @@ func TestWallPanoramaNoIce(t *testing.T) {
 		}
 	}
 }
+
+// Single texels and small clusters of the land's hue on the open sea (the
+// palette's 5-bit steps make a sea texel's hue jump into the land's) become
+// sea like the sea beside them, not sand-coloured specks; an island stays
+// land, a pale sparkle of the sea stays a light spot (no ROM needed).
+func TestWallPanoramaNoSpecks(t *testing.T) {
+	const w, h = 64, 64
+	sea := color.NRGBA{16, 16, 74, 255}
+	land := color.NRGBA{60, 40, 90, 255}
+	pale := color.NRGBA{66, 66, 99, 255}
+	sky := color.NRGBA{120, 40, 200, 255}
+	px := make([]color.NRGBA, w*h)
+	for i := range px {
+		px[i] = sea
+		if i < 8*w {
+			px[i] = sky
+		}
+	}
+	for y := 14; y < 20; y++ { // an island, 10 by 6
+		for x := 40; x < 50; x++ {
+			px[y*w+x] = land
+		}
+	}
+	specks := [][2]int{{20, 40}, {30, 50}, {31, 50}, {30, 51}, {31, 51}, {44, 44}, {45, 45}, {46, 44}}
+	for _, p := range specks {
+		px[p[1]*w+p[0]] = land
+	}
+	px[30*w+12] = pale // a sparkle
+	day := &skyPair{}
+	for i := 0; i < 16; i++ {
+		v := uint8(100 + 8*i)
+		day.day = append(day.day, color.NRGBA{v / 2, v, 255, 255})
+		day.ecl = append(day.ecl, color.NRGBA{v / 2, 0, v, 255})
+	}
+	out := wallPanorama(px, w, h, 0, 1, day)
+	same := func(a, b color.NRGBA) bool {
+		d := func(p, q uint8) int { return max(int(p)-int(q), int(q)-int(p)) }
+		return d(a.R, b.R) <= 3 && d(a.G, b.G) <= 3 && d(a.B, b.B) <= 3
+	}
+	ref := out[56*w+5]
+	for _, p := range specks {
+		for dy := -2; dy <= 2; dy++ {
+			for dx := -2; dx <= 2; dx++ {
+				if c := out[(p[1]+dy)*w+p[0]+dx]; !same(c, ref) {
+					t.Fatalf("speck at %d,%d: %v at %+d,%+d, the sea %v", p[0], p[1], c, dx, dy, ref)
+				}
+			}
+		}
+	}
+	if hh, _, _ := rgbToHSV(out[17*w+45]); hh < 15 || hh > 50 {
+		t.Errorf("island: hue %.0f, want land", hh)
+	}
+	_, _, vSea := rgbToHSV(ref)
+	if hh, s, v := rgbToHSV(out[30*w+12]); v <= vSea || s < 0.3 || hh < 190 || hh > 230 {
+		t.Errorf("sparkle: h %.0f s %.2f v %.2f (sea v %.2f), want a light spot of the sea", hh, s, v, vSea)
+	}
+}
+
+// Where the sea takes over a floe next to the coast, the coast fades from
+// land to sea as the untouched coast beside it does, not with a hard edge
+// that follows the squares the floe's patch grows by (the stair-stepped
+// coast). The coast is diagonal, with a band of pale shallows of a hue
+// between the sea's and the land's in front of it; a floe lies one texel off
+// the shallows (no ROM needed: a made-up picture).
+func TestWallPanoramaSmoothCoast(t *testing.T) {
+	const w, h = 96, 64
+	sea := color.NRGBA{16, 16, 74, 255}
+	land := color.NRGBA{60, 40, 90, 255}
+	shallows := color.NRGBA{51, 45, 89, 255} // hue 248, s 0.49
+	pale := color.NRGBA{66, 66, 99, 255}
+	sky := color.NRGBA{120, 40, 200, 255}
+	coast := func(y int) int { return 30 + (y-8)/2 }
+	px := make([]color.NRGBA, w*h)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := sea
+			switch {
+			case y < 8:
+				c = sky
+			case x < coast(y):
+				c = land
+			case x < coast(y)+4:
+				c = shallows
+			case y >= 28 && y < 44 && x >= coast(y)+5 && x < 70:
+				c = pale
+			}
+			px[y*w+x] = c
+		}
+	}
+	day := &skyPair{}
+	for i := 0; i < 16; i++ {
+		v := uint8(100 + 8*i)
+		day.day = append(day.day, color.NRGBA{v / 2, v, 255, 255})
+		day.ecl = append(day.ecl, color.NRGBA{v / 2, 0, v, 255})
+	}
+	out := wallPanorama(px, w, h, 0, 1, day)
+	// the biggest colour step between two texels side by side across the coast
+	step := func(y int) int {
+		m := 0
+		for x := coast(y) - 4; x < coast(y)+8; x++ {
+			a, b := out[y*w+x], out[y*w+x+1]
+			m = max(m, abs(int(a.R)-int(b.R)), abs(int(a.G)-int(b.G)), abs(int(a.B)-int(b.B)))
+		}
+		return m
+	}
+	ref := 0
+	for y := 10; y < 20; y++ { // the untouched coast
+		ref = max(ref, step(y))
+	}
+	for y := 24; y < 50; y++ {
+		if s := step(y); s > ref+15 {
+			t.Errorf("row %d: a step of %d across the coast, the untouched coast %d", y, s, ref)
+		}
+	}
+	if a, b := out[36*w+60], out[36*w+90]; abs(int(a.R)-int(b.R)) > 3 || abs(int(a.G)-int(b.G)) > 3 || abs(int(a.B)-int(b.B)) > 3 {
+		t.Errorf("floe: %v, the sea %v", a, b)
+	}
+}
