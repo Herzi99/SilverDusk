@@ -1125,6 +1125,16 @@ func buildAll(cleanData, projJSON []byte, logf func(string, ...any), pack *texPa
 		logf("Spielablauf …")
 		r.applySpeedUps(sp.SchnellerText, sp.SchnellerVorspann, logf)
 	}
+	// more memory on a DSi or 3DS (dsimem.go): last, as it sums the card
+	// code of the program as built
+	var dm struct {
+		MehrSpeicherDSi bool `json:"mehrSpeicherDSi"`
+	}
+	if len(projJSON) > 0 && json.Unmarshal(projJSON, &dm) == nil && dm.MehrSpeicherDSi {
+		if err := step("Mehr Speicher auf DSi/3DS", func() error { return r.addDsiMemory(logf) }); err != nil {
+			return nil, nil, err
+		}
+	}
 	out := r.Build()
 	if emulator {
 		r.emulatorCheckROM(out)

@@ -549,3 +549,38 @@ Das Originalraster hat 16×12 Kacheln (worldmap.narc Glieder 0..191 = x*12+z). S
 
 - Gebaute Orte: Gebäude sperren über Löcher im Boden (`planTerr.blocked`, Bodenzellen mit Mitte auf ganzen Zahlen). Ein Loch von einer Zelle hält Matthew nicht auf (getestet: er läuft über die Stelle hinweg); erst 3×3 Zellen um den Stamm (halbe Größe mindestens 1,01) stoppen ihn, etwa am Rand der Krone. Geprüft EU (Tanne mit Schnee in Kalay).
 - Orte aus Dark Dawn: Wände prüft das Spiel nur als Kantensätze an den Kanten von Bodendreiecken; eine Wand mitten auf einem Dreieck (`AddEdgeWall`, `AddWall`) hält Matthew nicht auf. Lösung (`ColFile.CutHole`, `ddObjectHoles`): das Rechteck des Objekts (Größe wie `kB.block`, mindestens 1×1) aus den Bodendreiecken ausschneiden – jedes geschnittene Dreieck wird in konvexe Stücke außerhalb zerlegt (vom Mittelpunkt aus aufgefächert, Ecken des Lochs als eigene Ecken, Windung, Attribut und Normale bleiben), alte Wände gehen auf die Stücke über, der neue Rand bekommt Kantensätze. Geprüft EU und US: Bett in hrpr_ph_1, Tanne in ayks_frst_4 (Matthew bleibt davor stehen). Gebäude mit Türen sind dort ebenfalls fest: Türen gibt es nur in gebauten Orten (Ausgänge im Overlay der Stadt).
+
+## More memory on DSi/3DS (dsimem.go, research branch dsi-speicher)
+
+Feasibility spike: can a built ROM give the game's heap memory above 4 MiB
+where a console has it, and stay unchanged on a DS and on DraStic? Short
+answer: the routine works wherever the memory is free (tested on emulators),
+but on a real DSi or 3DS no common way of starting a DS game leaves that
+memory free today. Details, tests and risks: [DSI_SPEICHER.md](DSI_SPEICHER.md).
+
+Facts found on the way (both releases, found by pattern):
+
+- The heap: `FND_CreateExpHeapEx` (EU 0x0203B254, US 0x0203B194) is called
+  once by the start code; the store of its result, `str r1, [r7, #0x38]`
+  (EU 0x02001984, US 0x02001948; r7+0x38 = the heap pointer 0x02079278 /
+  0x020791B8), is the hook. After a soft reset (L+R+Start+Select) and loading the
+  save again the heap still has the block (melonDS, 16 MiB).
+- SDK: module params give SDK version 0x05047531, a TWL-SDK 5 build in NITRO
+  mode (unit code 0). Its shared area is at 0x02FFFxxx (a mirror of
+  0x023FFxxx on 4 MiB); the default arenas are in a table at 0x02FFFDA0; the
+  default main arena is 0x02203000-0x023E0000, the ITCM arena starts at
+  0x01FFAD60 (literal EU 0x02054A14).
+- Protection unit: the start code sets region 1 (main memory) to 32 MiB, the
+  SDK then narrows it to 4 MiB (`0x0200002B`). Any access above 0x02400000
+  is a data abort on hardware and in melonDS until region 1 is widened.
+  Region 2 (0x027FF000, 4 KiB) and region 7 (0x02FFF000, 4 KiB) are the
+  uncached shared areas; DTCM is at 0x027E0000 (16 KiB).
+- Autoload: ITCM block 0x2D40 bytes + 0x20 zeroed to 0x01FF8000, DTCM block
+  0xA0 + 0x5A0 to 0x027E0000. The game takes 8 KiB from the ITCM arena at
+  start (0x01FFAD60-0x01FFCDA0); 0x01FFCDA0-0x01FFFF60 stays zero.
+- The card read routine of the SDK (the one an SD loader must redirect): EU
+  0x020499C4, US 0x02049904 (literal pool 0x040001A4, 0x04100010).
+- Without mirrors the unmodified game does not boot in an emulator that
+  writes its boot data only at 0x027FFxxx: the SDK reads 0x02FFFxxx. With
+  16 MiB a loader must put the header and boot data at 0x02FFFxxx as well
+  (nds-bootstrap does).
