@@ -14,7 +14,8 @@ package main
 // own memory cannot hold (and what it takes from the top).
 //
 // The routine runs right after the game has made its heap, at every start;
-// after a soft reset the heap still has the block. It does nothing unless all of these hold:
+// after a soft reset the heap still has the block. It does nothing unless
+// all of these hold:
 //   - the heap is the game's ("EXPH");
 //   - no loader has changed the game's card code: a sum over 16 KiB around
 //     the card read routine is the one the build saw. A loader that reads
